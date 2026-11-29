@@ -730,6 +730,11 @@ final class AccountController {
 			return false;
 		}
 
+		// A remainder collected online is paid through the site, never by a slip.
+		if (\MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id)) {
+			return false;
+		}
+
 		$status = \MHMRentiva\Admin\Booking\Core\Status::get($booking_id);
 		if (! in_array($status, array( \MHMRentiva\Admin\Booking\Core\Status::PENDING_PAYMENT, \MHMRentiva\Admin\Booking\Core\Status::PENDING ), true)) {
 			return false;

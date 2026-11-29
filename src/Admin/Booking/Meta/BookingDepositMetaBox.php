@@ -397,8 +397,11 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		echo '<div class="deposit-actions-section">';
 		echo '<div class="deposit-actions">';
 
+		// An online-remainder booking is paid through orders only: no hand-settling controls.
+		$online_remainder = \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking( $post_id );
+
 		// EFT/Havale: Mark deposit payment as received
-		if ( in_array( $payment_status, array( 'pending', 'unpaid', '' ), true ) &&
+		if ( ! $online_remainder && in_array( $payment_status, array( 'pending', 'unpaid', '' ), true ) &&
 			in_array( $booking_status, array( 'pending', 'confirmed' ), true ) ) {
 			echo '<button type="button" class="deposit-action-btn success" id="approve-payment" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
 			echo '<span class="dashicons dashicons-yes-alt"></span>';
@@ -408,16 +411,20 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 
 		// Remaining balance button
 		if ( $payment_type === 'deposit' && $remaining_amount > 0 && $payment_status === 'paid' ) {
-			echo '<button type="button" class="deposit-action-btn primary" id="process-remaining-payment" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
-			echo '<span class="dashicons dashicons-money-alt"></span>';
-			echo esc_html__( 'Process Remaining Amount', 'mhm-rentiva' );
-			echo '</button>';
+			if ( ! $online_remainder ) {
+				echo '<button type="button" class="deposit-action-btn primary" id="process-remaining-payment" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
+				echo '<span class="dashicons dashicons-money-alt"></span>';
+				echo esc_html__( 'Process Remaining Amount', 'mhm-rentiva' );
+				echo '</button>';
+			}
 
 			if ( DepositManagementAjax::can_send_remaining_payment_link( $post_id ) ) {
 				echo '<button type="button" class="deposit-action-btn primary" id="send-remaining-payment-link" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
 				echo '<span class="dashicons dashicons-email-alt"></span>';
 				echo esc_html__( 'Send Payment Link', 'mhm-rentiva' );
 				echo '</button>';
+			} elseif ( $online_remainder ) {
+				echo '<p class="description">' . esc_html__( 'The deposit was paid outside WooCommerce, so no payment link can be sent for the remaining balance.', 'mhm-rentiva' ) . '</p>';
 			} else {
 				echo '<p class="description">' . esc_html__( 'The deposit was paid outside WooCommerce, so no payment link can be sent for the remaining balance; use "Process Remaining Amount" instead to record it as settled.', 'mhm-rentiva' ) . '</p>';
 			}

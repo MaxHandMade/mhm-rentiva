@@ -3719,6 +3719,28 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
+	 * The remaining amount a payment-type switch leaves on a booking.
+	 *
+	 * "Full" clears it, except on a booking whose remainder is collected
+	 * online: its debt is cleared by paid orders alone, so the switch leaves
+	 * the total less what the orders already hold.
+	 */
+	public static function remaining_after_retype(int $booking_id, string $payment_type, float $total_price, float $deposit_amount): float
+	{
+		if ('full' !== $payment_type) {
+			return max(0.0, round($total_price - $deposit_amount, 2));
+		}
+
+		if (\MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE !== \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id)) {
+			return 0.0;
+		}
+
+		$open = Money::toMinor( (string) $total_price ) - \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id)->paidThroughOrders();
+
+		return $open > 0 ? (float) Money::toMajor($open) : 0.0;
+	}
+
+	/**
 	 * May the checkout's payment-type switch rewrite this booking's payment
 	 * type and remaining amount? Only while nothing has been collected on it:
 	 * no paid WooCommerce order, and a payment status that is still
@@ -4510,7 +4532,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					update_post_meta(
 						$booking_id,
 						'_mhmrentiva_remaining_amount',
-						$effective_payment_type === 'full' ? 0 : max(0, round($total_price - $deposit_amount, 2))
+						self::remaining_after_retype($booking_id, $effective_payment_type, $total_price, $deposit_amount)
 					);
 				} finally {
 					PaymentView::end($scope);

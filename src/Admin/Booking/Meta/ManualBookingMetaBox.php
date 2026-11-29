@@ -520,7 +520,8 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 		foreach ( $vehicles as $vehicle ) {
 			$price_float = \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::get_price_per_day( $vehicle->ID );
 			$price_text  = $price_float > 0 ? ' (' . self::format_addon_price( $price_float ) . '/' . __( 'day', 'mhm-rentiva' ) . ')' : '';
-			echo '<option value="' . esc_attr( $vehicle->ID ) . '" data-price="' . esc_attr( $price_float ) . '">';
+			$remaining_policy = \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::for_vehicle( (int) $vehicle->ID );
+			echo '<option value="' . esc_attr( $vehicle->ID ) . '" data-price="' . esc_attr( $price_float ) . '" data-remaining-policy="' . esc_attr( $remaining_policy ) . '">';
 			echo esc_html( $vehicle->post_title . $price_text );
 			echo '</option>';
 		}
@@ -1126,6 +1127,18 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 		// Store the payment that was priced: a "deposit" request for a vehicle
 		// that takes no deposit (rate 0) was priced as a full payment.
 		$payment_type = (string) $deposit_result['payment_type'];
+
+		// On a vehicle whose remainder is collected online, a deposit cannot be
+		// recorded as paid offline: the remainder would have no way to be paid.
+		if ('deposit' === $payment_type && 'offline' === $payment_method
+			&& \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::for_vehicle($vehicle_id)) {
+			wp_send_json_error(
+				array(
+					'code'    => 'mhmrentiva_remaining_online_only',
+					'message' => esc_html__('On this vehicle the remainder can only be paid online. Choose the online payment method and send the customer a payment link.', 'mhm-rentiva'),
+				)
+			);
+		}
 
 		// Create booking
 		$booking_data = array(

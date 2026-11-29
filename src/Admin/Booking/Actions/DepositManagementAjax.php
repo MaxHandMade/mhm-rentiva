@@ -19,6 +19,7 @@ use MHMRentiva\Admin\Payment\Core\MoneyAuthorization;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
+use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler;
 use MHMRentiva\Admin\Emails\Core\Mailer;
 use MHMRentiva\Admin\Emails\Notifications\RefundNotifications;
@@ -104,6 +105,25 @@ final class DepositManagementAjax {
 		add_action( 'wp_ajax_mhmrentiva_review_dismiss', array( self::class, 'review_dismiss' ) );
 	}
 
+	/**
+	 * A booking whose remainder is collected online is paid through a
+	 * WooCommerce order only: nothing here may mark money as received by hand.
+	 * Keyed on the policy the booking was created under, never on today's
+	 * setting or vehicle filter.
+	 */
+	private static function refuse_when_remainder_is_online( int $booking_id ): void {
+		if ( RemainingPolicy::ONLINE !== RemainingPolicy::of_booking( $booking_id ) ) {
+			return;
+		}
+
+		wp_send_json_error(
+			array(
+				'code'    => 'mhmrentiva_remaining_online_only',
+				'message' => __( 'On this booking the remainder can only be paid online. Send the customer a payment link.', 'mhm-rentiva' ),
+			)
+		);
+	}
+
 	public static function process_remaining_payment(): void {
 		// Line-local nonce check, redundant by design -- see the class
 		// docblock. authorize_booking_action() below is authoritative.
@@ -113,6 +133,8 @@ final class DepositManagementAjax {
 		if ( ! $booking_id ) {
 			return;
 		}
+
+		self::refuse_when_remainder_is_online( $booking_id );
 
 		// Payment history scope (PaymentView): the success reply comes after
 		// `finally`, so the row is written before wp_die() ends the request.
@@ -253,6 +275,8 @@ final class DepositManagementAjax {
 		if ( ! $booking_id ) {
 			return;
 		}
+
+		self::refuse_when_remainder_is_online( $booking_id );
 
 		$payment_status = get_post_meta( $booking_id, '_mhmrentiva_payment_status', true );
 		if ( ! in_array( $payment_status, array( 'pending', 'unpaid', 'pending_verification', '' ), true ) ) {

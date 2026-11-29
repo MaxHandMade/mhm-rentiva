@@ -61,6 +61,9 @@
 			// Ödeme türü değiştiğinde
 			$( document ).on( 'change', '#mhmrentiva_manual_payment_type', this.onPaymentTypeChange );
 
+			// A deposit on a vehicle whose remainder is paid online offers the online method only.
+			$( document ).on( 'change', '#mhmrentiva_manual_vehicle_id, #mhmrentiva_manual_payment_type', this.syncPaymentMethod );
+
 			// Ek hizmetler seçimi değiştiğinde
 			$( document ).on( 'change', '.mhm-addon-checkbox, .mhm-addon-qty', this.onAddonChange );
 
@@ -71,6 +74,17 @@
 			$( document ).on( 'change', '#mhmrentiva_new_customer_country', function () {
 				ManualBooking.renderStateField( $( this ).val() );
 			} );
+		},
+
+		syncPaymentMethod: function () {
+			const onlineOnly = 'online' === $( '#mhmrentiva_manual_vehicle_id option:selected' ).data( 'remaining-policy' ) &&
+				'deposit' === $( '#mhmrentiva_manual_payment_type' ).val();
+			const $method    = $( '#mhmrentiva_manual_payment_method' );
+
+			$method.find( 'option[value="offline"]' ).prop( 'disabled', onlineOnly );
+			if ( onlineOnly ) {
+				$method.val( 'online' );
+			}
 		},
 
 		setupDateDefaults: function () {
