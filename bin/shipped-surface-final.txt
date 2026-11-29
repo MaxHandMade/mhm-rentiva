@@ -396,6 +396,7 @@ src/Admin/Booking/Meta/BookingEditLayout.php
 src/Admin/Booking/Meta/BookingEditMetaBox.php
 src/Admin/Booking/Meta/BookingEditNotice.php
 src/Admin/Booking/Meta/BookingEditPriceFloor.php
+src/Admin/Booking/Meta/BookingEditVehicleMove.php
 src/Admin/Booking/Meta/BookingMeta.php
 src/Admin/Booking/Meta/BookingPortalMetaBox.php
 src/Admin/Booking/Meta/BookingRefundMetaBox.php

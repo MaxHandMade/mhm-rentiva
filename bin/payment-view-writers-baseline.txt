@@ -1,4 +1,5 @@
 writer AutoCancel::cancel_booking_with_orders
+writer BookingEditVehicleMove::reevaluate
 writer BookingMeta::recalculate_booking_costs
 writer DepositManagementAjax::approve_payment
 writer DepositManagementAjax::process_remaining_payment

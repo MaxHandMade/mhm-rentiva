@@ -1107,6 +1107,7 @@
 'mhmrentiva_vehicle_meta_nonce'
 'mhmrentiva_vehicle_min_engine_size'
 'mhmrentiva_vehicle_min_rental_days'
+'mhmrentiva_vehicle_owner_side'
 'mhmrentiva_vehicle_paused_body'
 'mhmrentiva_vehicle_paused_subject'
 'mhmrentiva_vehicle_pricing_section'

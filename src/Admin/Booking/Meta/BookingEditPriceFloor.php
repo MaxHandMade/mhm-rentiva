@@ -13,6 +13,7 @@ use MHMRentiva\Admin\Addons\AddonSelection;
 use MHMRentiva\Admin\Booking\Core\BookingPricingInputs;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -32,7 +33,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  *       record (user decision 2026-11-09: refuse and point to cancel + refund);
  * (ii)  a remaining-payment order exists for the booking, whatever its status,
  *       and the total changes -- that order was built for the old amount
- *       (WooCommerce remaining-order races);
+ *       (WooCommerce remaining-order races). On a booking whose remainder is
+ *       collected online only an order still waiting for its money counts:
+ *       a paid one is part of what was collected, and the difference is
+ *       owed through a new order;
  * (iii) the payments are in more than one currency and the total changes --
  *       the collected amount cannot be known (PaymentState::paid() is 0);
  * (iv)  the booking is in a refund status and the total rises -- "Process
@@ -125,6 +129,89 @@ final class BookingEditPriceFloor {
 		);
 
 		return is_array( $found ) && array() !== $found;
+	}
+
+	/**
+	 * Order statuses in which a remaining-payment order still waits for its
+	 * money: a failed order keeps its payment link.
+	 */
+	private const OPEN_STATUSES = array( 'pending', 'on-hold', 'failed', 'checkout-draft' );
+
+	/**
+	 * Does a remaining-payment order of this booking still wait for its money?
+	 * The question asked for a booking whose remainder is collected online: a
+	 * paid, cancelled or refunded remaining order does not count, and an order
+	 * with a payment date counts as paid whatever its status says.
+	 */
+	public static function has_open_remaining_order( int $post_id ): bool {
+		if ( ! function_exists( 'wc_get_orders' ) ) {
+			return false;
+		}
+
+		if ( self::orders_in_custom_tables() ) {
+			$found = wc_get_orders(
+				array(
+					'limit'      => -1,
+					'return'     => 'ids',
+					'status'     => array_map( static fn( string $status ): string => 'wc-' . $status, self::OPEN_STATUSES ),
+					'type'       => 'shop_order',
+					'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- one booking's orders.
+						array(
+							'key'   => '_mhmrentiva_booking_id',
+							'value' => (string) $post_id,
+						),
+						array(
+							'key'   => '_mhmrentiva_is_remaining_payment',
+							'value' => '1',
+						),
+					),
+				)
+			);
+			$ids   = is_array( $found ) ? array_map( 'intval', $found ) : array();
+		} else {
+			$ids = self::open_remaining_orders_in_posts( $post_id );
+		}
+
+		foreach ( $ids as $order_id ) {
+			$order = wc_get_order( $order_id );
+			if ( $order instanceof \WC_Order
+				&& in_array( $order->get_status(), self::OPEN_STATUSES, true )
+				&& null === $order->get_date_paid()
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * The posts-store half of has_open_remaining_order(): this booking's
+	 * remaining-payment order posts in an open status.
+	 *
+	 * @return list<int>
+	 */
+	public static function open_remaining_orders_in_posts( int $post_id ): array {
+		global $wpdb;
+
+		$statuses     = array_map( static fn( string $status ): string => 'wc-' . $status, self::OPEN_STATUSES );
+		$placeholders = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
+
+		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the placeholders are built above, one per status.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a decision about money, read from the database; one booking.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT p.ID FROM {$wpdb->posts} p
+				INNER JOIN {$wpdb->postmeta} b ON b.post_id = p.ID AND b.meta_key = '_mhmrentiva_booking_id' AND b.meta_value = %s
+				INNER JOIN {$wpdb->postmeta} r ON r.post_id = p.ID AND r.meta_key = '_mhmrentiva_is_remaining_payment' AND r.meta_value = '1'
+				WHERE p.post_type = 'shop_order' AND p.post_status IN ( {$placeholders} )
+				ORDER BY p.ID",
+				array_merge( array( (string) $post_id ), $statuses )
+			)
+		);
+		// phpcs:enable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		return array_map( 'intval', is_array( $ids ) ? $ids : array() );
 	}
 
 	/** Are orders kept in WooCommerce's own tables (HPOS) rather than as posts? */
@@ -283,7 +370,11 @@ final class BookingEditPriceFloor {
 			return __( 'This booking was paid in an order that also contains other bookings or products, so the amount collected for it alone cannot be known. The vehicle, dates and add-ons were not changed. To change the price, cancel the booking and create a new one.', 'mhm-rentiva' );
 		}
 
-		if ( self::has_remaining_order( $post_id ) ) {
+		// Every payment of a booking whose remainder is collected online is an
+		// order, and a new price owes the difference through a new one: only an
+		// order still waiting for its money was built for the old amount.
+		$online = RemainingPolicy::ONLINE === RemainingPolicy::of_booking( $post_id );
+		if ( $online ? self::has_open_remaining_order( $post_id ) : self::has_remaining_order( $post_id ) ) {
 			return __( 'A remaining-payment link has been created for this booking, so a change that alters the total is not saved for now. The vehicle, dates and add-ons were not changed. To change the price, cancel the booking and create a new one.', 'mhm-rentiva' );
 		}
 

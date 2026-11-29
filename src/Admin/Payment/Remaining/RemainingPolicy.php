@@ -28,6 +28,30 @@ final class RemainingPolicy {
 	public const OPTION       = 'mhmrentiva_booking_remaining_payment_policy';
 	public const BOOKING_META = '_mhmrentiva_remaining_policy';
 
+	/** A vehicle of the site's own fleet. */
+	public const SIDE_SITE = 'site';
+
+	/** A vehicle a vendor lists on the site. */
+	public const SIDE_VENDOR = 'vendor';
+
+	/**
+	 * Who rents the vehicle out: the site itself, or a vendor. A booking that
+	 * has been paid stays on its side, since the payment was taken (and, for a
+	 * vendor, shared) on that side's terms.
+	 */
+	public static function owner_side(int $vehicle_id): string
+	{
+		/**
+		 * Filters who rents a vehicle out.
+		 *
+		 * @param string $side       'site' (the default) or 'vendor'.
+		 * @param int    $vehicle_id Vehicle post ID.
+		 */
+		$side = apply_filters('mhmrentiva_vehicle_owner_side', self::SIDE_SITE, $vehicle_id);
+
+		return self::SIDE_VENDOR === $side ? self::SIDE_VENDOR : self::SIDE_SITE;
+	}
+
 	/**
 	 * Policy that applies to new bookings of a vehicle.
 	 */
