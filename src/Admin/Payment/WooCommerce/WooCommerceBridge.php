@@ -2629,8 +2629,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		list($vehicle_id, $start_ts, $end_ts) = self::booking_window($booking_id);
 		if ($remaining && Status::CANCELLED === $status) {
 			// Paid all the same: the payment waits for the site
-			// (LatePayment), the booking stays cancelled.
-			self::park_late_payment($booking_id, $order, $old_status);
+			// (LatePayment), the booking stays cancelled. One that could
+			// not be parked now is tried again (settle_later()).
+			if ($order instanceof \WC_Order && ! self::park_late_payment($booking_id, $order, $old_status)) {
+				self::settle_later($booking_id, $order, $old_status);
+			}
 
 			return self::booking_gone_notice();
 		}
@@ -2690,7 +2693,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				return self::booked_meanwhile_notice($vehicle_id, $start_ts, $end_ts);
 			case 'gone':
 				// Cancelled between the first look and the lock.
-				self::park_late_payment($booking_id, $order, $old_status);
+				if ($order instanceof \WC_Order && ! self::park_late_payment($booking_id, $order, $old_status)) {
+					self::settle_later($booking_id, $order, $old_status);
+				}
 
 				return self::booking_gone_notice();
 			case 'write_failed':
@@ -3891,17 +3896,33 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
+	 * Late payments are parked for bookings whose remainder is collected
+	 * online. One collected at pickup keeps what it always got: the refusal
+	 * and the note on the order.
+	 */
+	private static function parks_late_payments(int $booking_id): bool
+	{
+		return \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id);
+	}
+
+	/**
 	 * A remaining payment arrived on a cancelled booking: park it for the site
 	 * (LatePayment::park()) -- the booking remembers the order, the customer
 	 * is told once, nothing is applied and nothing is reopened.
+	 *
+	 * @return bool False only when a late payment should have been parked and
+	 *              is not on record: the caller keeps it retryable
+	 *              (settle_later()). True when it was parked, was on record
+	 *              already, or is not a late payment to park at all.
 	 */
-	private static function park_late_payment(int $booking_id, ?\WC_Order $order, string $old_status): void
+	private static function park_late_payment(int $booking_id, \WC_Order $order, string $old_status): bool
 	{
-		if (! $order instanceof \WC_Order || ! self::is_late_payment($order, $old_status)) {
-			return;
+		if (! self::parks_late_payments($booking_id) || ! self::is_late_payment($order, $old_status)) {
+			return true;
 		}
 
-		\MHMRentiva\Admin\Payment\Remaining\LatePayment::park($booking_id, $order);
+		return \MHMRentiva\Admin\Payment\Remaining\LatePayment::park($booking_id, $order)
+			|| \MHMRentiva\Admin\Payment\Remaining\LatePayment::is_recorded($order);
 	}
 
 	/** Seconds until a remaining payment the booking's lock kept waiting is settled again. */
@@ -4086,11 +4107,16 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 		// The booking was cancelled between the payment's first look at it and
 		// this lock: the money is not applied to a booking that let go of its
-		// dates. It waits for the site instead.
-		if ($cancelled && self::is_late_payment($order, $old_status)) {
-			self::park_late_payment($booking_id, $order, $old_status);
+		// dates. It waits for the site instead. Judged only once it is on
+		// record; a park that did not land is tried again. A booking collected
+		// at pickup does not come here.
+		if ($cancelled && self::parks_late_payments($booking_id) && self::is_late_payment($order, $old_status)) {
+			if (self::park_late_payment($booking_id, $order, $old_status)) {
+				return true;
+			}
+			self::settle_later($booking_id, $order, $old_status);
 
-			return true;
+			return false;
 		}
 
 		// The first payment of a full booking on an online vehicle owes the total though 0 is stored.

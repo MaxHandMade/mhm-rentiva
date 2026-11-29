@@ -368,48 +368,20 @@
         }
 
         handleLatePaymentRefund(e) {
-            e.preventDefault();
-
-            const $button = $(e.currentTarget);
-            const bookingId = $button.data('booking-id');
-
-            if (!this.confirmAction(mhmDepositManagement.strings.confirmLatePaymentRefund)) {
-                return;
-            }
-
-            this.showLoading($button);
-
-            $.ajax({
-                url: mhmDepositManagement.ajaxUrl,
-                type: 'POST',
-                data: {
-                    action: 'mhmrentiva_late_payment_refund',
-                    nonce: mhmDepositManagement.nonce,
-                    booking_id: bookingId
-                },
-                success: (response) => {
-                    this.hideLoading($button);
-                    if (response.success) {
-                        this.showMessage('success', response.data.message, $button);
-                        this.refreshPage();
-                    } else {
-                        this.showMessage('error', response.data.message || mhmDepositManagement.strings.error, $button);
-                    }
-                },
-                error: () => {
-                    this.hideLoading($button);
-                    this.showMessage('error', mhmDepositManagement.strings.error, $button);
-                }
-            });
+            this.postLatePaymentAction('mhmrentiva_late_payment_refund', 'confirmLatePaymentRefund', e);
         }
 
         handleLatePaymentReopen(e) {
+            this.postLatePaymentAction('mhmrentiva_late_payment_reopen', 'confirmLatePaymentReopen', e);
+        }
+
+        postLatePaymentAction(action, confirmKey, e) {
             e.preventDefault();
 
             const $button = $(e.currentTarget);
             const bookingId = $button.data('booking-id');
 
-            if (!this.confirmAction(mhmDepositManagement.strings.confirmLatePaymentReopen)) {
+            if (!this.confirmAction(mhmDepositManagement.strings[confirmKey])) {
                 return;
             }
 
@@ -419,7 +391,7 @@
                 url: mhmDepositManagement.ajaxUrl,
                 type: 'POST',
                 data: {
-                    action: 'mhmrentiva_late_payment_reopen',
+                    action: action,
                     nonce: mhmDepositManagement.nonce,
                     booking_id: bookingId
                 },

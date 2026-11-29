@@ -202,7 +202,9 @@ final class Service {
 	 * from the order), and an amount above what that order can still give
 	 * back -- the rest is never taken from another order.
 	 *
-	 * The same gate, lock, status record and single e-mail as process().
+	 * The same gate, lock, status record and single e-mail as process() --
+	 * and stricter in one respect: when the booking's refund record cannot
+	 * move to pending, nothing is refunded at all.
 	 *
 	 * @return array{mhmrentiva_refund: string, mhmrentiva_refund_msg: string}
 	 */
@@ -222,6 +224,24 @@ final class Service {
 			return self::withLock(
 				$bookingId,
 				static function () use ( $bookingId, $orderId, $amountKurus, $reason, $surface ): array {
+					// withLock() has asked for pending. A refund record that has
+					// no edge to it (a closed one, or a hand transfer still
+					// waiting) could not record what follows either, and a
+					// refund nobody recorded tells the operator nothing about
+					// money still to be handed over. Nothing moves then.
+					$recorded = RefundStatus::get( $bookingId );
+					if ( RefundStatus::PENDING !== $recorded ) {
+						return array(
+							'mhmrentiva_refund'     => '0',
+							'mhmrentiva_refund_msg' => sprintf(
+								/* translators: 1: the booking's current refund status, 2: the WooCommerce order id. */
+								__( "The refund record of this booking ('%1\$s') cannot take another refund, so nothing was refunded. Refund order #%2\$d from its WooCommerce order screen.", 'mhm-rentiva' ),
+								$recorded,
+								$orderId
+							),
+						);
+					}
+
 					self::$inFlight[ $bookingId ] = true;
 
 					try {

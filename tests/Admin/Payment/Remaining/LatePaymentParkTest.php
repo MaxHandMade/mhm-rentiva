@@ -6,10 +6,13 @@ namespace MHMRentiva\Tests\Admin\Payment\Remaining;
 use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
 use MHMRentiva\Admin\Booking\Meta\BookingRefundMetaBox;
 use MHMRentiva\Admin\Payment\Core\Money;
+use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Remaining\LatePayment;
 use MHMRentiva\Admin\Payment\Remaining\RemainingHold;
+use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\Remaining\RemainingSchedule;
+use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\OnlineRemainderFixtures;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use MHMRentiva\Tests\Support\WooCommerceOptionSandbox;
@@ -175,14 +178,182 @@ final class LatePaymentParkTest extends WP_Ajax_UnitTestCase
 		$booking_id = $this->online_booking();
 		$link       = $this->link_for($booking_id);
 		update_post_meta($booking_id, '_mhmrentiva_status', 'cancelled');
+		// The deposit went back with the cancellation: that record is final.
+		update_post_meta($booking_id, RefundStatus::META_KEY, RefundStatus::COMPLETED);
+
+		$link->update_status('processing');
+
+		$this->assertSame( (string) $link->get_id(), $this->meta_of($booking_id, LatePayment::META));
+		$this->assertSame(RefundStatus::COMPLETED, RefundStatus::get($booking_id));
+		$this->assertSame(1, $this->late_mails());
+
+		// No refund can be recorded on that booking, so none is made: the
+		// site is sent to the order, and the payment keeps waiting.
+		wp_set_current_user($this->admin_id);
+		$result = LatePayment::refund($booking_id, $this->admin_id);
+
+		$this->assertFalse($result['ok']);
+		$this->assertStringContainsString('WooCommerce', $result['message']);
+		$this->assertSame(0, $this->refunded_minor( (int) $link->get_id()), 'No money moves without a record of it.');
+		$this->assertSame( (string) $link->get_id(), $this->meta_of($booking_id, LatePayment::META));
+
+		// Refunded from the order screen, the park ends on the next click.
+		wc_create_refund(
+			array(
+				'order_id' => (int) $link->get_id(),
+				'amount'   => 1000,
+			)
+		);
+		$result = LatePayment::refund($booking_id, $this->admin_id);
+		$this->assertTrue($result['ok'], $result['message']);
+		$this->assertSame('', $this->meta_of($booking_id, LatePayment::META));
+	}
+
+	public function test_only_a_late_payment_reopens_a_closed_refund_question(): void
+	{
+		$booking_id = $this->online_booking();
+		update_post_meta($booking_id, RefundStatus::META_KEY, RefundStatus::NOT_REQUIRED);
+
+		$this->assertTrue(RefundLock::acquire($booking_id));
+		try {
+			$this->assertFalse(RefundStatus::transition($booking_id, RefundStatus::NEEDS_REVIEW, array( 'surface' => 'auto_cancel' )));
+			$this->assertFalse(RefundStatus::transition($booking_id, RefundStatus::PENDING, array( 'reason' => 'late_payment' )));
+			$this->assertSame(RefundStatus::NOT_REQUIRED, RefundStatus::get($booking_id));
+			$this->assertTrue(RefundStatus::transition($booking_id, RefundStatus::NEEDS_REVIEW, array( 'reason' => 'late_payment' )));
+		} finally {
+			RefundLock::release($booking_id);
+		}
+		$this->assertContains(RefundStatus::NOT_REQUIRED, RefundStatus::terminalStates(), 'Still final for everything else.');
+	}
+
+	public function test_late_payment_refund_from_not_required(): void
+	{
+		$booking_id = $this->online_booking();
+		$link       = $this->link_for($booking_id);
+		$link_id    = (int) $link->get_id();
+		update_post_meta($booking_id, '_mhmrentiva_status', 'cancelled');
 		// The cancellation that kept the deposit closed the refund question.
 		update_post_meta($booking_id, RefundStatus::META_KEY, RefundStatus::NOT_REQUIRED);
 
 		$link->update_status('processing');
 
-		$this->assertSame( (string) $link->get_id(), $this->meta_of($booking_id, LatePayment::META));
-		$this->assertSame(RefundStatus::NOT_REQUIRED, RefundStatus::get($booking_id));
+		$this->assertSame( (string) $link_id, $this->meta_of($booking_id, LatePayment::META));
+		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($booking_id), 'The park shows in the refund record.');
+
+		wp_set_current_user($this->admin_id);
+		$result = LatePayment::refund($booking_id, $this->admin_id);
+
+		$this->assertTrue($result['ok'], $result['message']);
+		$this->assertSame(Money::toMinor('1000'), $this->refunded_minor($link_id));
+		$this->assertSame(0, $this->refunded_minor($this->orders[0]), 'The deposit is kept.');
+		// The test store has no gateway that refunds by itself.
+		wp_cache_delete($booking_id, 'post_meta');
+		$this->assertSame(RefundStatus::MANUAL_PENDING, RefundStatus::get($booking_id), 'The hand transfer still to make is on record.');
+		$this->assertStringContainsString('by hand', $result['message']);
+		$this->assertSame('', $this->meta_of($booking_id, LatePayment::META));
+	}
+
+	public function test_pickup_remaining_order_on_cancelled_booking_keeps_todays_behaviour(): void
+	{
+		$booking_id = $this->online_booking(-2 * HOUR_IN_SECONDS, array( RemainingPolicy::BOOKING_META => RemainingPolicy::PICKUP ));
+		$this->assertSame(RemainingPolicy::PICKUP, RemainingPolicy::of_booking($booking_id), 'PREMISE: collected at pickup.');
+		$link    = $this->link_for($booking_id);
+		$link_id = (int) $link->get_id();
+		update_post_meta($booking_id, '_mhmrentiva_status', 'cancelled');
+
+		$link->update_status('processing');
+		wc_get_order($link_id)->update_status('completed');
+
+		$this->assertSame('', $this->meta_of($booking_id, LatePayment::META));
+		$this->assertSame(0, $this->late_mails());
+		$this->assertSame('', RefundStatus::get($booking_id));
+		$order = wc_get_order($link_id);
+		$this->assertSame('', (string) $order->get_meta(LatePayment::META, true));
+		$this->assertSame('', (string) $order->get_meta('_mhmrentiva_remaining_retry', true));
+		$this->assertSame('cancelled', $this->status_of($booking_id));
+		$this->assertSame(1000.0, (float) $this->meta_of($booking_id, '_mhmrentiva_remaining_amount'));
+		$notes = implode(' | ', wp_list_pluck(wc_get_order_notes(array( 'order_id' => $link_id )), 'content'));
+		$this->assertStringContainsString('was not confirmed', $notes, 'The order still carries the note it always got.');
+		$this->assertStringNotContainsString('Refund box', $notes);
+
+		// Nor when handed in directly.
+		$this->assertFalse(LatePayment::park($booking_id, $order));
+		$this->assertSame('', $this->meta_of($booking_id, LatePayment::META));
+	}
+
+	public function test_failed_park_on_settlement_stays_retryable(): void
+	{
+		global $wpdb;
+
+		$booking_id = $this->online_booking();
+		$link       = $this->link_for($booking_id);
+		$link_id    = (int) $link->get_id();
+		// Records that disagree: the park cannot tell what is waiting.
+		add_post_meta($booking_id, LatePayment::META, '111');
+		add_post_meta($booking_id, LatePayment::META, '222');
+
+		$done  = false;
+		$name  = BookingMutex::name($booking_id);
+		$other = $this->other;
+		$sql   = $wpdb->prepare("UPDATE {$wpdb->postmeta} SET meta_value = 'cancelled' WHERE post_id = %d AND meta_key = '_mhmrentiva_status'", $booking_id);
+		$this->hook(
+			'query',
+			static function ($query) use (&$done, $name, $other, $sql) {
+				if (! $done && false !== strpos( (string) $query, 'GET_LOCK') && false !== strpos( (string) $query, $name)) {
+					$done = true;
+					$other->run($sql);
+				}
+
+				return $query;
+			}
+		);
+
+		$link->update_status('processing');
+
+		$this->assertTrue($done, 'PREMISE: the settlement asked for the lock.');
+		$this->assertSame(0, $this->late_mails(), 'PREMISE: not parked.');
+		$this->assertSame(1000.0, (float) $this->meta_of($booking_id, '_mhmrentiva_remaining_amount'));
+		$this->assertSame( (string) $link_id, $this->meta_of($booking_id, '_mhmrentiva_remaining_retry'), 'The payment is still to be dealt with.');
+		$this->assertNotFalse(wp_next_scheduled('mhmrentiva_remaining_settle_retry', array( $booking_id, $link_id )));
+		$this->assertSame('1', (string) wc_get_order($link_id)->get_meta('_mhmrentiva_remaining_retry', true));
+
+		// The records are put right; the next attempt parks it.
+		delete_post_meta($booking_id, LatePayment::META);
+		WooCommerceBridge::retry_remaining_settlement($booking_id, $link_id);
+
+		$this->assertSame( (string) $link_id, $this->meta_of($booking_id, LatePayment::META));
 		$this->assertSame(1, $this->late_mails());
+		$this->assertSame('', $this->meta_of($booking_id, '_mhmrentiva_remaining_retry'));
+	}
+
+	public function test_busy_park_on_confirmation_is_retried(): void
+	{
+		$booking_id = $this->online_booking();
+		$link       = $this->link_for($booking_id);
+		$link_id    = (int) $link->get_id();
+		update_post_meta($booking_id, '_mhmrentiva_status', 'cancelled');
+
+		// Somebody else is deciding on the booking when the payment lands.
+		$this->wait_one_second();
+		$this->assertTrue($this->other->lock(BookingMutex::name($booking_id)));
+
+		$link->update_status('processing');
+
+		$this->assertSame('', $this->meta_of($booking_id, LatePayment::META), 'PREMISE: not parked while busy.');
+		$this->assertSame( (string) $link_id, $this->meta_of($booking_id, '_mhmrentiva_remaining_retry'));
+		$this->assertNotFalse(wp_next_scheduled('mhmrentiva_remaining_settle_retry', array( $booking_id, $link_id )));
+
+		// A later status change of the order does not lose it either.
+		wc_get_order($link_id)->update_status('completed');
+		$this->assertSame( (string) $link_id, $this->meta_of($booking_id, '_mhmrentiva_remaining_retry'));
+
+		$this->other->unlock(BookingMutex::name($booking_id));
+		WooCommerceBridge::retry_remaining_settlement($booking_id, $link_id);
+
+		$this->assertSame( (string) $link_id, $this->meta_of($booking_id, LatePayment::META));
+		$this->assertSame(1, $this->late_mails());
+		$this->assertSame('', $this->meta_of($booking_id, '_mhmrentiva_remaining_retry'));
+		$this->assertSame('cancelled', $this->status_of($booking_id));
 	}
 
 	public function test_settlement_after_cancel_parks_the_payment(): void
@@ -275,6 +446,43 @@ final class LatePaymentParkTest extends WP_Ajax_UnitTestCase
 		$this->assertSame( (string) $link_id, $this->meta_of($booking_id, LatePayment::META), 'Still parked: the payment can be refunded instead.');
 		$this->assertSame('', $this->meta_of($booking_id, RemainingHold::HOLD_META));
 		$this->assertSame(1000.0, (float) $this->meta_of($booking_id, '_mhmrentiva_remaining_amount'));
+	}
+
+	public function test_reopen_refused_after_refund(): void
+	{
+		// The deposit went back after the cancellation.
+		list($booking_id, $link_id) = $this->parked_booking();
+		$start                      = time() + 10 * DAY_IN_SECONDS;
+		$this->set_window($booking_id, $start, $start + 2 * DAY_IN_SECONDS);
+		wc_create_refund(
+			array(
+				'order_id' => $this->orders[0],
+				'amount'   => 500,
+			)
+		);
+		wp_set_current_user($this->admin_id);
+
+		$result = LatePayment::reopen($booking_id, $this->admin_id);
+
+		$this->assertFalse($result['ok']);
+		$this->assertStringContainsString('already been refunded', $result['message']);
+		$this->assertSame('cancelled', $this->status_of($booking_id));
+		$this->assertSame( (string) $link_id, $this->meta_of($booking_id, LatePayment::META), 'The late payment can still be refunded.');
+		$this->assertSame(1000.0, (float) $this->meta_of($booking_id, '_mhmrentiva_remaining_amount'));
+
+		// Nor when the refund record says a refund ran, whatever the orders show.
+		$second = $this->online_booking();
+		$link   = $this->link_for($second);
+		update_post_meta($second, '_mhmrentiva_status', 'cancelled');
+		$link->update_status('processing');
+		$this->set_window($second, $start + 20 * DAY_IN_SECONDS, $start + 22 * DAY_IN_SECONDS);
+		update_post_meta($second, RefundStatus::META_KEY, RefundStatus::MANUAL_PENDING);
+
+		$result = LatePayment::reopen($second, $this->admin_id);
+
+		$this->assertFalse($result['ok']);
+		$this->assertStringContainsString('already been refunded', $result['message']);
+		$this->assertSame('cancelled', $this->status_of($second));
 	}
 
 	public function test_late_payment_reopen_places_hold(): void

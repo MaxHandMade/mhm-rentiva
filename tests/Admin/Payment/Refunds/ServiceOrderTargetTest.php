@@ -5,6 +5,7 @@ namespace MHMRentiva\Tests\Admin\Payment\Refunds;
 
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Refunds\Service;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use WP_UnitTestCase;
@@ -177,12 +178,35 @@ final class ServiceOrderTargetTest extends WP_UnitTestCase
 		$this->assertSame(0, $this->refunded( (int) $remainder->get_id()));
 		$this->assertSame(0, $this->refunded( (int) $deposit->get_id()), 'The rest is not taken from another order.');
 
-		// What is left after a refund is the cap.
-		$this->assertSame('1', Service::processOrder($booking_id, (int) $remainder->get_id(), Money::toMinor('50'), 'late payment', $this->admin_id)['mhmrentiva_refund']);
+		// What is left after a refund made on the order screen is the cap.
+		wc_create_refund(
+			array(
+				'order_id' => (int) $remainder->get_id(),
+				'amount'   => 50,
+			)
+		);
 		$this->assertSame('0', Service::processOrder($booking_id, (int) $remainder->get_id(), Money::toMinor('30'), 'late payment', $this->admin_id)['mhmrentiva_refund']);
+		$this->assertSame(Money::toMinor('50'), $this->refunded( (int) $remainder->get_id()));
 		$this->assertSame('1', Service::processOrder($booking_id, (int) $remainder->get_id(), Money::toMinor('20'), 'late payment', $this->admin_id)['mhmrentiva_refund']);
 		$this->assertSame(Money::toMinor('70'), $this->refunded( (int) $remainder->get_id()));
 		$this->assertSame(0, $this->refunded( (int) $deposit->get_id()));
+	}
+
+	public function test_process_order_moves_no_money_when_the_refund_cannot_be_recorded(): void
+	{
+		foreach (array( RefundStatus::NOT_REQUIRED, RefundStatus::COMPLETED, RefundStatus::MANUAL_PENDING ) as $closed) {
+			$booking_id = $this->booking();
+			$order      = $this->paid_order(array( array( $booking_id, '70' ) ), $booking_id);
+			// No edge leads from here to a refund in progress.
+			update_post_meta($booking_id, RefundStatus::META_KEY, $closed);
+
+			$result = Service::processOrder($booking_id, (int) $order->get_id(), Money::toMinor('70'), 'late payment', $this->admin_id);
+
+			$this->assertSame('0', $result['mhmrentiva_refund'], $closed);
+			$this->assertStringContainsString('WooCommerce', $result['mhmrentiva_refund_msg'], $closed);
+			$this->assertSame(0, $this->refunded( (int) $order->get_id()), $closed . ': a refund with no record of it is not made.');
+			$this->assertSame($closed, RefundStatus::get($booking_id));
+		}
 	}
 
 	public function test_process_order_refuses_an_actor_who_may_not_move_money(): void

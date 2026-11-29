@@ -71,6 +71,12 @@ final class LatePayment {
 	 * dealt with since -- is left alone, as is one whose payment was applied
 	 * to the booking while it stood. Decided under the booking's lock, on the
 	 * status the database holds: a booking that is not cancelled is not parked.
+	 * Only a booking whose remainder is collected online is parked; one
+	 * collected at pickup keeps the order note it always got.
+	 *
+	 * False also means "could not be parked now" -- the lock was busy, the
+	 * booking could not be read. The caller keeps the payment retryable
+	 * unless is_recorded() says the order is on record already.
 	 *
 	 * @return bool Whether the payment was parked by this call.
 	 */
@@ -80,7 +86,10 @@ final class LatePayment {
 		if ($booking_id <= 0 || $order_id <= 0 || null === $order->get_date_paid()) {
 			return false;
 		}
-		if ('' !== (string) $order->get_meta(self::META, true) || '' !== (string) $order->get_meta('_mhmrentiva_remaining_applied', true)) {
+		if (RemainingPolicy::ONLINE !== RemainingPolicy::of_booking($booking_id)) {
+			return false;
+		}
+		if (self::is_recorded($order) || '' !== (string) $order->get_meta('_mhmrentiva_remaining_applied', true)) {
 			return false;
 		}
 
@@ -93,31 +102,47 @@ final class LatePayment {
 				BookingMutex::waitSeconds($booking_id)
 			);
 		} catch (BookingMutexBusy $e) {
-			// Never out of here: this runs inside WooCommerce's order-status hook.
-			AdvancedLogger::error_linked(
-				/* translators: %d: the WooCommerce order id. */
-				sprintf(__('A payment (order #%d) arrived on this cancelled booking while the booking was being changed elsewhere, and could not be recorded as waiting for review. Check the order in WooCommerce and refund it by hand if needed.', 'mhm-rentiva'), $order_id),
-				$booking_id,
-				array(
-					'order_id' => $order_id,
-					'origin'   => self::LOG_SURFACE,
-					'reason'   => 'late_payment_busy',
-				),
-				AdvancedLogger::CATEGORY_PAYMENT
-			);
-
+			// Never out of here: this runs inside WooCommerce's order-status
+			// hook. Nothing was decided; the caller tries again.
 			return false;
 		}
+	}
+
+	/**
+	 * Is this order on record as a late payment -- parked now, or parked
+	 * before and dealt with since?
+	 */
+	public static function is_recorded(\WC_Order $order): bool
+	{
+		return '' !== (string) $order->get_meta(self::META, true);
 	}
 
 	private static function park_under_lock(int $booking_id, \WC_Order $order): bool
 	{
 		$order_id = (int) $order->get_id();
 
+		// Locking reads, the booking's row first: inside a transaction opened
+		// around the status change a plain read would answer from that
+		// transaction's older view, and miss a cancellation committed since.
 		try {
-			$status = BookingMetaReader::one($booking_id, '_mhmrentiva_status');
-			$parked = (int) BookingMetaReader::one($booking_id, self::META);
+			BookingMetaReader::lockBookingRow($booking_id);
+			$status = BookingMetaReader::one($booking_id, '_mhmrentiva_status', true);
+			$parked = (int) BookingMetaReader::one($booking_id, self::META, true);
+		} catch (BookingMutexBusy $e) {
+			throw $e;
 		} catch (\RuntimeException $e) {
+			AdvancedLogger::error_linked(
+				/* translators: %d: the WooCommerce order id. */
+				sprintf(__('A payment (order #%d) arrived on this cancelled booking, but the booking could not be read, so the payment was not recorded as waiting for review yet. It will be tried again.', 'mhm-rentiva'), $order_id),
+				$booking_id,
+				array(
+					'order_id' => $order_id,
+					'origin'   => self::LOG_SURFACE,
+					'reason'   => 'late_payment_read_failed',
+				),
+				AdvancedLogger::CATEGORY_PAYMENT
+			);
+
 			return false;
 		}
 		if (Status::CANCELLED !== $status || $parked === $order_id) {
@@ -193,10 +218,12 @@ final class LatePayment {
 	}
 
 	/**
-	 * Flag the booking's refund for review. The refund record reaches that
-	 * state only while no refund flow has run on the booking; one that was
-	 * closed already (a cancellation that kept the deposit) stays as it is,
-	 * and the park itself is what the site sees.
+	 * Flag the booking's refund for review, so the park shows in the refund
+	 * record and a refund of the late payment has a status to be recorded in.
+	 * Reached from an empty record and from one a cancellation closed with
+	 * nothing to return (not_required; RefundStatus::REASON_LATE_PAYMENT). A
+	 * record of a refund that did run stays as it is: the park itself is what
+	 * the site sees then, and the late payment is refunded from its order.
 	 *
 	 * @return bool Whether the booking's refund is flagged for review now.
 	 */
@@ -207,7 +234,7 @@ final class LatePayment {
 		}
 
 		try {
-			$moved = RefundStatus::transition($booking_id, RefundStatus::NEEDS_REVIEW, array( 'surface' => 'auto_cancel' ));
+			$moved = RefundStatus::transition($booking_id, RefundStatus::NEEDS_REVIEW, array( 'reason' => RefundStatus::REASON_LATE_PAYMENT ));
 
 			return $moved || RefundStatus::NEEDS_REVIEW === RefundStatus::get($booking_id);
 		} finally {
@@ -301,6 +328,10 @@ final class LatePayment {
 			return self::answer(true, $message);
 		}
 
+		// A park whose flag did not land (the refund lock was busy then) gets
+		// it now: the refund needs a record to be written in.
+		self::flag_for_review($booking_id);
+
 		$result = Service::processOrder(
 			$booking_id,
 			$order_id,
@@ -381,7 +412,17 @@ final class LatePayment {
 			return self::answer(false, __('No late payment is waiting on this booking.', 'mhm-rentiva'));
 		}
 
+		// A booking whose money went back is not brought back: reopened, the
+		// kept payment would settle its balance and it would read as paid in
+		// full with the deposit gone.
 		wp_cache_delete($booking_id, 'post_meta');
+		$refund_record = RefundStatus::get($booking_id);
+		if (! in_array($refund_record, array( '', RefundStatus::NOT_REQUIRED, RefundStatus::NEEDS_REVIEW ), true)
+			|| PaymentState::forBooking($booking_id, true)->refunded() > 0
+		) {
+			return self::answer(false, __('This booking\'s payment has already been refunded, so it cannot be reopened. Create a new booking instead.', 'mhm-rentiva'));
+		}
+
 		list($vehicle_id, $start_ts, $end_ts) = WooCommerceBridge::booking_window($booking_id);
 		if ($vehicle_id <= 0) {
 			return self::answer(false, __('This booking has no vehicle or dates that can be checked, so it was not reopened. Refund the late payment instead.', 'mhm-rentiva'));
@@ -492,7 +533,22 @@ final class LatePayment {
 	 */
 	private static function close_review(int $booking_id): void
 	{
-		if (! RefundLock::acquire($booking_id)) {
+		// The refund lock is held for moments; one more try before giving up.
+		$locked = false;
+		for ($attempt = 0; $attempt < 2 && ! $locked; ++$attempt) {
+			$locked = RefundLock::acquire($booking_id);
+		}
+		if (! $locked) {
+			AdvancedLogger::error_linked(
+				__('The booking was reopened, but its refund record could not be updated because it was in use: it still says a refund is waiting for review. Close that review in the Refund box.', 'mhm-rentiva'),
+				$booking_id,
+				array(
+					'origin' => self::LOG_SURFACE,
+					'reason' => 'late_payment_review_not_closed',
+				),
+				AdvancedLogger::CATEGORY_PAYMENT
+			);
+
 			return;
 		}
 
