@@ -401,6 +401,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_refund_txn_id',
 			'_mhmrentiva_refunded_amount',
 			'_mhmrentiva_release_after',
+			'_mhmrentiva_remaining_admin_hold',
 			'_mhmrentiva_remaining_amount',
 			'_mhmrentiva_remaining_applied',
 			'_mhmrentiva_remaining_deadline',

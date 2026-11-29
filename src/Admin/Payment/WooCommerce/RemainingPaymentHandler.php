@@ -243,12 +243,7 @@ final class RemainingPaymentHandler {
 
 		return self::at_debt_precision(
 			static function () use ($booking_id, $order_ids): int {
-				if (function_exists('wc_get_container') && class_exists(\Automattic\WooCommerce\Caches\OrderCache::class)) {
-					$order_cache = wc_get_container()->get(\Automattic\WooCommerce\Caches\OrderCache::class);
-					foreach ($order_ids as $order_id) {
-						$order_cache->remove( (int) $order_id);
-					}
-				}
+				\MHMRentiva\Admin\Payment\Core\PaymentState::forgetLoadedOrders($order_ids);
 
 				return \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id)->paidThroughOrders();
 			}

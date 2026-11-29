@@ -378,6 +378,9 @@ src/Admin/Booking/Core/Hooks.php
 src/Admin/Booking/Core/PaymentView.php
 src/Admin/Booking/Core/Status.php
 src/Admin/Booking/Helpers/BookingConflicts.php
+src/Admin/Booking/Helpers/BookingMetaReader.php
+src/Admin/Booking/Helpers/BookingMutex.php
+src/Admin/Booking/Helpers/BookingMutexBusy.php
 src/Admin/Booking/Helpers/Cache.php
 src/Admin/Booking/Helpers/CancellationHandler.php
 src/Admin/Booking/Helpers/CancellationWindow.php

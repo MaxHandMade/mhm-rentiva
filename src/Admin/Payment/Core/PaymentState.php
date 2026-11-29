@@ -85,10 +85,25 @@ final class PaymentState {
 	 * Named forBooking() rather than for(): `for` is a reserved
 	 * word and, while PHP 7+ accepts it as a method name, it reads badly at
 	 * every call site.
+	 *
+	 * @param bool $fresh Read the booking's orders from the database even when
+	 *                    this request has loaded them already: WooCommerce keeps
+	 *                    a loaded order for the rest of the request, so an order
+	 *                    another request has paid since still reads unpaid. For
+	 *                    a decision taken under a lock.
 	 */
-	public static function forBooking(int $booking_id): self
+	public static function forBooking(int $booking_id, bool $fresh = false): self
 	{
-		$online    = RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id);
+		if ($fresh) {
+			// The pointers below are read through the meta API.
+			wp_cache_delete($booking_id, 'post_meta');
+		}
+
+		$online = RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id);
+		if ($fresh && function_exists('wc_get_order')) {
+			self::forgetLoadedOrders(self::candidateOrders($booking_id, $online));
+		}
+
 		$order_ids = self::resolvePaidOrders($booking_id, $online);
 
 		$unattributable = false;
@@ -248,23 +263,9 @@ final class PaymentState {
 			return array();
 		}
 
-		$candidates = array(
-			BookingQueryHelper::resolve_wc_order_id($booking_id),
-			(int) get_post_meta($booking_id, '_mhmrentiva_remaining_order_id', true),
-		);
-
-		if ($online) {
-			$found = array_values(array_unique(array_merge(
-				self::ordersWithBookingLine($booking_id),
-				self::ordersWithBookingMeta($booking_id)
-			)));
-			sort($found);
-			$candidates = array_merge($candidates, $found);
-		}
-
 		$paid = array();
 
-		foreach ($candidates as $order_id) {
+		foreach (self::candidateOrders($booking_id, $online) as $order_id) {
 			if ($order_id <= 0 || in_array($order_id, $paid, true)) {
 				continue;
 			}
@@ -280,6 +281,52 @@ final class PaymentState {
 		}
 
 		return $paid;
+	}
+
+	/**
+	 * The orders that may hold this booking's money, paid or not: its two
+	 * pointers first, then -- for a booking whose remainder is collected
+	 * online -- every order carrying its id.
+	 *
+	 * @return int[]
+	 */
+	private static function candidateOrders(int $booking_id, bool $online): array
+	{
+		$candidates = array(
+			BookingQueryHelper::resolve_wc_order_id($booking_id),
+			(int) get_post_meta($booking_id, '_mhmrentiva_remaining_order_id', true),
+		);
+
+		if ($online) {
+			$found = array_values(array_unique(array_merge(
+				self::ordersWithBookingLine($booking_id),
+				self::ordersWithBookingMeta($booking_id)
+			)));
+			sort($found);
+			$candidates = array_merge($candidates, $found);
+		}
+
+		return $candidates;
+	}
+
+	/**
+	 * Drop these orders from WooCommerce's in-request order cache, so the next
+	 * wc_get_order() reads them from the database.
+	 *
+	 * @param int[] $order_ids
+	 */
+	public static function forgetLoadedOrders(array $order_ids): void
+	{
+		if (! function_exists('wc_get_container') || ! class_exists(\Automattic\WooCommerce\Caches\OrderCache::class)) {
+			return;
+		}
+
+		$order_cache = wc_get_container()->get(\Automattic\WooCommerce\Caches\OrderCache::class);
+		foreach ($order_ids as $order_id) {
+			if ( (int) $order_id > 0) {
+				$order_cache->remove( (int) $order_id);
+			}
+		}
 	}
 
 	/**

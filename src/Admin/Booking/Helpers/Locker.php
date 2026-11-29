@@ -117,9 +117,35 @@ final class Locker {
 	 * commits the open one implicitly and drops its row locks, with no error
 	 * (WooCommerceBridge.php:1822-1827 relies on knowing this). Both lock
 	 * methods therefore refuse to open a second one, in either order (PR-2 A5).
-	 * A transaction opened by other code is not seen here.
+	 * A transaction opened by other code is seen only when that code says so
+	 * (enterForeignTransaction()).
 	 */
 	private static bool $open = false;
+
+	/**
+	 * Tell the lock methods that a transaction this class did not open is open
+	 * on this request, so that neither opens one inside it: the second
+	 * START TRANSACTION would commit the caller's half-done work.
+	 *
+	 * @return bool What the flag held before; hand it to leaveForeignTransaction().
+	 */
+	public static function enterForeignTransaction(): bool {
+		$previous   = self::$open;
+		self::$open = true;
+
+		return $previous;
+	}
+
+	/**
+	 * The caller's transaction has ended. The flag goes back to what it held
+	 * before, never to a bare false: a caller that was itself reached inside
+	 * one of this class's locks must not mark that lock as gone.
+	 *
+	 * @param bool $previous What enterForeignTransaction() returned.
+	 */
+	public static function leaveForeignTransaction( bool $previous ): void {
+		self::$open = $previous;
+	}
 
 	private static function may_open(): bool {
 		if ( ! self::$open ) {

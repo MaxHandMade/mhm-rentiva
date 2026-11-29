@@ -845,6 +845,9 @@ final class PrefixMigrationMap {
         // ElementorPlainTextMigration::CRON_HOOK (DB schema 4.6.0): the single
         // event that drives the plain text rebuild batch by batch.
         'mhmrentiva_rebuild_elementor_plain_text',
+        // WooCommerceBridge::settle_later(): the single event that settles a
+        // remaining payment which arrived while its booking's lock was held.
+        'mhmrentiva_remaining_settle_retry',
     ];
 
     /**
