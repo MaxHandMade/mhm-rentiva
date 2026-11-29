@@ -3011,6 +3011,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * woocommerce_check_cart_items, where validate_cart_availability() removes
 	 * a refused line.) A retry of the same order does not collide with the
 	 * booking its first attempt made (own_booking_of_cart_line()).
+	 * A Store API cart GET can consume the once-only deposit repricing refusal;
+	 * the customer has then seen the new total.
 	 *
 	 * @param \WP_Error $errors Collected by WooCommerce.
 	 * @param mixed     $cart   The cart.
@@ -3136,6 +3138,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			);
 			if ($halt) {
 				self::halt_checkout(__('The amount for this booking no longer matches its payment option. Please check your cart and place the order again.', 'mhm-rentiva'), $order_id);
+			}
+			// After payment nothing can stop: cancel, as for any refused rental.
+			$order = function_exists('wc_get_order') ? call_user_func('wc_get_order', $order_id) : false;
+			if ($order) {
+				$order->update_status('cancelled', __('Booking cancelled: the amount paid does not match the deposit of the booking.', 'mhm-rentiva'));
 			}
 			return null;
 		}

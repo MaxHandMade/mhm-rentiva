@@ -334,6 +334,37 @@ final class RemainingFreezeTest extends WP_Ajax_UnitTestCase
 		$this->assertSame(0, $this->bookings_of_vehicle(), 'No booking is written from an inconsistent line.');
 	}
 
+	public function test_fallback_refuses_inconsistent_deposit_line_like_the_sibling_refusal(): void
+	{
+		$this->require_woocommerce();
+		$product = $this->ensure_booking_product('1');
+
+		// Paid, and the order-placed hooks never booked it: the thank-you
+		// fallback is the writer, and it can no longer stop the payment.
+		$order = wc_create_order();
+		$item  = new \WC_Order_Item_Product();
+		$item->set_product($product);
+		$item->set_quantity(1);
+		$item->set_subtotal(2000.0);
+		$item->set_total(2000.0);
+		$item->add_meta_data('_mhmrentiva_booking_data', $this->snapshot(30));
+		$item->add_meta_data('_mhmrentiva_booking_pending', true);
+		$item->add_meta_data('_mhmrentiva_booking_price', 2000.0);
+		$order->add_item($item);
+		$order->calculate_totals();
+		$order->set_status('processing');
+		$order->save();
+
+		WooCommerceBridge::create_booking_from_order_fallback($order->get_id());
+
+		$order = wc_get_order($order->get_id());
+		$this->assertSame('cancelled', $order->get_status(), 'Cancelled, as a refused rental is after payment.');
+		$notes = array_map(static fn($note): string => (string) $note->content, wc_get_order_notes(array( 'order_id' => $order->get_id() )));
+		$this->assertNotEmpty(array_filter($notes, static fn(string $note): bool => str_contains($note, 'does not match the deposit')), implode(' | ', $notes));
+		$this->assertSame(0, (int) $order->get_meta('_mhmrentiva_booking_id'));
+		$this->assertSame(0, $this->bookings_of_vehicle());
+	}
+
 	public function test_writer_accepts_a_consistent_deposit_line(): void
 	{
 		$this->require_woocommerce();
