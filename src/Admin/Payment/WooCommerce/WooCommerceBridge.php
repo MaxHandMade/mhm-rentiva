@@ -4371,6 +4371,22 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				return;
 			}
 
+			// WooCommerce stamps an order moved to completed as paid, and the
+			// order handler then writes the booking paid. Where the remainder
+			// is collected online only money that arrived through an order is
+			// paid: an order still waiting for it (a bank transfer on hold, a
+			// cash-on-delivery order) stays as it is, and the booking stays a
+			// debt for the administrator.
+			if (\MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking( (int) $booking_id)
+				&& null === $order->get_date_paid()) {
+				\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
+					(int) $booking_id,
+					__('The booking was completed, but its order is still waiting for payment, so the order was not marked completed.', 'mhm-rentiva'),
+					'payment_update'
+				);
+				return;
+			}
+
 			$order->update_status(
 				'completed',
 				__('Booking completed — rental period ended.', 'mhm-rentiva')

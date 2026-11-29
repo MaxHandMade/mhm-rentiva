@@ -136,8 +136,10 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'WooCommerceBridge::settle_remaining_under_lock'   => self::ORDER,
 		// A completed booking moves its processing or on-hold order to
 		// completed; WooCommerce then stamps the order paid, and the order
-		// handler writes the booking paid -- on an on-hold (unpaid bank
-		// transfer) order too.
+		// handler writes the booking paid. On an online booking only an order
+		// whose money arrived is moved (CompletingDoesNotCompleteUnpaidOrderTest);
+		// on a booking paid at pickup an on-hold (unpaid bank transfer) order
+		// is still moved, and the booking written paid.
 		'WooCommerceBridge::sync_completed_to_wc'          => self::SETTLED,
 	);
 
