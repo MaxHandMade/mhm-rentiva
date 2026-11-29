@@ -1219,6 +1219,10 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 					return null;
 				}
 
+				// The remainder terms the booking is made under, in the same
+				// transaction as the booking itself.
+				\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::apply( (int) $booking_id, $vehicle_id);
+
 				return (int) $booking_id;
 			}
 		);

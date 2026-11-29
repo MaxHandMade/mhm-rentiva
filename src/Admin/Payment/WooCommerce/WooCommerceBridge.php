@@ -74,6 +74,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		add_filter('woocommerce_available_payment_gateways', array( self::class, 'without_cash_on_delivery' ), 10, 1);
 		// The list is only what is shown; these refuse on every classic entry.
 		add_action('woocommerce_after_checkout_validation', array( self::class, 'refuse_cash_on_delivery_at_checkout' ), 20, 2);
+		// A deposit line repriced to the full amount on this submission.
+		add_action('woocommerce_after_checkout_validation', array( self::class, 'refuse_repriced_deposit_at_checkout' ), 10, 2);
 		add_action('woocommerce_before_pay_action', array( self::class, 'refuse_cash_on_delivery_on_pay' ), 5, 1);
 		// A refused classic order-pay keeps no COD method (WooCommerce saves it
 		// before it counts the notices).
@@ -861,12 +863,109 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return;
 		}
 
+		self::reprice_late_deposit_lines($cart);
+
 		foreach ($cart->get_cart() as $cart_item) {
 			if (isset($cart_item['mhmrentiva_booking_price'])) {
 				// Set cart item price to deposit amount (for payment)
 				$cart_item['data']->set_price($cart_item['mhmrentiva_booking_price']);
 				self::name_booking_line($cart_item);
 			}
+		}
+	}
+
+	/**
+	 * This request repriced a deposit line to the full amount
+	 * (reprice_late_deposit_lines()); read once by the checkout refusals.
+	 */
+	private static bool $deposit_repriced = false;
+
+	/**
+	 * A deposit line whose pickup no longer leaves a day to pay a remainder
+	 * collected online becomes a full payment.
+	 *
+	 * The line was priced as a deposit when it reached the cart; time passed
+	 * before checkout. Classic and block checkout both total the cart through
+	 * woocommerce_before_calculate_totals, so this is the one place a deposit
+	 * line changes. The snapshot is rewritten as a full payment (deposit =
+	 * total), the shape every later step already reads as "no deposit": the
+	 * checkout's payment choice offers only full payment, and the booking is
+	 * written as one.
+	 *
+	 * @param mixed $cart The cart being totalled.
+	 */
+	private static function reprice_late_deposit_lines($cart): void
+	{
+		if (! $cart instanceof \WC_Cart) {
+			return;
+		}
+
+		foreach ($cart->get_cart() as $key => $cart_item) {
+			if (empty($cart_item['mhmrentiva_booking_pending']) || ! isset($cart_item['mhmrentiva_booking_data']) || ! is_array($cart_item['mhmrentiva_booking_data'])) {
+				continue;
+			}
+
+			$booking_data = $cart_item['mhmrentiva_booking_data'];
+			if ('deposit' !== self::snapshot_payment_type($booking_data)) {
+				continue;
+			}
+
+			$vehicle_id = (int) ( $booking_data['vehicle_id'] ?? 0 );
+			$total      = (float) ( $booking_data['total_price'] ?? 0 );
+			$start_ts   = self::parse_datetime_to_timestamp( (string) ( $booking_data['pickup_date'] ?? '' ), (string) ( $booking_data['pickup_time'] ?? '' ));
+			if ($vehicle_id <= 0 || $total <= 0 || ! $start_ts) {
+				continue;
+			}
+			if (\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed($vehicle_id, $start_ts)) {
+				continue;
+			}
+
+			$booking_data['payment_type']     = 'full';
+			$booking_data['deposit_amount']   = $total;
+			$booking_data['remaining_amount'] = 0;
+			$booking_data['deposit_type']     = \MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator::TYPE_FULL_PAYMENT;
+			$booking_data['payment_display']  = __('Full Payment', 'mhm-rentiva');
+			if (isset($booking_data['pay_now_price'])) {
+				$booking_data['pay_now_price'] = $total;
+			}
+
+			$cart->cart_contents[ $key ]['mhmrentiva_booking_data']  = $booking_data;
+			$cart->cart_contents[ $key ]['mhmrentiva_booking_price'] = $total;
+
+			self::$deposit_repriced = true;
+		}
+	}
+
+	/**
+	 * Whether this request turned a deposit line into a full payment; asking
+	 * clears it, so a checkout is refused for it once.
+	 */
+	private static function take_deposit_repricing(): bool
+	{
+		$repriced               = self::$deposit_repriced;
+		self::$deposit_repriced = false;
+
+		return $repriced;
+	}
+
+	private static function deposit_repriced_notice(): string
+	{
+		return __('The deposit is no longer available for this pickup time, so the full amount is now due. Please check the new total and place the order again.', 'mhm-rentiva');
+	}
+
+	/**
+	 * Classic checkout: the order is not placed on a total the customer has
+	 * not seen. The submission that repriced a deposit line is refused once;
+	 * the next one charges the total now shown.
+	 *
+	 * @param mixed $data   The posted checkout data.
+	 * @param mixed $errors The validation errors.
+	 */
+	public static function refuse_repriced_deposit_at_checkout($data, $errors): void
+	{
+		unset($data);
+		if ($errors instanceof \WP_Error && self::take_deposit_repricing()) {
+			$errors->add('mhmrentiva_deposit_unavailable', self::deposit_repriced_notice());
 		}
 	}
 
@@ -1356,7 +1455,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 				// Create booking from cart data
 				try {
-					$booking_id = self::create_booking_from_data($booking_data, $order_id, $halt);
+					$line_price = $item->get_meta('_mhmrentiva_booking_price', true);
+					$booking_id = self::create_booking_from_data($booking_data, (int) $order_id, $halt, is_numeric($line_price) ? (float) $line_price : null);
 					if ($halt && ! $booking_id) {
 						self::halt_checkout(__('Your booking could not be created and no payment was taken. Please try again.', 'mhm-rentiva'), (int) $order_id);
 					}
@@ -2921,6 +3021,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return;
 		}
 
+		// The same once-only refusal the classic checkout makes
+		// (refuse_repriced_deposit_at_checkout()).
+		if (self::take_deposit_repricing()) {
+			$errors->add('mhmrentiva_deposit_unavailable', self::deposit_repriced_notice());
+		}
+
 		$seen = array();
 		foreach ($cart->get_cart() as $cart_item) {
 			if (empty($cart_item['mhmrentiva_booking_pending']) || ! isset($cart_item['mhmrentiva_booking_data'])) {
@@ -3004,11 +3110,35 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 	/**
 	 * Create booking from booking data array
+	 *
+	 * @param float|null $line_price What the order line charged for this booking
+	 *                               (its `_mhmrentiva_booking_price`); null when unknown.
 	 */
-	private static function create_booking_from_data(array $booking_data, int $order_id, bool $halt = false): ?int
+	private static function create_booking_from_data(array $booking_data, int $order_id, bool $halt = false, ?float $line_price = null): ?int
 	{
 		$booking_data['payment_type'] = self::snapshot_payment_type($booking_data);
 		$booking_data                 = self::with_order_contact($booking_data, $order_id);
+
+		// A deposit booking must have been charged its deposit. The cart is
+		// where a deposit turns into a full payment (reprice_late_deposit_lines());
+		// a line that disagrees with its snapshot is refused, never rewritten here.
+		if ('deposit' === $booking_data['payment_type'] && null !== $line_price
+			&& Money::toMinor($line_price) !== Money::toMinor( (float) ( $booking_data['deposit_amount'] ?? 0 ))) {
+			AdvancedLogger::error(
+				'Cannot create booking - the order line does not charge the deposit its payment type says',
+				array(
+					'order_id'       => $order_id,
+					'vehicle_id'     => $booking_data['vehicle_id'] ?? 0,
+					'line_price'     => $line_price,
+					'deposit_amount' => $booking_data['deposit_amount'] ?? null,
+				),
+				AdvancedLogger::CATEGORY_BOOKING
+			);
+			if ($halt) {
+				self::halt_checkout(__('The amount for this booking no longer matches its payment option. Please check your cart and place the order again.', 'mhm-rentiva'), $order_id);
+			}
+			return null;
+		}
 
 		// Parse dates to timestamps
 		$start_ts = self::parse_datetime_to_timestamp($booking_data['pickup_date'], $booking_data['pickup_time']);
@@ -3211,6 +3341,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 							AdvancedLogger::CATEGORY_BOOKING
 						);
 					}
+
+					// The remainder terms the booking is made under, in the same
+					// transaction as the booking itself.
+					\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::apply($booking_id, (int) $booking_data['vehicle_id']);
 
 					// Add booking history note
 					if (class_exists('MHMRentiva\Admin\Booking\Meta\BookingMeta')) {

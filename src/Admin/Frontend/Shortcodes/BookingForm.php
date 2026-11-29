@@ -1420,6 +1420,10 @@ final class BookingForm extends AbstractShortcode {
 				return self::failed(__('Price could not be calculated.', 'mhm-rentiva'));
 			}
 
+			// The payment that was priced: a deposit the pickup date no longer
+			// allows was priced as a full payment.
+			$payment_type = (string) $deposit_result['payment_type'];
+
 			// ⭐ PAYMENT GATEWAY INTEGRATION: Use interface-based payment gateway
 			// This allows different payment systems (WooCommerce, custom gateways, etc.)
 

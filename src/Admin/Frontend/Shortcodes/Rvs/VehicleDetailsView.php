@@ -205,6 +205,11 @@ final class VehicleDetailsView {
 		$quote  = RentalPricing::quote($vehicle_id, $start, $end, RvsCardView::required_addon_ids());
 
 		$rate = DepositCalculator::resolve_rate($vehicle_id);
+		// The selected pickup may leave too little time to pay a remainder that
+		// is collected online: then checkout charges in full, and so does the card.
+		if ($start > 0 && ! \MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed($vehicle_id, (int) $start)) {
+			$rate = 0.0;
+		}
 		// The split checkout charges, not a rounding of its own: on a total with a
 		// fraction of a cent the two differ by a cent.
 		$deposit = $rate > 0 ? DepositCalculator::split_total($quote->full_amount, $rate)['deposit'] : 0.0;

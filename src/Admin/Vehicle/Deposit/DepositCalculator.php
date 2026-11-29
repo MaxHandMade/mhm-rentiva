@@ -233,6 +233,13 @@ final class DepositCalculator {
 			$payment_type = 'full';
 		}
 
+		// A known pickup on a vehicle whose remainder is paid online: without a
+		// day left to pay it before the free-cancellation deadline, the deposit
+		// is not offered and the whole total is due now.
+		if ($start_ts > 0 && ! \MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed($vehicle_id, $start_ts)) {
+			$payment_type = 'full';
+		}
+
 		if ($daily_price <= 0) {
 			return array(
 				'success'          => false,
