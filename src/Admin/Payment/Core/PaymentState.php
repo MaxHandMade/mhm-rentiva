@@ -408,7 +408,7 @@ final class PaymentState {
 	 * A line without a booking id is this booking's only in an order of one
 	 * line whose own booking id is this booking (orders from before line ids).
 	 */
-	private static function orderCarriesOtherItems(\WC_Order $order, int $booking_id): bool
+	public static function orderCarriesOtherItems(\WC_Order $order, int $booking_id): bool
 	{
 		$lines  = 0;
 		$linked = 0;

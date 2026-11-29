@@ -1956,7 +1956,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 *
 	 * @return array{0: int, 1: int, 2: int}
 	 */
-	private static function booking_window(int $booking_id): array
+	public static function booking_window(int $booking_id): array
 	{
 		$vehicle_id = (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true);
 		$start_ts   = (int) get_post_meta($booking_id, '_mhmrentiva_start_ts', true);
@@ -2601,12 +2601,18 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * a refunded or no-show booking is closed without a word to the operator.
 	 * The notification hooks run after COMMIT.
 	 *
-	 * @param string $to Status::CONFIRMED or Status::COMPLETED.
+	 * A remaining payment that finds its booking cancelled is refused, and
+	 * parked for the site when it is this status change that brought the
+	 * money (park_late_payment()).
+	 *
+	 * @param string         $to         Status::CONFIRMED or Status::COMPLETED.
+	 * @param \WC_Order|null $order      The order whose status changed.
+	 * @param string         $old_status The order's status before the change.
 	 * @return string|null null when the payment stands (confirmed, completed or
 	 *                     left as the status table allows); else why the booking
 	 *                     was not confirmed.
 	 */
-	private static function confirm_paid_booking(int $booking_id, bool $remaining, string $to): ?string
+	private static function confirm_paid_booking(int $booking_id, bool $remaining, string $to, ?\WC_Order $order = null, string $old_status = ''): ?string
 	{
 		wp_cache_delete($booking_id, 'post_meta');
 		// Which path decides is read from the database too: a stale cached
@@ -2622,6 +2628,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		list($vehicle_id, $start_ts, $end_ts) = self::booking_window($booking_id);
 		if ($remaining && Status::CANCELLED === $status) {
+			// Paid all the same: the payment waits for the site
+			// (LatePayment), the booking stays cancelled.
+			self::park_late_payment($booking_id, $order, $old_status);
+
 			return self::booking_gone_notice();
 		}
 		if ($vehicle_id <= 0) {
@@ -2679,6 +2689,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			case 'taken':
 				return self::booked_meanwhile_notice($vehicle_id, $start_ts, $end_ts);
 			case 'gone':
+				// Cancelled between the first look and the lock.
+				self::park_late_payment($booking_id, $order, $old_status);
+
 				return self::booking_gone_notice();
 			case 'write_failed':
 				return self::write_failed_notice();
@@ -3461,7 +3474,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// a date-only comparison completes a booking at midnight on
 			// the drop-off day, hours before the car is back.
 			$target  = 'completed' === $new_status && \MHMRentiva\Admin\Booking\Helpers\Util::rental_has_ended($booking_id) ? Status::COMPLETED : Status::CONFIRMED;
-			$refusal = self::confirm_paid_booking($booking_id, $is_remaining, $target);
+			$refusal = self::confirm_paid_booking($booking_id, $is_remaining, $target, $order instanceof \WC_Order ? $order : null, (string) $old_status);
 			if (self::UNLOCKED_NOT_HELD === $refusal) {
 				// An unlocked write did not hold: the note says what the
 				// booking holds now. Only a paid mark that held reaches the
@@ -3857,6 +3870,40 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 	}
 
+	/**
+	 * Did this status change bring the order's money -- as opposed to an order
+	 * paid and judged earlier that merely moves on (processing to completed)
+	 * after its booking was cancelled? An order already applied, found not to
+	 * fit, or paid before this change is not a late payment; one whose own
+	 * first settlement never judged it is.
+	 */
+	private static function is_late_payment(\WC_Order $order, string $old_status): bool
+	{
+		if (null === $order->get_date_paid()
+			|| '' !== (string) $order->get_meta('_mhmrentiva_remaining_applied', true)
+			|| '' !== (string) $order->get_meta('_mhmrentiva_remaining_mismatch', true)
+		) {
+			return false;
+		}
+
+		return '' !== (string) $order->get_meta('_mhmrentiva_remaining_retry', true)
+			|| ! self::remaining_paid_earlier($order, $old_status);
+	}
+
+	/**
+	 * A remaining payment arrived on a cancelled booking: park it for the site
+	 * (LatePayment::park()) -- the booking remembers the order, the customer
+	 * is told once, nothing is applied and nothing is reopened.
+	 */
+	private static function park_late_payment(int $booking_id, ?\WC_Order $order, string $old_status): void
+	{
+		if (! $order instanceof \WC_Order || ! self::is_late_payment($order, $old_status)) {
+			return;
+		}
+
+		\MHMRentiva\Admin\Payment\Remaining\LatePayment::park($booking_id, $order);
+	}
+
 	/** Seconds until a remaining payment the booking's lock kept waiting is settled again. */
 	private const SETTLE_RETRY_DELAY = 60;
 
@@ -4010,6 +4057,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// transaction whose view is older.
 			$owed_major = self::read_booking_meta($booking_id, '_mhmrentiva_remaining_amount', true);
 			$link       = (int) self::read_booking_meta($booking_id, '_mhmrentiva_remaining_order_id', true);
+			$cancelled  = Status::CANCELLED === self::read_booking_meta($booking_id, '_mhmrentiva_status', true);
 		} catch (\MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy $e) {
 			throw $e;
 		} catch (\RuntimeException $e) {
@@ -4036,6 +4084,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			);
 			return false;
 		}
+		// The booking was cancelled between the payment's first look at it and
+		// this lock: the money is not applied to a booking that let go of its
+		// dates. It waits for the site instead.
+		if ($cancelled && self::is_late_payment($order, $old_status)) {
+			self::park_late_payment($booking_id, $order, $old_status);
+
+			return true;
+		}
+
 		// The first payment of a full booking on an online vehicle owes the total though 0 is stored.
 		$owed = RemainingPaymentHandler::owed_minor($booking_id, $owed_major, $order);
 

@@ -67,6 +67,10 @@ final class BookingRefundMetaBox {
 		// the page if it sat after the early return.
 		self::render_needs_review_controls( $bid );
 
+		// A remaining payment that arrived after the cancellation waits here
+		// for one of two decisions: refund that order, or reopen the booking.
+		\MHMRentiva\Admin\Payment\Remaining\LatePayment::render_controls( $bid );
+
 		// The refund action itself (it lives in this box, not in
 		// Payment Management). Same placement as the controls above and for a
 		// sharper reason: the early return below fires for EVERY booking with a

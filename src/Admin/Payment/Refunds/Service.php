@@ -190,6 +190,132 @@ final class Service {
 	}
 
 	/**
+	 * Refund an amount of one order of a booking, and only of that order.
+	 *
+	 * Where process() takes the amount from the booking's paid orders in turn,
+	 * the first one first, a payment that has to go back on its own -- a
+	 * remainder paid after the booking was cancelled, while the deposit is
+	 * kept -- names its order here instead. Refused, with nothing refunded: an order that is
+	 * not this booking's (neither a line nor the order itself carries its id),
+	 * one that was never paid, one that carries another booking or another
+	 * product (its total is not this booking's money alone: refund it by hand
+	 * from the order), and an amount above what that order can still give
+	 * back -- the rest is never taken from another order.
+	 *
+	 * The same gate, lock, status record and single e-mail as process().
+	 *
+	 * @return array{mhmrentiva_refund: string, mhmrentiva_refund_msg: string}
+	 */
+	public static function processOrder( int $bookingId, int $orderId, int $amountKurus, string $reason, int $actorId, string $surface = '' ): array {
+		// See process(): the gate is the first statement, asked as 'service'.
+		if ( ! MoneyAuthorization::mayMoveMoney( $bookingId, $actorId, 'service' ) ) {
+			self::logRefusedMoneyMove( $bookingId );
+
+			return array(
+				'mhmrentiva_refund'     => '0',
+				'mhmrentiva_refund_msg' => __( 'You do not have permission to move money on this booking.', 'mhm-rentiva' ),
+			);
+		}
+
+		$scope = PaymentView::begin( $bookingId );
+		try {
+			return self::withLock(
+				$bookingId,
+				static function () use ( $bookingId, $orderId, $amountKurus, $reason, $surface ): array {
+					self::$inFlight[ $bookingId ] = true;
+
+					try {
+						$refusal = self::orderTargetRefusal( $bookingId, $orderId, $amountKurus );
+
+						if ( null !== $refusal ) {
+							self::closeRefusedByValidator( $bookingId, $refusal, $surface );
+
+							return array(
+								'mhmrentiva_refund'     => '0',
+								'mhmrentiva_refund_msg' => $refusal,
+							);
+						}
+
+						$operation = self::runOperation( $bookingId, $amountKurus, $reason, $surface, array( $orderId ) );
+					} finally {
+						unset( self::$inFlight[ $bookingId ] );
+					}
+
+					return self::finish( $bookingId, $operation, $reason, $surface );
+				},
+				$surface
+			);
+		} finally {
+			PaymentView::end( $scope );
+		}
+	}
+
+	/**
+	 * Why this order cannot be refunded for this booking; null when it can.
+	 * Asked under the refund lock, with the order read from the database.
+	 */
+	private static function orderTargetRefusal( int $bookingId, int $orderId, int $amountKurus ): ?string {
+		$booking = RefundValidator::validateBooking( $bookingId );
+		if ( ! $booking['valid'] ) {
+			return (string) $booking['message'];
+		}
+
+		if ( $amountKurus <= 0 ) {
+			return __( 'Invalid refund amount', 'mhm-rentiva' );
+		}
+
+		PaymentState::forgetLoadedOrders( array( $orderId ) );
+		$order = $orderId > 0 && function_exists( 'wc_get_order' ) ? wc_get_order( $orderId ) : false;
+
+		$belongs = false;
+		if ( $order instanceof \WC_Order && 'shop_order' === $order->get_type() ) {
+			$belongs = (int) $order->get_meta( '_mhmrentiva_booking_id', true ) === $bookingId;
+			foreach ( $order->get_items() as $item ) {
+				if ( (int) $item->get_meta( '_mhmrentiva_booking_id', true ) === $bookingId ) {
+					$belongs = true;
+				}
+			}
+		}
+		if ( ! $order instanceof \WC_Order || ! $belongs ) {
+			return sprintf(
+				/* translators: %d: the WooCommerce order id. */
+				__( 'Order #%d is not an order of this booking, so it was not refunded.', 'mhm-rentiva' ),
+				$orderId
+			);
+		}
+
+		if ( null === $order->get_date_paid() ) {
+			return sprintf(
+				/* translators: %d: the WooCommerce order id. */
+				__( 'Order #%d was never paid, so there is nothing to refund on it.', 'mhm-rentiva' ),
+				$orderId
+			);
+		}
+
+		if ( PaymentState::orderCarriesOtherItems( $order, $bookingId ) ) {
+			return sprintf(
+				/* translators: %d: the WooCommerce order id. */
+				__( 'Order #%d also contains other items, so the share of this booking cannot be refunded automatically. Refund it by hand from the order.', 'mhm-rentiva' ),
+				$orderId
+			);
+		}
+
+		$available = Money::toMinor( $order->get_remaining_refund_amount() );
+		if ( $available <= 0 ) {
+			return __( 'No amount left to refund', 'mhm-rentiva' );
+		}
+		if ( $amountKurus > $available ) {
+			return sprintf(
+				/* translators: %d: the WooCommerce order id. */
+				__( 'The refund amount is more than order #%d can still give back.', 'mhm-rentiva' ),
+				$orderId
+			);
+		}
+
+		return null;
+	}
+
+	/**
 	 * Refuse an automatic refund of a booking whose remainder is collected
 	 * online and whose share of its order cannot be told apart.
 	 *
@@ -416,11 +542,16 @@ final class Service {
 	 * gateway. RefundNotifications::notify() reads these two to tell the
 	 * two amounts apart.
 	 *
+	 * With $onlyOrders the amount is taken from those orders and no other
+	 * (processOrder()): the caller has established that they are this
+	 * booking's and paid.
+	 *
+	 * @param int[]|null $onlyOrders
 	 * @return array{ok: bool, refunded: int, auto_refunded: int, manual_refunded: int, mode: string, txn_ids: array<int, string>, channel: string, message: string, order_refunds: array<int, string>}
 	 */
-	private static function runOperation( int $bookingId, int $amountKurus, string $reason, string $surface = '' ): array {
+	private static function runOperation( int $bookingId, int $amountKurus, string $reason, string $surface = '', ?array $onlyOrders = null ): array {
 		$state   = PaymentState::forBooking( $bookingId );
-		$orders  = $state->orders();
+		$orders  = $onlyOrders ?? $state->orders();
 		$channel = array() === $orders
 			? RefundValidator::CHANNEL_OFFLINE
 			: RefundValidator::CHANNEL_WOOCOMMERCE;

@@ -203,6 +203,7 @@
 '_mhmrentiva_remaining_admin_hold_since'
 '_mhmrentiva_remaining_amount'
 '_mhmrentiva_remaining_deadline'
+'_mhmrentiva_remaining_late_payment'
 '_mhmrentiva_remaining_order_id'
 '_mhmrentiva_remaining_policy'
 '_mhmrentiva_remaining_retry'
@@ -1261,6 +1262,8 @@ wp_ajax_mhmrentiva_get_calendar
 wp_ajax_mhmrentiva_get_email_template
 wp_ajax_mhmrentiva_get_uninstall_stats
 wp_ajax_mhmrentiva_get_vehicle_info
+wp_ajax_mhmrentiva_late_payment_refund
+wp_ajax_mhmrentiva_late_payment_reopen
 wp_ajax_mhmrentiva_list_backups
 wp_ajax_mhmrentiva_list_cron_jobs
 wp_ajax_mhmrentiva_list_full_backups

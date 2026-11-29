@@ -119,6 +119,8 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 						'confirmCloseManualRefund'     => __( 'Confirm this refund was handed over and is complete?', 'mhm-rentiva' ),
 						'confirmReviewCancelAndRefund' => __( 'Cancel this booking and start the refund?', 'mhm-rentiva' ),
 						'confirmReviewDismiss'         => __( 'Confirm no refund is due for this booking?', 'mhm-rentiva' ),
+						'confirmLatePaymentRefund'     => __( 'Refund the payment that arrived after the cancellation? Earlier payments of this booking are not refunded.', 'mhm-rentiva' ),
+						'confirmLatePaymentReopen'     => __( 'Reopen this booking and keep the payment that arrived after the cancellation?', 'mhm-rentiva' ),
 						'dismiss'                      => __( 'Dismiss this notice', 'mhm-rentiva' ),
 						'processing'                   => __( 'Processing...', 'mhm-rentiva' ),
 						'success'                      => __( 'Operation successful!', 'mhm-rentiva' ),

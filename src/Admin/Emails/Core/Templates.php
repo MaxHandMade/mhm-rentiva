@@ -77,6 +77,11 @@ final class Templates {
 				'subject' => __( 'Your booking changed', 'mhm-rentiva' ),
 				'file'    => 'remaining-hold-customer',
 			),
+			// A remaining payment that arrived after its booking was cancelled.
+			'remaining_late_payment_customer' => array(
+				'subject' => __( 'We received your payment after your booking was cancelled', 'mhm-rentiva' ),
+				'file'    => 'remaining-late-payment-customer',
+			),
 			// Welcome Email (One-time)
 			'welcome_customer'                => array(
 				'subject' => __( 'Welcome to {{site.name}}', 'mhm-rentiva' ),
@@ -137,6 +142,7 @@ final class Templates {
 			'remaining_reminder_customer'     => __( 'Remaining Payment Reminder (Customer)', 'mhm-rentiva' ),
 			'remaining_expired_customer'      => __( 'Cancelled: Remaining Payment Not Received (Customer)', 'mhm-rentiva' ),
 			'remaining_hold_customer'         => __( 'Booking Changed: Remaining Payment (Customer)', 'mhm-rentiva' ),
+			'remaining_late_payment_customer' => __( 'Payment Received After Cancellation (Customer)', 'mhm-rentiva' ),
 		);
 
 		/**

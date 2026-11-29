@@ -563,6 +563,7 @@ src/Admin/Payment/Core/RefundStatus.php
 src/Admin/Payment/Refunds/RefundValidator.php
 src/Admin/Payment/Remaining/RemainingCartRule.php
 src/Admin/Payment/Remaining/RemainingFreeze.php
+src/Admin/Payment/Remaining/LatePayment.php
 src/Admin/Payment/Remaining/RemainingHold.php
 src/Admin/Payment/Remaining/RemainingPolicy.php
 src/Admin/Payment/Remaining/RemainingSchedule.php
@@ -741,6 +742,7 @@ templates/emails/refund-customer.html.php
 templates/emails/remaining-expired-customer.html.php
 templates/emails/remaining-hold-customer.html.php
 templates/emails/remaining-payment-link-customer.html.php
+templates/emails/remaining-late-payment-customer.html.php
 templates/emails/remaining-reminder-customer.html.php
 templates/emails/welcome-customer.html.php
 templates/partials/preview-badge.php

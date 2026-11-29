@@ -37,6 +37,10 @@
             // needs_review: iade gerekmiyor
             $(document).on('click', '#review-dismiss', (e) => this.handleReviewDismiss(e));
 
+            // A payment that arrived after the cancellation: refund it, or reopen the booking
+            $(document).on('click', '#late-payment-refund', (e) => this.handleLatePaymentRefund(e));
+            $(document).on('click', '#late-payment-reopen', (e) => this.handleLatePaymentReopen(e));
+
             // Durum güncelleme
 
             // Kalan tutar için ödeme linki gönder
@@ -346,6 +350,78 @@
                     nonce: mhmDepositManagement.nonce,
                     booking_id: bookingId,
                     reason: reason
+                },
+                success: (response) => {
+                    this.hideLoading($button);
+                    if (response.success) {
+                        this.showMessage('success', response.data.message, $button);
+                        this.refreshPage();
+                    } else {
+                        this.showMessage('error', response.data.message || mhmDepositManagement.strings.error, $button);
+                    }
+                },
+                error: () => {
+                    this.hideLoading($button);
+                    this.showMessage('error', mhmDepositManagement.strings.error, $button);
+                }
+            });
+        }
+
+        handleLatePaymentRefund(e) {
+            e.preventDefault();
+
+            const $button = $(e.currentTarget);
+            const bookingId = $button.data('booking-id');
+
+            if (!this.confirmAction(mhmDepositManagement.strings.confirmLatePaymentRefund)) {
+                return;
+            }
+
+            this.showLoading($button);
+
+            $.ajax({
+                url: mhmDepositManagement.ajaxUrl,
+                type: 'POST',
+                data: {
+                    action: 'mhmrentiva_late_payment_refund',
+                    nonce: mhmDepositManagement.nonce,
+                    booking_id: bookingId
+                },
+                success: (response) => {
+                    this.hideLoading($button);
+                    if (response.success) {
+                        this.showMessage('success', response.data.message, $button);
+                        this.refreshPage();
+                    } else {
+                        this.showMessage('error', response.data.message || mhmDepositManagement.strings.error, $button);
+                    }
+                },
+                error: () => {
+                    this.hideLoading($button);
+                    this.showMessage('error', mhmDepositManagement.strings.error, $button);
+                }
+            });
+        }
+
+        handleLatePaymentReopen(e) {
+            e.preventDefault();
+
+            const $button = $(e.currentTarget);
+            const bookingId = $button.data('booking-id');
+
+            if (!this.confirmAction(mhmDepositManagement.strings.confirmLatePaymentReopen)) {
+                return;
+            }
+
+            this.showLoading($button);
+
+            $.ajax({
+                url: mhmDepositManagement.ajaxUrl,
+                type: 'POST',
+                data: {
+                    action: 'mhmrentiva_late_payment_reopen',
+                    nonce: mhmDepositManagement.nonce,
+                    booking_id: bookingId
                 },
                 success: (response) => {
                     this.hideLoading($button);

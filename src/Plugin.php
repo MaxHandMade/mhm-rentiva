@@ -603,6 +603,7 @@ final class Plugin {
 			Admin\Payment\Remaining\RemainingCartRule::register();
 			Admin\Payment\Remaining\RemainingSchedule::register();
 			Admin\Payment\Remaining\RemainingHold::register();
+			Admin\Payment\Remaining\LatePayment::register();
 		} else {
 			\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error('WooCommerceBridge class NOT FOUND!');
 		}
