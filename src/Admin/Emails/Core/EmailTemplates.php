@@ -253,14 +253,17 @@ final class EmailTemplates {
 			'mhmrentiva_booking_reminder_body'     => 'html',
 			'mhmrentiva_welcome_email_subject'     => 'text',
 			'mhmrentiva_welcome_email_body'        => 'html',
-			// Online remainder e-mails: on/off only.
+		);
+
+		// Online remainder e-mails: on/off only.
+		$remaining_fields = array(
 			'mhmrentiva_remaining_reminder_enabled'     => 'checkbox',
 			'mhmrentiva_remaining_expired_enabled'      => 'checkbox',
 			'mhmrentiva_remaining_hold_enabled'         => 'checkbox',
 			'mhmrentiva_remaining_late_payment_enabled' => 'checkbox',
 		);
 
-		self::save_email_fields($fields, $req);
+		self::save_email_fields(array_merge($fields, $remaining_fields), $req);
 	}
 
 

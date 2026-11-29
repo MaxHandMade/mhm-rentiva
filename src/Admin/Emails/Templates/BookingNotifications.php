@@ -241,16 +241,17 @@ final class BookingNotifications {
 		// Online remainder e-mails: each has its own text and can only be
 		// switched on or off here.
 		$remaining_options = array(
-			'remaining_reminder_customer'     => 'mhmrentiva_remaining_reminder_enabled',
-			'remaining_expired_customer'      => 'mhmrentiva_remaining_expired_enabled',
-			'remaining_hold_customer'         => 'mhmrentiva_remaining_hold_enabled',
-			'remaining_late_payment_customer' => 'mhmrentiva_remaining_late_payment_enabled',
+			'remaining_reminder_customer'     => array( 'mhmrentiva_remaining_reminder_enabled', __( 'Sent 24 hours before the remaining payment is due.', 'mhm-rentiva' ) ),
+			'remaining_expired_customer'      => array( 'mhmrentiva_remaining_expired_enabled', __( 'Sent when an unpaid remainder cancels the booking.', 'mhm-rentiva' ) ),
+			'remaining_hold_customer'         => array( 'mhmrentiva_remaining_hold_enabled', __( 'Sent when a change by your team moves the payment deadline.', 'mhm-rentiva' ) ),
+			'remaining_late_payment_customer' => array( 'mhmrentiva_remaining_late_payment_enabled', __( 'Sent when a payment arrives after the booking was cancelled.', 'mhm-rentiva' ) ),
 		);
 		$remaining_labels  = Templates::labels();
-		foreach ( $remaining_options as $template_key => $option ) {
+		foreach ( $remaining_options as $template_key => $remaining ) {
+			list( $option, $description ) = $remaining;
 			EmailFormRenderer::render_form(
 				Templates::label( $template_key, $remaining_labels ),
-				__( 'Sent for bookings whose remaining payment is made online.', 'mhm-rentiva' ),
+				$description,
 				array(
 					array(
 						'type'  => 'checkbox',
