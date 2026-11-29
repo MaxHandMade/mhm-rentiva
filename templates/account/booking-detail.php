@@ -102,8 +102,12 @@ $paid_rows = BookingSummaryPage::paid_rows($booking_id, $breakdown);
 // Pay the balance -- today's condition, unchanged (m21): never while the
 // deposit order itself is unpaid (that would open a second order).
 $pay_remaining = null;
-if ('deposit' === $payment_type && $deposit_amount > 0
-	&& $remaining_amount > 0 && ! ( $wc_order_id && ! $money_received ) && in_array($booking_status, array( 'pending', 'confirmed' ), true)
+// An online booking owes what its orders have not paid, of any payment type.
+$online_debt = \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id);
+$has_debt    = $online_debt
+	? \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_due_minor($booking_id) > 0
+	: ( 'deposit' === $payment_type && $deposit_amount > 0 && $remaining_amount > 0 );
+if ($has_debt && ! ( $wc_order_id && ! $money_received ) && in_array($booking_status, array( 'pending', 'confirmed' ), true)
 ) {
 	$pay_remaining = \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::is_hybrid_booking($booking_id)
 		? array( 'hybrid' => true )

@@ -1762,7 +1762,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// refilled: an admin may have re-priced it, or sent a new link, a
 			// moment ago.
 			try {
-				$owed = RemainingPaymentHandler::debt_minor(self::read_booking_meta($booking_id, '_mhmrentiva_remaining_amount'));
+				$owed = RemainingPaymentHandler::owed_minor($booking_id, self::read_booking_meta($booking_id, '_mhmrentiva_remaining_amount'));
 				$link = (int) self::read_booking_meta($booking_id, '_mhmrentiva_remaining_order_id');
 			} catch (\RuntimeException $e) {
 				return $stale;
@@ -3866,7 +3866,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			);
 			return;
 		}
-		$owed = RemainingPaymentHandler::debt_minor($owed_major);
+		// The first payment of a full booking on an online vehicle owes the total though 0 is stored.
+		$owed = RemainingPaymentHandler::owed_minor($booking_id, $owed_major, $order);
 
 		// An order whose own first settle failed to read (or whose write did
 		// not hold) was never judged, whatever it shows; it is judged now.
@@ -3896,7 +3897,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// write that held. One that did not stays retryable: the next
 			// transition settles it (PR #195 review).
 			try {
-				$held = self::meta_holds(self::write_booking_meta_alone($booking_id, '_mhmrentiva_remaining_amount', '0', $owed_major));
+				// Nothing to clear when 0 is already stored.
+				$held = 0 === RemainingPaymentHandler::debt_minor($owed_major)
+					|| self::meta_holds(self::write_booking_meta_alone($booking_id, '_mhmrentiva_remaining_amount', '0', $owed_major));
 			} catch (\RuntimeException $e) {
 				$held = false;
 			}

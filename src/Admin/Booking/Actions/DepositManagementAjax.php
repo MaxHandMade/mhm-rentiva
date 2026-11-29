@@ -193,15 +193,23 @@ final class DepositManagementAjax {
 			return;
 		}
 
-		// Deposit system check (same guard as process_remaining_payment())
-		$payment_type = get_post_meta( $booking_id, '_mhmrentiva_payment_type', true );
-		if ( $payment_type !== 'deposit' ) {
-			wp_send_json_error( array( 'message' => __( 'This booking does not use deposit system.', 'mhm-rentiva' ) ) );
-		}
+		// An online booking is paid by order whatever its payment type: it has a
+		// link whenever its orders leave something due. A pickup booking keeps
+		// the deposit-only rule (same guard as process_remaining_payment()).
+		if ( RemainingPolicy::ONLINE === RemainingPolicy::of_booking( $booking_id ) ) {
+			if ( RemainingPaymentHandler::online_due_minor( $booking_id ) <= 0 ) {
+				wp_send_json_error( array( 'message' => __( 'No remaining amount found.', 'mhm-rentiva' ) ) );
+			}
+		} else {
+			$payment_type = get_post_meta( $booking_id, '_mhmrentiva_payment_type', true );
+			if ( $payment_type !== 'deposit' ) {
+				wp_send_json_error( array( 'message' => __( 'This booking does not use deposit system.', 'mhm-rentiva' ) ) );
+			}
 
-		$remaining_amount = floatval( get_post_meta( $booking_id, '_mhmrentiva_remaining_amount', true ) );
-		if ( $remaining_amount <= 0 ) {
-			wp_send_json_error( array( 'message' => __( 'No remaining amount found.', 'mhm-rentiva' ) ) );
+			$remaining_amount = floatval( get_post_meta( $booking_id, '_mhmrentiva_remaining_amount', true ) );
+			if ( $remaining_amount <= 0 ) {
+				wp_send_json_error( array( 'message' => __( 'No remaining amount found.', 'mhm-rentiva' ) ) );
+			}
 		}
 
 		$order = RemainingPaymentHandler::get_or_create_remaining_order( $booking_id );

@@ -409,8 +409,11 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 			echo '</button>';
 		}
 
-		// Remaining balance button
-		if ( $payment_type === 'deposit' && $remaining_amount > 0 && $payment_status === 'paid' ) {
+		// Remaining balance button. An online booking owes whatever its orders have not paid, of any payment type.
+		$has_debt = $online_remainder
+			? \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_due_minor( $post_id ) > 0
+			: ( $payment_type === 'deposit' && $remaining_amount > 0 && $payment_status === 'paid' );
+		if ( $has_debt ) {
 			if ( ! $online_remainder ) {
 				echo '<button type="button" class="deposit-action-btn primary" id="process-remaining-payment" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
 				echo '<span class="dashicons dashicons-money-alt"></span>';

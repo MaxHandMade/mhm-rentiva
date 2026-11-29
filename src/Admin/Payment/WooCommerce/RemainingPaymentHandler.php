@@ -131,6 +131,58 @@ final class RemainingPaymentHandler {
 	}
 
 	/**
+	 * What an online booking still owes, in minor units: its total less what its
+	 * orders have paid, whatever its payment type. 0 for a booking collected at
+	 * pickup. The one figure the admin link control, the customer's "Pay
+	 * remaining" button and the order builder all ask.
+	 */
+	public static function online_due_minor(int $booking_id): int
+	{
+		if (\MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE !== \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id)) {
+			return 0;
+		}
+
+		$total = \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true));
+		$paid  = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id)->paidThroughOrders();
+
+		return max(0, $total - $paid);
+	}
+
+	/**
+	 * The amount a remaining-payment order for this booking is expected to ask,
+	 * in the debt's minor units: the stored remaining amount, except for the
+	 * first payment of a full-payment booking on an online vehicle, which stores
+	 * 0 until paid and is owed in full. That first payment is recognised while
+	 * no other order has been paid and the booking is not marked paid -- or, once
+	 * the order being settled is paid, while it is the only paid one.
+	 *
+	 * @param float|string $stored_remaining The booking's stored remaining amount.
+	 * @param \WC_Order|null $paying         The order whose payment is being settled, if any.
+	 */
+	public static function owed_minor(int $booking_id, float|string $stored_remaining, ?\WC_Order $paying = null): int
+	{
+		$stored = self::debt_minor($stored_remaining);
+		if ($stored > 0 || \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE !== \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id)) {
+			return $stored;
+		}
+
+		wp_cache_delete($booking_id, 'post_meta');
+		if ('full' !== get_post_meta($booking_id, '_mhmrentiva_payment_type', true)) {
+			return $stored;
+		}
+
+		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id);
+		if (null === $paying) {
+			$first = 0 === $state->paidThroughOrders()
+				&& in_array( (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true), array( 'pending', 'unpaid', 'pending_verification', '' ), true);
+		} else {
+			$first = array() === array_diff($state->orders(), array( (int) $paying->get_id() ));
+		}
+
+		return $first ? self::debt_minor( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true)) : $stored;
+	}
+
+	/**
 	 * Create (or reuse an existing pending/on-hold) WC order for a booking's
 	 * remaining amount. Pure order logic — no AJAX/nonce/ownership concerns,
 	 * safe to call from both the customer-facing AJAX handler above and
@@ -256,7 +308,13 @@ final class RemainingPaymentHandler {
 
 			$total_minor = \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true));
 
-			if ($state->paidThroughOrders() >= $total_minor || $remaining_amount <= 0) {
+			// A full payment not yet taken stores 0 and owes the total.
+			$expected = self::owed_minor($booking_id, $remaining_amount);
+			if ($expected > 0 && self::debt_minor($remaining_amount) <= 0) {
+				$remaining_amount = (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true);
+			}
+
+			if ($state->paidThroughOrders() >= $total_minor || $expected <= 0) {
 				return new \WP_Error('mhmrentiva_no_remaining_amount', __('No remaining amount due for this booking.', 'mhm-rentiva'));
 			}
 

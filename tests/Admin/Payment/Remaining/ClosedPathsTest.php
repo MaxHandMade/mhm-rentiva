@@ -278,7 +278,7 @@ final class ClosedPathsTest extends WP_Ajax_UnitTestCase
 		$this->assert_manual_refused($this->manual($vehicle_id, 'full', null));
 	}
 
-	public function test_manual_full_online_on_online_vehicle_succeeds_with_deadline_and_link(): void
+	public function test_manual_full_online_on_online_vehicle_is_frozen_with_deadlines(): void
 	{
 		add_filter('mhmrentiva_vehicle_remaining_policy', array( $this, 'online' ));
 		$response = $this->manual($this->vehicle(), 'full', 'online');
