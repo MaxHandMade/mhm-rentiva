@@ -8,6 +8,7 @@ if (!defined('ABSPATH')) {
 }
 
 use MHMRentiva\Admin\Emails\Core\EmailFormRenderer;
+use MHMRentiva\Admin\Emails\Core\Templates;
 use MHMRentiva\Admin\Settings\Groups\EmailSettings;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -236,5 +237,29 @@ final class BookingNotifications {
 			__( 'Onboarding email sent after the first successful booking.', 'mhm-rentiva' ),
 			$welcome_fields
 		);
+
+		// Online remainder e-mails: each has its own text and can only be
+		// switched on or off here.
+		$remaining_options = array(
+			'remaining_reminder_customer'     => 'mhmrentiva_remaining_reminder_enabled',
+			'remaining_expired_customer'      => 'mhmrentiva_remaining_expired_enabled',
+			'remaining_hold_customer'         => 'mhmrentiva_remaining_hold_enabled',
+			'remaining_late_payment_customer' => 'mhmrentiva_remaining_late_payment_enabled',
+		);
+		$remaining_labels  = Templates::labels();
+		foreach ( $remaining_options as $template_key => $option ) {
+			EmailFormRenderer::render_form(
+				Templates::label( $template_key, $remaining_labels ),
+				__( 'Sent for bookings whose remaining payment is made online.', 'mhm-rentiva' ),
+				array(
+					array(
+						'type'  => 'checkbox',
+						'name'  => $option,
+						'label' => __( 'Enabled', 'mhm-rentiva' ),
+						'value' => get_option( $option, '1' ),
+					),
+				)
+			);
+		}
 	}
 }
