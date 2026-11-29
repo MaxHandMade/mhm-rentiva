@@ -176,6 +176,7 @@ MHM Rentiva, araç kiralama işletmeleri için tasarlanmış kapsamlı bir WordP
 **Ödeme Özellikleri:**
 - Kısmi ödeme desteği — Depozito sistemi (yüzde bazlı)
 - **Kalan Ödeme**: Depozito ile oluşturulan rezervasyonlarda müşteriler, Hesabım → Rezervasyon Detayı sayfasından kalan bakiyeyi ödeyebilir — aktif tüm WooCommerce ödeme altyapıları kod değişikliği gerektirmeden çalışır
+- **Kalanın ödeneceği zaman** (Ayarlar → Rezervasyon → Kalan ödeme, iki seçenek de ücretsiz): **Teslimde** (varsayılan) — müşteri kalanı aracı teslim alırken öder; **Çevrimiçi, ücretsiz iptal süresi bitene kadar** — müşteri kalanı ücretsiz iptal süresi bitmeden site üzerinden öder; ödenmezse rezervasyon iptal edilir ve kapora iade edilmez. Teslime iptal süresi + 24 saatten az kaldığında kapora seçeneği sunulmaz
 - Kısmi ve tam iade desteği (WooCommerce API üzerinden)
 - Ödeme durumu takibi
 - Güvenli işlem yönetimi

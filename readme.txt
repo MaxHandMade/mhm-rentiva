@@ -134,6 +134,9 @@ It requires it. WooCommerce handles frontend checkout and payment, so your exist
 work as they are, and the plugin will not activate without it. Bookings an administrator creates by
 hand can still be settled offline, without going through checkout.
 
+= When does the customer pay the remainder of a deposit booking? =
+You choose under Settings → Booking → Remaining payment; both options are free. The default is "At pickup": the customer pays the deposit online and the rest when collecting the vehicle, as before. With "Online, by the end of the free cancellation period" the customer pays the remainder through your site before the free cancellation period ends. If it is not paid by then, the booking is cancelled and the deposit is not refunded. The deposit option is not offered when pickup is less than the cancellation period plus 24 hours away; the customer then pays in full.
+
 = Can I add custom features to vehicles? =
 Absolutely. You can add, rename, or remove custom features and equipment via the Vehicle Settings page.
 

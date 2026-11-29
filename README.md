@@ -172,6 +172,7 @@ MHM Rentiva is a comprehensive WordPress plugin designed for vehicle rental busi
 - Multiple payment methods per booking
 - Partial payments support (Deposit system)
 - **Pay Remaining Amount**: Customers with deposit bookings can pay the outstanding balance directly from My Account → Booking Detail — any active WooCommerce payment gateway works without code changes
+- **When the remainder is due** (Settings → Booking → Remaining payment, both options free): **At pickup** (default) — the customer pays the rest when collecting the vehicle; **Online, by the end of the free cancellation period** — the customer pays the remainder through the site before the free cancellation period ends, and an unpaid booking is cancelled without refunding the deposit. The deposit option is not offered when pickup is less than the cancellation period plus 24 hours away
 - Refund management via WooCommerce
 - Payment status tracking
 - Secure transaction handling
