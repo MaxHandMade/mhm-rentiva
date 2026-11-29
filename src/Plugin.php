@@ -604,6 +604,7 @@ final class Plugin {
 			Admin\Payment\Remaining\RemainingSchedule::register();
 			Admin\Payment\Remaining\RemainingHold::register();
 			Admin\Payment\Remaining\LatePayment::register();
+			Admin\Payment\Remaining\RemainingAdminNotices::register();
 		} else {
 			\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error('WooCommerceBridge class NOT FOUND!');
 		}

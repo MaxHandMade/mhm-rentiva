@@ -423,6 +423,19 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		$has_debt     = $online_remainder
 			? null === $link_refusal
 			: ( $payment_type === 'deposit' && $remaining_amount > 0 && $payment_status === 'paid' );
+
+		// Handed over or returned with money still owed: no deadline acts on
+		// this booking any more, only a person can collect it.
+		if ( $online_remainder && in_array( $booking_status, array( 'in_progress', 'completed' ), true ) ) {
+			$due_minor = \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_due_minor( $post_id );
+			if ( $due_minor > 0 ) {
+				$due = $due_minor / ( 10 ** \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::debt_decimals() );
+				echo '<p class="description mhm-remaining-unpaid-debt"><strong>' . esc_html__( 'Unpaid debt', 'mhm-rentiva' ) . ':</strong> ';
+				/* translators: %s: amount still owed. */
+				echo esc_html( sprintf( __( '%s is still owed on this booking although its vehicle was handed over. Send the customer a payment link.', 'mhm-rentiva' ), self::format_price( (float) $due ) ) );
+				echo '</p>';
+			}
+		}
 		if ( $has_debt ) {
 			if ( ! $online_remainder ) {
 				echo '<button type="button" class="deposit-action-btn primary" id="process-remaining-payment" data-booking-id="' . esc_attr( (string) $post_id ) . '">';

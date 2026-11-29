@@ -215,6 +215,7 @@ src/Admin/Payment/Remaining/RemainingCartRule.php
 src/Admin/Payment/Remaining/RemainingCopy.php
 src/Admin/Payment/Remaining/RemainingFreeze.php
 src/Admin/Payment/Remaining/LatePayment.php
+src/Admin/Payment/Remaining/RemainingAdminNotices.php
 src/Admin/Payment/Remaining/RemainingHold.php
 src/Admin/Payment/Remaining/RemainingPolicy.php
 src/Admin/Payment/Remaining/RemainingSchedule.php
