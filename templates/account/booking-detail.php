@@ -29,6 +29,7 @@ use MHMRentiva\Admin\Frontend\Account\AccountPaymentSummary;
 use MHMRentiva\Admin\Frontend\Account\BookingSummaryPage;
 use MHMRentiva\Admin\Frontend\Account\BookingTimeline;
 use MHMRentiva\Admin\Frontend\Account\CancellationView;
+use MHMRentiva\Admin\Payment\Remaining\RemainingCopy;
 use MHMRentiva\Admin\Frontend\Shortcodes\Core\AbstractShortcode;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsStatus;
@@ -78,10 +79,16 @@ switch (AccountPaymentSummary::for_booking($booking_id, $booking_status)['kind']
 		$payment_line = sprintf(__('%s refunded', 'mhm-rentiva'), wp_strip_all_tags($minor_html($payment_state->refunded())));
 		break;
 	case AccountPaymentSummary::DEPOSIT:
-		$payment_line = RvsBreakdown::is_closed($booking_id)
-			? __('Deposit paid', 'mhm-rentiva')
+		$remainder_due = RemainingCopy::due_label($booking_id);
+		if (RvsBreakdown::is_closed($booking_id)) {
+			$payment_line = __('Deposit paid', 'mhm-rentiva');
+		} elseif (null !== $remainder_due) {
+			/* translators: 1: remaining amount, 2: "Online by {date}". */
+			$payment_line = sprintf(__('Deposit paid, %1$s remaining. %2$s', 'mhm-rentiva'), $money_text($remaining_amount), $remainder_due);
+		} else {
 			/* translators: %s: amount due at pickup. */
-			: sprintf(__('Deposit paid, %s due at pickup', 'mhm-rentiva'), $money_text($remaining_amount));
+			$payment_line = sprintf(__('Deposit paid, %s due at pickup', 'mhm-rentiva'), $money_text($remaining_amount));
+		}
 		break;
 	case AccountPaymentSummary::PAID:
 		$payment_line = __('Paid in full', 'mhm-rentiva');

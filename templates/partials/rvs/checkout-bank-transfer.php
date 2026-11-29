@@ -38,9 +38,12 @@ $mhmrentiva_bt_html   = PriceDisplay::allowed_html();
 		</div>
 		<?php if (null !== $mhmrentiva_bt_pickup) : ?>
 			<div class="rvs-bank-transfer__row rvs-bank-transfer__row--pickup">
-				<span><?php esc_html_e('Due at pickup', 'mhm-rentiva'); ?></span>
+				<span><?php echo isset($mhmrentiva_bt_pickup['due_label']) ? esc_html( (string) $mhmrentiva_bt_pickup['due_label']) : esc_html__('Due at pickup', 'mhm-rentiva'); ?></span>
 				<span><?php echo wp_kses( (string) ( $mhmrentiva_bt_pickup['html'] ?? '' ), $mhmrentiva_bt_html); ?></span>
 			</div>
+			<?php if (isset($mhmrentiva_bt_pickup['loss'])) : ?>
+				<p class="rvs-help"><?php echo esc_html( (string) $mhmrentiva_bt_pickup['loss']); ?></p>
+			<?php endif; ?>
 		<?php endif; ?>
 	</section>
 	<section class="rvs-bank-transfer__receipt" aria-labelledby="rvs-bank-transfer-receipt">

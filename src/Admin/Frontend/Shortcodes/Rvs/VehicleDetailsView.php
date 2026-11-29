@@ -243,7 +243,7 @@ final class VehicleDetailsView {
 			// but not priced: the card shows the message, not a total beside it.
 			'priced'        => $start > 0 && $end > $start,
 			'days'          => $quote->days,
-			'breakdown'     => RvsBreakdown::from_quote($quote, $deposit, array(), $rate),
+			'breakdown'     => RvsBreakdown::from_quote($quote, $deposit, array(), $rate, \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_before_booking($vehicle_id, (int) $start)),
 			// The payment step offers deposit or full payment (WooCommerceBridge);
 			// the card does not choose for the customer.
 			'deposit_text'  => $rate > 0

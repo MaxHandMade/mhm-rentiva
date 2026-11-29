@@ -60,8 +60,11 @@ $mhmrentiva_bd_paid  = ! empty($deposit_paid);
 	<?php endif; ?>
 	<?php if (! empty($mhmrentiva_bd['on_pickup'])) : ?>
 		<div class="rvs-breakdown__pickup">
-			<span><?php esc_html_e('Due at pickup', 'mhm-rentiva'); ?></span>
+			<span><?php echo isset($mhmrentiva_bd['on_pickup']['due_label']) ? esc_html( (string) $mhmrentiva_bd['on_pickup']['due_label']) : esc_html__('Due at pickup', 'mhm-rentiva'); ?></span>
 			<span><?php echo wp_kses( (string) $mhmrentiva_bd['on_pickup']['html'], $mhmrentiva_bd_html); ?></span>
 		</div>
+		<?php if (isset($mhmrentiva_bd['on_pickup']['loss'])) : ?>
+			<p class="rvs-help rvs-breakdown__loss"><?php echo esc_html( (string) $mhmrentiva_bd['on_pickup']['loss']); ?></p>
+		<?php endif; ?>
 	<?php endif; ?>
 </div>

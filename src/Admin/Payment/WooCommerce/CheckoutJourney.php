@@ -543,12 +543,32 @@ final class CheckoutJourney {
 		$deposit = 'full' === (string) ( $snap['payment_type'] ?? '' ) ? 0.0 : (float) ( $snap['deposit_amount'] ?? 0 );
 		$rate    = (float) ( $snap['deposit_percentage'] ?? 0 );
 
-		$breakdown = RvsBreakdown::from_quote(self::quote_from_snapshot($snap), $deposit, self::addon_rows($snap), $rate);
+		$breakdown = RvsBreakdown::from_quote(self::quote_from_snapshot($snap), $deposit, self::addon_rows($snap), $rate, self::remainder_deadline_of($snap));
 		if (null !== $breakdown['deposit']) {
 			$breakdown['deposit']['label'] = RentalMoneyLabels::deposit_label($state, $rate);
 		}
 
 		return $breakdown;
+	}
+
+	/**
+	 * The deadline an online remainder would have, from the snapshot's vehicle
+	 * and pickup; null for a vehicle collected at pickup.
+	 *
+	 * @param array<string, mixed> $snap Cart or order line booking data.
+	 */
+	private static function remainder_deadline_of(array $snap): ?int
+	{
+		$vehicle_id = (int) ( $snap['vehicle_id'] ?? 0 );
+		$date       = (string) ( $snap['pickup_date'] ?? '' );
+		if ($vehicle_id <= 0 || '' === $date) {
+			return null;
+		}
+
+		$time  = (string) ( $snap['pickup_time'] ?? '' );
+		$start = \DateTime::createFromFormat('Y-m-d H:i', $date . ' ' . ( '' !== $time ? $time : '00:00' ), wp_timezone());
+
+		return $start ? \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_before_booking($vehicle_id, $start->getTimestamp()) : null;
 	}
 
 	/**

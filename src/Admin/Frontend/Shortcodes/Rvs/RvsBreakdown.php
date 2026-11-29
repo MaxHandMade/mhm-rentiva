@@ -5,6 +5,7 @@ namespace MHMRentiva\Admin\Frontend\Shortcodes\Rvs;
 
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\Booking\Pricing\RentalQuote;
+use MHMRentiva\Admin\Payment\Remaining\RemainingCopy;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -25,7 +26,7 @@ final class RvsBreakdown {
 	 * @param float                                           $deposit_rate The deposit percentage, for the row's label ("Deposit (10%)").
 	 * @return array{rows: list<array{kind: string, label: string, amount: float, html: string}>, total: array{amount: float, html: string, suffix: string}, deposit: ?array{amount: float, html: string, label: string}, on_pickup: ?array{amount: float, html: string}}
 	 */
-	public static function from_quote(RentalQuote $quote, float $deposit = 0.0, array $addon_lines = array(), float $deposit_rate = 0.0): array
+	public static function from_quote(RentalQuote $quote, float $deposit = 0.0, array $addon_lines = array(), float $deposit_rate = 0.0, ?int $remainder_deadline = null): array
 	{
 		$days     = $quote->days;
 		$standard = $quote->rental_amount - $quote->weekend_surcharge;
@@ -75,7 +76,7 @@ final class RvsBreakdown {
 						: __('Deposit', 'mhm-rentiva'),
 				)
 				: null,
-			'on_pickup' => $split ? self::money($quote->full_amount - $deposit) : null,
+			'on_pickup' => $split ? self::with_deadline(self::money($quote->full_amount - $deposit), $remainder_deadline) : null,
 		);
 	}
 
@@ -136,7 +137,26 @@ final class RvsBreakdown {
 					'label' => self::money_received($booking_id) ? _x('Deposit paid', 'payment box label', 'mhm-rentiva') : __('Deposit', 'mhm-rentiva'),
 				)
 				: null,
-			'on_pickup' => $remaining > 0 && ! self::is_closed($booking_id) ? self::money($remaining) : null,
+			'on_pickup' => $remaining > 0 && ! self::is_closed($booking_id) ? self::with_deadline(self::money($remaining), RemainingCopy::deadline_of($booking_id)) : null,
+		);
+	}
+
+	/**
+	 * An online remainder row names its deadline and what a miss costs; a
+	 * pickup row is returned as it is.
+	 *
+	 * @param array{amount: float, html: string} $money
+	 * @return array<string, mixed>
+	 */
+	private static function with_deadline(array $money, ?int $deadline): array
+	{
+		if (null === $deadline) {
+			return $money;
+		}
+
+		return $money + array(
+			'due_label' => RemainingCopy::due_label_at($deadline),
+			'loss'      => RemainingCopy::loss_sentence($deadline),
 		);
 	}
 

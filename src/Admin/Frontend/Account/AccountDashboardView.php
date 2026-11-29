@@ -257,7 +257,7 @@ final class AccountDashboardView {
 				);
 			case AccountPaymentSummary::DEPOSIT:
 				return array(
-					'label'       => __('Due at pickup', 'mhm-rentiva'),
+					'label'       => \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::due_label($booking_id) ?? __('Due at pickup', 'mhm-rentiva'),
 					'amount_html' => PriceDisplay::for_cart($summary['remaining'])['html'],
 					'note'        => __('Deposit paid', 'mhm-rentiva'),
 				);

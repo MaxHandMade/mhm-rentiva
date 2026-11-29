@@ -1796,7 +1796,8 @@ final class BookingForm extends AbstractShortcode {
 			$quote,
 			$show_deposit ? (float) $deposit_result['deposit_amount'] : 0.0,
 			$addon_lines,
-			$show_deposit ? $rate : 0.0
+			$show_deposit ? $rate : 0.0,
+			\MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_before_booking($vehicle_id, $start_ts)
 		);
 
 		return (string) Templates::render(

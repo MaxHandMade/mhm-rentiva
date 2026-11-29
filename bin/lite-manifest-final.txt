@@ -212,6 +212,7 @@ src/Admin/Payment/Core/RefundLock.php
 src/Admin/Payment/Core/RefundStatus.php
 src/Admin/Payment/Refunds/RefundValidator.php
 src/Admin/Payment/Remaining/RemainingCartRule.php
+src/Admin/Payment/Remaining/RemainingCopy.php
 src/Admin/Payment/Remaining/RemainingFreeze.php
 src/Admin/Payment/Remaining/LatePayment.php
 src/Admin/Payment/Remaining/RemainingHold.php
