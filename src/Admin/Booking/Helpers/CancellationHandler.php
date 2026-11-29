@@ -447,7 +447,7 @@ final class CancellationHandler {
 	 * @return true|\WP_Error True if can cancel, WP_Error if deadline passed
 	 */
 	public static function check_cancellation_deadline( int $booking_id ) {
-		$moment = self::deadline_moment( $booking_id );
+		$moment = CancellationWindow::for_booking( $booking_id );
 		if ( is_wp_error( $moment ) ) {
 			return $moment;
 		}
@@ -498,41 +498,6 @@ final class CancellationHandler {
 		}
 
 		return '10:00';
-	}
-
-	/**
-	 * Pickup instant and cancellation deadline, both Unix timestamps, for
-	 * check_cancellation_deadline() and get_cancellation_info() alike.
-	 *
-	 * @return array{pickup: int, deadline: int, hours: int}|\WP_Error
-	 */
-	private static function deadline_moment( int $booking_id ) {
-		$deadline_hours = (int) SettingsCore::get( 'mhmrentiva_booking_cancellation_deadline_hours', 24 );
-		$pickup_date    = (string) get_post_meta( $booking_id, '_mhmrentiva_pickup_date', true );
-
-		if ( '' === $pickup_date ) {
-			return new \WP_Error(
-				'invalid_booking_data',
-				__( 'Booking pickup date is missing.', 'mhm-rentiva' )
-			);
-		}
-
-		$pickup = \DateTime::createFromFormat( 'Y-m-d H:i', $pickup_date . ' ' . self::pickup_time_for( $booking_id ), wp_timezone() );
-		if ( ! $pickup ) {
-			return new \WP_Error(
-				'invalid_datetime',
-				__( 'Invalid pickup date/time format.', 'mhm-rentiva' )
-			);
-		}
-
-		$deadline = clone $pickup;
-		$deadline->modify( '-' . $deadline_hours . ' hours' );
-
-		return array(
-			'pickup'   => $pickup->getTimestamp(),
-			'deadline' => $deadline->getTimestamp(),
-			'hours'    => $deadline_hours,
-		);
 	}
 
 	/**
@@ -1363,7 +1328,7 @@ final class CancellationHandler {
 	/**
 	 * Get cancellation deadline info for display
 	 *
-	 * Same deadline as check_cancellation_deadline() (deadline_moment()).
+	 * Same deadline as check_cancellation_deadline() (CancellationWindow::for_booking()).
 	 * `deadline_ts` (Unix timestamp, null when unknown) was added in 6.4.0;
 	 * the other keys are unchanged.
 	 *
@@ -1371,7 +1336,7 @@ final class CancellationHandler {
 	 * @return array{can_cancel: bool, deadline: string, deadline_ts: ?int, hours_remaining: float, message: string}
 	 */
 	public static function get_cancellation_info( int $booking_id ): array {
-		$moment = self::deadline_moment( $booking_id );
+		$moment = CancellationWindow::for_booking( $booking_id );
 
 		if ( is_wp_error( $moment ) ) {
 			return array(

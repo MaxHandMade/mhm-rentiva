@@ -187,7 +187,7 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		$deposit_type     = get_post_meta( $post->ID, '_mhmrentiva_deposit_type', true );
 		$payment_display  = get_post_meta( $post->ID, '_mhmrentiva_payment_display', true );
 		// The deadline the customer is shown and refused by, from pickup
-		// (CancellationHandler::deadline_moment()). The stored meta this read
+		// (CancellationWindow::moment()). The stored meta this read
 		// was "booking time + 24 h" and no longer exists (#20, 2026-11-10).
 		$cancellation_info     = \MHMRentiva\Admin\Booking\Helpers\CancellationHandler::get_cancellation_info( $post->ID );
 		$cancellation_deadline = $cancellation_info['deadline_ts'];

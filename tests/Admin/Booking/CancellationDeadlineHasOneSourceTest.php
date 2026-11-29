@@ -10,7 +10,7 @@ use WP_UnitTestCase;
 
 /**
  * Customer-eye round #20 (2026-11-10). The cancellation deadline had two
- * answers: CancellationHandler::deadline_moment() (pickup minus the setting
+ * answers: CancellationWindow::moment() (pickup minus the setting
  * hours -- what the customer is shown and refused by) and the stored meta
  * _mhmrentiva_cancellation_deadline, which three writers set to "booking
  * time + 24 h". The refund handler and the deposit box read the meta, so the
