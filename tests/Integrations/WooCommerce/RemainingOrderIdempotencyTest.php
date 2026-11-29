@@ -126,10 +126,17 @@ final class RemainingOrderIdempotencyTest extends WP_UnitTestCase
 		));
 
 		$this->assertNotEmpty($locking, 'A locking read must be issued.');
+		// The booking's own row first, then its meta: the order every lock on
+		// a booking is taken in.
+		$this->assertStringContainsString(
+			'WHERE ID = ' . $this->booking_id . ' FOR UPDATE',
+			$locking[0],
+			'The lock must be taken on the booking being resolved, its row first.'
+		);
 		$this->assertStringContainsString(
 			'post_id = ' . $this->booking_id,
-			$locking[0],
-			'The lock must be taken on the booking being resolved.'
+			$locking[1] ?? '',
+			'The meta of the booking is locked too.'
 		);
 	}
 

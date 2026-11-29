@@ -351,6 +351,11 @@ final class CancellationHandler {
 		// replaces from the object cache.
 		wp_cache_delete( $booking_id, 'post_meta' );
 
+		$errors_before = self::database_error_count();
+		// The probe transaction_stands() asks about.
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- A class constant, not input; a savepoint name cannot be a placeholder.
+		$wpdb->query( 'SAVEPOINT ' . self::SAVEPOINT );
+
 		try {
 			// Save cancellation metadata BEFORE status update so email hooks can read it
 			// `cancelled_by` is 'admin' for a system call (user 0), kept for the
@@ -373,6 +378,12 @@ final class CancellationHandler {
 
 			// Update booking status to cancelled (fires mhmrentiva_booking_status_changed)
 			$status_updated = Status::update_status( $booking_id, Status::CANCELLED, $user_id );
+
+			// The listeners of the status change have run, and their writes
+			// are not checked by anyone: ask before going on.
+			if ( ! self::transaction_stands( $booking_id, $errors_before ) ) {
+				return self::after_lost_transaction( $booking_id );
+			}
 
 			if ( ! $status_updated ) {
 				throw new \Exception( __( 'Failed to update booking status.', 'mhm-rentiva' ) );
@@ -411,6 +422,13 @@ final class CancellationHandler {
 				}
 			}
 
+			// Asked again right before the commit: a commit on a transaction
+			// the server has already rolled back reports success and keeps
+			// nothing.
+			if ( ! self::transaction_stands( $booking_id, $errors_before ) ) {
+				return self::after_lost_transaction( $booking_id );
+			}
+
 			// Commit changes
 			$wpdb->query( 'COMMIT' );
 		} catch ( \Throwable $e ) {
@@ -423,6 +441,8 @@ final class CancellationHandler {
 			// the post-commit try below guards against the same defect class.
 			// Rollback on error
 			$wpdb->query( 'ROLLBACK' );
+			// The meta API cached what the rolled-back writes wrote.
+			wp_cache_delete( $booking_id, 'post_meta' );
 
 			// Catching \Throwable here has two consequences. (a) This branch
 			// must write to the Logs like every other failure branch, so it
@@ -463,6 +483,103 @@ final class CancellationHandler {
 		}
 
 		return true;
+	}
+
+	/** The savepoint that tells whether the cancellation's transaction is still open. */
+	private const SAVEPOINT = 'mhmrentiva_cancel';
+
+	/**
+	 * How many database errors this request has recorded so far (wpdb keeps
+	 * every one, shown or not).
+	 */
+	private static function database_error_count(): int {
+		global $EZSQL_ERROR;
+
+		return is_array( $EZSQL_ERROR ) ? count( $EZSQL_ERROR ) : 0;
+	}
+
+	/**
+	 * Is the cancellation's transaction still whole?
+	 *
+	 * Two things can take it away without anything in PHP noticing, because
+	 * the statement that failed was a meta write whose result nobody reads (a
+	 * listener's, or the vehicle's availability):
+	 *
+	 *  - a deadlock: the server rolls the whole transaction back and the
+	 *    request carries on in autocommit, every later write kept on its own,
+	 *    the commit a no-op. The savepoint set at the start is then gone, and
+	 *    releasing it fails -- that is the probe, and it does not depend on
+	 *    reading an error message;
+	 *  - a lock wait that ran out: only that statement is rolled back and the
+	 *    transaction stays open, one write short. Found in the errors wpdb
+	 *    recorded since the transaction began, by the server's (English)
+	 *    message.
+	 *
+	 * @param int $errors_before database_error_count() when the transaction began.
+	 */
+	private static function transaction_stands( int $booking_id, int $errors_before ): bool {
+		global $wpdb, $EZSQL_ERROR;
+
+		$suppress = $wpdb->suppress_errors( true );
+		try {
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- A class constant, not input; a savepoint name cannot be a placeholder.
+			$released = $wpdb->query( 'RELEASE SAVEPOINT ' . self::SAVEPOINT );
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- A class constant, not input; a savepoint name cannot be a placeholder.
+			$open = false !== $released && false !== $wpdb->query( 'SAVEPOINT ' . self::SAVEPOINT );
+		} finally {
+			$wpdb->suppress_errors( $suppress );
+		}
+		if ( ! $open ) {
+			return false;
+		}
+
+		foreach ( array_slice( is_array( $EZSQL_ERROR ) ? $EZSQL_ERROR : array(), $errors_before ) as $error ) {
+			$message = (string) ( $error['error_str'] ?? '' );
+			if ( false !== stripos( $message, 'Lock wait timeout' ) || false !== stripos( $message, 'Deadlock found' ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * The cancellation's transaction did not survive its own writes
+	 * (transaction_stands()). Whatever is left of it is rolled back, and the
+	 * booking's row says which of two things happened:
+	 *
+	 *  - the booking is not cancelled: the server took the transaction away.
+	 *    Nothing follows -- no e-mail, no refund, no cancelled action -- and
+	 *    the caller hears that the booking is busy;
+	 *  - the booking is cancelled: something a listener ran committed the
+	 *    transaction half-way. The cancellation stands, so what follows a
+	 *    cancellation must follow this one too, and the half that was cut off
+	 *    is logged for a human.
+	 *
+	 * @return true|\WP_Error
+	 */
+	private static function after_lost_transaction( int $booking_id ) {
+		global $wpdb;
+
+		$wpdb->query( 'ROLLBACK' );
+		wp_cache_delete( $booking_id, 'post_meta' );
+
+		try {
+			$cancelled = Status::CANCELLED === BookingMetaReader::one( $booking_id, '_mhmrentiva_status' );
+		} catch ( \RuntimeException $e ) {
+			$cancelled = false;
+		}
+
+		\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error_linked(
+			$cancelled
+				? __( 'The cancellation of this booking was committed before it had finished (another transaction was opened while it ran). The booking is cancelled; check its vehicle availability and its order.', 'mhm-rentiva' )
+				: __( 'The cancellation of this booking was rolled back by the database (a lock conflict with another change to the booking). The booking was not cancelled and nothing was sent.', 'mhm-rentiva' ),
+			$booking_id,
+			array( 'reason' => $cancelled ? 'cancel_committed_early' : 'cancel_transaction_lost' ),
+			\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::CATEGORY_SYSTEM
+		);
+
+		return $cancelled ? true : self::busy_error();
 	}
 
 	/**

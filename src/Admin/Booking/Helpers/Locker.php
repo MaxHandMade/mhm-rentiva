@@ -193,6 +193,25 @@ final class Locker {
 		self::$open = true;
 
 		try {
+			// The booking's own row first, then its meta: the one order every
+			// lock on a booking is taken in (a cancellation and the settlement
+			// of a remaining payment lock the row first too). Two transactions
+			// that each held one half and waited for the other would deadlock,
+			// and the one the server then rolls back loses everything it wrote.
+			// The row is also what makes this a lock at all: a booking with no
+			// matching meta rows would otherwise be "locked" by a gap lock that
+			// excludes nobody.
+			$row = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT ID FROM {$wpdb->posts} WHERE ID = %d FOR UPDATE",
+					$booking_id
+				)
+			);
+			if ( self::last_query_failed() || ! is_array( $row ) || array() === $row ) {
+				$wpdb->query( 'ROLLBACK' );
+				return null;
+			}
+
 			// prefix-rename:ignore-start
 			// Lock booking postmeta records. Both spellings, for the same reason
 			// spelled out in withLock() above: a new-prefix-only pattern locks
@@ -209,19 +228,6 @@ final class Locker {
 			);
 			// prefix-rename:ignore-end
 			if ( self::last_query_failed() ) {
-				$wpdb->query( 'ROLLBACK' );
-				return null;
-			}
-
-			// Same reason as withLock(): a booking with no matching meta rows would
-			// otherwise be "locked" by a gap lock that excludes nobody.
-			$row = $wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT ID FROM {$wpdb->posts} WHERE ID = %d FOR UPDATE",
-					$booking_id
-				)
-			);
-			if ( self::last_query_failed() || ! is_array( $row ) || array() === $row ) {
 				$wpdb->query( 'ROLLBACK' );
 				return null;
 			}

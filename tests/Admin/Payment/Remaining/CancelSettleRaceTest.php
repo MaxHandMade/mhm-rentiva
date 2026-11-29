@@ -73,7 +73,7 @@ final class CancelSettleRaceTest extends WP_UnitTestCase
 		$this->options_before  = (int) $wpdb->get_var("SELECT COALESCE(MAX(option_id), 0) FROM {$wpdb->options}");
 		$this->request_time    = $_SERVER['REQUEST_TIME'] ?? null;
 		// Each test is a request that starts now, not when the suite did.
-		$_SERVER['REQUEST_TIME'] = time();
+		$this->start_request(time());
 
 		$this->other = new SecondConnection();
 
@@ -96,6 +96,7 @@ final class CancelSettleRaceTest extends WP_UnitTestCase
 		} else {
 			$_SERVER['REQUEST_TIME'] = $this->request_time;
 		}
+		$this->forget_request_start();
 
 		wp_unschedule_hook('mhmrentiva_remaining_settle_retry');
 
@@ -137,6 +138,34 @@ final class CancelSettleRaceTest extends WP_UnitTestCase
 	{
 		add_filter($name, $callback, $priority, $args);
 		$this->hooks[] = array( $name, $callback, $priority );
+	}
+
+	/**
+	 * The bridge remembers when the request started; a test that plays a later
+	 * request makes it ask again.
+	 */
+	private function forget_request_start(): void
+	{
+		$memo = new \ReflectionProperty(WooCommerceBridge::class, 'request_started');
+		$memo->setAccessible(true);
+		$memo->setValue(null, null);
+	}
+
+	private function start_request(int $at): void
+	{
+		$_SERVER['REQUEST_TIME'] = $at;
+		$this->forget_request_start();
+	}
+
+	/**
+	 * The tests that pay an order behind this request's back write the orders
+	 * tables directly. Asked before anything is created.
+	 */
+	private function require_orders_tables(): void
+	{
+		if (! \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()) {
+			$this->markTestSkipped('This test pays an order with raw SQL on the HPOS orders tables, which this suite\'s bootstrap switches on; on posts storage it has nothing to write to.');
+		}
 	}
 
 	/** One second is the shortest a row lock can be told to wait. */
@@ -214,9 +243,6 @@ final class CancelSettleRaceTest extends WP_UnitTestCase
 	{
 		global $wpdb;
 
-		if (! \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()) {
-			$this->markTestSkipped('Written for the orders tables this suite runs on.');
-		}
 		$this->other->run($wpdb->prepare("UPDATE {$wpdb->prefix}wc_orders SET status = 'wc-processing' WHERE id = %d", $order_id));
 		$this->other->run($wpdb->prepare("UPDATE {$wpdb->prefix}wc_order_operational_data SET date_paid_gmt = UTC_TIMESTAMP() WHERE order_id = %d", $order_id));
 	}
@@ -329,6 +355,7 @@ final class CancelSettleRaceTest extends WP_UnitTestCase
 	{
 		global $wpdb;
 
+		$this->require_orders_tables();
 		list($booking_id, $link_id) = $this->booking_with_link();
 		$this->wait_one_second();
 
@@ -406,6 +433,7 @@ final class CancelSettleRaceTest extends WP_UnitTestCase
 
 	public function test_cancel_reads_orders_past_the_request_cache(): void
 	{
+		$this->require_orders_tables();
 		list($booking_id, $link_id) = $this->booking_with_link();
 
 		// This request has the link loaded, unpaid.
@@ -571,13 +599,19 @@ final class CancelSettleRaceTest extends WP_UnitTestCase
 		$this->wait_one_second();
 		$name = BookingMutex::name($booking_id);
 		$this->assertTrue($this->other->lock($name));
+		// Other code replaced $_SERVER on this request (it happens; two test
+		// classes of this suite do it). The request's start must not turn into
+		// "now": the payment below is taken, then waits a second for the lock,
+		// and would read as taken before the request began.
+		$this->forget_request_start();
+		unset($_SERVER['REQUEST_TIME']);
 		wc_get_order($link_id)->update_status('processing');
 		$this->assertSame( (string) $link_id, $this->committed($booking_id, '_mhmrentiva_remaining_retry'));
 		$this->other->unlock($name);
 
 		// A minute later, in another request: the payment is no longer "of
 		// this request", and must still be applied, not flagged.
-		$_SERVER['REQUEST_TIME'] = time() + 120;
+		$this->start_request(time() + 120);
 		do_action('mhmrentiva_remaining_settle_retry', $booking_id, $link_id);
 
 		$fresh = wc_get_order($link_id);
@@ -606,6 +640,199 @@ final class CancelSettleRaceTest extends WP_UnitTestCase
 		$this->assertSame( (string) $link_id, $this->committed($booking_id, '_mhmrentiva_remaining_retry'));
 		$this->assertIsInt(wp_next_scheduled('mhmrentiva_remaining_settle_retry', array( $booking_id, $link_id )));
 		$this->assertSame('1000', $this->committed($booking_id, '_mhmrentiva_remaining_amount'));
+	}
+
+	public function test_retry_keeps_the_mark_when_the_booking_cannot_be_read(): void
+	{
+		global $wpdb;
+
+		list($booking_id, $link_id) = $this->booking_with_link();
+		$this->wait_one_second();
+		$name = BookingMutex::name($booking_id);
+		$this->assertTrue($this->other->lock($name));
+		wc_get_order($link_id)->update_status('processing');
+		$this->other->unlock($name);
+		wp_unschedule_hook('mhmrentiva_remaining_settle_retry');
+
+		// Two rows that disagree are not an amount: the retry cannot judge.
+		$this->other->run($wpdb->prepare("INSERT INTO {$wpdb->postmeta} (post_id, meta_key, meta_value) VALUES (%d, '_mhmrentiva_remaining_amount', '777')", $booking_id));
+
+		$this->start_request(time() + 120);
+		do_action('mhmrentiva_remaining_settle_retry', $booking_id, $link_id);
+
+		$this->assertSame( (string) $link_id, $this->committed($booking_id, '_mhmrentiva_remaining_retry'), 'the order will not change status again: the mark is the only handle left');
+		$this->assertSame('', (string) wc_get_order($link_id)->get_meta('_mhmrentiva_remaining_applied', true));
+	}
+
+	// --- a cancellation whose transaction the server took away ----------------
+
+	public function test_deadlock_victim_cancel_sends_nothing(): void
+	{
+		global $wpdb, $EZSQL_ERROR;
+
+		list($booking_id, $link_id) = $this->booking_with_link();
+		$deposit_id                 = $this->orders[ count($this->orders) - 2 ];
+		$admin                      = (int) self::factory()->user->create(array( 'role' => 'administrator' ));
+		$this->users[]              = $admin;
+
+		// A vehicle whose blocked dates the cancellation will release: a write
+		// late in the transaction, whose result nobody reads.
+		$vehicle_id = (int) self::factory()->post->create(array(
+			'post_type'   => 'mhmrentiva_vehicle',
+			'post_status' => 'publish',
+		));
+		update_post_meta($vehicle_id, '_mhmrentiva_booking_blocked_dates', array( '2031-03-10', '2031-03-11' ));
+		foreach (array(
+			'_mhmrentiva_vehicle_id'     => $vehicle_id,
+			'_mhmrentiva_pickup_date'    => '2031-03-10',
+			'_mhmrentiva_dropoff_date'   => '2031-03-12',
+			'_mhmrentiva_customer_email' => 'customer@example.org',
+			'_mhmrentiva_customer_name'  => 'A Customer',
+		) as $key => $value) {
+			update_post_meta($booking_id, $key, $value);
+		}
+		$blocked_row = (int) $wpdb->get_var($wpdb->prepare("SELECT meta_id FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = '_mhmrentiva_booking_blocked_dates'", $vehicle_id));
+		$this->assertGreaterThan(0, $blocked_row);
+
+		// The other transaction: heavy (so the server rolls back the
+		// cancellation, not it), holding the vehicle's row; a second from now
+		// it asks for the booking's row, which the cancellation holds by then
+		// while waiting for the vehicle's -- a deadlock.
+		$weight = array();
+		for ($i = 0; $i < 1500; $i++) {
+			$weight[] = '(2000000000, \'_mhmrentiva_test_weight\', \'' . $i . '\')';
+		}
+		$this->other->begin();
+		$this->other->run("INSERT INTO {$wpdb->postmeta} (post_id, meta_key, meta_value) VALUES " . implode(',', $weight));
+		$this->other->run($wpdb->prepare("SELECT meta_id FROM {$wpdb->postmeta} WHERE meta_id = %d FOR UPDATE", $blocked_row));
+		$this->other->thenAfter(1, $this->lock_row_sql($booking_id));
+
+		// Long enough that the wait does not simply run out first.
+		$this->hook('mhmrentiva_booking_lock_wait', static fn() => 8);
+		$cancelled_action = 0;
+		$this->hook(
+			'mhmrentiva_booking_cancelled',
+			static function () use (&$cancelled_action): void {
+				++$cancelled_action;
+			}
+		);
+		reset_phpmailer_instance();
+		$errors_before = is_array($EZSQL_ERROR) ? count($EZSQL_ERROR) : 0;
+		$suppress      = $wpdb->suppress_errors(true);
+
+		$result = CancellationHandler::cancel_booking($booking_id, $admin, 'changed plans', true, false, 'admin_deposit');
+
+		$wpdb->suppress_errors($suppress);
+		$this->other->drain();
+		$this->other->rollback();
+
+		$deadlocks = array_filter(
+			array_slice(is_array($EZSQL_ERROR) ? $EZSQL_ERROR : array(), $errors_before),
+			static fn($error) => false !== stripos( (string) ( $error['error_str'] ?? '' ), 'Deadlock')
+		);
+		$this->assertNotSame(array(), $deadlocks, 'PREMISE: the server rolled the cancellation\'s transaction back as a deadlock victim.');
+
+		$this->assertWPError($result, 'a cancellation whose transaction was rolled back did not cancel anything');
+		$this->assertSame('mhmrentiva_booking_busy', $result->get_error_code());
+		$this->assertSame('confirmed', $this->committed($booking_id, '_mhmrentiva_status'));
+		$this->assertSame('', $this->committed($booking_id, '_mhmrentiva_cancellation_data'));
+
+		$this->assertSame(0, $cancelled_action, 'the cancelled action did not run');
+		// What follows a commit: the admin copy and the refund notices. NOT
+		// covered, and not true today: the customer's own "Booking Cancelled"
+		// notice is sent by a listener of the status change, inside the
+		// transaction and before the deadlock, so it has already gone out when
+		// the transaction is lost (as on every other rollback of a
+		// cancellation). It is left out of this count on purpose.
+		$after_commit_mails = array_filter(
+			tests_retrieve_phpmailer_instance()->mock_sent,
+			static fn($mail) => false !== strpos( (string) ( $mail['subject'] ?? '' ), '[ADMIN]')
+				|| false !== stripos( (string) ( $mail['subject'] ?? '' ), 'refund')
+		);
+		$this->assertSame(array(), array_values($after_commit_mails), 'no e-mail of a committed cancellation followed');
+
+		$this->assertSame('', $this->committed($booking_id, '_mhmrentiva_refund_requested_at'), 'no refund was started');
+		$this->assertSame('', $this->committed($booking_id, '_mhmrentiva_refund_status'));
+		\MHMRentiva\Admin\Payment\Core\PaymentState::forgetLoadedOrders(array( $deposit_id, $link_id ));
+		$this->assertSame(0.0, (float) wc_get_order($deposit_id)->get_total_refunded(), 'the deposit was not refunded');
+		$this->assertSame('processing', wc_get_order($deposit_id)->get_status(), 'the orders are as they were');
+		$this->assertSame('pending', wc_get_order($link_id)->get_status());
+		$this->assertSame('confirmed', (string) get_post_meta($booking_id, '_mhmrentiva_status', true), 'this request\'s cache does not keep the rolled-back status');
+		$this->assertFalse(BookingMutex::isHeld($booking_id));
+	}
+
+	public function test_a_lock_wait_that_runs_out_inside_the_cancellation_cancels_nothing(): void
+	{
+		global $wpdb;
+
+		list($booking_id) = $this->booking_with_link();
+		$admin            = (int) self::factory()->user->create(array( 'role' => 'administrator' ));
+		$this->users[]    = $admin;
+		$vehicle_id       = (int) self::factory()->post->create(array(
+			'post_type'   => 'mhmrentiva_vehicle',
+			'post_status' => 'publish',
+		));
+		update_post_meta($vehicle_id, '_mhmrentiva_booking_blocked_dates', array( '2031-03-10', '2031-03-11' ));
+		update_post_meta($booking_id, '_mhmrentiva_vehicle_id', $vehicle_id);
+		update_post_meta($booking_id, '_mhmrentiva_pickup_date', '2031-03-10');
+		update_post_meta($booking_id, '_mhmrentiva_dropoff_date', '2031-03-12');
+		$blocked_row = (int) $wpdb->get_var($wpdb->prepare("SELECT meta_id FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = '_mhmrentiva_booking_blocked_dates'", $vehicle_id));
+
+		// Somebody holds the vehicle's row and does not let go: the
+		// cancellation's write to it times out. Only that statement is rolled
+		// back; the transaction is still open, one write short.
+		$this->other->begin();
+		$this->other->run($wpdb->prepare("SELECT meta_id FROM {$wpdb->postmeta} WHERE meta_id = %d FOR UPDATE", $blocked_row));
+		$this->wait_one_second();
+		$cancelled_action = 0;
+		$this->hook(
+			'mhmrentiva_booking_cancelled',
+			static function () use (&$cancelled_action): void {
+				++$cancelled_action;
+			}
+		);
+		$suppress = $wpdb->suppress_errors(true);
+
+		$result = CancellationHandler::cancel_booking($booking_id, $admin, '', true, false, 'admin_deposit');
+
+		$wpdb->suppress_errors($suppress);
+		$this->other->rollback();
+
+		$this->assertWPError($result);
+		$this->assertSame('mhmrentiva_booking_busy', $result->get_error_code());
+		$this->assertSame('confirmed', $this->committed($booking_id, '_mhmrentiva_status'), 'not committed one write short');
+		$this->assertSame(0, $cancelled_action);
+	}
+
+	public function test_a_cancellation_committed_early_by_a_listener_still_gets_what_follows(): void
+	{
+		global $wpdb;
+
+		list($booking_id) = $this->booking_with_link();
+
+		// A listener that opens a transaction of its own (not through Locker,
+		// which is refused): the server commits the cancellation right there.
+		$this->hook(
+			'mhmrentiva_booking_status_changed',
+			static function () use ($wpdb): void {
+				$wpdb->query('START TRANSACTION');
+				$wpdb->query('COMMIT');
+			},
+			99
+		);
+		$cancelled_action = 0;
+		$this->hook(
+			'mhmrentiva_booking_cancelled',
+			static function () use (&$cancelled_action): void {
+				++$cancelled_action;
+			}
+		);
+
+		$result = $this->system_cancel($booking_id);
+
+		$this->assertSame('cancelled', $this->committed($booking_id, '_mhmrentiva_status'), 'PREMISE: the listener committed the status.');
+		$this->assertIsArray($result, 'a booking that is cancelled is reported cancelled');
+		$this->assertSame(1, $cancelled_action, 'and what follows a cancellation followed');
 	}
 
 	// --- a link on a cancelled booking ---------------------------------------

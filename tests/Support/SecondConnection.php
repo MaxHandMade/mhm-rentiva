@@ -102,7 +102,20 @@ final class SecondConnection
 		}
 	}
 
-	/** Read what commitAfter() left on the wire. */
+	/**
+	 * Run $sql $seconds from now, without this process having to come back
+	 * (see commitAfter()): the statement may then sit waiting for a lock the
+	 * test's main connection holds. Call drain() before using this connection
+	 * again.
+	 */
+	public function thenAfter(int $seconds, string $sql): void
+	{
+		if (! $this->db->multi_query('DO 0; DO SLEEP(' . max(1, $seconds) . '); ' . $sql)) {
+			throw new \RuntimeException('Second connection: ' . $this->db->error);
+		}
+	}
+
+	/** Read what commitAfter() or thenAfter() left on the wire. */
 	public function drain(): void
 	{
 		while ($this->db->more_results()) {

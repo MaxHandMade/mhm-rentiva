@@ -3749,14 +3749,31 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		return in_array( (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true), array( 'pending', 'unpaid', '' ), true);
 	}
 
+	/** The answer of request_started(), once asked. */
+	private static ?int $request_started = null;
+
 	/**
 	 * When this request started (Unix seconds): a date_paid older than this
-	 * was written by an earlier request. The current time outside a web or
-	 * CLI request that sets it.
+	 * was written by an earlier request.
+	 *
+	 * Asked once and remembered: code that replaces $_SERVER later in the
+	 * request must not move the start, and "now" is not a start -- a payment
+	 * taken a second ago in this very request would read as an earlier one.
+	 * Without REQUEST_TIME, WordPress's own load timer; the current time last.
 	 */
 	private static function request_started(): int
 	{
-		return isset($_SERVER['REQUEST_TIME']) ? (int) $_SERVER['REQUEST_TIME'] : time();
+		if (null === self::$request_started) {
+			if (isset($_SERVER['REQUEST_TIME'])) {
+				self::$request_started = (int) $_SERVER['REQUEST_TIME'];
+			} elseif (isset($GLOBALS['timestart']) && is_numeric($GLOBALS['timestart'])) {
+				self::$request_started = (int) $GLOBALS['timestart'];
+			} else {
+				self::$request_started = time();
+			}
+		}
+
+		return self::$request_started;
 	}
 
 	/**
@@ -3801,24 +3818,29 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * settlement decide one after the other, never across each other. When the
 	 * lock cannot be had the payment is not judged now: the booking is marked
 	 * and the settlement runs again a minute later (settle_later()).
+	 *
+	 * @return bool Whether the payment was judged: applied, flagged for a human,
+	 *              or found to need nothing. False when it has to be tried
+	 *              again -- the lock was busy, the booking could not be read,
+	 *              or the cleared balance did not hold.
 	 */
-	private static function settle_remaining_from_order(int $booking_id, \WC_Order $order, string $old_status): void
+	private static function settle_remaining_from_order(int $booking_id, \WC_Order $order, string $old_status): bool
 	{
 		if ('' !== (string) $order->get_meta('_mhmrentiva_remaining_applied', true)) {
-			return;
+			return true;
 		}
 		// A payment already found not to fit is decided once, by a human: a
 		// later transition (processing -> completed) must not clear a balance
 		// the operator has corrected since, nor flag it again.
 		if ('' !== (string) $order->get_meta('_mhmrentiva_remaining_mismatch', true)) {
-			return;
+			return true;
 		}
 
 		try {
-			\MHMRentiva\Admin\Booking\Helpers\BookingMutex::run(
+			return (bool) \MHMRentiva\Admin\Booking\Helpers\BookingMutex::run(
 				$booking_id,
-				static function () use ($booking_id, $order, $old_status): void {
-					self::settle_remaining_under_lock($booking_id, $order, $old_status);
+				static function () use ($booking_id, $order, $old_status): bool {
+					return self::settle_remaining_under_lock($booking_id, $order, $old_status);
 				},
 				\MHMRentiva\Admin\Booking\Helpers\BookingMutex::waitSeconds($booking_id)
 			);
@@ -3826,6 +3848,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// Never out of here: this runs inside WooCommerce's order-status
 			// hook, and an exception would stop every listener after it.
 			self::settle_later($booking_id, $order, $old_status);
+
+			return false;
 		}
 	}
 
@@ -3889,8 +3913,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 	/**
 	 * Settle a remaining payment the booking's lock kept waiting
-	 * (settle_later()). Clears the booking's mark first; a lock that is busy
-	 * again writes it back and schedules the next attempt.
+	 * (settle_later()). The booking's mark is cleared only once the payment
+	 * was judged, or no longer stands: a lock that is busy again schedules the
+	 * next attempt, and a booking that could not be read keeps its mark, which
+	 * is the only handle left on an order that will not change status again.
 	 *
 	 * @param int|string $booking_id
 	 * @param int|string $order_id
@@ -3903,28 +3929,30 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return;
 		}
 
-		wp_cache_delete($booking_id, 'post_meta');
-		if ( (int) get_post_meta($booking_id, '_mhmrentiva_remaining_retry', true) === $order_id) {
-			delete_post_meta($booking_id, '_mhmrentiva_remaining_retry');
-		}
-
 		PaymentState::forgetLoadedOrders(array( $order_id ));
 		$order = wc_get_order($order_id);
 		// Only a payment that still stands: the order is the booking's
 		// remaining-payment order and sits in a paid status now.
-		if (! $order instanceof \WC_Order
-			|| ! self::is_remaining_order($order)
-			|| ! $order->has_status(array( 'processing', 'completed' ))
-			|| ! in_array($booking_id, array_map('intval', self::linked_booking_ids($order)), true)
-		) {
-			return;
+		$stands = $order instanceof \WC_Order
+			&& self::is_remaining_order($order)
+			&& $order->has_status(array( 'processing', 'completed' ))
+			&& in_array($booking_id, array_map('intval', self::linked_booking_ids($order)), true);
+
+		$judged = true;
+		if ($stands) {
+			$scope = PaymentView::begin($booking_id);
+			try {
+				$judged = self::settle_remaining_from_order($booking_id, $order, '');
+			} finally {
+				PaymentView::end($scope);
+			}
 		}
 
-		$scope = PaymentView::begin($booking_id);
-		try {
-			self::settle_remaining_from_order($booking_id, $order, '');
-		} finally {
-			PaymentView::end($scope);
+		if ($judged) {
+			wp_cache_delete($booking_id, 'post_meta');
+			if ( (int) get_post_meta($booking_id, '_mhmrentiva_remaining_retry', true) === $order_id) {
+				delete_post_meta($booking_id, '_mhmrentiva_remaining_retry');
+			}
 		}
 	}
 
@@ -3938,9 +3966,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * ends, so a cancellation waits for whatever this run decided -- also when
 	 * all it writes is the mismatch flag.
 	 *
+	 * @return bool Whether the payment was judged; see settle_remaining_from_order().
 	 * @throws \MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy When the booking's row is held elsewhere.
 	 */
-	private static function settle_remaining_under_lock(int $booking_id, \WC_Order $order, string $old_status): void
+	private static function settle_remaining_under_lock(int $booking_id, \WC_Order $order, string $old_status): bool
 	{
 		$row_failed = false;
 		try {
@@ -4001,7 +4030,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				),
 				AdvancedLogger::CATEGORY_SYSTEM
 			);
-			return;
+			return false;
 		}
 		// The first payment of a full booking on an online vehicle owes the total though 0 is stored.
 		$owed = RemainingPaymentHandler::owed_minor($booking_id, $owed_major, $order);
@@ -4021,7 +4050,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			&& ! $never_judged
 			&& ( $paid_before || $was_paid )
 		) {
-			return;
+			return true;
 		}
 
 		// Only the booking's link settles it: PaymentState reads the link, so a
@@ -4076,11 +4105,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					),
 					AdvancedLogger::CATEGORY_SYSTEM
 				);
-				return;
+				// Not held: tried again. Unverified: a human's, never retried.
+				return ! $not_held;
 			}
 			$order->update_meta_data('_mhmrentiva_remaining_applied', (string) $owed);
 			$order->save_meta_data();
-			return;
+			return true;
 		}
 
 		$flag = array(
@@ -4113,6 +4143,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			),
 			AdvancedLogger::CATEGORY_SYSTEM
 		);
+
+		return true;
 	}
 
 	/**
