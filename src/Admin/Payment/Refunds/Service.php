@@ -223,7 +223,7 @@ final class Service {
 
 			$message = __( 'This booking was paid in an order with other items, so its share cannot be refunded automatically. Refund it by hand from the order.', 'mhm-rentiva' );
 
-			RefundStatus::transition(
+			$parked = RefundStatus::transition(
 				$bookingId,
 				RefundStatus::NEEDS_REVIEW,
 				array(
@@ -232,12 +232,23 @@ final class Service {
 				)
 			);
 
+			// The matrix reaches needs_review from an empty status only. When it
+			// refused, the booking is not parked: say which status blocked it,
+			// in the log and in what the caller shows.
+			if ( ! $parked ) {
+				$message = sprintf(
+					/* translators: %s: the booking's current refund status, which has no edge to needs_review. */
+					__( "This booking was paid in an order with other items, so its share cannot be refunded automatically, and it could not be flagged for review: its refund status is '%s'. Refund it by hand from the order.", 'mhm-rentiva' ),
+					RefundStatus::get( $bookingId )
+				);
+			}
+
 			Logger::error_linked(
 				$message,
 				$bookingId,
 				array(
 					'surface' => $surface,
-					'reason'  => 'refund_unattributable',
+					'reason'  => $parked ? 'refund_unattributable' : 'refund_unattributable_not_parked',
 				),
 				Logger::CATEGORY_SYSTEM
 			);

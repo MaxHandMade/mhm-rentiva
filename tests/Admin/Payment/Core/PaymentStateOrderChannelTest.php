@@ -274,6 +274,25 @@ final class PaymentStateOrderChannelTest extends WP_UnitTestCase
 		}
 	}
 
+	public function test_unattributable_refusal_says_when_it_could_not_park(): void
+	{
+		$other      = $this->booking(RemainingPolicy::PICKUP, '40');
+		$booking_id = $this->booking(RemainingPolicy::ONLINE, '60');
+		$shared     = $this->paid_order(array( array( $other, '40' ), array( $booking_id, '60' ) ), $booking_id);
+		update_post_meta($booking_id, '_mhmrentiva_woocommerce_order_id', $shared->get_id());
+		// A terminal status: the matrix has no edge from it to needs_review.
+		update_post_meta($booking_id, RefundStatus::META_KEY, RefundStatus::COMPLETED_MANUALLY);
+
+		$result = Service::processFullRefund($booking_id, 'unattributable', $this->admin_id);
+
+		$this->assertInstanceOf(\WP_Error::class, $result);
+		$this->assertSame('mhmrentiva_refund_unattributable', $result->get_error_code());
+		$this->assertStringContainsString('could not be flagged for review', $result->get_error_message());
+		$this->assertStringContainsString(RefundStatus::COMPLETED_MANUALLY, $result->get_error_message());
+		$this->assertSame(RefundStatus::COMPLETED_MANUALLY, RefundStatus::get($booking_id));
+		$this->assertSame(0, Money::toMinor(wc_get_order($shared->get_id())->get_total_refunded()));
+	}
+
 	public function test_pickup_booking_in_shared_order_refunds_as_today(): void
 	{
 		$other      = $this->booking(RemainingPolicy::PICKUP, '40');

@@ -248,10 +248,25 @@ final class RemainingPaymentHandler {
 				return new \WP_Error('mhmrentiva_remaining_unattributable', __('This booking is in an order with other items; settle it manually.', 'mhm-rentiva'));
 			}
 
+			// Across currencies the paid figure has no meaning (it reads 0), so
+			// it cannot say what is still due.
+			if ($state->isMixedCurrency()) {
+				return self::records_mismatch_refusal();
+			}
+
 			$total_minor = \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true));
 
 			if ($state->paidThroughOrders() >= $total_minor || $remaining_amount <= 0) {
 				return new \WP_Error('mhmrentiva_no_remaining_amount', __('No remaining amount due for this booking.', 'mhm-rentiva'));
+			}
+
+			// The order asks for the stored remaining amount, and its payment is
+			// settled against it. When that amount is not what the orders leave
+			// owed -- an order that was no longer the link was paid late, say --
+			// handing out a link would ask the customer for the wrong sum. A human
+			// settles it; nothing here rewrites the remaining amount.
+			if ($total_minor - $state->paidThroughOrders() !== \MHMRentiva\Admin\Payment\Core\Money::toMinor($remaining_amount)) {
+				return self::records_mismatch_refusal();
 			}
 		} elseif ($payment_type !== 'deposit' || $remaining_amount <= 0) {
 			return new \WP_Error('mhmrentiva_no_remaining_amount', __('No remaining amount due for this booking.', 'mhm-rentiva'));
@@ -329,6 +344,15 @@ final class RemainingPaymentHandler {
 		update_post_meta($booking_id, '_mhmrentiva_remaining_order_id', $order->get_id());
 
 		return $order;
+	}
+
+	/**
+	 * The refusal for a booking whose remainder is collected online when the
+	 * amount still due cannot be read from its payment records.
+	 */
+	private static function records_mismatch_refusal(): \WP_Error
+	{
+		return new \WP_Error('mhmrentiva_remaining_records_mismatch', __('The amount still due on this booking does not match its payment records. Settle it manually.', 'mhm-rentiva'));
 	}
 
 	/**

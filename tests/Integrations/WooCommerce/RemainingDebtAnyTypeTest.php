@@ -210,9 +210,15 @@ final class RemainingDebtAnyTypeTest extends WP_UnitTestCase
 		$this->assertSame(0, $this->link_of($booking_id));
 	}
 
-	public function test_online_off_link_order_counted_and_reported(): void
+	/**
+	 * An online deposit booking: 500 paid, a link for 1000; then re-priced from
+	 * 1500 to 1840 (1340 owed, a new link for 1340); then a late gateway return
+	 * pays the old 1000 link.
+	 *
+	 * @return array{0: int, 1: \WC_Order, 2: \WC_Order}
+	 */
+	private function repriced_with_a_late_old_link_payment(): array
 	{
-		// An online deposit booking: 500 paid, 1000 owed through its link.
 		$booking_id = $this->booking(RemainingPolicy::ONLINE, array(
 			'_mhmrentiva_payment_type'     => 'deposit',
 			'_mhmrentiva_total_price'      => '1500',
@@ -223,14 +229,23 @@ final class RemainingDebtAnyTypeTest extends WP_UnitTestCase
 
 		$old = RemainingPaymentHandler::get_or_create_remaining_order($booking_id);
 		$this->assertInstanceOf(\WC_Order::class, $old);
+
+		// The re-price, as BookingMeta writes it: the total and what is owed.
+		update_post_meta($booking_id, '_mhmrentiva_total_price', '1840');
 		update_post_meta($booking_id, '_mhmrentiva_remaining_amount', '1340');
 		$new = RemainingPaymentHandler::get_or_create_remaining_order($booking_id);
-		$this->assertInstanceOf(\WC_Order::class, $new);
+		$this->assertInstanceOf(\WC_Order::class, $new, is_wp_error($new) ? $new->get_error_message() : '');
 		$this->assertNotSame($old->get_id(), $new->get_id());
-		update_post_meta($booking_id, '_mhmrentiva_remaining_amount', '1000');
 
 		// A late gateway return on the order that is no longer the link.
 		wc_get_order($old->get_id())->update_status('processing');
+
+		return array( $booking_id, $old, $new );
+	}
+
+	public function test_online_off_link_order_counted_and_reported(): void
+	{
+		list( $booking_id, $old ) = $this->repriced_with_a_late_old_link_payment();
 
 		wp_cache_delete($booking_id, 'post_meta');
 		$flag = get_post_meta($booking_id, '_mhmrentiva_payment_mismatch', true);
@@ -238,5 +253,44 @@ final class RemainingDebtAnyTypeTest extends WP_UnitTestCase
 		$this->assertSame('not_link', (string) ( $flag['reason'] ?? '' ));
 
 		$this->assertContains($old->get_id(), PaymentState::forBooking($booking_id)->orders(), 'And counted: the money is the booking\'s.');
+	}
+
+	public function test_repriced_total_with_late_old_link_payment_gets_no_link(): void
+	{
+		list( $booking_id, , $new ) = $this->repriced_with_a_late_old_link_payment();
+
+		// 1500 paid against 1840: 340 owed, while the stored remaining (and the
+		// pending link) still ask 1340.
+		$this->assertSame(Money::toMinor('1500'), PaymentState::forBooking($booking_id)->paidThroughOrders());
+
+		$result = RemainingPaymentHandler::get_or_create_remaining_order($booking_id);
+
+		$this->assertInstanceOf(\WP_Error::class, $result, 'The 1340 link must not be handed out again.');
+		$this->assertSame('mhmrentiva_remaining_records_mismatch', $result->get_error_code());
+		$this->assertSame('The amount still due on this booking does not match its payment records. Settle it manually.', $result->get_error_message());
+		$this->assertSame($new->get_id(), $this->link_of($booking_id), 'No new link either.');
+	}
+
+	public function test_mixed_currency_online_booking_gets_no_link(): void
+	{
+		$booking_id = $this->booking(RemainingPolicy::ONLINE, array(
+			'_mhmrentiva_payment_type'     => 'deposit',
+			'_mhmrentiva_total_price'      => '100',
+			'_mhmrentiva_remaining_amount' => '50',
+		));
+		$deposit = $this->create_paid_order_for_booking($booking_id, '30');
+		$second  = $this->create_paid_order_for_booking($booking_id, '20');
+		$deposit->set_currency('TRY');
+		$deposit->save();
+		$second->set_currency('EUR');
+		$second->save();
+
+		$this->assertTrue(PaymentState::forBooking($booking_id)->isMixedCurrency());
+
+		$result = RemainingPaymentHandler::get_or_create_remaining_order($booking_id);
+
+		$this->assertInstanceOf(\WP_Error::class, $result);
+		$this->assertSame('mhmrentiva_remaining_records_mismatch', $result->get_error_code());
+		$this->assertSame(0, $this->link_of($booking_id));
 	}
 }
