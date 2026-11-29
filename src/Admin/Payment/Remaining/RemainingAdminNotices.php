@@ -62,8 +62,6 @@ final class RemainingAdminNotices {
 	/** Screens the notices print on. */
 	private const SCREENS = array( 'edit-mhmrentiva_booking', 'toplevel_page_mhm-rentiva' );
 
-	private const OPEN = array( Status::PENDING, Status::CONFIRMED );
-
 	private const HANDED_OVER = array( Status::IN_PROGRESS, Status::COMPLETED );
 
 	/** @var array<string, list<int>>|null */

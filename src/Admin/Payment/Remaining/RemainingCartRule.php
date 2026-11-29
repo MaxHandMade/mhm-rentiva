@@ -182,7 +182,7 @@ final class RemainingCartRule {
 	 */
 	private static function lines($cart): array
 	{
-		if (null === $cart && function_exists('WC') && isset(\WC()->cart)) {
+		if (null === $cart && function_exists('WC') && \WC()->cart instanceof \WC_Cart) {
 			$cart = \WC()->cart;
 		}
 

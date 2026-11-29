@@ -526,6 +526,7 @@ final class CancellationHandler {
 	 *    recorded since the transaction began, by the server's (English)
 	 *    message.
 	 *
+	 * @phpstan-impure
 	 * @param int $errors_before database_error_count() when the transaction began.
 	 */
 	private static function transaction_stands( int $booking_id, int $errors_before ): bool {

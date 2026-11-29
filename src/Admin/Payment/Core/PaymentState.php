@@ -364,6 +364,7 @@ final class PaymentState {
 			&& \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
 
 		if ($hpos && function_exists('wc_get_orders')) {
+			/** @var array<int|string>|\stdClass $ids 'return' => 'ids': order IDs. */
 			$ids = wc_get_orders(
 				array(
 					'limit'      => -1,

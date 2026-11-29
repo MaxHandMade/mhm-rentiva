@@ -149,6 +149,7 @@ final class BookingEditPriceFloor {
 		}
 
 		if ( self::orders_in_custom_tables() ) {
+			/** @var array<int|string>|\stdClass $found 'return' => 'ids': order IDs. */
 			$found = wc_get_orders(
 				array(
 					'limit'      => -1,
