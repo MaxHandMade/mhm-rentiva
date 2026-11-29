@@ -155,7 +155,7 @@ final class EveryCreationPathFreezesTest extends WP_Ajax_UnitTestCase
 		$_POST['dropoff_date']   = '2031-06-12';
 		$_POST['dropoff_time']   = '10:00';
 		$_POST['payment_type']   = 'full';
-		$_POST['payment_method'] = 'offline';
+		$_POST['payment_method'] = 'online';
 
 		try {
 			$this->_handleAjax('mhmrentiva_create_manual_booking');

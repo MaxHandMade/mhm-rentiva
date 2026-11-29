@@ -706,14 +706,15 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 		echo '<label for="mhmrentiva_manual_payment_type" class="mhm-field-label">' . esc_html__( 'Payment Type', 'mhm-rentiva' ) . '</label>';
 		echo '<select id="mhmrentiva_manual_payment_type" name="mhmrentiva_manual_payment_type" class="mhm-field-select">';
 		echo '<option value="full">' . esc_html__( 'Full Payment', 'mhm-rentiva' ) . '</option>';
-		echo '<option value="deposit"' . selected( 'deposit', 'deposit', false ) . '>' . esc_html__( 'Deposit', 'mhm-rentiva' ) . '</option>';
+		// data-online-disabled: the script turns these off for a vehicle paid online in full.
+		echo '<option value="deposit" data-online-disabled="1"' . selected( 'deposit', 'deposit', false ) . '>' . esc_html__( 'Deposit', 'mhm-rentiva' ) . '</option>';
 		echo '</select>';
 		echo '</div>';
 
 		echo '<div class="mhm-field-group">';
 		echo '<label for="mhmrentiva_manual_payment_method" class="mhm-field-label">' . esc_html__( 'Payment Method', 'mhm-rentiva' ) . '</label>';
 		echo '<select id="mhmrentiva_manual_payment_method" name="mhmrentiva_manual_payment_method" class="mhm-field-select" aria-describedby="mhmrentiva_manual_payment_method_note">';
-		echo '<option value="offline"' . selected( 'offline', 'offline', false ) . '>' . esc_html__( 'Offline', 'mhm-rentiva' ) . '</option>';
+		echo '<option value="offline" data-online-disabled="1"' . selected( 'offline', 'offline', false ) . '>' . esc_html__( 'Offline', 'mhm-rentiva' ) . '</option>';
 		echo '<option value="online">' . esc_html__( 'Online', 'mhm-rentiva' ) . '</option>';
 		echo '</select>';
 		echo '<span id="mhmrentiva_manual_payment_method_note" class="description">' . esc_html__( 'Online: the payment link is sent separately.', 'mhm-rentiva' ) . '</span>';
@@ -1126,16 +1127,19 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 
 		// Store the payment that was priced: a "deposit" request for a vehicle
 		// that takes no deposit (rate 0) was priced as a full payment.
-		$payment_type = (string) $deposit_result['payment_type'];
+		$requested_type = $payment_type;
+		$payment_type   = (string) $deposit_result['payment_type'];
 
-		// On a vehicle whose remainder is collected online, a deposit cannot be
-		// recorded as paid offline: the remainder would have no way to be paid.
-		if ('deposit' === $payment_type && 'offline' === $payment_method
-			&& \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::for_vehicle($vehicle_id)) {
+		// A vehicle whose remainder is collected online is booked here in full,
+		// with a payment link, or not at all: a deposit or an offline payment
+		// would leave a booking with no order to collect on. Refused, never
+		// quietly turned into something else. Other vehicles keep the flow as it was.
+		if (\MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::for_vehicle($vehicle_id)
+			&& ! ( 'full' === $requested_type && 'full' === $payment_type && 'online' === $payment_method )) {
 			wp_send_json_error(
 				array(
 					'code'    => 'mhmrentiva_remaining_online_only',
-					'message' => esc_html__('On this vehicle the remainder can only be paid online. Choose the online payment method and send the customer a payment link.', 'mhm-rentiva'),
+					'message' => esc_html__('On this vehicle the booking is paid online in full. Choose full payment with a payment link.', 'mhm-rentiva'),
 				)
 			);
 		}

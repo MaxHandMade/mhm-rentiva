@@ -38,6 +38,7 @@
 
 		init: function () {
 			this.bindEvents();
+			this.syncPaymentOptions();
 			this.setupDateDefaults();
 			this.calculateAddonTotal();
 		},
@@ -61,8 +62,8 @@
 			// Ödeme türü değiştiğinde
 			$( document ).on( 'change', '#mhmrentiva_manual_payment_type', this.onPaymentTypeChange );
 
-			// A deposit on a vehicle whose remainder is paid online offers the online method only.
-			$( document ).on( 'change', '#mhmrentiva_manual_vehicle_id, #mhmrentiva_manual_payment_type', this.syncPaymentMethod );
+			// A vehicle whose remainder is paid online is booked in full by link only.
+			$( document ).on( 'change', '#mhmrentiva_manual_vehicle_id, #mhmrentiva_manual_payment_type', this.syncPaymentOptions );
 
 			// Ek hizmetler seçimi değiştiğinde
 			$( document ).on( 'change', '.mhm-addon-checkbox, .mhm-addon-qty', this.onAddonChange );
@@ -76,15 +77,19 @@
 			} );
 		},
 
-		syncPaymentMethod: function () {
-			const onlineOnly = 'online' === $( '#mhmrentiva_manual_vehicle_id option:selected' ).data( 'remaining-policy' ) &&
-				'deposit' === $( '#mhmrentiva_manual_payment_type' ).val();
-			const $method    = $( '#mhmrentiva_manual_payment_method' );
+		// A vehicle whose remainder is paid online is booked in full, with a
+		// payment link: the deposit and offline options are off, and a value
+		// already chosen moves to the one that is left.
+		syncPaymentOptions: function () {
+			const onlineOnly = 'online' === $( '#mhmrentiva_manual_vehicle_id option:selected' ).data( 'remaining-policy' );
 
-			$method.find( 'option[value="offline"]' ).prop( 'disabled', onlineOnly );
-			if ( onlineOnly ) {
-				$method.val( 'online' );
-			}
+			$( '#mhmrentiva_manual_payment_type, #mhmrentiva_manual_payment_method' ).each( function () {
+				const $select = $( this );
+				$select.find( 'option[data-online-disabled]' ).prop( 'disabled', onlineOnly );
+				if ( onlineOnly && $select.find( 'option:selected' ).prop( 'disabled' ) ) {
+					$select.val( $select.find( 'option:not(:disabled)' ).first().val() ).trigger( 'change' );
+				}
+			} );
 		},
 
 		setupDateDefaults: function () {

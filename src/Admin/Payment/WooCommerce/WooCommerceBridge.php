@@ -3723,9 +3723,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 *
 	 * "Full" clears it, except on a booking whose remainder is collected
 	 * online: its debt is cleared by paid orders alone, so the switch leaves
-	 * the total less what the orders already hold.
+	 * the total less what the orders already hold. Subtracting the paid orders is
+	 * defensive: may_retype_booking() already refuses a booking that has an order.
 	 */
-	public static function remaining_after_retype(int $booking_id, string $payment_type, float $total_price, float $deposit_amount): float
+	private static function remaining_after_retype(int $booking_id, string $payment_type, float $total_price, float $deposit_amount): float
 	{
 		if ('full' !== $payment_type) {
 			return max(0.0, round($total_price - $deposit_amount, 2));

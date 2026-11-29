@@ -163,10 +163,16 @@ final class ClosedPathsTest extends WP_Ajax_UnitTestCase
 
 	public function test_switch_to_full_without_paid_order_keeps_debt(): void
 	{
+		$this->ensure_booking_product();
 		$booking_id = $this->online_booking('pending');
+		$pickup     = $this->online_booking('pending');
+		\WC()->cart->empty_cart();
+		$this->assertTrue(WooCommerceBridge::add_booking_to_cart($booking_id, 100));
 
-		$remaining = WooCommerceBridge::remaining_after_retype($booking_id, 'full', 1000.0, 100.0);
+		$this->switch_cart_to('full');
 
+		$remaining = (float) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true);
+		$this->assertSame('full', get_post_meta($booking_id, '_mhmrentiva_payment_type', true));
 		$this->assertSame(
 			Money::toMinor('1000'),
 			Money::toMinor((string) $remaining) + PaymentState::forBooking($booking_id)->paidThroughOrders(),
@@ -175,47 +181,143 @@ final class ClosedPathsTest extends WP_Ajax_UnitTestCase
 		$this->assertGreaterThan(0.0, $remaining);
 
 		// A booking collected at pickup still writes the remainder off on "full".
-		delete_post_meta($booking_id, '_mhmrentiva_remaining_policy');
-		$this->assertSame(0.0, WooCommerceBridge::remaining_after_retype($booking_id, 'full', 1000.0, 100.0));
-		$this->assertSame(900.0, WooCommerceBridge::remaining_after_retype($booking_id, 'deposit', 1000.0, 100.0));
+		delete_post_meta($pickup, '_mhmrentiva_remaining_policy');
+		\WC()->cart->empty_cart();
+		$this->assertTrue(WooCommerceBridge::add_booking_to_cart($pickup, 100));
+		$this->switch_cart_to('full');
+		$this->assertSame(0.0, (float) get_post_meta($pickup, '_mhmrentiva_remaining_amount', true));
+
+		\WC()->cart->empty_cart();
 	}
 
-	public function test_manual_booking_on_online_vehicle_offers_link_only(): void
+	private function switch_cart_to(string $payment_type): void
 	{
-		add_filter('mhmrentiva_vehicle_remaining_policy', array( $this, 'online' ));
+		WooCommerceBridge::register();
+		$_POST = array(
+			'action'       => 'mhmrentiva_update_booking_payment_type',
+			'payment_type' => $payment_type,
+			'nonce'        => wp_create_nonce('mhmrentiva_booking_payment_type'),
+		);
+		try {
+			$this->_handleAjax('mhmrentiva_update_booking_payment_type');
+		} catch (\WPAjaxDieContinueException $e) {
+			unset($e);
+		}
+	}
+
+	private function vehicle(): int
+	{
 		$vehicle_id = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'publish', 'post_title' => 'Linked Hatch' ));
 		update_post_meta($vehicle_id, '_mhmrentiva_price_per_day', '100');
 		update_post_meta($vehicle_id, '_mhmrentiva_vehicle_status', 'active');
 
+		return $vehicle_id;
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	private function manual(int $vehicle_id, string $type, ?string $method): array
+	{
 		wp_set_current_user($this->admin_id);
-		$_POST                = array(
-			'nonce'          => wp_create_nonce('mhmrentiva_manual_booking_nonce'),
-			'vehicle_id'     => (string) $vehicle_id,
-			'customer_id'    => (string) self::factory()->user->create(array( 'role' => 'customer' )),
-			'pickup_date'    => '2031-06-10',
-			'pickup_time'    => '10:00',
-			'dropoff_date'   => '2031-06-12',
-			'dropoff_time'   => '10:00',
-			'payment_type'   => 'deposit',
-			'payment_method' => 'offline',
+		$_POST = array(
+			'nonce'        => wp_create_nonce('mhmrentiva_manual_booking_nonce'),
+			'vehicle_id'   => (string) $vehicle_id,
+			'customer_id'  => (string) self::factory()->user->create(array( 'role' => 'customer' )),
+			'pickup_date'  => '2031-06-10',
+			'pickup_time'  => '10:00',
+			'dropoff_date' => '2031-06-12',
+			'dropoff_time' => '10:00',
+			'payment_type' => $type,
 		);
+		if (null !== $method) {
+			$_POST['payment_method'] = $method;
+		}
 		$this->_last_response = '';
 		try {
 			$this->_handleAjax('mhmrentiva_create_manual_booking');
 		} catch (\WPAjaxDieContinueException $e) {
 			unset($e);
 		}
-		$response = (array) json_decode((string) $this->_last_response, true);
 
+		return (array) json_decode((string) $this->_last_response, true);
+	}
+
+	/**
+	 * @param array<string, mixed> $response
+	 */
+	private function assert_manual_refused(array $response): void
+	{
 		$this->assertFalse($response['success'] ?? true, (string) $this->_last_response);
 		$this->assertSame('mhmrentiva_remaining_online_only', $response['data']['code'] ?? '');
+		$this->assertSame(
+			'On this vehicle the booking is paid online in full. Choose full payment with a payment link.',
+			$response['data']['message'] ?? ''
+		);
+	}
 
+	public function test_manual_full_offline_on_online_vehicle_refused(): void
+	{
+		add_filter('mhmrentiva_vehicle_remaining_policy', array( $this, 'online' ));
+		$this->assert_manual_refused($this->manual($this->vehicle(), 'full', 'offline'));
+	}
+
+	public function test_manual_deposit_on_online_vehicle_refused(): void
+	{
+		add_filter('mhmrentiva_vehicle_remaining_policy', array( $this, 'online' ));
+		$vehicle_id = $this->vehicle();
+		$this->assert_manual_refused($this->manual($vehicle_id, 'deposit', 'online'));
+		$this->assert_manual_refused($this->manual($vehicle_id, 'deposit', 'offline'));
+	}
+
+	public function test_manual_unknown_payment_method_refused_on_online_vehicle(): void
+	{
+		add_filter('mhmrentiva_vehicle_remaining_policy', array( $this, 'online' ));
+		$vehicle_id = $this->vehicle();
+		$this->assert_manual_refused($this->manual($vehicle_id, 'full', 'cheque'));
+		$this->assert_manual_refused($this->manual($vehicle_id, 'full', null));
+	}
+
+	public function test_manual_full_online_on_online_vehicle_succeeds_with_deadline_and_link(): void
+	{
+		add_filter('mhmrentiva_vehicle_remaining_policy', array( $this, 'online' ));
+		$response = $this->manual($this->vehicle(), 'full', 'online');
+
+		$this->assertTrue($response['success'] ?? false, (string) $this->_last_response);
+		$booking_id = (int) $response['data']['booking_id'];
+		$this->assertSame('online', get_post_meta($booking_id, '_mhmrentiva_remaining_policy', true));
+		$this->assertSame('online', get_post_meta($booking_id, '_mhmrentiva_payment_method', true));
+		$this->assertNotSame('', (string) get_post_meta($booking_id, '_mhmrentiva_remaining_deadline', true));
+		// The usual online manual booking: a payment window; the link goes out separately.
+		$this->assertNotSame('', (string) get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true));
+	}
+
+	public function test_manual_pickup_vehicle_unchanged(): void
+	{
+		$response = $this->manual($this->vehicle(), 'deposit', 'offline');
+
+		$this->assertTrue($response['success'] ?? false, (string) $this->_last_response);
+		$this->assertSame('', (string) get_post_meta((int) $response['data']['booking_id'], '_mhmrentiva_remaining_policy', true));
+	}
+
+	public function test_manual_booking_on_online_vehicle_offers_link_only(): void
+	{
+		$online_id = $this->vehicle();
+		$pickup_id = $this->vehicle();
+		add_filter('mhmrentiva_vehicle_remaining_policy', static fn( $policy, $vehicle_id ) => (int) $vehicle_id === $online_id ? 'online' : 'pickup', 10, 2);
+
+		wp_set_current_user($this->admin_id);
 		ob_start();
 		ManualBookingMetaBox::render(get_post(self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking' ))));
-		$this->assertMatchesRegularExpression(
-			'/<option value="' . $vehicle_id . '"[^>]*data-remaining-policy="online"/',
-			(string) ob_get_clean()
-		);
+		$html = (string) ob_get_clean();
+
+		$this->assertMatchesRegularExpression('/<option value="' . $online_id . '"[^>]*data-remaining-policy="online"/', $html);
+		$this->assertMatchesRegularExpression('/<option value="' . $pickup_id . '"[^>]*data-remaining-policy="pickup"/', $html);
+		// The deposit and offline options carry the marker the script turns off for an online vehicle;
+		// full payment and the online method do not.
+		$this->assertMatchesRegularExpression('/<option value="deposit" data-online-disabled="1"/', $html);
+		$this->assertMatchesRegularExpression('/<option value="offline" data-online-disabled="1"/', $html);
+		$this->assertDoesNotMatchRegularExpression('/<option value="(full|online)"[^>]*data-online-disabled/', $html);
 	}
 
 	public function test_closed_paths_stay_closed_when_filter_no_longer_says_online(): void
