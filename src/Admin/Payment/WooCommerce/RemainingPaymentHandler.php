@@ -97,6 +97,32 @@ final class RemainingPaymentHandler {
 		return (int) round( (float) $major * ( 10 ** self::debt_decimals() ));
 	}
 
+	/**
+	 * Run $read with every Money figure at the debt's own precision.
+	 *
+	 * PaymentState and Money::toMinor() scale by the filtered
+	 * wc_get_price_decimals(), which a currency switcher answers per visitor;
+	 * the remaining amount, the order stamp and the order are in the store's
+	 * own precision. An online booking's debt is read here so that every
+	 * figure compared against them is in that one scale.
+	 *
+	 * @template T
+	 * @param callable(): T $read
+	 * @return T
+	 */
+	private static function at_debt_precision(callable $read): mixed
+	{
+		$pin = static function () {
+			return self::debt_decimals();
+		};
+		add_filter('wc_get_price_decimals', $pin, PHP_INT_MAX);
+		try {
+			return $read();
+		} finally {
+			remove_filter('wc_get_price_decimals', $pin, PHP_INT_MAX);
+		}
+	}
+
 	/** An amount_verdict() answer: the order asks for exactly what the booking owes. */
 	public const VERDICT_MATCH = 'match';
 
@@ -182,10 +208,10 @@ final class RemainingPaymentHandler {
 	}
 
 	/**
-	 * What an online booking still owes, in minor units: its total less what its
-	 * orders have paid, whatever its payment type. 0 for a booking collected at
-	 * pickup. The one figure the admin link control, the customer's "Pay
-	 * remaining" button and the order builder all ask.
+	 * What an online booking still owes, in the debt's minor units (debt_minor()):
+	 * its total less what its orders have paid, whatever its payment type. 0 for
+	 * a booking collected at pickup. The one figure the admin link control, the
+	 * customer's "Pay remaining" button and the order builder all ask.
 	 */
 	public static function online_due_minor(int $booking_id): int
 	{
@@ -193,10 +219,37 @@ final class RemainingPaymentHandler {
 			return 0;
 		}
 
-		$total = \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true));
-		$paid  = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id)->paidThroughOrders();
+		$total = self::debt_minor( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true));
 
-		return max(0, $total - $paid);
+		return max(0, $total - self::paid_through_orders_minor($booking_id));
+	}
+
+	/**
+	 * What a booking's orders have paid (PaymentState::paidThroughOrders()), in
+	 * the debt's minor units.
+	 *
+	 * An order rounds its totals to wc_get_price_decimals() when it is loaded,
+	 * and WooCommerce keeps loaded orders for the rest of the request: an order
+	 * a page loaded at a visitor's 0 decimals reads 50 for 50.25 however the
+	 * precision is set afterwards. The booking's paid orders are therefore
+	 * dropped from that cache and read again at the debt's precision.
+	 */
+	private static function paid_through_orders_minor(int $booking_id): int
+	{
+		$order_ids = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id)->orders();
+
+		return self::at_debt_precision(
+			static function () use ($booking_id, $order_ids): int {
+				if (function_exists('wc_get_container') && class_exists(\Automattic\WooCommerce\Caches\OrderCache::class)) {
+					$order_cache = wc_get_container()->get(\Automattic\WooCommerce\Caches\OrderCache::class);
+					foreach ($order_ids as $order_id) {
+						$order_cache->remove( (int) $order_id);
+					}
+				}
+
+				return \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id)->paidThroughOrders();
+			}
+		);
 	}
 
 	/**
@@ -222,12 +275,11 @@ final class RemainingPaymentHandler {
 			return $stored;
 		}
 
-		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id);
 		if (null === $paying) {
-			$first = 0 === $state->paidThroughOrders()
+			$first = 0 === self::paid_through_orders_minor($booking_id)
 				&& in_array( (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true), array( 'pending', 'unpaid', 'pending_verification', '' ), true);
 		} else {
-			$first = array() === array_diff($state->orders(), array( (int) $paying->get_id() ));
+			$first = array() === array_diff(\MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id)->orders(), array( (int) $paying->get_id() ));
 		}
 
 		return $first ? self::debt_minor( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true)) : $stored;
@@ -408,17 +460,11 @@ final class RemainingPaymentHandler {
 		// Priced and totalled at the store's own precision: a currency switcher
 		// answers wc_get_price_decimals() with the visitor's, and a 0-decimal
 		// visitor would round 2,050.40 owed to an order of 2,050.
-		// Every step of the build sits inside the try, so the pin is removed
-		// whatever throws.
-		$pin_precision = static function () {
-			return self::debt_decimals();
-		};
-		add_filter('wc_get_price_decimals', $pin_precision, PHP_INT_MAX);
-		try {
-			$order = self::build_remaining_order($booking_id, $customer_user_id, $product, $vehicle_name, $remaining_amount, $due_minor, (int) $original_order_id);
-		} finally {
-			remove_filter('wc_get_price_decimals', $pin_precision, PHP_INT_MAX);
-		}
+		// Every step of the build runs under the pin, which is removed whatever
+		// throws.
+		$order = self::at_debt_precision(
+			static fn() => self::build_remaining_order($booking_id, $customer_user_id, $product, $vehicle_name, $remaining_amount, $due_minor, (int) $original_order_id)
+		);
 
 		if (is_wp_error($order)) {
 			return $order;

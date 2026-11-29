@@ -271,6 +271,68 @@ final class OnlineFirstPaymentLinkTest extends WP_Ajax_UnitTestCase
 		$this->assertWPError(RemainingPaymentHandler::get_or_create_remaining_order($refunded));
 	}
 
+	/** Prices shown with no decimals, as a currency switcher answers for some visitors. */
+	public function zero_decimals(): int
+	{
+		return 0;
+	}
+
+	public function test_link_offered_when_display_decimals_differ(): void
+	{
+		update_option('woocommerce_price_num_decimals', '2');
+		// An online deposit booking whose deposit order is paid.
+		$booking_id = $this->manual_online_booking();
+		$this->create_paid_order_for_booking($booking_id, '50.25');
+		foreach (array(
+			'_mhmrentiva_payment_type'     => 'deposit',
+			'_mhmrentiva_payment_status'   => 'paid',
+			'_mhmrentiva_status'           => 'confirmed',
+			'_mhmrentiva_deposit_amount'   => '50.25',
+			'_mhmrentiva_total_price'      => '200.50',
+			'_mhmrentiva_remaining_amount' => '150.25',
+		) as $key => $value) {
+			update_post_meta($booking_id, $key, $value);
+		}
+		wp_cache_delete($booking_id, 'post_meta');
+
+		add_filter('wc_get_price_decimals', array( $this, 'zero_decimals' ));
+		try {
+			// A page that read the booking's payments at the visitor's precision
+			// first (its order objects stay loaded for the request).
+			\MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id);
+			$this->assertNull(RemainingPaymentHandler::online_link_refusal($booking_id));
+			$this->assertStringContainsString('rv-pay-remaining-btn', $this->customer_detail($booking_id));
+			$response = $this->send_link($booking_id);
+		} finally {
+			remove_filter('wc_get_price_decimals', array( $this, 'zero_decimals' ));
+		}
+		$order = $this->order_from_link($response);
+
+		$this->assertSame('15025', (string) $order->get_meta('_mhmrentiva_remaining_due_minor', true));
+		$this->assertSame(15025, RemainingPaymentHandler::debt_minor( (string) $order->get_total()));
+	}
+
+	public function test_full_first_payment_link_offered_when_display_decimals_differ(): void
+	{
+		update_option('woocommerce_price_num_decimals', '2');
+		$booking_id = $this->manual_online_booking();
+		update_post_meta($booking_id, '_mhmrentiva_total_price', '200.50');
+		wp_cache_delete($booking_id, 'post_meta');
+
+		add_filter('wc_get_price_decimals', array( $this, 'zero_decimals' ));
+		try {
+			$this->assertNull(RemainingPaymentHandler::online_link_refusal($booking_id));
+			$this->assertStringContainsString('rv-pay-remaining-btn', $this->customer_detail($booking_id));
+			$response = $this->send_link($booking_id);
+		} finally {
+			remove_filter('wc_get_price_decimals', array( $this, 'zero_decimals' ));
+		}
+		$order = $this->order_from_link($response);
+
+		$this->assertSame('20050', (string) $order->get_meta('_mhmrentiva_remaining_due_minor', true));
+		$this->assertSame(20050, RemainingPaymentHandler::debt_minor( (string) $order->get_total()));
+	}
+
 	private function box(int $booking_id): string
 	{
 		wp_set_current_user($this->admin_id);
