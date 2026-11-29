@@ -620,6 +620,7 @@ final class SettingsSanitizer {
 			'mhmrentiva_booking_cancellation_deadline_hours' => self::get_int( $input, 'mhmrentiva_booking_cancellation_deadline_hours', 24, 1, 168 ),
 			'mhmrentiva_booking_payment_deadline_minutes' => self::get_int( $input, 'mhmrentiva_booking_payment_deadline_minutes', 30, 0, 1440 ),
 			'mhmrentiva_booking_auto_cancel_enabled'      => self::get_bool( $input, 'mhmrentiva_booking_auto_cancel_enabled' ),
+			'mhmrentiva_booking_remaining_payment_policy' => self::validate_enum( (string) ( $input['mhmrentiva_booking_remaining_payment_policy'] ?? '' ), array( 'pickup', 'online' ), 'pickup' ),
 			'mhmrentiva_booking_buffer_time'              => self::get_int( $input, 'mhmrentiva_booking_buffer_time', 60, 0, 1440 ),
 			'mhmrentiva_booking_send_confirmation_emails' => self::get_bool( $input, 'mhmrentiva_booking_send_confirmation_emails' ),
 			'mhmrentiva_booking_send_reminder_emails'     => self::get_bool( $input, 'mhmrentiva_booking_send_reminder_emails' ),
