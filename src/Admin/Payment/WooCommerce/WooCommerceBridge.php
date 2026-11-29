@@ -18,6 +18,7 @@ use MHMRentiva\Admin\Core\Security\VerifiedRequest;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentGatewayInterface;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Remaining\RemainingCartRule;
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 
@@ -485,6 +486,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return false;
 		}
 
+		// A booking whose remainder is paid online is paid on its own: nothing
+		// joins it in the cart, and it replaces whatever is there once it is in.
+		if (! RemainingCartRule::admits_booking($booking_data)) {
+			return false;
+		}
+
 		// The same vehicle for overlapping dates is the same rental chosen again
 		// (browser Back, then "Book now"): the newer choice replaces the line.
 		// Left in, WooCommerce merged an identical one into quantity 2 -- double
@@ -533,6 +540,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		self::replace_rental_lines($old_keys, $new_key, $booking_data);
+		RemainingCartRule::keep_alone($new_key, $booking_data);
 
 		return true;
 	}
