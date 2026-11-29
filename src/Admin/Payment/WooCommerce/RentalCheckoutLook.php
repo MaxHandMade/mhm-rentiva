@@ -320,7 +320,7 @@ final class RentalCheckoutLook {
 		}
 
 		$snap      = CheckoutJourney::order_rental_data($order);
-		$breakdown = null !== $snap ? CheckoutJourney::breakdown_of($snap, RentalMoneyLabels::STATE_TO_SEND) : null;
+		$breakdown = null !== $snap ? CheckoutJourney::breakdown_of($snap, RentalMoneyLabels::STATE_TO_SEND, CheckoutJourney::booking_id_of($order)) : null;
 
 		$to_send = array(
 			'label' => null !== $breakdown && null !== $breakdown['deposit'] ? (string) $breakdown['deposit']['label'] : __('To send', 'mhm-rentiva'),

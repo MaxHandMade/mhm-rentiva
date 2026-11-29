@@ -84,10 +84,15 @@ final class RemainingCopyTest extends WP_UnitTestCase
 
 	public function test_helper_copy_uses_the_site_date_format(): void
 	{
+		update_option('date_format', 'Y-m-d');
+		update_option('time_format', 'H:i');
 		$id = $this->booking(true);
 
-		$this->assertSame('Online by ' . $this->date_text(), RemainingCopy::due_label($id));
-		$this->assertSame($this->loss(), RemainingCopy::loss_sentence_for($id));
+		$this->assertSame('Online by 2031-03-09 10:00', RemainingCopy::due_label($id));
+		$this->assertSame(
+			'If the remainder is not paid by 2031-03-09 10:00, the booking is cancelled and the deposit is not refunded.',
+			RemainingCopy::loss_sentence_for($id)
+		);
 	}
 
 	public function test_helper_is_silent_for_a_pickup_booking(): void
