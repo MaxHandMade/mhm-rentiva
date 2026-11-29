@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Integrations\WooCommerce;
 
+use MHMRentiva\Admin\Booking\Meta\BookingDepositMetaBox;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
@@ -178,7 +179,7 @@ final class RemainingDebtAnyTypeTest extends WP_UnitTestCase
 
 		$this->assertInstanceOf(\WP_Error::class, $result);
 		$this->assertSame('mhmrentiva_remaining_unattributable', $result->get_error_code());
-		$this->assertSame('This booking is in an order with other items; settle it manually.', $result->get_error_message());
+		$this->assertSame('This booking was paid in an order that also contains other items, so its payments cannot be told apart. Refund or adjust that order in WooCommerce; a payment link cannot be sent for this booking.', $result->get_error_message());
 		$this->assertSame(0, $this->link_of($booking_id));
 	}
 
@@ -267,7 +268,7 @@ final class RemainingDebtAnyTypeTest extends WP_UnitTestCase
 
 		$this->assertInstanceOf(\WP_Error::class, $result, 'The 1340 link must not be handed out again.');
 		$this->assertSame('mhmrentiva_remaining_records_mismatch', $result->get_error_code());
-		$this->assertSame('The amount still due on this booking does not match its payment records. Settle it manually.', $result->get_error_message());
+		$this->assertSame('The amount still due on this booking does not match its payment records. Check its orders in WooCommerce: cancel an unpaid order that is no longer needed, or refund a payment that should not count, then send a new link.', $result->get_error_message());
 		$this->assertSame($new->get_id(), $this->link_of($booking_id), 'No new link either.');
 	}
 
@@ -292,5 +293,87 @@ final class RemainingDebtAnyTypeTest extends WP_UnitTestCase
 		$this->assertInstanceOf(\WP_Error::class, $result);
 		$this->assertSame('mhmrentiva_remaining_records_mismatch', $result->get_error_code());
 		$this->assertSame(0, $this->link_of($booking_id));
+	}
+
+	/** The deposit box an administrator sees on the booking's edit screen. */
+	private function box(int $booking_id): string
+	{
+		wp_set_current_user((int) self::factory()->user->create(array( 'role' => 'administrator' )));
+		wp_cache_delete($booking_id, 'post_meta');
+		ob_start();
+		BookingDepositMetaBox::render_deposit_management(get_post($booking_id));
+
+		return (string) ob_get_clean();
+	}
+
+	public function test_metabox_shows_mismatch_reason_with_next_step(): void
+	{
+		list( $booking_id ) = $this->repriced_with_a_late_old_link_payment();
+
+		$html = $this->box($booking_id);
+
+		$this->assertStringNotContainsString('id="send-remaining-payment-link"', $html);
+		$this->assertStringContainsString(
+			'The amount still due on this booking does not match its payment records. Check its orders in WooCommerce: cancel an unpaid order that is no longer needed, or refund a payment that should not count, then send a new link.',
+			$html
+		);
+	}
+
+	public function test_metabox_shows_unattributable_reason(): void
+	{
+		$other      = $this->booking(RemainingPolicy::PICKUP, array( '_mhmrentiva_total_price' => '40' ));
+		$booking_id = $this->booking(RemainingPolicy::ONLINE, array(
+			'_mhmrentiva_payment_type'     => 'deposit',
+			'_mhmrentiva_total_price'      => '100',
+			'_mhmrentiva_remaining_amount' => '40',
+		));
+		$shared = $this->paid_order(array( array( $other, '40' ), array( $booking_id, '60' ) ), $booking_id);
+		update_post_meta($booking_id, '_mhmrentiva_woocommerce_order_id', $shared->get_id());
+
+		$html = $this->box($booking_id);
+
+		$this->assertStringNotContainsString('id="send-remaining-payment-link"', $html);
+		$this->assertStringContainsString(
+			'This booking was paid in an order that also contains other items, so its payments cannot be told apart. Refund or adjust that order in WooCommerce; a payment link cannot be sent for this booking.',
+			$html
+		);
+	}
+
+	public function test_metabox_shows_mixed_currency_reason(): void
+	{
+		$booking_id = $this->booking(RemainingPolicy::ONLINE, array(
+			'_mhmrentiva_payment_type'     => 'deposit',
+			'_mhmrentiva_total_price'      => '100',
+			'_mhmrentiva_remaining_amount' => '50',
+		));
+		$deposit = $this->create_paid_order_for_booking($booking_id, '30');
+		$second  = $this->create_paid_order_for_booking($booking_id, '20');
+		$deposit->set_currency('TRY');
+		$deposit->save();
+		$second->set_currency('EUR');
+		$second->save();
+
+		$html = $this->box($booking_id);
+
+		$this->assertStringNotContainsString('id="send-remaining-payment-link"', $html);
+		$this->assertStringContainsString(
+			'This booking was paid in more than one currency, so the amount still due cannot be worked out. Settle it in WooCommerce; a payment link cannot be sent for this booking.',
+			$html
+		);
+	}
+
+	public function test_metabox_says_nothing_when_nothing_is_due(): void
+	{
+		$booking_id = $this->booking(RemainingPolicy::ONLINE, array(
+			'_mhmrentiva_payment_type'     => 'full',
+			'_mhmrentiva_total_price'      => '100',
+			'_mhmrentiva_remaining_amount' => '0',
+		));
+		$this->create_paid_order_for_booking($booking_id, '100');
+
+		$html = $this->box($booking_id);
+
+		$this->assertStringNotContainsString('id="send-remaining-payment-link"', $html);
+		$this->assertStringNotContainsString('No remaining amount due', $html);
 	}
 }

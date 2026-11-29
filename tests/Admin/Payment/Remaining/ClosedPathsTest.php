@@ -10,6 +10,7 @@ use MHMRentiva\Admin\Booking\Meta\ManualBookingMetaBox;
 use MHMRentiva\Admin\Frontend\Account\AccountController;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use WP_Ajax_UnitTestCase;
@@ -117,6 +118,7 @@ final class ClosedPathsTest extends WP_Ajax_UnitTestCase
 	public function test_process_remaining_payment_refused(): void
 	{
 		$booking_id = $this->online_booking();
+		$this->create_paid_order_for_booking($booking_id, '100');
 
 		$response = $this->ajax('mhmrentiva_process_remaining_payment', array( 'booking_id' => $booking_id ));
 
@@ -128,12 +130,94 @@ final class ClosedPathsTest extends WP_Ajax_UnitTestCase
 
 	public function test_approve_payment_refused(): void
 	{
+		// A full online booking nothing has been paid on yet: a link can be sent.
 		$booking_id = $this->online_booking('pending');
+		update_post_meta($booking_id, '_mhmrentiva_payment_type', 'full');
+		update_post_meta($booking_id, '_mhmrentiva_remaining_amount', 0);
 
 		$response = $this->ajax('mhmrentiva_approve_payment', array( 'booking_id' => $booking_id ));
 
 		$this->assert_refused($response);
 		$this->assertSame('pending', get_post_meta($booking_id, '_mhmrentiva_payment_status', true));
+	}
+
+	public function test_closed_path_refusal_returns_link_refusal_when_link_impossible(): void
+	{
+		// Marked paid with no order behind the deposit: no link can be made either.
+		$booking_id = $this->online_booking();
+		$this->assertWPError(RemainingPaymentHandler::online_link_refusal($booking_id));
+
+		foreach (array( 'mhmrentiva_process_remaining_payment', 'mhmrentiva_approve_payment' ) as $action) {
+			$response = $this->ajax($action, array( 'booking_id' => $booking_id ));
+
+			$this->assertFalse($response['success'] ?? true, (string) wp_json_encode($response));
+			$this->assertSame('mhmrentiva_remaining_online_only', $response['data']['code'] ?? '');
+			$this->assertSame(
+				'The amount still due on this booking does not match its payment records. Check its orders in WooCommerce: cancel an unpaid order that is no longer needed, or refund a payment that should not count, then send a new link.',
+				$response['data']['message'] ?? ''
+			);
+		}
+		$this->assertSame('900', (string) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true));
+		$this->assertSame('paid', get_post_meta($booking_id, '_mhmrentiva_payment_status', true));
+	}
+
+	/** Prices shown with no decimals, as a currency switcher answers for some visitors. */
+	public function zero_decimals(): int
+	{
+		return 0;
+	}
+
+	public function test_retype_stores_remaining_at_store_precision_for_online_booking(): void
+	{
+		update_option('woocommerce_price_num_decimals', '2');
+		$this->ensure_booking_product();
+		$booking_id = $this->online_booking('pending');
+		update_post_meta($booking_id, '_mhmrentiva_total_price', '200.50');
+		update_post_meta($booking_id, '_mhmrentiva_deposit_amount', '50.25');
+		update_post_meta($booking_id, '_mhmrentiva_remaining_amount', '150.25');
+		\WC()->cart->empty_cart();
+		$this->assertTrue(WooCommerceBridge::add_booking_to_cart($booking_id, 50.25));
+
+		add_filter('wc_get_price_decimals', array( $this, 'zero_decimals' ));
+		try {
+			$this->switch_cart_to('full');
+		} finally {
+			remove_filter('wc_get_price_decimals', array( $this, 'zero_decimals' ));
+		}
+
+		wp_cache_delete($booking_id, 'post_meta');
+		$this->assertSame('full', get_post_meta($booking_id, '_mhmrentiva_payment_type', true));
+		$this->assertSame('200.5', (string) (float) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true));
+		$this->assertNull(RemainingPaymentHandler::online_link_refusal($booking_id), 'The checkout abandoned, a link can still be sent.');
+
+		\WC()->cart->empty_cart();
+	}
+
+	public function test_retype_pickup_unchanged(): void
+	{
+		update_option('woocommerce_price_num_decimals', '2');
+		$this->ensure_booking_product();
+		$booking_id = $this->online_booking('pending');
+		delete_post_meta($booking_id, '_mhmrentiva_remaining_policy');
+		update_post_meta($booking_id, '_mhmrentiva_total_price', '200.50');
+		update_post_meta($booking_id, '_mhmrentiva_deposit_amount', '50.25');
+		update_post_meta($booking_id, '_mhmrentiva_remaining_amount', '150.25');
+		\WC()->cart->empty_cart();
+		$this->assertTrue(WooCommerceBridge::add_booking_to_cart($booking_id, 50.25));
+
+		add_filter('wc_get_price_decimals', array( $this, 'zero_decimals' ));
+		try {
+			$this->switch_cart_to('full');
+			$this->assertSame(0.0, (float) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true));
+			$this->switch_cart_to('deposit');
+		} finally {
+			remove_filter('wc_get_price_decimals', array( $this, 'zero_decimals' ));
+		}
+
+		$this->assertSame('deposit', get_post_meta($booking_id, '_mhmrentiva_payment_type', true));
+		$this->assertSame('150.25', (string) (float) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true));
+
+		\WC()->cart->empty_cart();
 	}
 
 	public function test_buttons_absent_and_send_link_present(): void
@@ -324,6 +408,7 @@ final class ClosedPathsTest extends WP_Ajax_UnitTestCase
 	{
 		add_filter('mhmrentiva_vehicle_remaining_policy', array( $this, 'online' ));
 		$booking_id = $this->online_booking();
+		$this->create_paid_order_for_booking($booking_id, '100');
 		remove_all_filters('mhmrentiva_vehicle_remaining_policy');
 
 		$this->assert_refused($this->ajax('mhmrentiva_process_remaining_payment', array( 'booking_id' => $booking_id )));

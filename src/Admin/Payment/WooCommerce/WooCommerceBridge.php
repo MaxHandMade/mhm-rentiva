@@ -3736,9 +3736,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return 0.0;
 		}
 
-		$open = Money::toMinor( (string) $total_price ) - \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id)->paidThroughOrders();
-
-		return $open > 0 ? (float) Money::toMajor($open) : 0.0;
+		// At the debt's own precision, not the visitor's: a shopper shown prices
+		// without decimals would otherwise store 201 for 200.50.
+		return RemainingPaymentHandler::online_due_minor($booking_id) / ( 10 ** RemainingPaymentHandler::debt_decimals() );
 	}
 
 	/**

@@ -167,6 +167,9 @@ final class RemainingPaymentHandler {
 	 * say: a second order beside it could collect the total twice), or its
 	 * records do not say what is owed. The booking's own pending
 	 * remaining-payment order is not a refusal: it is reused.
+	 *
+	 * An online booking has no way to be settled by hand, so each message is
+	 * shown to the administrator as it is and names a step that exists.
 	 */
 	public static function online_link_refusal(int $booking_id): ?\WP_Error
 	{
@@ -174,11 +177,11 @@ final class RemainingPaymentHandler {
 		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id);
 
 		if ($state->isUnattributable()) {
-			return new \WP_Error('mhmrentiva_remaining_unattributable', __('This booking is in an order with other items; settle it manually.', 'mhm-rentiva'));
+			return new \WP_Error('mhmrentiva_remaining_unattributable', __('This booking was paid in an order that also contains other items, so its payments cannot be told apart. Refund or adjust that order in WooCommerce; a payment link cannot be sent for this booking.', 'mhm-rentiva'));
 		}
 
 		if ($state->isMixedCurrency()) {
-			return self::records_mismatch_refusal();
+			return new \WP_Error('mhmrentiva_remaining_records_mismatch', __('This booking was paid in more than one currency, so the amount still due cannot be worked out. Settle it in WooCommerce; a payment link cannot be sent for this booking.', 'mhm-rentiva'));
 		}
 
 		if (self::online_due_minor($booking_id) <= 0) {
@@ -482,7 +485,7 @@ final class RemainingPaymentHandler {
 	 */
 	private static function records_mismatch_refusal(): \WP_Error
 	{
-		return new \WP_Error('mhmrentiva_remaining_records_mismatch', __('The amount still due on this booking does not match its payment records. Settle it manually.', 'mhm-rentiva'));
+		return new \WP_Error('mhmrentiva_remaining_records_mismatch', __('The amount still due on this booking does not match its payment records. Check its orders in WooCommerce: cancel an unpaid order that is no longer needed, or refund a payment that should not count, then send a new link.', 'mhm-rentiva'));
 	}
 
 	/**

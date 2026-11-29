@@ -110,16 +110,24 @@ final class DepositManagementAjax {
 	 * WooCommerce order only: nothing here may mark money as received by hand.
 	 * Keyed on the policy the booking was created under, never on today's
 	 * setting or vehicle filter.
+	 *
+	 * The refusal points at the payment link; where no link can be made for
+	 * the booking either, it gives that reason instead, so the administrator
+	 * is never sent to a control that would refuse in turn.
 	 */
 	private static function refuse_when_remainder_is_online( int $booking_id ): void {
 		if ( RemainingPolicy::ONLINE !== RemainingPolicy::of_booking( $booking_id ) ) {
 			return;
 		}
 
+		$link_refusal = RemainingPaymentHandler::online_link_refusal( $booking_id );
+
 		wp_send_json_error(
 			array(
 				'code'    => 'mhmrentiva_remaining_online_only',
-				'message' => __( 'On this booking the remainder can only be paid online. Send the customer a payment link.', 'mhm-rentiva' ),
+				'message' => $link_refusal instanceof \WP_Error
+					? $link_refusal->get_error_message()
+					: __( 'On this booking the remainder can only be paid online. Send the customer a payment link.', 'mhm-rentiva' ),
 			)
 		);
 	}
