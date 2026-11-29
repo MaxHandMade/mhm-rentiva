@@ -486,12 +486,6 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return false;
 		}
 
-		// A booking whose remainder is paid online is paid on its own: nothing
-		// joins it in the cart, and it replaces whatever is there once it is in.
-		if (! RemainingCartRule::admits_booking($booking_data)) {
-			return false;
-		}
-
 		// The same vehicle for overlapping dates is the same rental chosen again
 		// (browser Back, then "Book now"): the newer choice replaces the line.
 		// Left in, WooCommerce merged an identical one into quantity 2 -- double
@@ -499,6 +493,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// checkout then refused as "booked by another customer" (PR-B). The old
 		// lines go only once the new one is in: a failed add keeps them.
 		$old_keys = self::overlapping_rental_keys($booking_data);
+
+		// A booking whose remainder is paid online is paid on its own: it does
+		// not join other lines, and nothing joins it. The cart is never emptied
+		// for it -- other lines may belong to another plugin.
+		if (! RemainingCartRule::admits_booking($booking_data, $old_keys)) {
+			return false;
+		}
 
 		// The add-on rows as priced now, beside the charge fixed now: an add-on
 		// re-priced, renamed or deleted before checkout keeps its row.
@@ -540,7 +541,6 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		self::replace_rental_lines($old_keys, $new_key, $booking_data);
-		RemainingCartRule::keep_alone($new_key, $booking_data);
 
 		return true;
 	}

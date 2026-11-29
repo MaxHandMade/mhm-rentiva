@@ -15,8 +15,9 @@ if (! defined('ABSPATH')) {
  * rule is decided per cart line from the line's vehicle, as no booking exists
  * yet while it sits in the cart.
  *
- * - Adding such a booking to a cart that holds anything else empties the cart
- *   first (WooCommerceBridge::add_booking_data_to_cart()).
+ * - Such a booking is not added to a cart that holds anything else; the cart
+ *   is left as it is, as its other lines may belong to another plugin
+ *   (WooCommerceBridge::add_booking_data_to_cart()).
  * - While the cart holds one, nothing else is added.
  * - A cart that still holds one beside another line (restored from a session,
  *   written through the REST cart) is refused at checkout.
@@ -92,50 +93,35 @@ final class RemainingCartRule {
 	}
 
 	/**
-	 * A booking may enter the cart unless the cart holds a booking paid online
-	 * and the new one is not paid online itself (that one replaces the cart,
-	 * see keep_alone()). Says why when it refuses.
+	 * Whether a booking may enter the cart; says why when it may not.
+	 *
+	 * A booking paid online enters only a cart that holds nothing but the lines
+	 * it replaces (the same rental chosen again). Any other booking stays out
+	 * of a cart that holds a booking paid online.
 	 *
 	 * @param array<string, mixed> $booking_data
+	 * @param string[]             $replaced_keys Cart keys the new line replaces.
 	 */
-	public static function admits_booking(array $booking_data): bool
+	public static function admits_booking(array $booking_data, array $replaced_keys = array()): bool
 	{
-		if (self::is_online_booking($booking_data) || ! self::cart_holds_online_booking()) {
+		if (self::is_online_booking($booking_data)) {
+			$others = array_diff(array_map('strval', array_keys(self::lines(null))), array_map('strval', $replaced_keys));
+			if (array() === $others) {
+				return true;
+			}
+
+			self::error(__('This booking is paid on its own. Complete or remove the other items in your cart first, then add this booking again.', 'mhm-rentiva'));
+
+			return false;
+		}
+
+		if (! self::cart_holds_online_booking()) {
 			return true;
 		}
 
-		self::notice(self::refusal_notice(), 'error');
+		self::error(self::refusal_notice());
 
 		return false;
-	}
-
-	/**
-	 * The booking line just added is paid online: every other line goes, and
-	 * the customer is told once.
-	 *
-	 * @param array<string, mixed> $booking_data
-	 */
-	public static function keep_alone(string $new_key, array $booking_data): void
-	{
-		if (! self::is_online_booking($booking_data) || ! function_exists('WC') || ! isset(\WC()->cart)) {
-			return;
-		}
-
-		$removed = false;
-		foreach (array_keys(\WC()->cart->get_cart()) as $key) {
-			if ( (string) $key === $new_key) {
-				continue;
-			}
-			\WC()->cart->remove_cart_item($key);
-			$removed = true;
-		}
-
-		if (! $removed) {
-			return;
-		}
-
-		\WC()->cart->calculate_totals();
-		self::notice(__('This booking is paid on its own, so the other items were removed from your cart.', 'mhm-rentiva'), 'notice');
 	}
 
 	/**
@@ -154,7 +140,7 @@ final class RemainingCartRule {
 			return $passed;
 		}
 
-		self::notice(self::refusal_notice(), 'error');
+		self::error(self::refusal_notice());
 
 		return false;
 	}
@@ -163,7 +149,7 @@ final class RemainingCartRule {
 	public static function check_cart_items(): void
 	{
 		if (self::is_mixed()) {
-			self::notice(self::mixed_cart_notice(), 'error');
+			self::error(self::mixed_cart_notice());
 		}
 	}
 
@@ -187,7 +173,7 @@ final class RemainingCartRule {
 
 	public static function mixed_cart_notice(): string
 	{
-		return __('A booking that is paid online by a deadline is paid on its own. Remove the other items from your cart to continue.', 'mhm-rentiva');
+		return __('A booking that is paid online by a deadline is paid on its own. Remove the other items from your cart, or this booking, to continue.', 'mhm-rentiva');
 	}
 
 	/**
@@ -209,10 +195,11 @@ final class RemainingCartRule {
 		return is_array($lines) ? $lines : array();
 	}
 
-	private static function notice(string $message, string $type): void
+	/** An error notice, said once per request. */
+	private static function error(string $message): void
 	{
-		if (function_exists('wc_add_notice')) {
-			\wc_add_notice($message, $type);
+		if (function_exists('wc_add_notice') && ! \wc_has_notice($message, 'error')) {
+			\wc_add_notice($message, 'error');
 		}
 	}
 }

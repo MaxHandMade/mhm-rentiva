@@ -59,20 +59,23 @@ final class RemainingCartRuleTest extends WP_UnitTestCase
 		return $vehicle_id === $this->online_vehicle ? 'online' : 'pickup';
 	}
 
-	public function test_online_booking_empties_a_non_empty_cart_with_notice(): void
+	public function test_online_booking_refused_on_a_non_empty_cart_and_cart_untouched(): void
 	{
 		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->rental($this->pickup_vehicle), 200.0));
 		$this->assertIsString(WC()->cart->add_to_cart($this->plain_product(), 1));
+		$before = $this->cart_snapshot();
 
-		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->rental($this->online_vehicle), 300.0));
+		$added = WooCommerceBridge::add_booking_data_to_cart($this->rental($this->online_vehicle), 300.0);
+		// Chosen again (a second click): still one sentence.
+		WooCommerceBridge::add_booking_data_to_cart($this->rental($this->online_vehicle), 300.0);
 
-		$lines = array_values(WC()->cart->get_cart());
-		$this->assertCount(1, $lines, 'Only the online booking stays.');
-		$this->assertSame($this->online_vehicle, (int) $lines[0]['mhmrentiva_booking_data']['vehicle_id']);
+		$this->assertFalse($added);
+		$this->assertSame($before, $this->cart_snapshot(), 'The cart is never emptied: other lines may belong to another plugin.');
 		$this->assertSame(
-			array( 'This booking is paid on its own, so the other items were removed from your cart.' ),
-			$this->notices('notice')
+			array( 'This booking is paid on its own. Complete or remove the other items in your cart first, then add this booking again.' ),
+			$this->notices('error')
 		);
+		$this->assertSame(0, wc_notice_count('notice'));
 	}
 
 	public function test_online_booking_into_an_empty_cart_says_nothing(): void
@@ -87,7 +90,9 @@ final class RemainingCartRuleTest extends WP_UnitTestCase
 	{
 		WooCommerceBridge::add_booking_data_to_cart($this->rental($this->online_vehicle), 300.0);
 
-		$passed = apply_filters('woocommerce_add_to_cart_validation', true, $this->plain_product(), 1);
+		$product = $this->plain_product();
+		$passed  = apply_filters('woocommerce_add_to_cart_validation', true, $product, 1);
+		apply_filters('woocommerce_add_to_cart_validation', true, $product, 1);
 
 		$this->assertFalse($passed);
 		$this->assertSame(array( $this->refusal() ), $this->notices('error'));
@@ -119,11 +124,17 @@ final class RemainingCartRuleTest extends WP_UnitTestCase
 	{
 		WooCommerceBridge::add_booking_data_to_cart($this->rental($this->online_vehicle), 300.0);
 
+		// The same choice again, then a changed choice for overlapping dates:
+		// each replaces the line it repeats, and the cart holds nothing else.
 		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->rental($this->online_vehicle), 300.0));
+		$changed                 = $this->rental($this->online_vehicle);
+		$changed['dropoff_date'] = '2031-05-13';
+		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($changed, 450.0));
 
 		$lines = array_values(WC()->cart->get_cart());
 		$this->assertCount(1, $lines);
 		$this->assertSame(1, (int) $lines[0]['quantity']);
+		$this->assertSame('2031-05-13', $lines[0]['mhmrentiva_booking_data']['dropoff_date']);
 		$this->assertSame(0, wc_notice_count('error'));
 	}
 
@@ -136,7 +147,12 @@ final class RemainingCartRuleTest extends WP_UnitTestCase
 
 		// Classic checkout.
 		do_action('woocommerce_check_cart_items');
-		$this->assertSame(array( RemainingCartRule::mixed_cart_notice() ), $this->notices('error'));
+		do_action('woocommerce_check_cart_items');
+		$this->assertSame(
+			'A booking that is paid online by a deadline is paid on its own. Remove the other items from your cart, or this booking, to continue.',
+			RemainingCartRule::mixed_cart_notice()
+		);
+		$this->assertSame(array( RemainingCartRule::mixed_cart_notice() ), $this->notices('error'), 'Said once.');
 
 		// Store API checkout.
 		$errors = new \WP_Error();
@@ -174,8 +190,8 @@ final class RemainingCartRuleTest extends WP_UnitTestCase
 
 	public function test_online_booking_order_has_one_booking_line(): void
 	{
-		WooCommerceBridge::add_booking_data_to_cart($this->rental($this->pickup_vehicle), 200.0);
 		WooCommerceBridge::add_booking_data_to_cart($this->rental($this->online_vehicle), 300.0);
+		WooCommerceBridge::add_booking_data_to_cart($this->rental($this->pickup_vehicle), 200.0);
 
 		// The order checkout writes from this cart.
 		$order = wc_create_order();
@@ -210,6 +226,17 @@ final class RemainingCartRuleTest extends WP_UnitTestCase
 	}
 
 	// ----------------------------------------------------------- fixtures
+
+	/** @return array<string, array{0: int, 1: int}> Cart key => product, quantity. */
+	private function cart_snapshot(): array
+	{
+		$lines = array();
+		foreach (WC()->cart->get_cart() as $key => $item) {
+			$lines[ (string) $key ] = array( (int) $item['product_id'], (int) $item['quantity'] );
+		}
+
+		return $lines;
+	}
 
 	private function refusal(): string
 	{
