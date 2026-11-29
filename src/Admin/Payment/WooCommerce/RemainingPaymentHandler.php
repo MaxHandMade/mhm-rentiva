@@ -236,7 +236,24 @@ final class RemainingPaymentHandler {
 		$payment_type     = get_post_meta($booking_id, '_mhmrentiva_payment_type', true);
 		$remaining_amount = (float) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true);
 
-		if ($payment_type !== 'deposit' || $remaining_amount <= 0) {
+		if (\MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id)) {
+			// Every payment of this booking goes through an order, so what its
+			// orders have paid says whether anything is owed, whatever its
+			// payment type: a full payment re-priced upwards owes the rest too.
+			$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id);
+
+			// In an order with other items its share is unknown; an order for
+			// "the rest" would rest on a guess.
+			if ($state->isUnattributable()) {
+				return new \WP_Error('mhmrentiva_remaining_unattributable', __('This booking is in an order with other items; settle it manually.', 'mhm-rentiva'));
+			}
+
+			$total_minor = \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true));
+
+			if ($state->paidThroughOrders() >= $total_minor || $remaining_amount <= 0) {
+				return new \WP_Error('mhmrentiva_no_remaining_amount', __('No remaining amount due for this booking.', 'mhm-rentiva'));
+			}
+		} elseif ($payment_type !== 'deposit' || $remaining_amount <= 0) {
 			return new \WP_Error('mhmrentiva_no_remaining_amount', __('No remaining amount due for this booking.', 'mhm-rentiva'));
 		}
 

@@ -425,6 +425,15 @@ final class DepositManagementAjax {
 		// silently rescaling a stored audit record.
 		$refund_amount_major = (float) Money::toMajor( $refund_amount );
 
+		// A booking whose share of its order cannot be told apart is refused
+		// with a WP_Error and parked for review; it reads as any other refusal.
+		if ( is_wp_error( $result ) ) {
+			$result = array(
+				'mhmrentiva_refund'     => '0',
+				'mhmrentiva_refund_msg' => $result->get_error_message(),
+			);
+		}
+
 		if ( '1' !== ( $result['mhmrentiva_refund'] ?? '0' ) ) {
 			$message = (string) ( $result['mhmrentiva_refund_msg'] ?? '' );
 

@@ -16,6 +16,7 @@ use MHMRentiva\Admin\Payment\Core\MoneyAuthorization;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
+use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -48,7 +49,14 @@ final class Service {
 		return isset( self::$inFlight[ $bookingId ] );
 	}
 
-	public static function process( int $bookingId, int $amountKurus, string $reason, int $actorId, string $surface = '' ): array {
+	/**
+	 * Refund an amount of a booking's money.
+	 *
+	 * @return array{mhmrentiva_refund: string, mhmrentiva_refund_msg: string}|\WP_Error
+	 *         WP_Error `mhmrentiva_refund_unattributable` when the booking's
+	 *         share of its order cannot be told apart (refuseUnattributable()).
+	 */
+	public static function process( int $bookingId, int $amountKurus, string $reason, int $actorId, string $surface = '' ): array|\WP_Error {
 		// First statement, on purpose: every caller of this method
 		// inherits the gate whether it remembers to ask or not. Before this
 		// task the question lived at each call site instead, and one of them
@@ -75,6 +83,11 @@ final class Service {
 				'mhmrentiva_refund'     => '0',
 				'mhmrentiva_refund_msg' => __( 'You do not have permission to move money on this booking.', 'mhm-rentiva' ),
 			);
+		}
+
+		$unattributable = self::refuseUnattributable( $bookingId, $surface );
+		if ( null !== $unattributable ) {
+			return $unattributable;
 		}
 
 		// Payment-history scope (PaymentView) around the locked refund; the
@@ -117,7 +130,13 @@ final class Service {
 		}
 	}
 
-	public static function processFullRefund( int $bookingId, string $reason, int $actorId, string $surface = '' ): array {
+	/**
+	 * Refund everything still refundable on a booking.
+	 *
+	 * @return array{mhmrentiva_refund: string, mhmrentiva_refund_msg: string}|\WP_Error
+	 *         WP_Error `mhmrentiva_refund_unattributable`, as process().
+	 */
+	public static function processFullRefund( int $bookingId, string $reason, int $actorId, string $surface = '' ): array|\WP_Error {
 		// See process() above -- the same gate, the same reason it is the
 		// first statement, the same 'service' surface, and the same
 		// two-ask-sequence note.
@@ -128,6 +147,11 @@ final class Service {
 				'mhmrentiva_refund'     => '0',
 				'mhmrentiva_refund_msg' => __( 'You do not have permission to move money on this booking.', 'mhm-rentiva' ),
 			);
+		}
+
+		$unattributable = self::refuseUnattributable( $bookingId, $surface );
+		if ( null !== $unattributable ) {
+			return $unattributable;
 		}
 
 		// Payment-history scope (PaymentView) around the locked refund; the
@@ -162,6 +186,65 @@ final class Service {
 			);
 		} finally {
 			PaymentView::end( $scope );
+		}
+	}
+
+	/**
+	 * Refuse an automatic refund of a booking whose remainder is collected
+	 * online and whose share of its order cannot be told apart.
+	 *
+	 * Such a booking sits in an order with other items (another booking's line,
+	 * another product's): refunding "its" money through that order would take
+	 * the amount from the whole order, other items' money included. Nothing is
+	 * refunded; the booking is parked for a human (needs_review) and the
+	 * refusal is logged. A booking collected at pickup is never refused here.
+	 *
+	 * Decided under the refund lock, on fresh meta; the lock is re-entrant, so
+	 * a caller already holding it (the cancellation flow) asks the same way.
+	 * The park lands only from an empty refund status -- the cancellation flow
+	 * asks before it writes pending. When the lock cannot be taken, null: the
+	 * refund path that follows reports the held lock itself.
+	 */
+	public static function refuseUnattributable( int $bookingId, string $surface = '' ): ?\WP_Error {
+		if ( RemainingPolicy::ONLINE !== RemainingPolicy::of_booking( $bookingId ) ) {
+			return null;
+		}
+
+		if ( ! RefundLock::acquire( $bookingId ) ) {
+			return null;
+		}
+
+		try {
+			wp_cache_delete( $bookingId, 'post_meta' );
+
+			if ( ! PaymentState::forBooking( $bookingId )->isUnattributable() ) {
+				return null;
+			}
+
+			$message = __( 'This booking was paid in an order with other items, so its share cannot be refunded automatically. Refund it by hand from the order.', 'mhm-rentiva' );
+
+			RefundStatus::transition(
+				$bookingId,
+				RefundStatus::NEEDS_REVIEW,
+				array(
+					'reason'  => 'unattributable',
+					'surface' => $surface,
+				)
+			);
+
+			Logger::error_linked(
+				$message,
+				$bookingId,
+				array(
+					'surface' => $surface,
+					'reason'  => 'refund_unattributable',
+				),
+				Logger::CATEGORY_SYSTEM
+			);
+
+			return new \WP_Error( 'mhmrentiva_refund_unattributable', $message );
+		} finally {
+			RefundLock::release( $bookingId );
 		}
 	}
 

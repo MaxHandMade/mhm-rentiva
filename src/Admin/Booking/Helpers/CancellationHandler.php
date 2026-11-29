@@ -994,6 +994,16 @@ final class CancellationHandler {
 				return __( "Refund not attempted: this booking's payment is split across more than one currency and cannot be totalled automatically. It has been flagged for manual review.", 'mhm-rentiva' );
 			}
 
+			// Before pending, for the same reason as the currency guard above:
+			// a booking whose remainder is collected online, found in an order
+			// with other items, is parked for a human (needs_review is reachable
+			// from the empty status only) and nothing is refunded. The
+			// cancellation itself has committed already.
+			$unattributable = \MHMRentiva\Admin\Payment\Refunds\Service::refuseUnattributable( $booking_id, $surface );
+			if ( null !== $unattributable ) {
+				return $unattributable->get_error_message();
+			}
+
 			$pending_recorded = \MHMRentiva\Admin\Payment\Core\RefundStatus::transition( $booking_id, \MHMRentiva\Admin\Payment\Core\RefundStatus::PENDING, array( 'surface' => $surface ) );
 
 			if ( ! $pending_recorded ) {
@@ -1123,7 +1133,24 @@ final class CancellationHandler {
 				return null;
 			}
 
-			$result  = \MHMRentiva\Admin\Payment\Refunds\Service::processFullRefund( $booking_id, $reason, $user_id, $surface );
+			$result = \MHMRentiva\Admin\Payment\Refunds\Service::processFullRefund( $booking_id, $reason, $user_id, $surface );
+
+			// The unattributable refusal was asked before pending above; this
+			// only meets a booking that became so in between. Nothing moved, so
+			// the pending marker closes as failed rather than standing.
+			if ( is_wp_error( $result ) ) {
+				\MHMRentiva\Admin\Payment\Core\RefundStatus::transition(
+					$booking_id,
+					\MHMRentiva\Admin\Payment\Core\RefundStatus::FAILED,
+					array(
+						'reason'  => $result->get_error_code(),
+						'surface' => $surface,
+					)
+				);
+
+				return $result->get_error_message();
+			}
+
 			$success = '1' === ( $result['mhmrentiva_refund'] ?? '0' );
 
 			// processFullRefund() returns early -- before finish() -- when
