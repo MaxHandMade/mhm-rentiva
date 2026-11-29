@@ -3,11 +3,14 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Admin\Payment\Remaining;
 
+use MHMRentiva\Admin\Booking\Actions\DepositManagementAjax;
 use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
+use MHMRentiva\Admin\Booking\Meta\BookingDepositMetaBox;
 use MHMRentiva\Admin\Booking\Meta\BookingRefundMetaBox;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
+use MHMRentiva\Admin\Payment\Refunds\Service;
 use MHMRentiva\Admin\Payment\Remaining\LatePayment;
 use MHMRentiva\Admin\Payment\Remaining\RemainingHold;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
@@ -419,6 +422,144 @@ final class LatePaymentParkTest extends WP_Ajax_UnitTestCase
 
 		$this->assertFalse($result['ok']);
 		$this->assertSame(0, $this->refunded_minor($this->orders[0]));
+	}
+
+	public function test_general_refund_refused_while_a_late_payment_is_parked(): void
+	{
+		list($booking_id, $link_id) = $this->parked_booking();
+		$deposit_id                 = $this->orders[0];
+		wp_set_current_user($this->admin_id);
+		if (false === has_action('wp_ajax_mhmrentiva_deposit_process_refund')) {
+			DepositManagementAjax::register();
+		}
+
+		// PREMISE: without the park this cancelled, paid booking offers the general refund.
+		delete_post_meta($booking_id, LatePayment::META);
+		$this->assertTrue(BookingDepositMetaBox::refund_button_shows($booking_id), 'PREMISE');
+		update_post_meta($booking_id, LatePayment::META, $link_id);
+
+		$this->assertFalse(BookingDepositMetaBox::refund_button_shows($booking_id));
+		$this->assertFalse(BookingDepositMetaBox::can_refund_from_deposit_screen($booking_id));
+		ob_start();
+		BookingRefundMetaBox::render(get_post($booking_id));
+		$html = (string) ob_get_clean();
+		$this->assertStringNotContainsString('id="process-refund"', $html);
+		$this->assertStringContainsString('id="late-payment-refund"', $html);
+
+		// A request sent all the same is refused, and says where to go.
+		$response = $this->ajax(
+			'mhmrentiva_deposit_process_refund',
+			array(
+				'nonce'      => wp_create_nonce('mhmrentiva_deposit_management_action'),
+				'booking_id' => $booking_id,
+			)
+		);
+		$this->assertFalse($response['success'] ?? null);
+		$this->assertStringContainsString('late payment', (string) ( $response['data']['message'] ?? '' ));
+
+		// And so is every caller of the general refund.
+		foreach (array(
+			Service::process($booking_id, Money::toMinor('100'), 'general', $this->admin_id),
+			Service::processFullRefund($booking_id, 'general', $this->admin_id),
+		) as $result) {
+			$this->assertInstanceOf(\WP_Error::class, $result);
+			$this->assertSame('mhmrentiva_refund_parked_payment', $result->get_error_code());
+		}
+
+		$this->assertSame(0, $this->refunded_minor($deposit_id), 'The deposit is untouched.');
+		$this->assertSame(0, $this->refunded_minor($link_id));
+		$this->assertSame( (string) $link_id, $this->meta_of($booking_id, LatePayment::META));
+		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($booking_id), 'The refusal leaves the refund record alone.');
+	}
+
+	public function test_needs_review_controls_hidden_while_parked(): void
+	{
+		list($booking_id, $link_id) = $this->parked_booking();
+		wp_set_current_user($this->admin_id);
+		if (false === has_action('wp_ajax_mhmrentiva_review_dismiss')) {
+			DepositManagementAjax::register();
+		}
+		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($booking_id), 'PREMISE: the park is in review.');
+
+		ob_start();
+		BookingRefundMetaBox::render(get_post($booking_id));
+		$html = (string) ob_get_clean();
+
+		$this->assertStringNotContainsString('id="review-dismiss"', $html);
+		$this->assertStringNotContainsString('id="review-cancel-and-refund"', $html);
+		$this->assertStringNotContainsString('refund-review-dismiss-reason', $html);
+		$this->assertStringContainsString('id="late-payment-refund"', $html, 'One place to act.');
+		$this->assertStringContainsString('id="late-payment-reopen"', $html);
+
+		// "No refund is due" sent all the same does not close the review.
+		$response = $this->ajax(
+			'mhmrentiva_review_dismiss',
+			array(
+				'nonce'      => wp_create_nonce('mhmrentiva_deposit_management_action'),
+				'booking_id' => $booking_id,
+				'reason'     => 'nothing to return',
+			)
+		);
+		$this->assertFalse($response['success'] ?? null);
+		$this->assertStringContainsString('late payment', (string) ( $response['data']['message'] ?? '' ));
+		wp_cache_delete($booking_id, 'post_meta');
+		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($booking_id));
+		$this->assertSame( (string) $link_id, $this->meta_of($booking_id, LatePayment::META));
+
+		// A review that is not a late payment keeps its controls.
+		delete_post_meta($booking_id, LatePayment::META);
+		ob_start();
+		BookingRefundMetaBox::render(get_post($booking_id));
+		$this->assertStringContainsString('id="review-dismiss"', (string) ob_get_clean());
+	}
+
+	public function test_retry_stops_after_the_cap_and_leaves_a_note(): void
+	{
+		$booking_id = $this->online_booking();
+		$link       = $this->link_for($booking_id);
+		$link_id    = (int) $link->get_id();
+		update_post_meta($booking_id, '_mhmrentiva_status', 'cancelled');
+		// Records that disagree: no attempt can park this payment.
+		add_post_meta($booking_id, LatePayment::META, '111');
+		add_post_meta($booking_id, LatePayment::META, '222');
+		$args = array( $booking_id, $link_id );
+		$cap  = WooCommerceBridge::SETTLE_RETRY_CAP;
+		$this->assertSame(10, $cap);
+
+		$link->update_status('processing');
+		$this->assertNotFalse(wp_next_scheduled('mhmrentiva_remaining_settle_retry', $args), 'PREMISE: the first failure is retried.');
+
+		// Each retry runs as cron runs it: its own event is gone when it starts.
+		for ($attempt = 2; $attempt <= $cap; $attempt++) {
+			wp_clear_scheduled_hook('mhmrentiva_remaining_settle_retry', $args);
+			WooCommerceBridge::retry_remaining_settlement($booking_id, $link_id);
+			$this->assertNotFalse(wp_next_scheduled('mhmrentiva_remaining_settle_retry', $args), 'Attempt ' . $attempt . ' is followed by another.');
+		}
+		$this->assertSame( (string) $cap, (string) wc_get_order($link_id)->get_meta('_mhmrentiva_remaining_retry', true), 'The order counts the attempts.');
+		$this->assertStringNotContainsString('no longer retried', (string) wp_json_encode(get_post_meta($booking_id, '_mhmrentiva_booking_history', true)));
+
+		wp_clear_scheduled_hook('mhmrentiva_remaining_settle_retry', $args);
+		WooCommerceBridge::retry_remaining_settlement($booking_id, $link_id);
+
+		$this->assertFalse(wp_next_scheduled('mhmrentiva_remaining_settle_retry', $args), 'After the cap nothing more is scheduled.');
+		$this->assertSame( (string) $link_id, $this->meta_of($booking_id, '_mhmrentiva_remaining_retry'), 'The booking still points at the payment.');
+		wp_cache_delete($booking_id, 'post_meta');
+		$history = (string) wp_json_encode(get_post_meta($booking_id, '_mhmrentiva_booking_history', true));
+		$this->assertStringContainsString('no longer retried', $history);
+		$notes = implode(' | ', wp_list_pluck(wc_get_order_notes(array( 'order_id' => $link_id )), 'content'));
+		$this->assertStringContainsString('no longer retried', $notes);
+
+		// A later attempt (the daily sweep, a person) adds no second note and no event.
+		WooCommerceBridge::retry_remaining_settlement($booking_id, $link_id);
+		$this->assertFalse(wp_next_scheduled('mhmrentiva_remaining_settle_retry', $args));
+		wp_cache_delete($booking_id, 'post_meta');
+		$this->assertSame(1, substr_count( (string) wp_json_encode(get_post_meta($booking_id, '_mhmrentiva_booking_history', true)), 'no longer retried'));
+
+		// Once the records are put right, that attempt parks it.
+		delete_post_meta($booking_id, LatePayment::META);
+		WooCommerceBridge::retry_remaining_settlement($booking_id, $link_id);
+		$this->assertSame( (string) $link_id, $this->meta_of($booking_id, LatePayment::META));
+		$this->assertSame('', $this->meta_of($booking_id, '_mhmrentiva_remaining_retry'));
 	}
 
 	// --- reopen ------------------------------------------------------------

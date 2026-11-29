@@ -190,6 +190,14 @@ final class BookingRefundMetaBox {
 			return;
 		}
 
+		// A review opened by a payment that arrived after the cancellation has
+		// its own two controls (LatePayment::render_controls()), and they are
+		// the single place to act: "No refund is due" here would close the
+		// record while that payment still waits.
+		if ( \MHMRentiva\Admin\Payment\Remaining\LatePayment::parked_order_id( $booking_id ) > 0 ) {
+			return;
+		}
+
 		if ( ! MoneyAuthorization::mayMoveMoney( $booking_id, get_current_user_id(), 'review_action' ) ) {
 			return;
 		}

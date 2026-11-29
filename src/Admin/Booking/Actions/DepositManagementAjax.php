@@ -397,6 +397,13 @@ final class DepositManagementAjax {
 			return;
 		}
 
+		// A late payment waiting on the booking closes this refund; said in
+		// its own words, before the generic refusal below would hide why.
+		$parked = \MHMRentiva\Admin\Payment\Refunds\Service::refuseParkedLatePayment( $booking_id );
+		if ( null !== $parked ) {
+			wp_send_json_error( array( 'message' => $parked->get_error_message() ) );
+		}
+
 		// The same predicate the deposit screen gates its button on and the
 		// refund box gates its link on. Three copies of this question used to
 		// live in three files and disagree; see
@@ -854,6 +861,14 @@ final class DepositManagementAjax {
 		// bar review_cancel_and_refund() and close_manual_refund() use.
 		if ( ! MoneyAuthorization::mayMoveMoney( $booking_id, $actor, 'review_action' ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission for this action.', 'mhm-rentiva' ) ) );
+		}
+
+		// A review opened by a late payment is closed by that payment's own
+		// actions: "no refund is due" here would close the record while the
+		// payment still waits.
+		$parked = \MHMRentiva\Admin\Payment\Refunds\Service::refuseParkedLatePayment( $booking_id );
+		if ( null !== $parked ) {
+			wp_send_json_error( array( 'message' => $parked->get_error_message() ) );
 		}
 
 		// trim() BEFORE the length cap. Capping first could

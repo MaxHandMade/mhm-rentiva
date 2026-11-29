@@ -176,6 +176,13 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 			return false;
 		}
 
+		// A payment that arrived after the cancellation is waiting: its own two
+		// actions (Refund box) are the only refund path until it is dealt with.
+		// This refund would take the money from the booking's first order.
+		if ( \MHMRentiva\Admin\Payment\Remaining\LatePayment::parked_order_id( $booking_id ) > 0 ) {
+			return false;
+		}
+
 		return PaymentState::forBooking( $booking_id )->refundable() > 0;
 	}
 

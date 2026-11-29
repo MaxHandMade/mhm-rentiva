@@ -3929,6 +3929,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	private const SETTLE_RETRY_DELAY = 60;
 
 	/**
+	 * How many times in a row a remaining payment is tried again by itself.
+	 * After that nothing more is scheduled: the booking keeps its mark, and a
+	 * note on the booking and on the order says a person has to look.
+	 */
+	public const SETTLE_RETRY_CAP = 10;
+
+	/**
 	 * Was this order paid before the status change being handled? See
 	 * settle_remaining_under_lock().
 	 */
@@ -3954,16 +3961,49 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * same condition (its first payment only): the retry runs in a later
 	 * request, where the payment would otherwise read as one taken earlier and
 	 * be flagged instead of applied.
+	 *
+	 * The order's mark counts the attempts made in a row. Past
+	 * SETTLE_RETRY_CAP no further event is scheduled: the booking keeps its
+	 * mark (the daily sweep and a person can still find the payment), and the
+	 * booking and the order each get one note saying so.
 	 */
 	private static function settle_later(int $booking_id, \WC_Order $order, string $old_status): void
 	{
 		$order_id = (int) $order->get_id();
 
-		if (! self::remaining_paid_earlier($order, $old_status)) {
-			$order->update_meta_data('_mhmrentiva_remaining_retry', '1');
+		$attempts = (int) $order->get_meta('_mhmrentiva_remaining_retry', true);
+		if ($attempts > 0 || ! self::remaining_paid_earlier($order, $old_status)) {
+			++$attempts;
+			$order->update_meta_data('_mhmrentiva_remaining_retry', (string) $attempts);
 			$order->save_meta_data();
 		}
 		update_post_meta($booking_id, '_mhmrentiva_remaining_retry', $order_id);
+
+		if ($attempts > self::SETTLE_RETRY_CAP) {
+			// Said once, when the cap is passed; a later attempt adds nothing.
+			if (self::SETTLE_RETRY_CAP + 1 === $attempts) {
+				$message = sprintf(
+					/* translators: 1: the WooCommerce order id, 2: number of attempts. */
+					__('The payment of order #%1$d could not be dealt with in %2$d attempts and is no longer retried automatically. Check the order in WooCommerce: refund it, or correct the booking by hand.', 'mhm-rentiva'),
+					$order_id,
+					self::SETTLE_RETRY_CAP
+				);
+				$order->add_order_note($message);
+				\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note($booking_id, $message, 'payment_update');
+				AdvancedLogger::error_linked(
+					$message,
+					$booking_id,
+					array(
+						'order_id' => $order_id,
+						'surface'  => 'wc_status_change',
+						'reason'   => 'remaining_settle_gave_up',
+					),
+					AdvancedLogger::CATEGORY_SYSTEM
+				);
+			}
+
+			return;
+		}
 
 		$args = array( $booking_id, $order_id );
 		if (false === wp_next_scheduled('mhmrentiva_remaining_settle_retry', $args)) {
@@ -3972,7 +4012,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		AdvancedLogger::error_linked(
 			/* translators: %d: the WooCommerce order id. */
-			sprintf(__('The remaining payment of a booking (order #%d) arrived while the booking was being changed elsewhere; the balance was left unchanged and will be settled in a minute.', 'mhm-rentiva'), $order_id),
+			sprintf(__('The remaining payment of a booking (order #%d) could not be dealt with now: the booking was being changed elsewhere or could not be read. The balance was left unchanged and the payment will be retried in a minute.', 'mhm-rentiva'), $order_id),
 			$booking_id,
 			array(
 				'order_id' => $order_id,

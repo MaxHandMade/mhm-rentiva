@@ -16,6 +16,7 @@ use MHMRentiva\Admin\Payment\Core\MoneyAuthorization;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
+use MHMRentiva\Admin\Payment\Remaining\LatePayment;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -54,7 +55,9 @@ final class Service {
 	 *
 	 * @return array{mhmrentiva_refund: string, mhmrentiva_refund_msg: string}|\WP_Error
 	 *         WP_Error `mhmrentiva_refund_unattributable` when the booking's
-	 *         share of its order cannot be told apart (refuseUnattributable()).
+	 *         share of its order cannot be told apart (refuseUnattributable());
+	 *         `mhmrentiva_refund_parked_payment` while a payment that arrived
+	 *         after the cancellation waits for review (refuseParkedLatePayment()).
 	 */
 	public static function process( int $bookingId, int $amountKurus, string $reason, int $actorId, string $surface = '' ): array|\WP_Error {
 		// First statement, on purpose: every caller of this method
@@ -83,6 +86,11 @@ final class Service {
 				'mhmrentiva_refund'     => '0',
 				'mhmrentiva_refund_msg' => __( 'You do not have permission to move money on this booking.', 'mhm-rentiva' ),
 			);
+		}
+
+		$parked = self::refuseParkedLatePayment( $bookingId );
+		if ( null !== $parked ) {
+			return $parked;
 		}
 
 		$unattributable = self::refuseUnattributable( $bookingId, $surface );
@@ -134,7 +142,8 @@ final class Service {
 	 * Refund everything still refundable on a booking.
 	 *
 	 * @return array{mhmrentiva_refund: string, mhmrentiva_refund_msg: string}|\WP_Error
-	 *         WP_Error `mhmrentiva_refund_unattributable`, as process().
+	 *         WP_Error `mhmrentiva_refund_unattributable` or
+	 *         `mhmrentiva_refund_parked_payment`, as process().
 	 */
 	public static function processFullRefund( int $bookingId, string $reason, int $actorId, string $surface = '' ): array|\WP_Error {
 		// See process() above -- the same gate, the same reason it is the
@@ -147,6 +156,11 @@ final class Service {
 				'mhmrentiva_refund'     => '0',
 				'mhmrentiva_refund_msg' => __( 'You do not have permission to move money on this booking.', 'mhm-rentiva' ),
 			);
+		}
+
+		$parked = self::refuseParkedLatePayment( $bookingId );
+		if ( null !== $parked ) {
+			return $parked;
 		}
 
 		$unattributable = self::refuseUnattributable( $bookingId, $surface );
@@ -333,6 +347,31 @@ final class Service {
 		}
 
 		return null;
+	}
+
+	/**
+	 * Refuse the general refund of a booking that has a payment waiting which
+	 * arrived after its cancellation (LatePayment).
+	 *
+	 * The general refund takes its amount from the booking's paid orders in
+	 * turn, the first one first: asked to give back the late payment, it would
+	 * return the deposit the cancellation kept. While that payment waits, its
+	 * own two actions are the only way money moves on the booking -- refund
+	 * that order (processOrder()) or reopen the booking. Nothing is written
+	 * and the refund record is left as it is. Only a booking whose remainder
+	 * is collected online can have such a payment waiting.
+	 */
+	public static function refuseParkedLatePayment( int $bookingId ): ?\WP_Error {
+		wp_cache_delete( $bookingId, 'post_meta' );
+
+		if ( LatePayment::parked_order_id( $bookingId ) <= 0 ) {
+			return null;
+		}
+
+		return new \WP_Error(
+			'mhmrentiva_refund_parked_payment',
+			__( 'This booking has a late payment waiting for review. Use the late payment actions to refund or reopen it.', 'mhm-rentiva' )
+		);
 	}
 
 	/**

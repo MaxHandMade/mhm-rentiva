@@ -40,17 +40,17 @@ final class RefundStatus {
 	public const COMPLETED_MANUALLY   = 'completed_manually';
 
 	/**
-	 * Spec v3 section 3: the value sets the refund_status_changed context is
-	 * allowed to announce. They are listed here rather than in each caller so
-	 * that "which surfaces exist" has one answer, and so a caller inventing a
-	 * sixth one cannot quietly teach integrators a value that was never defined.
-	 */
-	/**
 	 * The context reason of the one edge that is not in the matrix: a payment
 	 * that arrived after the booking was cancelled (see transition()).
 	 */
 	public const REASON_LATE_PAYMENT = 'late_payment';
 
+	/**
+	 * Spec v3 section 3: the value sets the refund_status_changed context is
+	 * allowed to announce. They are listed here rather than in each caller so
+	 * that "which surfaces exist" has one answer, and so a caller inventing a
+	 * sixth one cannot quietly teach integrators a value that was never defined.
+	 */
 	public const SURFACES = array( 'admin_deposit', 'customer_account', 'auto_cancel', 'manual_close', 'review_action' );
 	public const CHANNELS = array( 'auto', 'manual', 'mixed', 'external', 'none' );
 
