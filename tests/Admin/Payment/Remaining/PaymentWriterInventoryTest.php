@@ -23,9 +23,11 @@ use PHPUnit\Framework\TestCase;
  * A function that puts one of the keys into a variable, a constant or an
  * array value (`$k = '_mhmrentiva_payment_status';`) is counted as a writer
  * too, since the write that follows names no key: it is listed with the
- * writers, or with the functions that only read through it. A call to one
- * of the write_booking_meta helpers with a key that is not a literal is
- * allowed only inside the helpers themselves.
+ * writers, or with the functions that only read through it. A function
+ * that takes its key as a parameter and writes it (the write_booking_meta
+ * helpers, BookingAnonymizer::set_every_row) is treated as a write call
+ * itself; a call to one with a key that is neither a literal nor the
+ * caller's own key parameter is read and listed.
  *
  * Begins from the write calls under `src/` (comments blanked): a write through
  * a key built at run time, or a direct SQL update of postmeta, is not seen.
@@ -124,14 +126,31 @@ final class PaymentWriterInventoryTest extends TestCase
 	);
 
 	/**
-	 * Calls to a write_booking_meta helper whose key is not a literal: only
-	 * the helpers passing their own `$key` on.
+	 * Functions that pass one of their own parameters on as the key of a
+	 * meta write (found by the scan, pinned here) => that parameter's
+	 * position. A call to one of them is a write call like update_post_meta:
+	 * a payment key in it makes the caller a writer, and the "never paid"
+	 * check reads its value.
 	 *
-	 * @var list<string>
+	 * @var array<string, int>
 	 */
-	private const HELPER_PASS_THROUGH = array(
-		'WooCommerceBridge::write_booking_meta_alone',
-		'WooCommerceBridge::write_booking_meta_or_roll_back',
+	private const KEY_WRAPPERS = array(
+		'save_field'                      => 1, // AbstractMetaBox: a meta box field.
+		'set_every_row'                   => 1, // BookingAnonymizer: every row of a personal-data key.
+		'write_booking_meta'              => 1, // WooCommerceBridge: a locked write.
+		'write_booking_meta_alone'        => 1,
+		'write_booking_meta_or_roll_back' => 1,
+	);
+
+	/**
+	 * Calls to a key wrapper whose key is neither a literal nor a parameter
+	 * the caller passes on => where the key comes from.
+	 *
+	 * @var array<string, string>
+	 */
+	private const VARIABLE_KEY_CALLS = array(
+		'AbstractMetaBox::save_fields'  => "each box's own field config; no box declares either key",
+		'BookingAnonymizer::anonymize' => 'EMAIL_KEYS: e-mail keys only',
 	);
 
 	/**
@@ -150,15 +169,12 @@ final class PaymentWriterInventoryTest extends TestCase
 	/** Payment-status words that mean money received ('completed' is the legacy spelling of paid). */
 	private const PAID_WORDS = array( 'paid', 'completed' );
 
-	/** The write calls and the position of their key argument. */
-	private const WRITE_CALLS = array(
-		'update_post_meta'                => 1,
-		'add_post_meta'                   => 1,
-		'update_metadata'                 => 2,
-		'add_metadata'                    => 2,
-		'write_booking_meta'              => 1,
-		'write_booking_meta_alone'        => 1,
-		'write_booking_meta_or_roll_back' => 1,
+	/** WordPress's meta writes and the position of their key argument. */
+	private const CORE_WRITE_CALLS = array(
+		'update_post_meta' => 1,
+		'add_post_meta'    => 1,
+		'update_metadata'  => 2,
+		'add_metadata'     => 2,
 	);
 
 	/** Either key: a literal, or the MetaKeys constant (imported or fully qualified). */
@@ -181,7 +197,7 @@ final class PaymentWriterInventoryTest extends TestCase
 	 */
 	private static function writers(): array
 	{
-		$write    = '/(?:(?:update|add)_(?:post_meta|metadata)|write_booking_meta_alone|write_booking_meta_or_roll_back|write_booking_meta)\s*\(\s*[^;]{0,300}?' . self::KEYS . '/s';
+		$write    = '/\b(?:' . implode('|', array_keys(self::write_call_positions())) . ')\s*\(\s*[^;]{0,300}?' . self::KEYS . '/s';
 		// A `'key' =>` entry: a `meta_input` array, or one built for it.
 		$create   = "/['\"]_mhmrentiva_(?:payment_status|remaining_amount)['\"]\s*=>/";
 		// A key handed to a variable, a constant or an array value: the write
@@ -302,25 +318,132 @@ final class PaymentWriterInventoryTest extends TestCase
 	}
 
 	/**
-	 * Every write call in $source (WRITE_CALLS), declarations left out.
+	 * The write calls -- WordPress's and the pinned key wrappers -- and the
+	 * position of their key argument.
 	 *
+	 * @return array<string, int>
+	 */
+	private static function write_call_positions(): array
+	{
+		$positions = self::CORE_WRITE_CALLS + self::KEY_WRAPPERS;
+		uksort($positions, static fn(string $a, string $b): int => strlen($b) - strlen($a));
+
+		return $positions;
+	}
+
+	/**
+	 * The parameter names (without `$`) of the function declared at $offset,
+	 * and the offset of its body's `{` (-1 for an abstract one).
+	 *
+	 * @return array{0: list<string>, 1: int}
+	 */
+	private static function signature(string $source, int $offset): array
+	{
+		$open = strpos($source, '(', $offset);
+		if (false === $open) {
+			return array( array(), -1 );
+		}
+		$names = array();
+		foreach (self::call_arguments($source, $open) as $parameter) {
+			$names[] = preg_match('/\$(\w+)/', $parameter, $m) ? $m[1] : '';
+		}
+		$brace = strpos($source, '{', $open);
+		$semi  = strpos($source, ';', $open);
+
+		return array( $names, false === $brace || ( false !== $semi && $semi < $brace ) ? -1 : $brace );
+	}
+
+	/**
+	 * The function body whose `{` is at $open.
+	 */
+	private static function body_at(string $source, int $open): string
+	{
+		$depth  = 0;
+		$length = strlen($source);
+		for ($i = $open; $i < $length; $i++) {
+			if ('{' === $source[ $i ]) {
+				++$depth;
+			} elseif ('}' === $source[ $i ]) {
+				--$depth;
+				if (0 === $depth) {
+					return substr($source, $open, $i - $open + 1);
+				}
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Every function under src/ that passes one of its own parameters on as
+	 * the key of a meta write (directly or through another such function)
+	 * => that parameter's position.
+	 *
+	 * @return array<string, int>
+	 */
+	private static function found_key_wrappers(): array
+	{
+		$functions = array();
+		$iterator  = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::plugin() . '/src', \FilesystemIterator::SKIP_DOTS));
+		foreach ($iterator as $file) {
+			if ('php' !== $file->getExtension()) {
+				continue;
+			}
+			$raw    = (string) file_get_contents($file->getPathname());
+			$source = mhmrentiva_pvw_strip_comments($raw);
+			foreach (mhmrentiva_pvw_functions($raw) as $declared) {
+				list( $parameters, $open ) = self::signature($source, $declared[0]);
+				if ($open >= 0 && array() !== $parameters) {
+					$functions[] = array( $declared[1], $parameters, self::body_at($source, $open) );
+				}
+			}
+		}
+
+		$found = array();
+		do {
+			$before    = $found;
+			$positions = self::CORE_WRITE_CALLS + $found;
+			foreach ($functions as $function) {
+				list( $name, $parameters, $body ) = $function;
+				if (isset($positions[ $name ])) {
+					continue;
+				}
+				foreach (self::write_calls($body, $positions) as $call) {
+					$at = 1 === preg_match('/^\$(\w+)$/', $call['key'], $m) ? array_search($m[1], $parameters, true) : false;
+					if (false !== $at) {
+						$found[ $name ] = (int) $at;
+						break;
+					}
+				}
+			}
+		} while ($found !== $before);
+		ksort($found);
+
+		return $found;
+	}
+
+	/**
+	 * Every write call in $source, declarations left out.
+	 *
+	 * @param array<string, int>|null $positions Call name => key position; the pinned write calls by default.
 	 * @return list<array{name: string, offset: int, key: string, value: string}>
 	 */
-	private static function write_calls(string $source): array
+	private static function write_calls(string $source, ?array $positions = null): array
 	{
-		$names = array_keys(self::WRITE_CALLS);
+		$positions = $positions ?? self::write_call_positions();
+		$names     = array_keys($positions);
 		usort($names, static fn(string $a, string $b): int => strlen($b) - strlen($a));
 		preg_match_all('/\b(' . implode('|', $names) . ')\s*\(/', $source, $m, PREG_OFFSET_CAPTURE | PREG_SET_ORDER);
 
 		$calls = array();
 		foreach ($m as $hit) {
 			$offset = (int) $hit[0][1];
-			if (1 === preg_match('/function\s+$/', substr($source, max(0, $offset - 20), min(20, $offset)))) {
+			if (1 === preg_match('/function\s+&?\s*$/', substr($source, max(0, $offset - 20), min(20, $offset)))) {
 				continue;
 			}
 			$name      = (string) $hit[1][0];
 			$arguments = self::call_arguments($source, $offset + strlen((string) $hit[0][0]) - 1);
-			$at        = self::WRITE_CALLS[ $name ];
+			$at        = $positions[ $name ];
 			$calls[]   = array(
 				'name'   => $name,
 				'offset' => $offset,
@@ -360,7 +483,19 @@ final class PaymentWriterInventoryTest extends TestCase
 		}
 	}
 
-	public function test_a_helper_write_with_a_variable_key_is_a_pass_through(): void
+	public function test_every_function_passing_its_key_on_to_a_write_is_known(): void
+	{
+		$pinned = self::KEY_WRAPPERS;
+		ksort($pinned);
+
+		$this->assertSame(
+			$pinned,
+			self::found_key_wrappers(),
+			'A function that takes a meta key as a parameter and writes it was added or removed: its callers can write a payment key through it unseen. Add it to the key wrappers with the key\'s position.'
+		);
+	}
+
+	public function test_a_key_wrapper_called_with_a_variable_key_is_read(): void
 	{
 		$found    = array();
 		$iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::plugin() . '/src', \FilesystemIterator::SKIP_DOTS));
@@ -368,29 +503,41 @@ final class PaymentWriterInventoryTest extends TestCase
 			if ('php' !== $file->getExtension()) {
 				continue;
 			}
-			$raw    = (string) file_get_contents($file->getPathname());
-			$source = mhmrentiva_pvw_strip_comments($raw);
-			if (false === strpos($source, 'write_booking_meta')) {
-				continue;
-			}
+			$raw       = (string) file_get_contents($file->getPathname());
+			$source    = mhmrentiva_pvw_strip_comments($raw);
 			$functions = mhmrentiva_pvw_functions($raw);
 			foreach (self::write_calls($source) as $call) {
-				if (0 !== strpos($call['name'], 'write_booking_meta')) {
-					continue;
+				if (isset(self::CORE_WRITE_CALLS[ $call['name'] ])) {
+					continue; // A variable key there is the gate's "generic" list.
 				}
 				if (1 === preg_match('/^(?:\'[^\']*\'|"[^"$]*"|' . self::KEYS . ')$/', $call['key'])) {
 					continue;
 				}
-				$found[] = $file->getBasename('.php') . '::' . mhmrentiva_pvw_function_at($functions, $call['offset']);
+				$caller = mhmrentiva_pvw_function_at($functions, $call['offset']);
+				// A wrapper passing its own key parameter on.
+				if (isset(self::KEY_WRAPPERS[ $caller ]) && 1 === preg_match('/^\$(\w+)$/', $call['key'], $m)) {
+					$parameters = array();
+					foreach ($functions as $declared) {
+						if ($declared[1] === $caller && $declared[0] <= $call['offset']) {
+							$parameters = self::signature($source, $declared[0])[0];
+						}
+					}
+					if (( $parameters[ self::KEY_WRAPPERS[ $caller ] ] ?? '' ) === $m[1]) {
+						continue;
+					}
+				}
+				$found[] = $file->getBasename('.php') . '::' . $caller;
 			}
 		}
 		$found = array_values(array_unique($found));
 		sort($found);
+		$listed = array_keys(self::VARIABLE_KEY_CALLS);
+		sort($listed);
 
 		$this->assertSame(
-			self::HELPER_PASS_THROUGH,
+			$listed,
 			$found,
-			'A write_booking_meta helper is called with a key that is not a literal: the payment keys can reach it unseen. Pass a literal key, or read the call and list it.'
+			'A key wrapper (write_booking_meta*, set_every_row, save_field ...) is called with a key that is neither a literal nor the caller\'s own key parameter: the payment keys can reach it unseen. Read where the key comes from and list it.'
 		);
 	}
 

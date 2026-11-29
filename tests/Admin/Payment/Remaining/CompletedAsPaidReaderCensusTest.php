@@ -18,8 +18,11 @@ use PHPUnit\Framework\TestCase;
  * alias such as `BookingStatus`, `self`, WooCommerce's `OrderStatus`), a
  * quoted `'completed'` / `'wc-completed'`, a
  * `woocommerce_order_status_completed` registration, or the shared revenue
- * set (`Status::revenue_statuses()`, Pro's ReportRevenue) -- with what it
- * does with it, read by hand:
+ * set (`Status::revenue_statuses()`, Pro's ReportRevenue), or a class
+ * constant that holds one of these (`self::HANDED_OVER`,
+ * `AutoCancel::SETTLED_PAYMENT_STATUSES`, found from the constants'
+ * declarations, so a constant built on another one counts too) -- with
+ * what it does with it, read by hand:
  *
  *  - order paid:  counts money through the booking's orders (PaymentState,
  *                 online_due_minor(), a paid order's own status);
@@ -60,47 +63,65 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Booking/Addons/AddonBooking::get_addon_revenue_report'                  => array( self::BOOKED, 1 ),
 		'Admin/Booking/Core/Hooks::handle_status_automation'                           => array( self::LIFECYCLE, 1 ),
 		'Admin/Booking/Core/PaymentView::(file scope)'                                 => array( self::META, 1 ), // Legacy 'completed' payment status reads as paid.
+		'Admin/Booking/Core/PaymentView::status'                                       => array( self::META, 1 ), // LEGACY: a stored 'completed' payment status reads as paid.
 		'Admin/Booking/Core/Status::(file scope)'                                      => array( self::LIFECYCLE, 1 ),
 		'Admin/Booking/Core/Status::allowed'                                           => array( self::LIFECYCLE, 1 ),
 		'Admin/Booking/Core/Status::can_transition'                                    => array( self::LIFECYCLE, 4 ),
 		'Admin/Booking/Core/Status::get_color'                                         => array( self::DISPLAY, 1 ),
 		'Admin/Booking/Core/Status::get_label'                                         => array( self::DISPLAY, 1 ),
 		'Admin/Booking/Core/Status::revenue_statuses'                                  => array( self::BOOKED, 2 ),
-		'Admin/Booking/Helpers/BookingConflicts::(file scope)'                         => array( self::LIFECYCLE, 1 ), // Dates held.
+		'Admin/Booking/Helpers/BookingConflicts::(file scope)'                         => array( self::LIFECYCLE, 2 ), // Dates held.
+		'Admin/Booking/Helpers/BookingConflicts::booked_vehicle_ids'                   => array( self::LIFECYCLE, 2 ), // STATUS_SQL: dates held.
+		'Admin/Booking/Helpers/BookingConflicts::booking_intervals'                    => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
+		'Admin/Booking/Helpers/BookingConflicts::bookings_overlap'                     => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
+		'Admin/Booking/Helpers/BookingConflicts::count_booking_overlaps_locked'        => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
+		'Admin/Booking/Helpers/BookingConflicts::upcoming_booking_ids'                 => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
 		'Admin/Booking/Helpers/CancellationHandler::status_refusal'                    => array( self::LIFECYCLE, 1 ),
 		'Admin/Booking/Helpers/CancellationHandler::user_can_cancel'                   => array( self::LIFECYCLE, 1 ),
 		'Admin/Booking/ListTable/BookingColumns::add_booking_stats_cards'              => array( self::DISPLAY, 2 ),
 		'Admin/Booking/ListTable/BookingColumns::add_completed_row_class'              => array( self::DISPLAY, 1 ),
 		'Admin/Booking/ListTable/BookingColumns::get_booking_stats'                    => array( self::LIFECYCLE, 4 ), // A count of completed bookings.
 		'Admin/Booking/ListTable/BookingColumns::payment_status_by_booking'            => array( self::META, 1 ),
+		'Admin/Booking/ListTable/BookingColumns::render_calendar_view'                 => array( self::DISPLAY, 1 ), // PAINTED_STATUSES: the calendar filter.
 		'Admin/Booking/ListTable/BookingColumns::status_chips'                         => array( self::DISPLAY, 1 ),
 		'Admin/Booking/Meta/BookingDepositMetaBox::render_deposit_actions'             => array( self::ORDER, 1 ), // Handed over or returned: online_due_minor() still shown as owed.
 		'Admin/Booking/Meta/BookingDepositMetaBox::render_deposit_management'          => array( self::DISPLAY, 1 ), // Closed booking: no deadline lines.
 		'Admin/Booking/Meta/BookingEditMetaBox::render'                                => array( self::DISPLAY, 2 ),
 		'Admin/Booking/Meta/BookingMeta::auto_add_status_change_note'                  => array( self::DISPLAY, 1 ),
 		'Admin/Core/AssetManager::enqueue_admin_global_scripts'                        => array( self::DISPLAY, 1 ),
+		'Admin/Core/AssetManager::legacy_icon_cards'                                   => array( self::DISPLAY, 2 ), // IconConcepts::LEGACY_SUFFIX: icon names.
 		'Admin/Core/IconConcepts::(file scope)'                                        => array( self::DISPLAY, 2 ),
 		'Admin/Core/ListTable/FleetOccupancyMatrix::(file scope)'                      => array( self::DISPLAY, 1 ),
+		'Admin/Core/ListTable/FleetOccupancyMatrix::render_booked_cell'                => array( self::DISPLAY, 1 ), // STATUS_CLASSES: a cell colour.
 		'Admin/Core/ListTable/FleetOccupancyMatrix::render_markup'                     => array( self::DISPLAY, 1 ),
 		'Admin/Core/Utilities/CacheManager::clear_booking_cache'                       => array( self::LIFECYCLE, 1 ),
 		'Admin/Core/Utilities/OccupancyMapService::(file scope)'                       => array( self::LIFECYCLE, 1 ),
-		'Admin/Core/Utilities/OccupancyMapService::painted_statuses_csv'               => array( self::LIFECYCLE, 1 ),
+		'Admin/Core/Utilities/OccupancyMapService::painted_statuses_csv'               => array( self::LIFECYCLE, 2 ),
 		'Admin/Core/Utilities/QueueManager::(file scope)'                              => array( self::LIFECYCLE, 1 ), // A job's status.
+		'Admin/Core/Utilities/QueueManager::cleanup_old_jobs'                          => array( self::LIFECYCLE, 1 ), // STATUS_COMPLETED: a job's status.
 		'Admin/Core/Utilities/QueueManager::get_queue_stats'                           => array( self::LIFECYCLE, 1 ),
+		'Admin/Core/Utilities/QueueManager::process_bulk_booking_update'               => array( self::LIFECYCLE, 2 ), // STATUS_COMPLETED: a job's status.
+		'Admin/Core/Utilities/QueueManager::process_bulk_email_send'                   => array( self::LIFECYCLE, 2 ), // STATUS_COMPLETED: a job's status.
+		'Admin/Core/Utilities/QueueManager::process_bulk_export'                       => array( self::LIFECYCLE, 1 ), // STATUS_COMPLETED: a job's status.
+		'Admin/Core/Utilities/QueueManager::process_bulk_vehicle_update'               => array( self::LIFECYCLE, 2 ), // STATUS_COMPLETED: a job's status.
+		'Admin/Core/Utilities/QueueManager::process_cache_warmup'                      => array( self::LIFECYCLE, 2 ), // STATUS_COMPLETED: a job's status.
+		'Admin/Core/Utilities/QueueManager::update_job_status'                         => array( self::LIFECYCLE, 1 ), // STATUS_COMPLETED: a job's status.
 		'Admin/Customers/CustomersOptimizer::get_recent_bookings'                      => array( self::BOOKED, 1 ),
 		'Admin/Customers/CustomersOptimizer::sql_is_revenue'                           => array( self::BOOKED, 1 ),
 		'Admin/Emails/Notifications/BookingNotifications::get_status_label'            => array( self::DISPLAY, 1 ),
 		'Admin/Emails/Notifications/ReminderScheduler::should_send_reminder'           => array( self::LIFECYCLE, 1 ),
 		'Admin/Emails/Templates/EmailPreview::build_context'                           => array( self::DISPLAY, 1 ),
 		'Admin/Frontend/Account/AccountBookingsQuery::(file scope)'                    => array( self::LIFECYCLE, 1 ), // The "past" tab's statuses.
+		'Admin/Frontend/Account/AccountBookingsView::segment_of'                       => array( self::LIFECYCLE, 1 ), // PAST_STATUSES: the "past" tab.
 		'Admin/Frontend/Account/AccountRenderer::get_user_payments'                    => array( self::ORDER, 4 ), // Money received through PaymentState; the stored status speaks only without money.
 		'Admin/Frontend/Account/AccountRenderer::notice_allowed_html'                  => array( self::DISPLAY, 1 ), // PAYMENT_STATUSES: the payments list filter.
 		'Admin/Frontend/Account/BookingTimeline::(file scope)'                         => array( self::DISPLAY, 1 ),
-		'Admin/Frontend/Account/BookingTimeline::for_booking'                          => array( self::DISPLAY, 5 ),
+		'Admin/Frontend/Account/BookingTimeline::for_booking'                          => array( self::DISPLAY, 6 ),
 		'Admin/Frontend/Account/CancellationView::(file scope)'                        => array( self::LIFECYCLE, 1 ),
+		'Admin/Frontend/Account/CancellationView::for_booking'                         => array( self::LIFECYCLE, 1 ), // NONE_STATUSES: no cancellation offered.
 		// Customer's booking view: a completed booking prints no remainder row.
 		'Admin/Frontend/Shortcodes/Rvs/RvsBreakdown::is_closed'                        => array( self::SETTLED, 1 ),
-		'Admin/Frontend/Shortcodes/Rvs/RvsStatus::(file scope)'                        => array( self::DISPLAY, 1 ),
+		'Admin/Frontend/Shortcodes/Rvs/RvsStatus::(file scope)'                        => array( self::DISPLAY, 2 ),
 		'Admin/Frontend/Widgets/Base/ParityLabels::build'                              => array( self::DISPLAY, 1 ),
 		'Admin/Frontend/Widgets/Elementor/MyBookingsWidget::register_content_controls' => array( self::DISPLAY, 1 ),
 		'Admin/Payment/Core/RefundStatus::(file scope)'                                => array( self::LIFECYCLE, 1 ), // A refund's status.
@@ -108,6 +129,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/Core/RefundStatus::matrix'                                      => array( self::LIFECYCLE, 1 ),
 		'Admin/Payment/Refunds/Service::finish'                                        => array( self::LIFECYCLE, 1 ), // A refund's own status (RefundStatus::COMPLETED).
 		'Admin/Payment/Remaining/RemainingAdminNotices::(file scope)'                  => array( self::ORDER, 1 ), // HANDED_OVER: completed and owing is a debt.
+		'Admin/Payment/Remaining/RemainingAdminNotices::classify'                      => array( self::ORDER, 1 ), // HANDED_OVER: owed through online_due_minor().
 		'Admin/Payment/Remaining/RemainingAdminNotices::findings'                      => array( self::ORDER, 1 ),
 		'Admin/Payment/Remaining/RemainingAdminNotices::online_candidates'             => array( self::ORDER, 1 ),
 		'Admin/Payment/Remaining/RemainingHold::clear_when_paid'                       => array( self::ORDER, 1 ), // A paid order (processing / completed).
@@ -125,8 +147,10 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		// is still moved, and the booking written paid.
 		'Admin/Payment/WooCommerce/WooCommerceBridge::sync_completed_to_wc'            => array( self::SETTLED, 3 ),
 		'Admin/PostTypes/Maintenance/AutoCancel::(file scope)'                         => array( self::META, 1 ), // SETTLED_PAYMENT_STATUSES.
+		'Admin/PostTypes/Maintenance/AutoCancel::sweep_past_pickup_unpaid'             => array( self::META, 1 ), // SETTLED_PAYMENT_STATUSES: the stored payment status ('completed' = legacy paid).
 		'Admin/PostTypes/Maintenance/AutoComplete::run'                                => array( self::LIFECYCLE, 1 ), // Writes the booking status only.
 		'Admin/Privacy/BookingState::(file scope)'                                     => array( self::LIFECYCLE, 1 ), // Personal-data erasure.
+		'Admin/Privacy/BookingState::sql_closed'                                       => array( self::LIFECYCLE, 2 ), // CLOSED: personal-data erasure.
 		'Admin/Reports/Repository/ReportRepository::get_customer_spending_data'        => array( self::BOOKED, 1 ),
 		'Admin/Reports/Repository/ReportRepository::get_daily_revenue_data'            => array( self::BOOKED, 1 ),
 		'Admin/Reports/Repository/ReportRepository::get_monthly_revenue_amount'        => array( self::BOOKED, 1 ),
@@ -145,8 +169,10 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Utilities/Dashboard/DashboardService::get_status_breakdown'             => array( self::DISPLAY, 1 ),
 		'Admin/Utilities/Dashboard/DashboardService::outstanding_total'                => array( self::META, 1 ),
 		'Admin/Vehicle/Helpers/VerifiedReviewHelper::(file scope)'                     => array( self::LIFECYCLE, 1 ), // Who may review.
+		'Admin/Vehicle/Helpers/VerifiedReviewHelper::query_verified_comment_ids'       => array( self::LIFECYCLE, 4 ), // VALID_STATUSES: who may review.
 		'Admin/Vehicle/ListTable/VehicleColumns::get_week_strip'                       => array( self::DISPLAY, 1 ),
 		'Core/Attribute/AllowlistRegistry::(file scope)'                               => array( self::DISPLAY, 2 ), // Shortcode attribute values.
+		'Core/Attribute/AllowlistRegistry::get_registry'                               => array( self::DISPLAY, 2 ), // ALLOWLIST / TAG_MAPPING: shortcode attribute values.
 		'Frontend/PreviewSamples::bookings_rows'                                       => array( self::DISPLAY, 1 ),
 		'Frontend/PreviewSamples::payment_rows'                                        => array( self::DISPLAY, 1 ),
 	);
@@ -176,6 +202,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Vendor/Profile/VendorBadgeEligibility::explain'                => array( self::LIFECYCLE, 3 ),
 		'Admin/Vendor/REST/VendorManagementRestController::get_vendor_detail' => array( self::DISPLAY, 1 ), // A count of commission credits.
 		'Admin/Vendor/VendorCityRevenue::last_twelve_months'                  => array( self::BOOKED, 1 ),
+		'Core/Attribute/ProAttributeRegistry::build_schema'                   => array( self::DISPLAY, 1 ), // The free plugin's AllowlistRegistry::ALLOWLIST: attribute values.
 		'Core/Financial/AnalyticsService::get_vehicle_performance'            => array( self::LIFECYCLE, 1 ), // Occupied days.
 		'Core/Financial/AnalyticsService::get_vendor_operational_metrics'     => array( self::LIFECYCLE, 1 ), // Occupied days.
 		'Integrations/WooCommerce/CommissionBridge::boot'                     => array( self::ORDER, 1 ), // Commission on the completed order's own lines.
@@ -198,6 +225,108 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 	}
 
 	/**
+	 * Dir/File => the file's source (comments blanked), its named functions
+	 * and its class name, for every PHP file under $dir.
+	 *
+	 * @return array<string, array{source: string, functions: list<array{0: int, 1: string}>, class: string}>
+	 */
+	private static function sources(string $dir): array
+	{
+		static $cache = array();
+		$root         = (string) realpath($dir);
+		if (isset($cache[ $root ])) {
+			return $cache[ $root ];
+		}
+
+		$files    = array();
+		$iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
+		foreach ($iterator as $file) {
+			if ('php' !== $file->getExtension()) {
+				continue;
+			}
+			$raw                                = (string) file_get_contents($file->getPathname());
+			$files[ str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1, -4)) ] = array(
+				'source'    => mhmrentiva_pvw_strip_comments($raw),
+				'functions' => mhmrentiva_pvw_functions($raw),
+				'class'     => $file->getBasename('.php'),
+			);
+		}
+		ksort($files);
+		$cache[ $root ] = $files;
+
+		return $files;
+	}
+
+	/**
+	 * Offsets of every completed-status name in one file: the literal names
+	 * (PATTERN), and a read of a class constant that holds one -- the file's
+	 * own through self::/static::/its class name, another file's through
+	 * its class name.
+	 *
+	 * @param array{source: string, functions: list<array{0: int, 1: string}>, class: string} $file
+	 * @param array<string, list<string>> $holders Class => names of its constants that hold a completed status.
+	 * @return list<int>
+	 */
+	private static function hits(array $file, array $holders): array
+	{
+		$parts = array( substr(self::PATTERN, 1, -1) );
+		foreach ($holders as $class => $names) {
+			$owner   = $class === $file['class'] ? '(?:self|static|' . preg_quote($class, '/') . ')' : preg_quote($class, '/');
+			$parts[] = '(?<![\w$])' . $owner . '::(?:' . implode('|', $names) . ')\b';
+		}
+		preg_match_all('/' . implode('|', $parts) . '/', $file['source'], $m, PREG_OFFSET_CAPTURE);
+
+		return array_map(static fn(array $hit): int => (int) $hit[1], $m[0]);
+	}
+
+	/**
+	 * The class constant declared around a file-scope offset, if any.
+	 */
+	private static function constant_at(string $source, int $offset): string
+	{
+		if (! preg_match_all('/\bconst\s+(\w+)\s*=/', substr($source, 0, $offset), $m, PREG_OFFSET_CAPTURE | PREG_SET_ORDER)) {
+			return '';
+		}
+		$last = end($m);
+		$end  = (int) $last[0][1] + strlen((string) $last[0][0]);
+
+		return false === strpos(substr($source, $end, $offset - $end), ';') ? (string) $last[1][0] : '';
+	}
+
+	/**
+	 * Class => its constants that hold a completed status: a constant whose
+	 * declaration names one, or names another such constant. Read from the
+	 * free plugin and $dir, so the add-on's readers of a free constant count.
+	 *
+	 * @return array<string, list<string>>
+	 */
+	private static function holders(string $dir): array
+	{
+		$files = self::sources(self::lite_src());
+		if ((string) realpath($dir) !== (string) realpath(self::lite_src())) {
+			$files = array_merge($files, self::sources($dir));
+		}
+
+		$holders = array();
+		do {
+			$before = $holders;
+			foreach ($files as $file) {
+				foreach (self::hits($file, $holders) as $offset) {
+					if ('(file scope)' !== mhmrentiva_pvw_function_at($file['functions'], $offset)) {
+						continue;
+					}
+					$name = self::constant_at($file['source'], $offset);
+					if ('' !== $name && ! in_array($name, $holders[ $file['class'] ] ?? array(), true)) {
+						$holders[ $file['class'] ][] = $name;
+					}
+				}
+			}
+		} while ($holders !== $before);
+
+		return $holders;
+	}
+
+	/**
 	 * Dir/File::function => how many times it names a completed status, for
 	 * every reader under $dir.
 	 *
@@ -205,23 +334,12 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 	 */
 	private static function readers(string $dir): array
 	{
-		$found    = array();
-		$root     = (string) realpath($dir);
-		$iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
+		$holders = self::holders($dir);
+		$found   = array();
 
-		foreach ($iterator as $file) {
-			if ('php' !== $file->getExtension()) {
-				continue;
-			}
-			$raw    = (string) file_get_contents($file->getPathname());
-			$source = mhmrentiva_pvw_strip_comments($raw);
-			if (! preg_match_all(self::PATTERN, $source, $m, PREG_OFFSET_CAPTURE)) {
-				continue;
-			}
-			$functions = mhmrentiva_pvw_functions($raw);
-			$relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1, -4));
-			foreach ($m[0] as $hit) {
-				$key           = $relative . '::' . mhmrentiva_pvw_function_at($functions, (int) $hit[1]);
+		foreach (self::sources($dir) as $relative => $file) {
+			foreach (self::hits($file, $holders) as $offset) {
+				$key           = $relative . '::' . mhmrentiva_pvw_function_at($file['functions'], $offset);
 				$found[ $key ] = ( $found[ $key ] ?? 0 ) + 1;
 			}
 		}
