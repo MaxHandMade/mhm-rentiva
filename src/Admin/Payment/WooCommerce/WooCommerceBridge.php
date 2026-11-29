@@ -3371,6 +3371,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			}
 		);
 
+		// The transaction has ended: the booking's remainder events, if it was
+		// kept (RemainingFreeze::apply()).
+		\MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::flush_after_commit();
+
 		// Date conflict: log and cancel the order OUTSIDE the transaction, so a
 		// WooCommerce write cannot be rolled back with the booking guard and does
 		// not hold the vehicle's row lock while it runs.

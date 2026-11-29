@@ -104,10 +104,71 @@ final class RemainingScheduleTest extends WP_UnitTestCase
 
 		RemainingFreeze::apply($booking_id, (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true));
 		RemainingFreeze::apply($last_minute, (int) get_post_meta($last_minute, '_mhmrentiva_vehicle_id', true));
+		$this->assertFalse(wp_next_scheduled(RemainingSchedule::EXPIRE_HOOK, array( $booking_id )), 'Nothing is scheduled while the booking is being created.');
+		RemainingSchedule::flush_after_commit();
 
 		$deadline = (int) strtotime($this->meta_of($booking_id, RemainingFreeze::DEADLINE_META) . ' UTC');
 		$this->assertSame($deadline, wp_next_scheduled(RemainingSchedule::EXPIRE_HOOK, array( $booking_id )));
 		$this->assertFalse(wp_next_scheduled(RemainingSchedule::EXPIRE_HOOK, array( $last_minute )));
+	}
+
+	public function test_rolled_back_creation_leaves_no_event(): void
+	{
+		global $wpdb;
+
+		add_filter('mhmrentiva_vehicle_remaining_policy', static fn() => 'online');
+		$cron_writes = 0;
+		$this->hook(
+			'pre_update_option_cron',
+			static function ($value) use (&$cron_writes) {
+				++$cron_writes;
+
+				return $value;
+			}
+		);
+
+		$wpdb->query('START TRANSACTION');
+		$booking_id = $this->online_booking(4 * DAY_IN_SECONDS, array(), null);
+		delete_post_meta($booking_id, RemainingFreeze::DEADLINE_META);
+		RemainingFreeze::apply($booking_id, (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true));
+		$this->assertNotSame('', (string) get_post_meta($booking_id, RemainingFreeze::DEADLINE_META, true), 'PREMISE: frozen, with a deadline ahead.');
+		$this->assertSame(0, $cron_writes, 'The cron row is not written inside the transaction that creates the booking.');
+		$wpdb->query('ROLLBACK');
+
+		RemainingSchedule::flush_after_commit();
+
+		$this->assertSame(0, $cron_writes, 'A booking that was rolled back gets no event.');
+		$this->assertFalse(wp_next_scheduled(RemainingSchedule::EXPIRE_HOOK, array( $booking_id )));
+		$this->assertFalse(wp_next_scheduled(RemainingSchedule::REMINDER_HOOK, array( $booking_id )));
+		wp_cache_flush();
+	}
+
+	public function test_committed_creation_gets_its_events_after_the_commit(): void
+	{
+		global $wpdb;
+
+		add_filter('mhmrentiva_vehicle_remaining_policy', static fn() => 'online');
+		$cron_writes = 0;
+		$this->hook(
+			'pre_update_option_cron',
+			static function ($value) use (&$cron_writes) {
+				++$cron_writes;
+
+				return $value;
+			}
+		);
+
+		$wpdb->query('START TRANSACTION');
+		$booking_id = $this->online_booking(4 * DAY_IN_SECONDS, array(), null);
+		delete_post_meta($booking_id, RemainingFreeze::DEADLINE_META);
+		RemainingFreeze::apply($booking_id, (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true));
+		$this->assertSame(0, $cron_writes);
+		$wpdb->query('COMMIT');
+
+		RemainingSchedule::flush_after_commit();
+
+		$this->assertGreaterThan(0, $cron_writes);
+		$this->assertIsInt(wp_next_scheduled(RemainingSchedule::EXPIRE_HOOK, array( $booking_id )));
 	}
 
 	public function test_the_events_are_handled(): void
@@ -333,7 +394,7 @@ final class RemainingScheduleTest extends WP_UnitTestCase
 		$settings = get_option('mhmrentiva_settings', array());
 		$settings = is_array($settings) ? $settings : array();
 		$settings['mhmrentiva_booking_auto_cancel_enabled'] = '0';
-		update_option('mhmrentiva_settings', $settings);
+		$this->sandbox_option('mhmrentiva_settings', $settings);
 		$booking_id = $this->online_booking();
 
 		RemainingSchedule::expire($booking_id);

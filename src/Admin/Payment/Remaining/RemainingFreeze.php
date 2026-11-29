@@ -50,9 +50,11 @@ final class RemainingFreeze {
 			update_post_meta($booking_id, self::DEADLINE_META, gmdate('Y-m-d H:i:s', (int) $moment['deadline']));
 		}
 
-		// The reminder and the expiry follow the deadline; a booking made after
-		// it (paid in full at once) gets neither.
-		RemainingSchedule::reschedule($booking_id);
+		// The reminder and the expiry follow the deadline. They are set once
+		// the booking is committed: this runs inside the transaction that
+		// creates it, and an event written here would keep the site's cron
+		// row locked until that transaction ends -- and outlive a rollback.
+		RemainingSchedule::reschedule_after_commit($booking_id);
 	}
 
 	/**

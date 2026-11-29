@@ -1244,6 +1244,10 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 			}
 		);
 
+		// The transaction has ended: the booking's remainder events, if it was
+		// kept (RemainingFreeze::apply()).
+		\MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::flush_after_commit();
+
 		if (false === $creation_result) {
 			wp_send_json_error(array( 'message' => esc_html__('This vehicle has just been booked for the selected dates.', 'mhm-rentiva') ));
 		}

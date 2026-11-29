@@ -142,6 +142,56 @@ final class RemainingSchedule {
 	}
 
 	/**
+	 * Bookings whose events are set once their creation is committed.
+	 *
+	 * @var array<int, true>
+	 */
+	private static array $after_commit = array();
+
+	private static bool $shutdown_hooked = false;
+
+	/**
+	 * Set a new booking's events after the transaction that creates it.
+	 *
+	 * The code that creates the booking calls flush_after_commit() when its
+	 * transaction has ended. A request that never gets there (it was halted
+	 * on the way) is covered when it shuts down.
+	 */
+	public static function reschedule_after_commit(int $booking_id): void
+	{
+		self::$after_commit[ $booking_id ] = true;
+
+		if (! self::$shutdown_hooked) {
+			add_action('shutdown', array( self::class, 'flush_after_commit' ), 0);
+			self::$shutdown_hooked = true;
+		}
+	}
+
+	/**
+	 * Set the events of the bookings recorded by reschedule_after_commit().
+	 * Called with no transaction open. A booking whose creation was rolled
+	 * back is not in the database, and gets nothing.
+	 */
+	public static function flush_after_commit(): void
+	{
+		global $wpdb;
+
+		$booking_ids        = array_keys(self::$after_commit);
+		self::$after_commit = array();
+
+		foreach ($booking_ids as $booking_id) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The post cache still holds a booking that was rolled back.
+			$exists = $wpdb->get_var($wpdb->prepare("SELECT ID FROM {$wpdb->posts} WHERE ID = %d AND post_type = %s", $booking_id, 'mhmrentiva_booking'));
+			if (null === $exists) {
+				continue;
+			}
+
+			wp_cache_delete($booking_id, 'post_meta');
+			self::reschedule($booking_id);
+		}
+	}
+
+	/**
 	 * The reminder: the amount, the deadline and the payment link, to a
 	 * customer who still owes the remainder. A held booking has its own
 	 * e-mail and dates.
@@ -215,6 +265,10 @@ final class RemainingSchedule {
 	 */
 	public static function verdict(int $booking_id, bool $lock = false): string
 	{
+		// The figures below that go through the meta API (the booking's total
+		// and order pointers) are read from the database too.
+		wp_cache_delete($booking_id, 'post_meta');
+
 		if (RemainingPolicy::ONLINE !== BookingMetaReader::one($booking_id, RemainingPolicy::BOOKING_META, $lock)) {
 			return self::SKIP;
 		}
@@ -360,6 +414,10 @@ final class RemainingSchedule {
 			if ('mhmrentiva_booking_busy' === $result->get_error_code()) {
 				self::expire_later($booking_id);
 
+				return;
+			}
+			if (in_array($result->get_error_code(), array( 'already_cancelled', 'booking_completed', 'booking_refunded' ), true)) {
+				// Another run of this expiry, or the site, got there first.
 				return;
 			}
 
@@ -552,7 +610,7 @@ final class RemainingSchedule {
 		}
 
 		if ($moved && $deadline < $before['deadline'] && ! RemainingHold::is_held($booking_id)) {
-			RemainingHold::notify_deadline_change($booking_id);
+			RemainingHold::announce_deadline_change($booking_id);
 		}
 	}
 }

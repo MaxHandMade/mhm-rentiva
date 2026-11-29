@@ -262,6 +262,53 @@ final class RemainingHoldTest extends WP_UnitTestCase
 		$this->assertSame(array(), $this->mailed());
 	}
 
+	public function test_one_update_that_moves_the_date_and_the_price_mails_once(): void
+	{
+		$this->admin();
+		$booking_id = $this->priced_booking();
+
+		// The Update's writers, one after the other: the dates first, then the price.
+		$this->hook(
+			'save_post',
+			function ($post_id) use ($booking_id): void {
+				if ((int) $post_id !== $booking_id || ! doing_action('save_post')) {
+					return;
+				}
+				$before = RemainingSchedule::snapshot($booking_id);
+				$this->set_deadline($booking_id, 6 * HOUR_IN_SECONDS);
+				RemainingSchedule::after_admin_edit($booking_id, $before);
+				BookingMeta::recalculate_booking_costs($booking_id, '2026-11-02', '2026-11-04');
+			}
+		);
+		do_action('save_post', $booking_id, get_post($booking_id), true);
+
+		$this->assertSame('1', $this->meta_of($booking_id, RemainingHold::HOLD_META), 'PREMISE: held.');
+		$this->assertSame(190.0, (float) $this->meta_of($booking_id, '_mhmrentiva_remaining_amount'), 'PREMISE: re-priced.');
+		$this->assertSame(array(), $this->mailed(), 'Nothing goes out while the Update is still writing.');
+
+		RemainingHold::flush_announcements();
+
+		$this->assertSame(array( 'remaining_hold_customer' ), $this->mailed(), 'One e-mail for one Update.');
+		$this->assertSame(190.0, (float) $this->mails[0]['context']['remaining']['amount'], 'With what the booking owes at the end.');
+		$this->assertSame(RemainingHold::CAUSE_ADMIN_PRICE, $this->meta_of($booking_id, RemainingHold::CAUSE_META), 'The debt the change created is the reason kept.');
+		$this->orders[] = (int) $this->meta_of($booking_id, '_mhmrentiva_remaining_order_id');
+
+		RemainingHold::flush_announcements();
+		$this->assertCount(1, $this->mails, 'Sent once.');
+	}
+
+	public function test_a_records_hold_is_not_replaced_by_a_later_change(): void
+	{
+		$booking_id = $this->online_booking();
+		RemainingHold::place($booking_id, RemainingHold::CAUSE_RECORDS);
+
+		RemainingHold::place($booking_id, RemainingHold::CAUSE_ADMIN_DATE);
+
+		$this->assertSame(RemainingHold::CAUSE_RECORDS, $this->meta_of($booking_id, RemainingHold::CAUSE_META));
+		$this->assertSame(array(), $this->mailed(), 'The customer is not told to pay a booking the site has to settle.');
+		$this->assertTrue(RemainingHold::cancel_allowed_without_refund($booking_id));
+	}
+
 	// --- what the hold gives the customer ----------------------------------
 
 	public function test_hold_refunds_debt_created_by_the_change_on_cancel(): void

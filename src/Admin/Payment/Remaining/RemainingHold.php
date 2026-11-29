@@ -75,6 +75,18 @@ final class RemainingHold {
 			return;
 		}
 
+		// Payments that cannot be told apart stay the site's to settle: no
+		// later change turns that hold into one the customer is told to pay.
+		$held_for = self::cause($booking_id);
+		if (self::CAUSE_RECORDS === $held_for && self::CAUSE_RECORDS !== $cause) {
+			return;
+		}
+		// One edit can move the date and then the price: the debt the change
+		// created is the stronger reason, whichever came first.
+		if (isset(self::$placed[ $booking_id ]) && self::debt_from_change($booking_id) && self::CAUSE_RECORDS !== $cause) {
+			$cause = $held_for;
+		}
+
 		self::$placed[ $booking_id ] = true;
 		update_post_meta($booking_id, self::HOLD_META, '1');
 		update_post_meta($booking_id, self::SINCE_META, gmdate('Y-m-d H:i:s'));
@@ -96,8 +108,75 @@ final class RemainingHold {
 			return;
 		}
 
-		$until  = self::free_cancel_until($booking_id);
-		$mailed = self::mail_customer($booking_id, self::pay_until($booking_id), (int) $until);
+		self::announce($booking_id, self::ANNOUNCE_HOLD);
+	}
+
+	private const ANNOUNCE_HOLD   = 'hold';
+	private const ANNOUNCE_NOTICE = 'notice';
+
+	/**
+	 * What the customer is still to be told, per booking, once the booking's
+	 * Update has finished.
+	 *
+	 * @var array<int, string>
+	 */
+	private static array $to_announce = array();
+
+	private static bool $announce_hooked = false;
+
+	/**
+	 * Tell the customer, once. While a booking is being saved several writers
+	 * run one after the other (the dates, then the price): the e-mail waits
+	 * for the end of the request and carries what the booking owes then.
+	 */
+	private static function announce(int $booking_id, string $what): void
+	{
+		if (! doing_action('save_post')) {
+			unset(self::$to_announce[ $booking_id ]);
+			self::tell($booking_id, $what);
+
+			return;
+		}
+
+		if (self::ANNOUNCE_HOLD === $what || ! isset(self::$to_announce[ $booking_id ])) {
+			self::$to_announce[ $booking_id ] = $what;
+		}
+		if (! self::$announce_hooked) {
+			add_action('shutdown', array( self::class, 'flush_announcements' ), 0);
+			self::$announce_hooked = true;
+		}
+	}
+
+	/**
+	 * Send the e-mails announce() kept back.
+	 */
+	public static function flush_announcements(): void
+	{
+		$waiting           = self::$to_announce;
+		self::$to_announce = array();
+
+		foreach ($waiting as $booking_id => $what) {
+			wp_cache_delete($booking_id, 'post_meta');
+			self::tell($booking_id, $what);
+		}
+	}
+
+	/**
+	 * The e-mail itself, from the booking as it stands now: a booking held in
+	 * the meantime gets the hold's e-mail, not the plain notice.
+	 */
+	private static function tell(int $booking_id, string $what): void
+	{
+		$until = self::free_cancel_until($booking_id);
+		if (null === $until) {
+			if (self::ANNOUNCE_NOTICE === $what) {
+				self::notify_deadline_change($booking_id);
+			}
+
+			return;
+		}
+
+		$mailed = self::mail_customer($booking_id, self::pay_until($booking_id), $until);
 
 		BookingMeta::add_history_note(
 			$booking_id,
@@ -107,10 +186,19 @@ final class RemainingHold {
 					? __('The booking changed without the customer asking: it will not be cancelled automatically for an unpaid remainder. The customer was e-mailed and can pay or cancel free of charge until %s.', 'mhm-rentiva')
 					/* translators: %s: date and time. */
 					: __('The booking changed without the customer asking: it will not be cancelled automatically for an unpaid remainder. The e-mail to the customer could not be sent; they can pay or cancel free of charge until %s.', 'mhm-rentiva'),
-				wp_date(self::date_format(), (int) $until)
+				wp_date(self::date_format(), $until)
 			),
 			'payment_update'
 		);
+	}
+
+	/**
+	 * The deadline moved and no hold is needed: tell the customer, at the end
+	 * of the Update when one is running.
+	 */
+	public static function announce_deadline_change(int $booking_id): void
+	{
+		self::announce($booking_id, self::ANNOUNCE_NOTICE);
 	}
 
 	/**

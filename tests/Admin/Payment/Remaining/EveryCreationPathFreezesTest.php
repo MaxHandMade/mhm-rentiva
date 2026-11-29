@@ -52,6 +52,14 @@ final class EveryCreationPathFreezesTest extends WP_Ajax_UnitTestCase
 	public function tearDown(): void
 	{
 		remove_filter('mhmrentiva_vehicle_remaining_policy', array( $this, 'online' ));
+		remove_filter('query', array( $this, 'log_query' ));
+		// Creating a booking commits (its own transaction ends the framework's),
+		// so its events are in the cron row for good: taken out again, and
+		// that committed too, before the framework rolls back.
+		global $wpdb;
+		wp_unschedule_hook('mhmrentiva_remaining_reminder');
+		wp_unschedule_hook('mhmrentiva_remaining_expire');
+		$wpdb->query('COMMIT');
 		parent::tearDown();
 	}
 
@@ -82,6 +90,52 @@ final class EveryCreationPathFreezesTest extends WP_Ajax_UnitTestCase
 		$this->assertSame('online', get_post_meta($booking_id, '_mhmrentiva_remaining_policy', true));
 		$this->assertNotSame('', get_post_meta($booking_id, '_mhmrentiva_remaining_window_hours', true));
 		$this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', (string) get_post_meta($booking_id, '_mhmrentiva_remaining_deadline', true));
+	}
+
+	/** @var list<string> */
+	private array $queries = array();
+
+	public function log_query($query)
+	{
+		$this->queries[] = (string) $query;
+
+		return $query;
+	}
+
+	/**
+	 * The booking's reminder and expiry are written to the cron row only once
+	 * the transaction that creates the booking has ended.
+	 *
+	 * @dataProvider writers
+	 */
+	public function test_creation_schedules_events_only_after_commit(string $writer): void
+	{
+		$this->queries = array();
+		add_filter('query', array( $this, 'log_query' ));
+
+		$booking_id = 'checkout' === $writer ? $this->via_checkout() : $this->via_manual_screen();
+		remove_filter('query', array( $this, 'log_query' ));
+
+		$this->assertGreaterThan(0, $booking_id);
+		$this->assertIsInt(wp_next_scheduled('mhmrentiva_remaining_expire', array( $booking_id )), 'The booking has its expiry.');
+		$this->assertIsInt(wp_next_scheduled('mhmrentiva_remaining_reminder', array( $booking_id )));
+
+		$open    = 0;
+		$started = 0;
+		$written = null;
+		foreach ($this->queries as $query) {
+			if (0 === stripos(ltrim($query), 'START TRANSACTION')) {
+				++$open;
+				++$started;
+			} elseif (0 === stripos(ltrim($query), 'COMMIT') || 0 === stripos(ltrim($query), 'ROLLBACK')) {
+				$open = max(0, $open - 1);
+			} elseif (null === $written && false !== strpos($query, "'cron'") && 1 === preg_match('/mhmrentiva_remaining_expire.{0,200}?i:0;i:' . $booking_id . ';/s', $query)) {
+				$written = $open;
+			}
+		}
+
+		$this->assertGreaterThan(0, $started, 'PREMISE: the booking is created inside a transaction.');
+		$this->assertSame(0, $written, 'The event was written with no transaction open.');
 	}
 
 	public function test_no_third_writer_of_the_payment_type(): void
