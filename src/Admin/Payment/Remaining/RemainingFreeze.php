@@ -49,6 +49,10 @@ final class RemainingFreeze {
 		if (! is_wp_error($moment)) {
 			update_post_meta($booking_id, self::DEADLINE_META, gmdate('Y-m-d H:i:s', (int) $moment['deadline']));
 		}
+
+		// The reminder and the expiry follow the deadline; a booking made after
+		// it (paid in full at once) gets neither.
+		RemainingSchedule::reschedule($booking_id);
 	}
 
 	/**

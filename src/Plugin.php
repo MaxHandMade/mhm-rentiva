@@ -601,6 +601,8 @@ final class Plugin {
 		if (class_exists(Admin\Payment\WooCommerce\WooCommerceBridge::class)) {
 			Admin\Payment\WooCommerce\WooCommerceBridge::register();
 			Admin\Payment\Remaining\RemainingCartRule::register();
+			Admin\Payment\Remaining\RemainingSchedule::register();
+			Admin\Payment\Remaining\RemainingHold::register();
 		} else {
 			\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error('WooCommerceBridge class NOT FOUND!');
 		}

@@ -593,6 +593,10 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 			return;
 		}
 
+		// The payment deadline of an online remainder follows the pickup; read
+		// before anything is written (RemainingSchedule::after_admin_edit()).
+		$remaining_before = \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::snapshot( $post_id );
+
 		// Fetch and persist data
 		$new_vehicle_id = $request->int( 'mhmrentiva_edit_vehicle_id' );
 		$pickup_date    = $request->text( 'mhmrentiva_edit_pickup_date' );
@@ -744,6 +748,11 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		BookingMeta::sync_booking_timestamps( $post_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time );
 		BookingMeta::invalidate_edit_caches( (int) $old_vehicle_id, (int) get_post_meta( $post_id, '_mhmrentiva_vehicle_id', true ) );
 		BookingMeta::blocked_day_notice_after_write( $post_id );
+
+		// A date the site moved, or a booking it reopened: the deadline and its
+		// events follow, and a customer left with less than a day is not
+		// cancelled automatically.
+		\MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::after_admin_edit( $post_id, $remaining_before );
 	}
 
 	/**

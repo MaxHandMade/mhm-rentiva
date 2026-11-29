@@ -848,6 +848,11 @@ final class PrefixMigrationMap {
         // WooCommerceBridge::settle_later(): the single event that settles a
         // remaining payment which arrived while its booking's lock was held.
         'mhmrentiva_remaining_settle_retry',
+        // RemainingSchedule: the reminder and the expiry of an online
+        // remainder (single events per booking) and their daily sweep.
+        'mhmrentiva_remaining_reminder',
+        'mhmrentiva_remaining_expire',
+        'mhmrentiva_remaining_sweep',
     ];
 
     /**

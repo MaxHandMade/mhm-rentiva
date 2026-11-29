@@ -332,6 +332,17 @@ final class CancellationHandler {
 			if ( null === $refusal && $now !== $before ) {
 				$refusal = self::changed_error();
 			}
+			// A cancellation for a remainder unpaid at its deadline is decided
+			// once more here, on what the lock shows: a payment that arrived
+			// just before the first look above reads the same before and after
+			// it, and the booking it paid must stay.
+			if ( null === $refusal
+				&& \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::SURFACE === $surface
+				&& \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === BookingMetaReader::one( $booking_id, \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::BOOKING_META, true )
+				&& \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::CANCEL !== \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::verdict( $booking_id, true )
+			) {
+				$refusal = self::changed_error();
+			}
 			if ( null !== $refusal ) {
 				$wpdb->query( 'ROLLBACK' );
 
@@ -767,6 +778,12 @@ final class CancellationHandler {
 	 * @return true|\WP_Error True if can cancel, WP_Error if deadline passed
 	 */
 	public static function check_cancellation_deadline( int $booking_id ) {
+		// A booking changed without the customer asking can be cancelled free
+		// of charge past its own deadline (RemainingHold).
+		if ( \MHMRentiva\Admin\Payment\Remaining\RemainingHold::free_cancel_open( $booking_id ) ) {
+			return true;
+		}
+
 		$moment = CancellationWindow::for_booking( $booking_id );
 		if ( is_wp_error( $moment ) ) {
 			return $moment;
@@ -1701,6 +1718,18 @@ final class CancellationHandler {
 		$hours_remaining = ( $moment['deadline'] - time() ) / 3600;
 		$can_cancel      = $hours_remaining >= 0;
 		$deadline_local  = wp_date( 'Y-m-d H:i', $moment['deadline'] );
+
+		// Past its own deadline, and open again through a hold (see
+		// check_cancellation_deadline()).
+		if ( ! $can_cancel && \MHMRentiva\Admin\Payment\Remaining\RemainingHold::free_cancel_open( $booking_id ) ) {
+			return array(
+				'can_cancel'      => true,
+				'deadline'        => (string) $deadline_local,
+				'deadline_ts'     => $moment['deadline'],
+				'hours_remaining' => round( $hours_remaining, 1 ),
+				'message'         => __( 'This booking was changed by us, so you can cancel it free of charge.', 'mhm-rentiva' ),
+			);
+		}
 
 		if ( $can_cancel ) {
 			$message = sprintf(

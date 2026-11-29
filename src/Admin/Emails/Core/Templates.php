@@ -63,6 +63,20 @@ final class Templates {
 				'subject' => __( 'Complete Your Payment - {{site.name}}', 'mhm-rentiva' ),
 				'file'    => 'remaining-payment-link-customer',
 			),
+			// An online remainder: the reminder a day before its deadline, the
+			// cancellation at the deadline, and a change the customer did not ask for.
+			'remaining_reminder_customer'     => array(
+				'subject' => __( 'Your remaining payment is due by {{remaining.deadline}}', 'mhm-rentiva' ),
+				'file'    => 'remaining-reminder-customer',
+			),
+			'remaining_expired_customer'      => array(
+				'subject' => __( 'Your booking was cancelled', 'mhm-rentiva' ),
+				'file'    => 'remaining-expired-customer',
+			),
+			'remaining_hold_customer'         => array(
+				'subject' => __( 'Your booking changed', 'mhm-rentiva' ),
+				'file'    => 'remaining-hold-customer',
+			),
 			// Welcome Email (One-time)
 			'welcome_customer'                => array(
 				'subject' => __( 'Welcome to {{site.name}}', 'mhm-rentiva' ),
@@ -120,6 +134,9 @@ final class Templates {
 			'refund_customer'                 => __( 'Refund Notification (Customer)', 'mhm-rentiva' ),
 			'refund_admin'                    => __( 'Refund Alert (Admin)', 'mhm-rentiva' ),
 			'remaining_payment_link_customer' => __( 'Remaining Payment Link (Customer)', 'mhm-rentiva' ),
+			'remaining_reminder_customer'     => __( 'Remaining Payment Reminder (Customer)', 'mhm-rentiva' ),
+			'remaining_expired_customer'      => __( 'Cancelled: Remaining Payment Not Received (Customer)', 'mhm-rentiva' ),
+			'remaining_hold_customer'         => __( 'Booking Changed: Remaining Payment (Customer)', 'mhm-rentiva' ),
 		);
 
 		/**

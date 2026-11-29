@@ -417,6 +417,15 @@ final class EmailTemplates {
 			$ctx['status'] = (string) ( $ctx['booking']['payment']['status'] ?? '' );
 			$ctx['reason'] = '';
 		}
+		if (in_array($key, array( 'remaining_reminder_customer', 'remaining_expired_customer', 'remaining_hold_customer' ), true) && ! isset($ctx['remaining'])) {
+			// What their senders add (RemainingSchedule, RemainingHold): the
+			// booking's own deadline and debt, or a sample two days ahead.
+			$deadline         = ( $booking_id > 0 ? \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::deadline_ts($booking_id) : null ) ?? time() + 2 * DAY_IN_SECONDS;
+			$ctx['remaining'] = \MHMRentiva\Admin\Payment\Remaining\RemainingHold::mail_context($booking_id, $deadline, $deadline);
+			if ($booking_id <= 0) {
+				$ctx['remaining']['amount'] = 1000.0;
+			}
+		}
 
 		/**
 		 * Sample context for previewing (and test-sending) a template.
