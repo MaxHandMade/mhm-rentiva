@@ -20,6 +20,13 @@ use PHPUnit\Framework\TestCase;
  * lists as "generic" are each read and listed with the reason they cannot
  * write either key. A new writer fails this test until it is read and added.
  *
+ * A function that puts one of the keys into a variable, a constant or an
+ * array value (`$k = '_mhmrentiva_payment_status';`) is counted as a writer
+ * too, since the write that follows names no key: it is listed with the
+ * writers, or with the functions that only read through it. A call to one
+ * of the write_booking_meta helpers with a key that is not a literal is
+ * allowed only inside the helpers themselves.
+ *
  * Begins from the write calls under `src/` (comments blanked): a write through
  * a key built at run time, or a direct SQL update of postmeta, is not seen.
  */
@@ -105,7 +112,57 @@ final class PaymentWriterInventoryTest extends TestCase
 		'WooCommerceBridge::write_booking_meta'          => 'the helper; its callers with a payment key are counted by name above',
 	);
 
-	private const KEYS = "(?:'_mhmrentiva_(?:payment_status|remaining_amount)'|\"_mhmrentiva_(?:payment_status|remaining_amount)\"|MetaKeys::BOOKING_(?:PAYMENT_STATUS|REMAINING_AMOUNT))";
+	/**
+	 * Functions that hold a payment key in a variable or an array value and
+	 * only read through it => what they read. Each is checked to make no
+	 * write call at all.
+	 *
+	 * @var array<string, string>
+	 */
+	private const KEY_HOLDERS = array(
+		'CancellationHandler::decisive_state' => 'reads the decisive meta under the row lock (BookingMetaReader::one)',
+	);
+
+	/**
+	 * Calls to a write_booking_meta helper whose key is not a literal: only
+	 * the helpers passing their own `$key` on.
+	 *
+	 * @var list<string>
+	 */
+	private const HELPER_PASS_THROUGH = array(
+		'WooCommerceBridge::write_booking_meta_alone',
+		'WooCommerceBridge::write_booking_meta_or_roll_back',
+	);
+
+	/**
+	 * A "never paid" writer's values that are not a single literal, read by
+	 * hand => why none of them is "paid" or a zero remainder. Whitespace is
+	 * collapsed to one space.
+	 *
+	 * @var array<string, array<string, string>>
+	 */
+	private const NEVER_PAID_EXPRESSIONS = array(
+		'Service::finish' => array(
+			"\$state->isFullyRefunded() ? 'refunded' : 'partially_refunded'" => 'refunded or partially refunded',
+		),
+	);
+
+	/** Payment-status words that mean money received ('completed' is the legacy spelling of paid). */
+	private const PAID_WORDS = array( 'paid', 'completed' );
+
+	/** The write calls and the position of their key argument. */
+	private const WRITE_CALLS = array(
+		'update_post_meta'                => 1,
+		'add_post_meta'                   => 1,
+		'update_metadata'                 => 2,
+		'add_metadata'                    => 2,
+		'write_booking_meta'              => 1,
+		'write_booking_meta_alone'        => 1,
+		'write_booking_meta_or_roll_back' => 1,
+	);
+
+	/** Either key: a literal, or the MetaKeys constant (imported or fully qualified). */
+	private const KEYS = "(?:'_mhmrentiva_(?:payment_status|remaining_amount)'|\"_mhmrentiva_(?:payment_status|remaining_amount)\"|(?:\\\\?(?:\\w+\\\\)+)?MetaKeys::BOOKING_(?:PAYMENT_STATUS|REMAINING_AMOUNT))";
 
 	private static function plugin(): string
 	{
@@ -127,6 +184,9 @@ final class PaymentWriterInventoryTest extends TestCase
 		$write    = '/(?:(?:update|add)_(?:post_meta|metadata)|write_booking_meta_alone|write_booking_meta_or_roll_back|write_booking_meta)\s*\(\s*[^;]{0,300}?' . self::KEYS . '/s';
 		// A `'key' =>` entry: a `meta_input` array, or one built for it.
 		$create   = "/['\"]_mhmrentiva_(?:payment_status|remaining_amount)['\"]\s*=>/";
+		// A key handed to a variable, a constant or an array value: the write
+		// that follows names no key.
+		$hold     = '/(?:\$\w+|\bconst\s+\w+)\s*=\s*' . self::KEYS . '|=>\s*' . self::KEYS . '/';
 		$found    = array();
 		$iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::plugin() . '/src', \FilesystemIterator::SKIP_DOTS));
 
@@ -137,11 +197,14 @@ final class PaymentWriterInventoryTest extends TestCase
 			$raw       = (string) file_get_contents($file->getPathname());
 			$source    = mhmrentiva_pvw_strip_comments($raw);
 			$functions = mhmrentiva_pvw_functions($raw);
-			foreach (array( $write, $create ) as $pattern) {
+			foreach (array( $write, $create, $hold ) as $pattern) {
 				if (! preg_match_all($pattern, $source, $m, PREG_OFFSET_CAPTURE)) {
 					continue;
 				}
 				foreach ($m[0] as $hit) {
+					if ($hold === $pattern && self::is_canonical_or_a_lookup($file->getBasename('.php'), $source, (string) $hit[0], (int) $hit[1])) {
+						continue;
+					}
 					$name = mhmrentiva_pvw_function_at($functions, (int) $hit[1]);
 					$found[ $file->getBasename('.php') . '::' . $name ] = array(
 						'file'     => $file->getPathname(),
@@ -183,15 +246,151 @@ final class PaymentWriterInventoryTest extends TestCase
 		return '';
 	}
 
+	/**
+	 * A `$hold` match that is not a key handed on: MetaKeys' own constant
+	 * (named in KEYS already) or a meta query's `'key' =>` lookup.
+	 */
+	private static function is_canonical_or_a_lookup(string $class, string $source, string $match, int $offset): bool
+	{
+		if ('MetaKeys' === $class && 1 === preg_match('/^const\s/', $match)) {
+			return true;
+		}
+
+		return 0 === strpos($match, '=>')
+			&& 1 === preg_match('/[\'"]key[\'"]\s*$/', substr($source, max(0, $offset - 40), min(40, $offset)));
+	}
+
+	/**
+	 * The top-level arguments of the call whose `(` is at $open.
+	 *
+	 * @return list<string>
+	 */
+	private static function call_arguments(string $source, int $open): array
+	{
+		$arguments = array();
+		$depth     = 0;
+		$start     = $open + 1;
+		$quote     = '';
+		$length    = strlen($source);
+		for ($i = $open; $i < $length; $i++) {
+			$c = $source[ $i ];
+			if ('' !== $quote) {
+				if ('\\' === $c) {
+					++$i;
+				} elseif ($quote === $c) {
+					$quote = '';
+				}
+				continue;
+			}
+			if ("'" === $c || '"' === $c) {
+				$quote = $c;
+			} elseif ('(' === $c || '[' === $c || '{' === $c) {
+				++$depth;
+			} elseif (')' === $c || ']' === $c || '}' === $c) {
+				--$depth;
+				if (0 === $depth) {
+					$arguments[] = trim(substr($source, $start, $i - $start));
+					return $arguments;
+				}
+			} elseif (',' === $c && 1 === $depth) {
+				$arguments[] = trim(substr($source, $start, $i - $start));
+				$start       = $i + 1;
+			}
+		}
+
+		return $arguments;
+	}
+
+	/**
+	 * Every write call in $source (WRITE_CALLS), declarations left out.
+	 *
+	 * @return list<array{name: string, offset: int, key: string, value: string}>
+	 */
+	private static function write_calls(string $source): array
+	{
+		$names = array_keys(self::WRITE_CALLS);
+		usort($names, static fn(string $a, string $b): int => strlen($b) - strlen($a));
+		preg_match_all('/\b(' . implode('|', $names) . ')\s*\(/', $source, $m, PREG_OFFSET_CAPTURE | PREG_SET_ORDER);
+
+		$calls = array();
+		foreach ($m as $hit) {
+			$offset = (int) $hit[0][1];
+			if (1 === preg_match('/function\s+$/', substr($source, max(0, $offset - 20), min(20, $offset)))) {
+				continue;
+			}
+			$name      = (string) $hit[1][0];
+			$arguments = self::call_arguments($source, $offset + strlen((string) $hit[0][0]) - 1);
+			$at        = self::WRITE_CALLS[ $name ];
+			$calls[]   = array(
+				'name'   => $name,
+				'offset' => $offset,
+				'key'    => $arguments[ $at ] ?? '',
+				'value'  => (string) preg_replace('/\s+/', ' ', $arguments[ $at + 1 ] ?? ''),
+			);
+		}
+
+		return $calls;
+	}
+
 	public function test_every_writer_of_the_two_keys_is_classified(): void
 	{
-		$names = array_keys(self::WRITERS);
+		$names = array_merge(array_keys(self::WRITERS), array_keys(self::KEY_HOLDERS));
 		sort($names);
 
 		$this->assertSame(
 			$names,
 			array_keys(self::writers()),
-			'A writer of _mhmrentiva_payment_status / _mhmrentiva_remaining_amount was added or removed. Read what it writes on a booking whose remainder is collected online (only an order payment may write "paid" or a zero remainder there) and update the list.'
+			'A writer of _mhmrentiva_payment_status / _mhmrentiva_remaining_amount was added or removed, or a function now holds one of the keys in a variable. Read what it writes on a booking whose remainder is collected online (only an order payment may write "paid" or a zero remainder there) and update the list.'
+		);
+	}
+
+	public function test_a_function_holding_a_key_only_reads_through_it(): void
+	{
+		$writers = self::writers();
+
+		foreach (self::KEY_HOLDERS as $key => $reason) {
+			$this->assertArrayHasKey($key, $writers);
+			$body = self::function_source($writers[ $key ]['file'], $writers[ $key ]['function']);
+			$this->assertNotSame('', $body, $key . ': the source was not found.');
+			$this->assertSame(
+				array(),
+				self::write_calls($body),
+				$key . ': listed as only reading through a payment key it holds (' . $reason . '), but makes a write call. Classify it with the writers.'
+			);
+		}
+	}
+
+	public function test_a_helper_write_with_a_variable_key_is_a_pass_through(): void
+	{
+		$found    = array();
+		$iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::plugin() . '/src', \FilesystemIterator::SKIP_DOTS));
+		foreach ($iterator as $file) {
+			if ('php' !== $file->getExtension()) {
+				continue;
+			}
+			$raw    = (string) file_get_contents($file->getPathname());
+			$source = mhmrentiva_pvw_strip_comments($raw);
+			if (false === strpos($source, 'write_booking_meta')) {
+				continue;
+			}
+			$functions = mhmrentiva_pvw_functions($raw);
+			foreach (self::write_calls($source) as $call) {
+				if (0 !== strpos($call['name'], 'write_booking_meta')) {
+					continue;
+				}
+				if (1 === preg_match('/^(?:\'[^\']*\'|"[^"$]*"|' . self::KEYS . ')$/', $call['key'])) {
+					continue;
+				}
+				$found[] = $file->getBasename('.php') . '::' . mhmrentiva_pvw_function_at($functions, $call['offset']);
+			}
+		}
+		$found = array_values(array_unique($found));
+		sort($found);
+
+		$this->assertSame(
+			self::HELPER_PASS_THROUGH,
+			$found,
+			'A write_booking_meta helper is called with a key that is not a literal: the payment keys can reach it unseen. Pass a literal key, or read the call and list it.'
 		);
 	}
 
@@ -211,6 +410,7 @@ final class PaymentWriterInventoryTest extends TestCase
 	public function test_no_order_less_writer_marks_an_online_booking_paid(): void
 	{
 		$writers = self::writers();
+		$seen    = array();
 
 		foreach (self::WRITERS as $key => $row) {
 			list( $class, $online ) = $row;
@@ -242,15 +442,45 @@ final class PaymentWriterInventoryTest extends TestCase
 				);
 			}
 
-			if (self::ONLINE_NEVER_PAID === $online) {
-				preg_match_all('/(?:update|add)_post_meta\s*\(\s*[^;]{0,300}?' . self::KEYS . '\s*,\s*([^;]{0,200}?)\)\s*;/s', $body, $values);
-				foreach ($values[1] as $value) {
-					$this->assertDoesNotMatchRegularExpression(
-						'/^\s*(?:[\'"]paid[\'"]|0|[\'"]0[\'"])\s*$/',
-						$value,
-						$key . ': listed as never writing "paid" or a zero remainder, but writes ' . trim($value) . '.'
-					);
+			if (self::ONLINE_NEVER_PAID !== $online) {
+				continue;
+			}
+
+			// Every value written to a payment key, through any write call
+			// and through a variable the function put a key in.
+			preg_match_all('/(\$\w+)\s*=\s*' . self::KEYS . '/', $body, $held);
+			foreach (self::write_calls($body) as $call) {
+				if (1 !== preg_match('/^' . self::KEYS . '$/', $call['key']) && ! in_array($call['key'], $held[1], true)) {
+					continue;
 				}
+				$value = $call['value'];
+				$this->assertNotSame('', $value, $key . ': a write of a payment key whose value was not read.');
+
+				if (1 === preg_match('/^(?:\'([^\'\\\\]*)\'|"([^"\\\\$]*)")$/', $value, $literal)) {
+					$word = trim((string) ( '' !== ( $literal[1] ?? '' ) ? $literal[1] : ( $literal[2] ?? '' ) ));
+					$this->assertFalse(
+						in_array(strtolower($word), self::PAID_WORDS, true) || '' === $word || ( is_numeric($word) && 0.0 === (float) $word ),
+						$key . ': listed as never writing "paid" or a zero remainder, but writes ' . $value . '.'
+					);
+					continue;
+				}
+				if (is_numeric($value)) {
+					$this->assertNotSame(0.0, (float) $value, $key . ': listed as never writing a zero remainder, but writes ' . $value . '.');
+					continue;
+				}
+
+				$this->assertArrayHasKey(
+					$value,
+					self::NEVER_PAID_EXPRESSIONS[ $key ] ?? array(),
+					$key . ': listed as never writing "paid" or a zero remainder, but writes ' . $value . ', which is not a literal. Read what it can be and list it.'
+				);
+				$seen[ $key ][ $value ] = true;
+			}
+		}
+
+		foreach (self::NEVER_PAID_EXPRESSIONS as $key => $expressions) {
+			foreach (array_keys($expressions) as $expression) {
+				$this->assertArrayHasKey($expression, $seen[ $key ] ?? array(), $key . ': the listed value ' . $expression . ' is no longer written. Remove it from the list.');
 			}
 		}
 	}

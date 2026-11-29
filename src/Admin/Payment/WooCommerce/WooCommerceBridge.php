@@ -4376,7 +4376,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// is collected online only money that arrived through an order is
 			// paid: an order still waiting for it (a bank transfer on hold, a
 			// cash-on-delivery order) stays as it is, and the booking stays a
-			// debt for the administrator.
+			// debt for the administrator. A cash-on-delivery order waits in
+			// processing with no paid date, so it too stays in processing and
+			// the booking gets the note below; once the cash is taken, the
+			// administrator completes the order by hand, and that order's
+			// payment writes the booking paid.
 			if (\MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking( (int) $booking_id)
 				&& null === $order->get_date_paid()) {
 				\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
