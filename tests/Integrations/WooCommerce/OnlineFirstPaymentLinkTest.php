@@ -184,6 +184,93 @@ final class OnlineFirstPaymentLinkTest extends WP_Ajax_UnitTestCase
 		$this->assertWPError(RemainingPaymentHandler::get_or_create_remaining_order($booking_id));
 	}
 
+	/** A checkout order bound to the booking and still waiting for payment. */
+	private function unpaid_checkout_order(int $booking_id): \WC_Order
+	{
+		$order = wc_create_order(array( 'status' => 'pending' ));
+		$order->save();
+		update_post_meta($booking_id, '_mhmrentiva_woocommerce_order_id', $order->get_id());
+		wp_cache_delete($booking_id, 'post_meta');
+
+		return $order;
+	}
+
+	private function customer_detail(int $booking_id): string
+	{
+		wp_set_current_user((int) get_post_meta($booking_id, '_mhmrentiva_customer_user_id', true));
+
+		return AccountRenderer::render_booking_detail($booking_id, true);
+	}
+
+	public function test_no_second_order_while_checkout_order_unpaid(): void
+	{
+		$booking_id = $this->manual_online_booking();
+		$this->unpaid_checkout_order($booking_id);
+
+		$response = $this->send_link($booking_id);
+
+		$this->assertFalse($response['success'] ?? true, (string) $this->_last_response);
+		$this->assertSame(
+			'This booking already has an order waiting for payment. Wait for it to be paid or cancel it before sending a new link.',
+			$response['data']['message'] ?? ''
+		);
+		wp_cache_delete($booking_id, 'post_meta');
+		$this->assertSame('', (string) get_post_meta($booking_id, '_mhmrentiva_remaining_order_id', true));
+		$this->assertStringNotContainsString('id="send-remaining-payment-link"', $this->box($booking_id));
+		$this->assertStringNotContainsString('rv-pay-remaining-btn', $this->customer_detail($booking_id));
+	}
+
+	public function test_link_allowed_after_checkout_order_cancelled(): void
+	{
+		$booking_id = $this->manual_online_booking();
+		$checkout   = $this->unpaid_checkout_order($booking_id);
+		$checkout->update_status('cancelled');
+		update_post_meta($booking_id, '_mhmrentiva_status', 'confirmed');
+		wp_cache_delete($booking_id, 'post_meta');
+
+		$order = $this->order_from_link($this->send_link($booking_id));
+
+		$this->assertSame(Money::toMinor((string) get_post_meta($booking_id, '_mhmrentiva_total_price', true)), Money::toMinor($order->get_total()));
+		$this->assertNotSame($checkout->get_id(), $order->get_id());
+	}
+
+	public function test_own_pending_remaining_link_is_reused(): void
+	{
+		$booking_id = $this->manual_online_booking();
+		$first      = $this->order_from_link($this->send_link($booking_id));
+		$second     = $this->order_from_link($this->send_link($booking_id));
+
+		$this->assertSame($first->get_id(), $second->get_id());
+		$this->assertStringContainsString('id="send-remaining-payment-link"', $this->box($booking_id));
+	}
+
+	public function test_no_button_when_builder_would_refuse(): void
+	{
+		// An online deposit booking whose deposit order is still unpaid.
+		$booking_id = $this->manual_online_booking();
+		foreach (array(
+			'_mhmrentiva_payment_type'     => 'deposit',
+			'_mhmrentiva_deposit_amount'   => '50',
+			'_mhmrentiva_total_price'      => '200',
+			'_mhmrentiva_remaining_amount' => '150',
+		) as $key => $value) {
+			update_post_meta($booking_id, $key, $value);
+		}
+		$this->unpaid_checkout_order($booking_id);
+		$this->assertStringNotContainsString('id="send-remaining-payment-link"', $this->box($booking_id));
+		$this->assertStringNotContainsString('rv-pay-remaining-btn', $this->customer_detail($booking_id));
+		$this->assertWPError(RemainingPaymentHandler::get_or_create_remaining_order($booking_id));
+
+		// A full online booking that was paid and then refunded in full.
+		$refunded = $this->manual_online_booking();
+		$paid     = $this->create_paid_order_for_booking($refunded, '200');
+		update_post_meta($refunded, '_mhmrentiva_payment_status', 'refunded');
+		wc_create_refund(array( 'order_id' => $paid->get_id(), 'amount' => '200' ));
+		wp_cache_delete($refunded, 'post_meta');
+		$this->assertStringNotContainsString('id="send-remaining-payment-link"', $this->box($refunded));
+		$this->assertWPError(RemainingPaymentHandler::get_or_create_remaining_order($refunded));
+	}
+
 	private function box(int $booking_id): string
 	{
 		wp_set_current_user($this->admin_id);

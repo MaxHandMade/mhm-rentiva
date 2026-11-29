@@ -131,6 +131,57 @@ final class RemainingPaymentHandler {
 	}
 
 	/**
+	 * Why an online booking cannot be given a payment link right now; null when
+	 * a link may be made. The one rule the order builder, the admin action and
+	 * button, and the customer's "Pay remaining" button all ask, so no control
+	 * is drawn where the builder would then refuse.
+	 *
+	 * Refused when the booking is in a shared order or across currencies, owes
+	 * nothing, has another order still waiting for payment (its checkout order,
+	 * say: a second order beside it could collect the total twice), or its
+	 * records do not say what is owed. The booking's own pending
+	 * remaining-payment order is not a refusal: it is reused.
+	 */
+	public static function online_link_refusal(int $booking_id): ?\WP_Error
+	{
+		wp_cache_delete($booking_id, 'post_meta');
+		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id);
+
+		if ($state->isUnattributable()) {
+			return new \WP_Error('mhmrentiva_remaining_unattributable', __('This booking is in an order with other items; settle it manually.', 'mhm-rentiva'));
+		}
+
+		if ($state->isMixedCurrency()) {
+			return self::records_mismatch_refusal();
+		}
+
+		if (self::online_due_minor($booking_id) <= 0) {
+			return new \WP_Error('mhmrentiva_no_remaining_amount', __('No remaining amount due for this booking.', 'mhm-rentiva'));
+		}
+
+		$own_link = (int) get_post_meta($booking_id, '_mhmrentiva_remaining_order_id', true);
+		foreach (\MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::wc_order_id_keys() as $key) {
+			$order_id = (int) get_post_meta($booking_id, $key, true);
+			if ($order_id <= 0 || $order_id === $own_link) {
+				continue;
+			}
+			$order = wc_get_order($order_id);
+			if ($order instanceof \WC_Order
+				&& ! in_array($order->get_status(), array( 'cancelled', 'refunded', 'trash' ), true)
+				&& null === $order->get_date_paid()) {
+				return new \WP_Error('mhmrentiva_order_awaiting_payment', __('This booking already has an order waiting for payment. Wait for it to be paid or cancel it before sending a new link.', 'mhm-rentiva'));
+			}
+		}
+
+		$stored = (float) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true);
+		if (self::online_due_minor($booking_id) !== self::owed_minor($booking_id, $stored)) {
+			return self::records_mismatch_refusal();
+		}
+
+		return null;
+	}
+
+	/**
 	 * What an online booking still owes, in minor units: its total less what its
 	 * orders have paid, whatever its payment type. 0 for a booking collected at
 	 * pickup. The one figure the admin link control, the customer's "Pay
@@ -292,39 +343,14 @@ final class RemainingPaymentHandler {
 			// Every payment of this booking goes through an order, so what its
 			// orders have paid says whether anything is owed, whatever its
 			// payment type: a full payment re-priced upwards owes the rest too.
-			$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id);
-
-			// In an order with other items its share is unknown; an order for
-			// "the rest" would rest on a guess.
-			if ($state->isUnattributable()) {
-				return new \WP_Error('mhmrentiva_remaining_unattributable', __('This booking is in an order with other items; settle it manually.', 'mhm-rentiva'));
+			$refusal = self::online_link_refusal($booking_id);
+			if (null !== $refusal) {
+				return $refusal;
 			}
-
-			// Across currencies the paid figure has no meaning (it reads 0), so
-			// it cannot say what is still due.
-			if ($state->isMixedCurrency()) {
-				return self::records_mismatch_refusal();
-			}
-
-			$total_minor = \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true));
 
 			// A full payment not yet taken stores 0 and owes the total.
-			$expected = self::owed_minor($booking_id, $remaining_amount);
-			if ($expected > 0 && self::debt_minor($remaining_amount) <= 0) {
+			if (self::debt_minor($remaining_amount) <= 0) {
 				$remaining_amount = (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true);
-			}
-
-			if ($state->paidThroughOrders() >= $total_minor || $expected <= 0) {
-				return new \WP_Error('mhmrentiva_no_remaining_amount', __('No remaining amount due for this booking.', 'mhm-rentiva'));
-			}
-
-			// The order asks for the stored remaining amount, and its payment is
-			// settled against it. When that amount is not what the orders leave
-			// owed -- an order that was no longer the link was paid late, say --
-			// handing out a link would ask the customer for the wrong sum. A human
-			// settles it; nothing here rewrites the remaining amount.
-			if ($total_minor - $state->paidThroughOrders() !== \MHMRentiva\Admin\Payment\Core\Money::toMinor($remaining_amount)) {
-				return self::records_mismatch_refusal();
 			}
 		} elseif ($payment_type !== 'deposit' || $remaining_amount <= 0) {
 			return new \WP_Error('mhmrentiva_no_remaining_amount', __('No remaining amount due for this booking.', 'mhm-rentiva'));

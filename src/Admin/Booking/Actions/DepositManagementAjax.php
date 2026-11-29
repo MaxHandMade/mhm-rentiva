@@ -197,8 +197,9 @@ final class DepositManagementAjax {
 		// link whenever its orders leave something due. A pickup booking keeps
 		// the deposit-only rule (same guard as process_remaining_payment()).
 		if ( RemainingPolicy::ONLINE === RemainingPolicy::of_booking( $booking_id ) ) {
-			if ( RemainingPaymentHandler::online_due_minor( $booking_id ) <= 0 ) {
-				wp_send_json_error( array( 'message' => __( 'No remaining amount found.', 'mhm-rentiva' ) ) );
+			$refusal = RemainingPaymentHandler::online_link_refusal( $booking_id );
+			if ( null !== $refusal ) {
+				wp_send_json_error( array( 'message' => $refusal->get_error_message() ) );
 			}
 		} else {
 			$payment_type = get_post_meta( $booking_id, '_mhmrentiva_payment_type', true );

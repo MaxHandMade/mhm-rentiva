@@ -410,8 +410,9 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		}
 
 		// Remaining balance button. An online booking owes whatever its orders have not paid, of any payment type.
-		$has_debt = $online_remainder
-			? \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_due_minor( $post_id ) > 0
+		$link_refusal = $online_remainder ? \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_link_refusal( $post_id ) : null;
+		$has_debt     = $online_remainder
+			? null === $link_refusal
 			: ( $payment_type === 'deposit' && $remaining_amount > 0 && $payment_status === 'paid' );
 		if ( $has_debt ) {
 			if ( ! $online_remainder ) {
@@ -431,6 +432,9 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 			} else {
 				echo '<p class="description">' . esc_html__( 'The deposit was paid outside WooCommerce, so no payment link can be sent for the remaining balance; use "Process Remaining Amount" instead to record it as settled.', 'mhm-rentiva' ) . '</p>';
 			}
+		} elseif ( $link_refusal instanceof \WP_Error && 'mhmrentiva_order_awaiting_payment' === $link_refusal->get_error_code() ) {
+			// No control where the builder would refuse; say why instead.
+			echo '<p class="description">' . esc_html( $link_refusal->get_error_message() ) . '</p>';
 		}
 
 		// The two buttons that pay money OUT live in their own boxes:

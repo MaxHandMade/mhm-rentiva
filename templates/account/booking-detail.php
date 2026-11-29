@@ -105,7 +105,7 @@ $pay_remaining = null;
 // An online booking owes what its orders have not paid, of any payment type.
 $online_debt = \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id);
 $has_debt    = $online_debt
-	? \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_due_minor($booking_id) > 0
+	? null === \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_link_refusal($booking_id)
 	: ( 'deposit' === $payment_type && $deposit_amount > 0 && $remaining_amount > 0 );
 if ($has_debt && ! ( $wc_order_id && ! $money_received ) && in_array($booking_status, array( 'pending', 'confirmed' ), true)
 ) {
