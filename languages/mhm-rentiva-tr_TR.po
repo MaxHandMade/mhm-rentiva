@@ -2285,7 +2285,7 @@ msgstr "Ödeme yöntemi"
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:716
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:159
 msgid "Online"
-msgstr "Çevrim içi"
+msgstr "Çevrimiçi"
 
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:242
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:341
@@ -19402,13 +19402,13 @@ msgstr "İptal edilmiş bu rezervasyona bir ödeme (#%d numaralı sipariş) geld
 #: src/Admin/Payment/Remaining/LatePayment.php:166
 #, php-format
 msgid "A second payment (order #%1$d, %2$s) arrived on this cancelled booking while order #%3$d is still waiting for review. It was not applied: refund order #%1$d from its WooCommerce order screen."
-msgstr "#%3$d numaralı sipariş hâlâ inceleme beklerken iptal edilmiş bu rezervasyona ikinci bir ödeme (#%1$d numaralı sipariş, %2$s) geldi. Uygulanmadı: #%1$d numaralı siparişi WooCommerce sipariş ekranından iade edin."
+msgstr "#%3$d numaralı sipariş hâlâ inceleme beklerken iptal edilmiş bu rezervasyona ikinci bir ödeme (#%1$d numaralı sipariş, %2$s) geldi. Rezervasyona işlenmedi: #%1$d numaralı siparişi WooCommerce sipariş ekranından iade edin."
 
 #. translators: 1: the WooCommerce order id, 2: the amount it collected.
 #: src/Admin/Payment/Remaining/LatePayment.php:193
 #, php-format
 msgid "A payment (order #%1$d, %2$s) arrived after this booking was cancelled. It was not applied and the booking was not reopened. Refund that payment or reopen the booking from the booking's Refund box."
-msgstr "Bu rezervasyon iptal edildikten sonra bir ödeme (#%1$d numaralı sipariş, %2$s) geldi. Uygulanmadı ve rezervasyon yeniden açılmadı. Rezervasyonun İade kutusundan bu ödemeyi iade edin ya da rezervasyonu yeniden açın."
+msgstr "Bu rezervasyon iptal edildikten sonra bir ödeme (#%1$d numaralı sipariş, %2$s) geldi. Rezervasyona işlenmedi ve rezervasyon yeniden açılmadı. Rezervasyonun İade kutusundan bu ödemeyi iade edin ya da rezervasyonu yeniden açın."
 
 #: src/Admin/Payment/Remaining/LatePayment.php:198
 msgid "The e-mail telling the customer that the payment is being reviewed could not be sent."
@@ -19490,7 +19490,7 @@ msgstr "İptalden sonra alınan ödeme"
 #: src/Admin/Payment/Remaining/LatePayment.php:681
 #, php-format
 msgid "Order #%1$d (%2$s) was paid after this booking was cancelled. It has not been applied. Refund it, or reopen the booking if its dates are still free."
-msgstr "#%1$d numaralı sipariş (%2$s) bu rezervasyon iptal edildikten sonra ödendi. Uygulanmadı. İade edin ya da tarihleri hâlâ boşsa rezervasyonu yeniden açın."
+msgstr "#%1$d numaralı sipariş (%2$s) bu rezervasyon iptal edildikten sonra ödendi. Rezervasyona işlenmedi. İade edin ya da tarihleri hâlâ boşsa rezervasyonu yeniden açın."
 
 #: src/Admin/Payment/Remaining/LatePayment.php:690
 msgid "Refund this payment"
@@ -19530,31 +19530,31 @@ msgstr[1] "Rezervasyonları iptal edildikten sonra gelen %s ödeme sizi bekliyor
 msgid "%s booking has a bank transfer for its remainder waiting although the payment deadline has passed. It is not cancelled automatically: confirm the transfer in WooCommerce or cancel the booking."
 msgid_plural "%s bookings have a bank transfer for their remainder waiting although the payment deadline has passed. They are not cancelled automatically: confirm each transfer in WooCommerce or cancel the booking."
 msgstr[0] "%s rezervasyonda, ödeme son tarihi geçtiği hâlde kalan için bekleyen bir havale var. Otomatik iptal edilmez: havaleyi WooCommerce'te onaylayın ya da rezervasyonu iptal edin."
-msgstr[1] "%s rezervasyonda, ödeme son tarihi geçtiği hâlde kalan için bekleyen bir havale var. Otomatik iptal edilmezler: her havaleyi WooCommerce'te onaylayın ya da rezervasyonu iptal edin."
+msgstr[1] "%s rezervasyonda, ödeme son tarihi geçtiği hâlde kalan için bekleyen havale var. Otomatik iptal edilmezler: her havaleyi WooCommerce'te onaylayın ya da rezervasyonu iptal edin."
 
 #. translators: %s: number of bookings.
 #: src/Admin/Payment/Remaining/RemainingAdminNotices.php:345
 #, php-format
 msgid "%s booking entered by hand on a vehicle whose remainder is paid online has not been paid. Send the customer the payment link, or cancel the booking."
 msgid_plural "%s bookings entered by hand on vehicles whose remainder is paid online have not been paid. Send each customer the payment link, or cancel the booking."
-msgstr[0] "Kalanı çevrimiçi ödenen bir araçta elle girilmiş %s rezervasyon ödenmedi. Müşteriye ödeme bağlantısını gönderin ya da rezervasyonu iptal edin."
-msgstr[1] "Kalanı çevrimiçi ödenen araçlarda elle girilmiş %s rezervasyon ödenmedi. Her müşteriye ödeme bağlantısını gönderin ya da rezervasyonu iptal edin."
+msgstr[0] "Kalanı çevrimiçi ödenen bir araçtaki %s manuel rezervasyon ödenmedi. Müşteriye ödeme bağlantısını gönderin ya da rezervasyonu iptal edin."
+msgstr[1] "Kalanı çevrimiçi ödenen araçlardaki %s manuel rezervasyon ödenmedi. Her müşteriye ödeme bağlantısını gönderin ya da rezervasyonu iptal edin."
 
 #. translators: %s: number of bookings.
 #: src/Admin/Payment/Remaining/RemainingAdminNotices.php:348
 #, php-format
 msgid "%s open booking made before the remainder became payable online still has a remainder to collect. It keeps the old flow, paid at pickup; the remainder is recorded in full only when it is paid through a payment link."
 msgid_plural "%s open bookings made before the remainder became payable online still have a remainder to collect. They keep the old flow, paid at pickup; a remainder is recorded in full only when it is paid through a payment link."
-msgstr[0] "Kalan çevrimiçi ödenebilir hâle gelmeden önce yapılmış %s açık rezervasyonun hâlâ alınacak kalanı var. Eski akışta kalır, kalan teslimde ödenir; kalan ancak bir ödeme bağlantısıyla ödenirse eksiksiz kaydedilir."
-msgstr[1] "Kalan çevrimiçi ödenebilir hâle gelmeden önce yapılmış %s açık rezervasyonun hâlâ alınacak kalanı var. Eski akışta kalırlar, kalan teslimde ödenir; bir kalan ancak ödeme bağlantısıyla ödenirse eksiksiz kaydedilir."
+msgstr[0] "Kalanın çevrimiçi ödenmesine geçilmeden önce yapılmış %s açık rezervasyonda hâlâ tahsil edilecek kalan tutar var. Bu rezervasyon eski akışta kalır ve kalan teslimde ödenir; kalan tutar yalnızca ödeme bağlantısıyla ödenirse tam olarak kaydedilir."
+msgstr[1] "Kalanın çevrimiçi ödenmesine geçilmeden önce yapılmış %s açık rezervasyonda hâlâ tahsil edilecek kalan tutar var. Bunlar eski akışta kalır ve kalan teslimde ödenir; kalan tutar yalnızca ödeme bağlantısıyla ödenirse tam olarak kaydedilir."
 
 #. translators: %s: number of bookings.
 #: src/Admin/Payment/Remaining/RemainingAdminNotices.php:351
 #, php-format
 msgid "%s booking with an online remainder cannot be settled automatically: it was paid in an order with other items or in more than one currency. It is never cancelled automatically and its refund is not made automatically; settle it in WooCommerce."
 msgid_plural "%s bookings with an online remainder cannot be settled automatically: they were paid in orders with other items or in more than one currency. They are never cancelled automatically and their refunds are not made automatically; settle them in WooCommerce."
-msgstr[0] "Kalanı çevrimiçi ödenen %s rezervasyon otomatik kapatılamıyor: başka ürünlerin de bulunduğu bir siparişte ya da birden fazla para biriminde ödendi. Asla otomatik iptal edilmez ve iadesi otomatik yapılmaz; WooCommerce'te kapatın."
-msgstr[1] "Kalanı çevrimiçi ödenen %s rezervasyon otomatik kapatılamıyor: başka ürünlerin de bulunduğu siparişlerde ya da birden fazla para biriminde ödendiler. Asla otomatik iptal edilmezler ve iadeleri otomatik yapılmaz; WooCommerce'te kapatın."
+msgstr[0] "Kalanı çevrimiçi ödenen %s rezervasyon otomatik sonuçlandırılamıyor: başka ürünlerin de bulunduğu bir siparişte ya da birden fazla para biriminde ödendi. Asla otomatik iptal edilmez ve iadesi otomatik yapılmaz; WooCommerce'te çözüme kavuşturun."
+msgstr[1] "Kalanı çevrimiçi ödenen %s rezervasyon otomatik sonuçlandırılamıyor: başka ürünlerin de bulunduğu siparişlerde ya da birden fazla para biriminde ödendiler. Asla otomatik iptal edilmezler ve iadeleri otomatik yapılmaz; WooCommerce'te çözüme kavuşturun."
 
 #: src/Admin/Payment/Remaining/RemainingAdminNotices.php:359
 msgid "Completed, not paid"
@@ -19580,7 +19580,7 @@ msgstr "Son tarihe kadar çevrimiçi ödenen bir rezervasyon tek başına ödeni
 #: src/Admin/Payment/Remaining/RemainingCopy.php:73
 #, php-format
 msgid "Online by %s"
-msgstr "%s tarihine kadar çevrimiçi"
+msgstr "%s tarihine kadar çevrimiçi ödenir"
 
 #. translators: %s: date and time the remainder is due by.
 #: src/Admin/Payment/Remaining/RemainingCopy.php:82
@@ -19668,7 +19668,7 @@ msgstr "Çevrimiçi, ücretsiz iptal süresi bitene kadar"
 
 #: src/Admin/Settings/Groups/BookingSettings.php:209
 msgid "Online: the customer pays the remainder through your site before the free cancellation period ends. If it is not paid, the booking is cancelled and the deposit is not refunded. With this setting you cannot mark a remainder as paid in cash for your own vehicles, manual bookings are created with a payment link, and the deposit option is hidden when pickup is less than the cancellation period plus 24 hours away."
-msgstr "Çevrimiçi: müşteri kalanı ücretsiz iptal süresi bitmeden siteniz üzerinden öder. Ödenmezse rezervasyon iptal edilir ve kapora iade edilmez. Bu ayarla kendi araçlarınızda kalanı nakit ödendi olarak işaretleyemezsiniz, elle rezervasyonlar bir ödeme bağlantısıyla oluşturulur ve teslime iptal süresi artı 24 saatten az kaldığında kapora seçeneği gizlenir."
+msgstr "Çevrimiçi: müşteri kalanı ücretsiz iptal süresi bitmeden siteniz üzerinden öder. Ödenmezse rezervasyon iptal edilir ve kapora iade edilmez. Bu ayarla kendi araçlarınızda kalanı nakit ödendi olarak işaretleyemezsiniz, elle oluşturulan rezervasyonlar bir ödeme bağlantısıyla oluşturulur ve teslime iptal süresi artı 24 saatten az kaldığında kapora seçeneği gizlenir."
 
 #. translators: 1: remaining amount, 2: "Online by {date}".
 #: templates/account/booking-detail.php:87

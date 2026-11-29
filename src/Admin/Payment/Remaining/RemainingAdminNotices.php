@@ -53,6 +53,12 @@ final class RemainingAdminNotices {
 	/** The most bookings one scan reads, newest first. */
 	public const SCAN_LIMIT = 200;
 
+	/**
+	 * How long after the deadline an unpaid booking is left to the expiry
+	 * before it is reported as one the expiry missed.
+	 */
+	public const EXPIRY_GRACE = HOUR_IN_SECONDS;
+
 	/** Screens the notices print on. */
 	private const SCREENS = array( 'edit-mhmrentiva_booking', 'toplevel_page_mhm-rentiva' );
 
@@ -62,6 +68,11 @@ final class RemainingAdminNotices {
 
 	/** @var array<string, list<int>>|null */
 	private static ?array $findings = null;
+
+	/** @var array<string, true> Keys whose scan reached the limit. */
+	private static array $capped = array();
+
+	private static int $limit = self::SCAN_LIMIT;
 
 	public static function register(): void
 	{
@@ -106,10 +117,20 @@ final class RemainingAdminNotices {
 			return self::$findings;
 		}
 
-		$found = array_fill_keys(self::keys(), array());
-		$now   = time();
+		$found        = array_fill_keys(self::keys(), array());
+		self::$capped = array();
+		$now          = time();
 
-		foreach (self::online_candidates() as $booking_id) {
+		$candidates = self::online_candidates($now);
+		if (count($candidates) >= self::$limit) {
+			foreach (array( self::UNPAID_DEBT, self::COMPLETED_UNPAID, self::OVERDUE_HOLD, self::TRANSFER_PENDING, self::MANUAL_UNPAID, self::RECORDS ) as $key) {
+				self::$capped[ $key ] = true;
+			}
+		}
+		// One query for the meta every candidate is first looked at by.
+		update_meta_cache('post', $candidates);
+
+		foreach ($candidates as $booking_id) {
 			$key = self::classify($booking_id, $now);
 			if (null === $key) {
 				continue;
@@ -139,20 +160,33 @@ final class RemainingAdminNotices {
 	}
 
 	/**
-	 * Which notice one online booking belongs to; null for none.
+	 * The count as shown: "200+" when the scan behind it stopped at its limit
+	 * and more bookings may be waiting.
+	 */
+	public static function count_label(string $key): string
+	{
+		$count = self::count($key);
+		self::findings();
+		$more = self::PARKED !== $key && isset(self::$capped[ $key ]);
+
+		return number_format_i18n($count) . ( $more ? '+' : '' );
+	}
+
+	/**
+	 * Which notice one online booking belongs to; null for none. The cheap
+	 * meta checks come first; the orders are read only for a booking those
+	 * checks have not ruled out.
 	 */
 	private static function classify(int $booking_id, int $now): ?string
 	{
-		$state = PaymentState::forBookingCached($booking_id);
-		if ($state->isUnattributable() || $state->isMixedCurrency()) {
-			return self::RECORDS;
-		}
-
 		$status = Status::get($booking_id);
-		$due    = RemainingPaymentHandler::online_due_minor($booking_id);
 
 		if (in_array($status, self::HANDED_OVER, true)) {
-			return $due > 0 ? self::UNPAID_DEBT : null;
+			if (RemainingPaymentHandler::online_due_minor($booking_id) <= 0) {
+				return null;
+			}
+
+			return self::unreadable($booking_id) ? self::RECORDS : self::UNPAID_DEBT;
 		}
 
 		if (RemainingHold::is_held($booking_id)) {
@@ -160,14 +194,21 @@ final class RemainingAdminNotices {
 				return self::RECORDS;
 			}
 			$until = RemainingHold::free_cancel_until($booking_id);
+			if (null === $until || $until >= $now || RemainingPaymentHandler::online_due_minor($booking_id) <= 0) {
+				return null;
+			}
 
-			return null !== $until && $until < $now && $due > 0 ? self::OVERDUE_HOLD : null;
+			return self::unreadable($booking_id) ? self::RECORDS : self::OVERDUE_HOLD;
 		}
 
 		if ('manual' === (string) get_post_meta($booking_id, '_mhmrentiva_booking_type', true)
-			&& 0 === $state->paidThroughOrders()
 			&& 'paid' !== (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true)) {
-			return self::MANUAL_UNPAID;
+			if (self::unreadable($booking_id)) {
+				return self::RECORDS;
+			}
+			if (0 === PaymentState::forBookingCached($booking_id)->paidThroughOrders()) {
+				return self::MANUAL_UNPAID;
+			}
 		}
 
 		$deadline = RemainingSchedule::deadline_ts($booking_id);
@@ -185,7 +226,9 @@ final class RemainingAdminNotices {
 			case RemainingSchedule::DEFER:
 				return self::TRANSFER_PENDING;
 			case RemainingSchedule::CANCEL:
-				return self::UNPAID_DEBT;
+				// The expiry runs at the deadline; only one it has missed for
+				// a while is a debt for a person.
+				return $deadline + self::EXPIRY_GRACE <= $now ? self::UNPAID_DEBT : null;
 			case RemainingSchedule::RECORDS:
 				return self::RECORDS;
 			default:
@@ -193,16 +236,28 @@ final class RemainingAdminNotices {
 		}
 	}
 
+	/** Paid in a shared order or in more than one currency. */
+	private static function unreadable(int $booking_id): bool
+	{
+		$state = PaymentState::forBookingCached($booking_id);
+
+		return $state->isUnattributable() || $state->isMixedCurrency();
+	}
+
 	/**
-	 * Online bookings that can still need a person: before the hand-over, or
-	 * handed over with a remainder on record. Newest first, at most SCAN_LIMIT.
+	 * Online bookings that can be due now: handed over with a remainder on
+	 * record, or before the hand-over and past their deadline, held, or
+	 * entered by hand and not marked paid. A booking whose deadline is still
+	 * ahead is not read at all. Newest first, at most the scan limit.
 	 *
 	 * @return list<int>
 	 */
-	private static function online_candidates(): array
+	private static function online_candidates(int $now): array
 	{
 		global $wpdb;
 
+		// The deadline is stored as GMT 'Y-m-d H:i:s' and compared as a
+		// string, which reads the same on MySQL and MariaDB.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Live figures for a decision; bounded.
 		$ids = $wpdb->get_col(
 			$wpdb->prepare(
@@ -210,10 +265,18 @@ final class RemainingAdminNotices {
 				INNER JOIN {$wpdb->postmeta} pol ON pol.post_id = p.ID AND pol.meta_key = %s AND pol.meta_value = %s
 				INNER JOIN {$wpdb->postmeta} st ON st.post_id = p.ID AND st.meta_key = %s
 				LEFT JOIN {$wpdb->postmeta} ra ON ra.post_id = p.ID AND ra.meta_key = %s
+				LEFT JOIN {$wpdb->postmeta} dl ON dl.post_id = p.ID AND dl.meta_key = %s
+				LEFT JOIN {$wpdb->postmeta} hd ON hd.post_id = p.ID AND hd.meta_key = %s
+				LEFT JOIN {$wpdb->postmeta} bt ON bt.post_id = p.ID AND bt.meta_key = %s
+				LEFT JOIN {$wpdb->postmeta} ps ON ps.post_id = p.ID AND ps.meta_key = %s
 				WHERE p.post_type = %s AND p.post_status NOT IN ('trash', 'auto-draft')
 				AND (
-					st.meta_value IN (%s, %s)
-					OR ( st.meta_value IN (%s, %s) AND ( ra.meta_id IS NULL OR CAST(ra.meta_value AS DECIMAL(20,4)) > 0 ) )
+					( st.meta_value IN (%s, %s) AND ( ra.meta_id IS NULL OR CAST(ra.meta_value AS DECIMAL(20,4)) > 0 ) )
+					OR ( st.meta_value IN (%s, %s) AND (
+						( dl.meta_value IS NOT NULL AND dl.meta_value <> '' AND dl.meta_value <= %s )
+						OR ( hd.meta_value IS NOT NULL AND hd.meta_value <> '' )
+						OR ( bt.meta_value = %s AND ( ps.meta_value IS NULL OR ps.meta_value <> %s ) )
+					) )
 				)
 				ORDER BY p.ID DESC
 				LIMIT %d",
@@ -221,12 +284,19 @@ final class RemainingAdminNotices {
 				RemainingPolicy::ONLINE,
 				'_mhmrentiva_status',
 				'_mhmrentiva_remaining_amount',
+				RemainingFreeze::DEADLINE_META,
+				RemainingHold::HOLD_META,
+				'_mhmrentiva_booking_type',
+				'_mhmrentiva_payment_status',
 				'mhmrentiva_booking',
-				Status::PENDING,
-				Status::CONFIRMED,
 				Status::IN_PROGRESS,
 				Status::COMPLETED,
-				self::SCAN_LIMIT
+				Status::PENDING,
+				Status::CONFIRMED,
+				gmdate('Y-m-d H:i:s', $now),
+				'manual',
+				'paid',
+				self::$limit
 			)
 		);
 
@@ -252,11 +322,16 @@ final class RemainingAdminNotices {
 				LIMIT %d",
 				'mhmrentiva_booking',
 				LatePayment::META,
-				self::SCAN_LIMIT
+				self::$limit
 			)
 		);
 
-		return array_values(array_map('intval', (array) $ids));
+		$ids = array_values(array_map('intval', (array) $ids));
+		if (count($ids) >= self::$limit) {
+			self::$capped[ self::PARKED ] = true;
+		}
+
+		return $ids;
 	}
 
 	/**
@@ -269,40 +344,38 @@ final class RemainingAdminNotices {
 	{
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Live figures for a decision; bounded.
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT p.ID AS booking_id, veh.meta_value AS vehicle_id FROM {$wpdb->posts} p
-				INNER JOIN {$wpdb->postmeta} st ON st.post_id = p.ID AND st.meta_key = %s AND st.meta_value IN (%s, %s)
-				INNER JOIN {$wpdb->postmeta} ra ON ra.post_id = p.ID AND ra.meta_key = %s
-				INNER JOIN {$wpdb->postmeta} veh ON veh.post_id = p.ID AND veh.meta_key = %s
-				LEFT JOIN {$wpdb->postmeta} pol ON pol.post_id = p.ID AND pol.meta_key = %s
-				WHERE p.post_type = %s AND p.post_status NOT IN ('trash', 'auto-draft')
-				AND pol.meta_id IS NULL
-				AND CAST(ra.meta_value AS DECIMAL(20,4)) > 0
-				ORDER BY p.ID DESC
-				LIMIT %d",
-				'_mhmrentiva_status',
-				Status::PENDING,
-				Status::CONFIRMED,
-				'_mhmrentiva_remaining_amount',
-				'_mhmrentiva_vehicle_id',
-				RemainingPolicy::BOOKING_META,
-				'mhmrentiva_booking',
-				self::SCAN_LIMIT
-			)
-		);
+		// The vehicles first, so the bookings read are only those whose
+		// vehicle now collects the remainder online.
+		$from = "FROM {$wpdb->posts} p
+			INNER JOIN {$wpdb->postmeta} st ON st.post_id = p.ID AND st.meta_key = %s AND st.meta_value IN (%s, %s)
+			INNER JOIN {$wpdb->postmeta} ra ON ra.post_id = p.ID AND ra.meta_key = %s
+			INNER JOIN {$wpdb->postmeta} veh ON veh.post_id = p.ID AND veh.meta_key = %s
+			LEFT JOIN {$wpdb->postmeta} pol ON pol.post_id = p.ID AND pol.meta_key = %s
+			WHERE p.post_type = %s AND p.post_status NOT IN ('trash', 'auto-draft')
+			AND pol.meta_id IS NULL
+			AND CAST(ra.meta_value AS DECIMAL(20,4)) > 0";
+		$args = array( '_mhmrentiva_status', Status::PENDING, Status::CONFIRMED, '_mhmrentiva_remaining_amount', '_mhmrentiva_vehicle_id', RemainingPolicy::BOOKING_META, 'mhmrentiva_booking' );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Live figures for a decision; bounded; $from holds only table names and placeholders.
+		$vehicles = $wpdb->get_col($wpdb->prepare("SELECT DISTINCT veh.meta_value {$from} LIMIT %d", array_merge($args, array( 5 * self::$limit ))));
 
 		$online = array();
-		$ids    = array();
-		foreach ( (array) $rows as $row) {
-			$vehicle_id = (int) $row->vehicle_id;
-			if (! isset($online[ $vehicle_id ])) {
-				$online[ $vehicle_id ] = $vehicle_id > 0 && RemainingPolicy::ONLINE === RemainingPolicy::for_vehicle($vehicle_id);
+		foreach ( (array) $vehicles as $vehicle_id) {
+			$vehicle_id = (int) $vehicle_id;
+			if ($vehicle_id > 0 && RemainingPolicy::ONLINE === RemainingPolicy::for_vehicle($vehicle_id)) {
+				$online[] = (string) $vehicle_id;
 			}
-			if ($online[ $vehicle_id ]) {
-				$ids[] = (int) $row->booking_id;
-			}
+		}
+		if (array() === $online) {
+			return array();
+		}
+
+		$in = implode(', ', array_fill(0, count($online), '%s'));
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Live figures for a decision; bounded; $from and $in hold only table names and placeholders.
+		$ids = $wpdb->get_col($wpdb->prepare("SELECT p.ID {$from} AND veh.meta_value IN ({$in}) ORDER BY p.ID DESC LIMIT %d", array_merge($args, $online, array( self::$limit ))));
+		$ids = array_values(array_map('intval', (array) $ids));
+		if (count($ids) >= self::$limit) {
+			self::$capped[ self::BEFORE_ONLINE ] = true;
 		}
 
 		return $ids;
@@ -311,9 +384,9 @@ final class RemainingAdminNotices {
 	/**
 	 * The notice text for a key and a count; '' for a key with no notice.
 	 */
-	public static function message(string $key, int $count): string
+	public static function message(string $key, int $count, ?string $shown = null): string
 	{
-		$n = number_format_i18n($count);
+		$n = $shown ?? number_format_i18n($count);
 
 		switch ($key) {
 			case self::UNPAID_DEBT:
@@ -384,7 +457,7 @@ final class RemainingAdminNotices {
 			printf(
 				'<div class="notice notice-%1$s mhm-remaining-notice"><p>%2$s <a href="%3$s">%4$s</a></p></div>',
 				self::RECORDS === $key ? 'error' : 'warning',
-				esc_html(self::message($key, $count)),
+				esc_html(self::message($key, $count, self::count_label($key))),
 				esc_url(self::list_url($key)),
 				esc_html__('Show these bookings', 'mhm-rentiva')
 			);
@@ -401,25 +474,30 @@ final class RemainingAdminNotices {
 			return;
 		}
 
-		$active = self::COMPLETED_UNPAID === self::current_filter();
+		$active = self::COMPLETED_UNPAID === self::active_filter();
 		$count  = self::count(self::COMPLETED_UNPAID);
 		if (0 === $count && ! $active) {
 			return;
 		}
 
 		printf(
-			'<a class="rv-bkl-chip%s" href="%s">%s <span class="rv-bkl-chip__count">%d</span></a>',
+			'<a class="rv-bkl-chip%s" href="%s">%s <span class="rv-bkl-chip__count">%s</span></a>',
 			$active ? ' is-active' : '',
 			esc_url(add_query_arg(self::FILTER_VAR, self::COMPLETED_UNPAID, $base)),
 			esc_html(self::chip_label()),
-			absint($count)
+			esc_html(self::count_label(self::COMPLETED_UNPAID))
 		);
 	}
 
 	/** The filter the list is showing; '' for none. */
-	public static function current_filter(): string
+	public static function active_filter(): string
 	{
-		$value = get_query_var(self::FILTER_VAR, '');
+		return self::filter_key(get_query_var(self::FILTER_VAR, ''));
+	}
+
+	/** @param mixed $value */
+	private static function filter_key($value): string
+	{
 		if (! is_string($value)) {
 			return '';
 		}
@@ -437,7 +515,7 @@ final class RemainingAdminNotices {
 		if (! is_admin() || ! $q->is_main_query() || 'mhmrentiva_booking' !== ( $q->get('post_type') ?? '' )) {
 			return;
 		}
-		$key = self::current_filter();
+		$key = self::filter_key($q->get(self::FILTER_VAR));
 		if ('' === $key || ! self::user_may_see()) {
 			return;
 		}
@@ -454,11 +532,22 @@ final class RemainingAdminNotices {
 	}
 
 	/**
+	 * @internal Tests only: a smaller scan limit.
+	 */
+	public static function set_scan_limit(int $limit): void
+	{
+		self::$limit    = max(1, $limit);
+		self::$findings = null;
+	}
+
+	/**
 	 * @internal Tests only.
 	 */
 	public static function reset(): void
 	{
 		self::$findings = null;
+		self::$capped   = array();
+		self::$limit    = self::SCAN_LIMIT;
 		PaymentState::flushCache();
 	}
 }

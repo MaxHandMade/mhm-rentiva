@@ -898,7 +898,7 @@ final class BookingColumns {
 
 		printf(
 			'<a class="rv-bkl-chip%s" href="%s">%s <span class="rv-bkl-chip__count">%d</span></a>',
-			'' === $current && '' === \MHMRentiva\Admin\Payment\Remaining\RemainingAdminNotices::current_filter() ? ' is-active' : '',
+			'' === $current && '' === \MHMRentiva\Admin\Payment\Remaining\RemainingAdminNotices::active_filter() ? ' is-active' : '',
 			esc_url( $base ),
 			esc_html__( 'All', 'mhm-rentiva' ),
 			(int) $stats['total']

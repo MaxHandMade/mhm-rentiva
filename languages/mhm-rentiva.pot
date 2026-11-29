@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-29T15:08:16+00:00\n"
+"POT-Creation-Date: 2026-11-29T15:32:05+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -10536,7 +10536,7 @@ msgid "Reopen the booking"
 msgstr ""
 
 #. translators: %s: number of bookings.
-#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:321
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:394
 #, php-format
 msgid "%s booking with an online remainder still owes money although its vehicle was handed over or its payment deadline passed. Send the customer a payment link from the booking."
 msgid_plural "%s bookings with an online remainder still owe money although their vehicle was handed over or their payment deadline passed. Send each customer a payment link from the booking."
@@ -10544,7 +10544,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of bookings.
-#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:324
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:397
 #, php-format
 msgid "%s booking on hold is still unpaid after the 24 hours its customer was given. The site does not cancel it on its own: cancel it or send a payment link."
 msgid_plural "%s bookings on hold are still unpaid after the 24 hours their customers were given. The site does not cancel them on its own: cancel each one or send a payment link."
@@ -10552,7 +10552,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of bookings.
-#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:327
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:400
 #, php-format
 msgid "%s payment arrived after its booking was cancelled and is waiting for you: refund it or reopen the booking."
 msgid_plural "%s payments arrived after their bookings were cancelled and are waiting for you: refund each one or reopen its booking."
@@ -10560,7 +10560,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of bookings.
-#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:330
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:403
 #, php-format
 msgid "%s booking has a bank transfer for its remainder waiting although the payment deadline has passed. It is not cancelled automatically: confirm the transfer in WooCommerce or cancel the booking."
 msgid_plural "%s bookings have a bank transfer for their remainder waiting although the payment deadline has passed. They are not cancelled automatically: confirm each transfer in WooCommerce or cancel the booking."
@@ -10568,7 +10568,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of bookings.
-#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:333
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:406
 #, php-format
 msgid "%s booking entered by hand on a vehicle whose remainder is paid online has not been paid. Send the customer the payment link, or cancel the booking."
 msgid_plural "%s bookings entered by hand on vehicles whose remainder is paid online have not been paid. Send each customer the payment link, or cancel the booking."
@@ -10576,7 +10576,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of bookings.
-#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:336
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:409
 #, php-format
 msgid "%s open booking made before the remainder became payable online still has a remainder to collect. It keeps the old flow, paid at pickup; the remainder is recorded in full only when it is paid through a payment link."
 msgid_plural "%s open bookings made before the remainder became payable online still have a remainder to collect. They keep the old flow, paid at pickup; a remainder is recorded in full only when it is paid through a payment link."
@@ -10584,18 +10584,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of bookings.
-#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:339
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:412
 #, php-format
 msgid "%s booking with an online remainder cannot be settled automatically: it was paid in an order with other items or in more than one currency. It is never cancelled automatically and its refund is not made automatically; settle it in WooCommerce."
 msgid_plural "%s bookings with an online remainder cannot be settled automatically: they were paid in orders with other items or in more than one currency. They are never cancelled automatically and their refunds are not made automatically; settle them in WooCommerce."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:347
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:420
 msgid "Completed, not paid"
 msgstr ""
 
-#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:389
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:462
 msgid "Show these bookings"
 msgstr ""
 

@@ -249,14 +249,9 @@ final class RemainingAdminNoticesTest extends WP_UnitTestCase
 
 		$query = new \WP_Query();
 		$query->set('post_type', 'mhmrentiva_booking');
-		set_query_var(RemainingAdminNotices::FILTER_VAR, RemainingAdminNotices::COMPLETED_UNPAID);
+		$query->set(RemainingAdminNotices::FILTER_VAR, RemainingAdminNotices::COMPLETED_UNPAID);
 		$GLOBALS['wp_the_query'] = $query;
-		set_current_screen('edit-mhmrentiva_booking');
-		try {
-			RemainingAdminNotices::apply_filter($query);
-		} finally {
-			set_query_var(RemainingAdminNotices::FILTER_VAR, '');
-		}
+		RemainingAdminNotices::apply_filter($query);
 		$this->assertSame(array( $owing ), $query->get('post__in'));
 
 		ob_start();
@@ -270,14 +265,107 @@ final class RemainingAdminNoticesTest extends WP_UnitTestCase
 	{
 		$query = new \WP_Query();
 		$query->set('post_type', 'mhmrentiva_booking');
-		set_query_var(RemainingAdminNotices::FILTER_VAR, 'everything');
+		$query->set(RemainingAdminNotices::FILTER_VAR, 'everything');
 		$GLOBALS['wp_the_query'] = $query;
-		try {
-			RemainingAdminNotices::apply_filter($query);
-		} finally {
-			set_query_var(RemainingAdminNotices::FILTER_VAR, '');
-		}
+		RemainingAdminNotices::apply_filter($query);
 		$this->assertSame('', $query->get('post__in'));
+	}
+
+	/**
+	 * An open online booking whose deadline is still ahead: policy, status and
+	 * deadline only, no customer, vehicle or order -- the scan must not even
+	 * read it.
+	 */
+	private function future_open_booking(): int
+	{
+		$booking_id = (int) self::factory()->post->create(array(
+			'post_type'   => 'mhmrentiva_booking',
+			'post_status' => 'publish',
+		));
+		update_post_meta($booking_id, RemainingPolicy::BOOKING_META, RemainingPolicy::ONLINE);
+		update_post_meta($booking_id, '_mhmrentiva_status', 'confirmed');
+		update_post_meta($booking_id, '_mhmrentiva_remaining_amount', '1000');
+		update_post_meta($booking_id, \MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::DEADLINE_META, gmdate('Y-m-d H:i:s', time() + 3 * DAY_IN_SECONDS));
+
+		return $booking_id;
+	}
+
+	public function test_old_overdue_booking_found_beyond_200_newer_open_bookings(): void
+	{
+		$old = $this->online_booking(-3 * HOUR_IN_SECONDS);
+		for ($i = 0; $i < RemainingAdminNotices::SCAN_LIMIT + 5; $i++) {
+			$this->future_open_booking();
+		}
+
+		$this->assertSame(array( $old ), $this->findings()[ RemainingAdminNotices::UNPAID_DEBT ]);
+		$this->assertStringNotContainsString('+ booking', $this->notices(), 'The scan did not reach its limit.');
+	}
+
+	public function test_cap_shows_plus(): void
+	{
+		foreach (array( 1, 2, 3 ) as $unused) {
+			$this->online_booking(-3 * DAY_IN_SECONDS, array( '_mhmrentiva_status' => 'completed' ));
+		}
+
+		RemainingAdminNotices::reset();
+		RemainingAdminNotices::set_scan_limit(2);
+		ob_start();
+		RemainingAdminNotices::render();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString('2+ bookings with an online remainder still owe', $html);
+
+		RemainingAdminNotices::set_scan_limit(2);
+		ob_start();
+		RemainingAdminNotices::render_chip('http://example.org/wp-admin/edit.php?post_type=mhmrentiva_booking');
+		$this->assertStringContainsString('<span class="rv-bkl-chip__count">2+</span>', (string) ob_get_clean());
+	}
+
+	public function test_just_past_deadline_within_grace_not_reported(): void
+	{
+		$this->online_booking(-10 * MINUTE_IN_SECONDS);
+
+		$this->assertSame(array(), $this->findings()[ RemainingAdminNotices::UNPAID_DEBT ], 'The expiry has the first hour.');
+		$this->assertSame('', $this->notices());
+	}
+
+	/**
+	 * The scan's cost follows the findings, not the bookings that exist.
+	 * Bound: with 3 findings on the list screen the whole scan stays under
+	 * 150 queries (measured about a third of that), and 47 more open online
+	 * bookings whose deadline is ahead add at most 3 (the candidate query
+	 * itself does not grow; they are never read one by one).
+	 */
+	public function test_queries_grow_with_findings_not_candidates(): void
+	{
+		global $wpdb;
+
+		$this->online_booking(-3 * DAY_IN_SECONDS, array( '_mhmrentiva_status' => 'completed' ));
+		$this->online_booking(-3 * HOUR_IN_SECONDS);
+		$this->online_booking(3 * DAY_IN_SECONDS, array(
+			RemainingHold::HOLD_META  => '1',
+			RemainingHold::CAUSE_META => RemainingHold::CAUSE_ADMIN_DATE,
+			RemainingHold::SINCE_META => gmdate('Y-m-d H:i:s', time() - 2 * DAY_IN_SECONDS),
+		));
+
+		$measure = function () use ($wpdb): array {
+			RemainingAdminNotices::reset();
+			wp_cache_flush();
+			$before = (int) $wpdb->num_queries;
+			$found  = RemainingAdminNotices::findings();
+
+			return array( (int) $wpdb->num_queries - $before, count(array_merge(...array_values($found))) );
+		};
+
+		list( $with_three, $found ) = $measure();
+		$this->assertSame(4, $found, 'PREMISE: three findings, the completed one also under "Completed, not paid".');
+		$this->assertLessThan(150, $with_three);
+
+		for ($i = 0; $i < 47; $i++) {
+			$this->future_open_booking();
+		}
+		list( $with_fifty, ) = $measure();
+
+		$this->assertLessThanOrEqual($with_three + 3, $with_fifty, sprintf('3 findings: %d queries; 50 bookings: %d.', $with_three, $with_fifty));
 	}
 
 	/** The refusals of an online booking in a mixed cart read in Turkish on a Turkish site. */
