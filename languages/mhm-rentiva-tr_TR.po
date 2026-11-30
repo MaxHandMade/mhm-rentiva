@@ -19784,6 +19784,28 @@ msgstr "Bu rezervasyon iade edildi, bu yüzden ödeme yapılamaz. Hâlâ ödenme
 msgid "The payment for this booking was refunded in full. Cancel this booking and create a new one to take payment again."
 msgstr "Bu rezervasyonun ödemesi tamamen iade edildi. Yeniden ödeme almak için bu rezervasyonu iptal edip yeni bir rezervasyon oluşturun."
 
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:120
+msgid "Enter the reason for the booking history first."
+msgstr "Önce rezervasyon geçmişi için nedeni yazın."
+
+#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:480
+msgid "Paid when booking; the rest online before the free cancellation period ends."
+msgstr "Rezervasyonda ödenir; kalan tutar ücretsiz iptal süresi bitmeden çevrimiçi ödenir."
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4723
+msgid "Pay the deposit now and the remaining amount online before the free cancellation period ends"
+msgstr "Kaporayı şimdi ödeyin, kalan tutarı ücretsiz iptal süresi bitmeden çevrimiçi ödeyin"
+
+#. translators: %s: date and time the remainder is due by, in site time.
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:348
+#, php-format
+msgid "Remainder due by %s"
+msgstr "Kalan tutarın son ödeme tarihi: %s"
+
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:346
+msgid "Remaining Payment"
+msgstr "Kalan ödeme"
+
 #~ msgid "A paid booking cannot be moved to a vehicle whose remaining payment is collected differently. Cancel it and create a new booking."
 #~ msgstr "Ödenmiş bir rezervasyon, kalan ödemesi farklı şekilde alınan bir araca taşınamaz. Rezervasyonu iptal edip yeni bir rezervasyon oluşturun."
 
