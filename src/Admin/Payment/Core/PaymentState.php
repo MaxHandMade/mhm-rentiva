@@ -365,6 +365,38 @@ final class PaymentState {
 	}
 
 	/**
+	 * Is one of this booking's orders still waiting for its money -- pending,
+	 * on hold (a bank transfer not yet received) or failed (a payment that can
+	 * be tried again) -- with nothing paid through it yet? The same orders
+	 * forBooking() reads, from the database.
+	 */
+	public static function hasOrderAwaitingPayment(int $booking_id): bool
+	{
+		if (! function_exists('wc_get_order')) {
+			return false;
+		}
+
+		wp_cache_delete($booking_id, 'post_meta');
+		$online     = RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id);
+		$candidates = array_values(array_unique(array_filter(
+			array_map('intval', self::candidateOrders($booking_id, $online)),
+			static fn(int $order_id): bool => $order_id > 0
+		)));
+		self::forgetLoadedOrders($candidates);
+
+		foreach ($candidates as $order_id) {
+			$order = wc_get_order($order_id);
+			if ($order instanceof \WC_Order
+				&& null === $order->get_date_paid()
+				&& $order->has_status(array( 'pending', 'on-hold', 'failed' ))) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Drop these orders from WooCommerce's in-request order cache, so the next
 	 * wc_get_order() reads them from the database.
 	 *

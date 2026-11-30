@@ -27,7 +27,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * vehicle collected online it is paid in full by payment link, as the manual
  * screen books one.
  *
- * A booking with money collected keeps the terms it was paid under. It may
+ * A booking with money collected, or with an order still waiting for its
+ * payment, keeps the terms it was paid or ordered under. It may
  * move only to a vehicle on the same side -- the site's own fleet or vendors'
  * -- and keeps those terms there, however the new vehicle's remainder is
  * collected today. A move across sides is refused, the stored vehicle stays
@@ -44,12 +45,17 @@ final class BookingEditVehicleMove {
 		if ( $vehicle_id <= 0 || $vehicle_id === $stored || 'mhmrentiva_vehicle' !== get_post_type( $vehicle_id ) ) {
 			return false;
 		}
-		if ( ! self::is_paid( $post_id ) ) {
+		if ( ! self::money_committed( $post_id ) ) {
 			return false;
 		}
 
 		if ( RemainingPolicy::owner_side( $stored ) !== RemainingPolicy::owner_side( $vehicle_id ) ) {
-			self::notify( $post_id, __( 'A paid booking cannot be moved between the site\'s vehicles and vendor vehicles. Cancel it and create a new booking.', 'mhm-rentiva' ) );
+			self::notify(
+				$post_id,
+				self::is_paid( $post_id )
+					? __( 'A paid booking cannot be moved between the site\'s vehicles and vendor vehicles. Cancel it and create a new booking.', 'mhm-rentiva' )
+					: __( 'This booking has a payment in progress, so it cannot be moved between the site\'s vehicles and vendor vehicles. Wait for the payment or cancel its order, then try again.', 'mhm-rentiva' )
+			);
 
 			return true;
 		}
@@ -57,17 +63,18 @@ final class BookingEditVehicleMove {
 		// Same side: allowed whichever way the new vehicle's remainder is
 		// collected today -- a site that changed its setting after payment
 		// still gives a customer a replacement car. The booking keeps the
-		// terms it was paid under (reevaluate() leaves a paid booking alone).
+		// terms it was paid under (reevaluate() leaves a paid booking alone,
+		// and one with a payment in progress).
 		return false;
 	}
 
 	/**
 	 * After the new vehicle, dates and times are written and before the booking
 	 * is re-priced: an unpaid booking takes the remainder terms of its new
-	 * vehicle. A paid one keeps its own.
+	 * vehicle. A paid one, or one with a payment in progress, keeps its own.
 	 */
 	public static function reevaluate( int $post_id, int $vehicle_id ): void {
-		if ( self::is_paid( $post_id ) ) {
+		if ( self::money_committed( $post_id ) ) {
 			return;
 		}
 
@@ -103,6 +110,19 @@ final class BookingEditVehicleMove {
 		delete_post_meta( $post_id, CancellationWindow::FROZEN_HOURS_META );
 		delete_post_meta( $post_id, RemainingFreeze::DEADLINE_META );
 		RemainingSchedule::reschedule( $post_id );
+	}
+
+	/**
+	 * Is money committed to this booking under its current terms? Either some
+	 * has been collected -- through an order or offline -- or one of its orders
+	 * is still waiting for a payment: a bank transfer not yet received, a
+	 * checkout not yet finished, a card payment that can be tried again. Such
+	 * an order was made for the booking's current amounts, so the booking is
+	 * moved as a paid one is. Read from the database, not a snapshot of this
+	 * request.
+	 */
+	public static function money_committed( int $booking_id ): bool {
+		return self::is_paid( $booking_id ) || PaymentState::hasOrderAwaitingPayment( $booking_id );
 	}
 
 	/**

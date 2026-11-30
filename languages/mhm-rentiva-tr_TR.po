@@ -19810,6 +19810,10 @@ msgstr "Kalan ödeme"
 msgid "Coupons cannot be used with a booking whose remainder is paid online by a deadline."
 msgstr "Kalanı son tarihe kadar çevrimiçi ödenen bir rezervasyonda kupon kullanılamaz."
 
+#: src/Admin/Booking/Meta/BookingEditVehicleMove.php:57
+msgid "This booking has a payment in progress, so it cannot be moved between the site's vehicles and vendor vehicles. Wait for the payment or cancel its order, then try again."
+msgstr "Bu rezervasyonun devam eden bir ödemesi var; bu nedenle sitenin araçlarıyla bayi araçları arasında taşınamaz. Ödemenin tamamlanmasını bekleyin ya da siparişini iptal edip yeniden deneyin."
+
 #~ msgid "A paid booking cannot be moved to a vehicle whose remaining payment is collected differently. Cancel it and create a new booking."
 #~ msgstr "Ödenmiş bir rezervasyon, kalan ödemesi farklı şekilde alınan bir araca taşınamaz. Rezervasyonu iptal edip yeni bir rezervasyon oluşturun."
 
