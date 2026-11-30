@@ -48,11 +48,16 @@
  *   not_in_template      -- a live (non-#~) catalog entry the template no longer
  *                           has: the plugin dropped the string and the catalog
  *                           still carries it
- * A catalog with no template next to it is reported in the output
- * ("SABLON YOK") and does not fail the run on that account: a plugin that ships
- * no .pot has nothing to compare against, and turning its build red for that
- * would punish the plugin for a file the gate cannot ask for. Findings from the
- * other checks still decide the exit code.
+ * A catalog with no template next to it is named in the output ("SABLON YOK"),
+ * and what that does to the exit code depends on how the catalog got into the
+ * scan set:
+ *   - found by the default / --plugin-dir glob: exit 2. The full scan of a
+ *     plugin that ships a template must not fall back to the blind state this
+ *     comparison exists to end just because the .pot was deleted, renamed or
+ *     does not match the catalog's name; a green step with a warning line nobody
+ *     reads is that blind state. Findings (exit 1) still take precedence.
+ *   - named on the command line: exit unchanged. That is how a one-off catalog
+ *     or a fixture without a template is checked on purpose.
  *
  * Not findings: the header entry, and obsolete (#~) entries, which WP-CLI does
  * not compile.
@@ -66,8 +71,9 @@
  *   Default scan set: every languages/*.po in this plugin.
  *
  * Exit codes: 0 = clean · 1 = untranslated, missing or surplus entries found ·
- * 2 = nothing to read (a named catalog is missing, a template that exists cannot
- * be read, or the scan set is empty). Never a silent pass.
+ * 2 = nothing to read or compare (a named catalog is missing, a template that
+ * exists cannot be read, the scan set is empty, or a globbed catalog has no
+ * template). Never a silent pass.
  *
  * @package MHM_Rentiva
  */
@@ -256,7 +262,7 @@ function mhmrentiva_find_untranslated_entries(string $path, int &$scanned = 0): 
 function mhmrentiva_template_for_catalog(string $catalog): ?string
 {
     // A name without a locale tail (clean.po) is its own domain: clean.pot.
-    $domain = preg_match('/^(.+)-[a-z]{2,3}(?:_[A-Za-z0-9]+)*\.po$/', basename($catalog), $m) === 1
+    $domain = preg_match('/^(.+)-[a-z]{2,3}(?:[_-][A-Za-z0-9]+)*\.po$/', basename($catalog), $m) === 1
         ? $m[1]
         : preg_replace('/\.po$/', '', basename($catalog));
 
@@ -337,6 +343,8 @@ if (PHP_SAPI === 'cli' && isset($argv[0]) && realpath($argv[0]) === realpath(__F
         $catalogs[] = $args[ $i ];
     }
 
+    $explicit = $catalogs !== [];
+
     if ($catalogs === []) {
         $catalogs = glob($plugin_dir . '/languages/*.po') ?: [];
     }
@@ -408,6 +416,11 @@ if (PHP_SAPI === 'cli' && isset($argv[0]) && realpath($argv[0]) === realpath(__F
     if ($total_findings > 0) {
         printf("\n%d bulgu (cevrilmemis, katalogda eksik ya da sablonda olmayan girdi). WordPress bunlari kaynak dilde (ya da tahmin olarak) gosterir.\n", $total_findings);
         exit(1);
+    }
+
+    if ($no_template !== [] && ! $explicit) {
+        fprintf(STDERR, "\n[ERROR] Sablonu bulunamayan katalog (eksik/fazla girdi taranamadi): %s\n", implode(', ', $no_template));
+        exit(2);
     }
 
     printf("\n[OK] %d girdinin hepsi cevrilmis.\n", $total_scanned);

@@ -256,6 +256,56 @@ final class PoUntranslatedGateTest extends WP_UnitTestCase
         $this->assertStringContainsString('SABLON YOK', $run['output'], 'A skipped comparison must be visible, not silent.');
     }
 
+    public function test_a_named_catalog_without_a_template_exits_zero_and_is_named_with_a_closing_warning(): void
+    {
+        $path = $this->write_catalog("msgid \"\"\nmsgstr \"\"\n\nmsgid \"Save\"\nmsgstr \"Kaydet\"\n");
+
+        $run = $this->cli(array( $path ));
+
+        $this->assertSame(0, $run['code'], $run['output']);
+        $this->assertStringContainsString('[UYARI] Sablonu bulunamayan katalog (eksik/fazla girdi taranmadi): ' . basename($path), $run['output']);
+    }
+
+    public function test_a_globbed_scan_with_a_catalog_lacking_its_template_exits_two(): void
+    {
+        $dir = sys_get_temp_dir() . '/mhm-po-gate-' . wp_generate_password(8, false);
+        mkdir($dir . '/languages', 0777, true);
+        $po = $dir . '/languages/my-plugin-de_DE.po';
+        file_put_contents($po, "msgid \"\"\nmsgstr \"\"\n\nmsgid \"One\"\nmsgstr \"Eins\"\n");
+
+        try {
+            $run = $this->cli(array( '--plugin-dir', $dir ));
+            $this->assertSame(2, $run['code'], $run['output']);
+            $this->assertStringContainsString('SABLON YOK', $run['output']);
+            $this->assertStringContainsString('my-plugin-de_DE.po', $run['output']);
+        } finally {
+            unlink($po);
+            rmdir($dir . '/languages');
+            rmdir($dir);
+        }
+    }
+
+    public function test_a_hyphenated_locale_tail_and_a_crlf_template_resolve_to_the_domain(): void
+    {
+        $dir = sys_get_temp_dir() . '/mhm-po-gate-' . wp_generate_password(8, false);
+        mkdir($dir . '/languages', 0777, true);
+        $pot = $dir . '/languages/my-plugin.pot';
+        $po  = $dir . '/languages/my-plugin-ca-valencia.po';
+        file_put_contents($pot, "msgid \"\"\r\nmsgstr \"\"\r\n\r\nmsgid \"One\"\r\nmsgstr \"\"\r\n");
+        file_put_contents($po, "msgid \"\"\nmsgstr \"\"\n\nmsgid \"One\"\nmsgstr \"Un\"\n");
+
+        try {
+            $run = $this->cli(array( '--plugin-dir', $dir ));
+            $this->assertSame(0, $run['code'], $run['output']);
+            $this->assertStringContainsString('sablon: my-plugin.pot', $run['output']);
+        } finally {
+            unlink($pot);
+            unlink($po);
+            rmdir($dir . '/languages');
+            rmdir($dir);
+        }
+    }
+
     public function test_a_locale_tailed_catalog_finds_the_template_of_its_domain(): void
     {
         $dir = sys_get_temp_dir() . '/mhm-po-gate-' . wp_generate_password(8, false);
