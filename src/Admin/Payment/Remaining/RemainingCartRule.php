@@ -31,6 +31,44 @@ final class RemainingCartRule {
 		add_filter('woocommerce_add_to_cart_validation', array( self::class, 'validate_add_to_cart' ), 10, 3);
 		add_action('woocommerce_check_cart_items', array( self::class, 'check_cart_items' ), 10, 0);
 		add_action('woocommerce_store_api_cart_errors', array( self::class, 'store_api_cart_errors' ), 10, 2);
+		add_filter('woocommerce_coupon_is_valid', array( self::class, 'coupon_is_valid' ), 10, 3);
+	}
+
+	/**
+	 * No coupon on a cart that holds a booking paid online.
+	 *
+	 * What such a booking still owes is its total less what its orders took;
+	 * a coupon's discount is neither, so the stored remainder and the amount
+	 * the orders leave would no longer agree and the remainder could not be
+	 * paid by link. WooCommerce shows the message thrown here, on the classic
+	 * cart and through the Store API alike, and drops an already applied
+	 * coupon when the cart is checked.
+	 *
+	 * @param mixed $valid     Validity so far.
+	 * @param mixed $coupon    WC_Coupon being checked.
+	 * @param mixed $discounts WC_Discounts, holding the cart or order.
+	 * @return mixed
+	 * @throws \Exception When the cart holds a booking paid online.
+	 */
+	public static function coupon_is_valid($valid, $coupon = null, $discounts = null)
+	{
+		unset($coupon);
+
+		if (! $valid || ! is_object($discounts) || ! method_exists($discounts, 'get_object')) {
+			return $valid;
+		}
+
+		$object = $discounts->get_object();
+		if ($object instanceof \WC_Cart && self::cart_holds_online_booking($object)) {
+			throw new \Exception(esc_html(self::coupon_notice()));
+		}
+
+		return $valid;
+	}
+
+	public static function coupon_notice(): string
+	{
+		return __('Coupons cannot be used with a booking whose remainder is paid online by a deadline.', 'mhm-rentiva');
 	}
 
 	/**

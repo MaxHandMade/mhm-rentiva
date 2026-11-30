@@ -225,7 +225,39 @@ final class RemainingCartRuleTest extends WP_UnitTestCase
 		$this->assertSame('online', get_post_meta($bookings[0], '_mhmrentiva_remaining_policy', true));
 	}
 
+	public function test_coupon_refused_on_a_cart_holding_an_online_booking(): void
+	{
+		WooCommerceBridge::add_booking_data_to_cart($this->rental($this->online_vehicle), 300.0);
+		$coupon = $this->coupon('online-ten');
+
+		$valid = ( new \WC_Discounts(WC()->cart) )->is_coupon_valid($coupon);
+		$this->assertInstanceOf(\WP_Error::class, $valid);
+		$this->assertSame(RemainingCartRule::coupon_notice(), $valid->get_error_message());
+
+		$this->assertFalse(WC()->cart->apply_coupon('online-ten'));
+		$this->assertSame(array(), WC()->cart->get_applied_coupons());
+	}
+
+	public function test_coupon_still_applies_to_a_pickup_booking(): void
+	{
+		WooCommerceBridge::add_booking_data_to_cart($this->rental($this->pickup_vehicle), 200.0);
+		$coupon = $this->coupon('pickup-ten');
+
+		$this->assertTrue(( new \WC_Discounts(WC()->cart) )->is_coupon_valid($coupon));
+	}
+
 	// ----------------------------------------------------------- fixtures
+
+	private function coupon(string $code): \WC_Coupon
+	{
+		$coupon = new \WC_Coupon();
+		$coupon->set_code($code);
+		$coupon->set_discount_type('fixed_cart');
+		$coupon->set_amount(10);
+		$coupon->save();
+
+		return new \WC_Coupon($code);
+	}
 
 	/** @return array<string, array{0: int, 1: int}> Cart key => product, quantity. */
 	private function cart_snapshot(): array
