@@ -1,0 +1,30 @@
+# Fixture for the template comparison in bin/check-po-untranslated.php. Every
+# entry is translated, so only the comparison with drift.pot can report anything.
+msgid ""
+msgstr ""
+"Project-Id-Version: fixture\n"
+"Language: tr_TR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#: src/Example.php:10
+msgid "Save"
+msgstr "Kaydet"
+
+#. Same msgid as an entry of the template, but under another context: it is a
+#. different string, so the template's (other context, Save) is missing and
+#. this one is surplus.
+#: src/Example.php:40
+msgctxt "wrong context"
+msgid "Save"
+msgstr "Kaydet"
+
+#. Live in the catalog, gone from the template.
+#: src/Example.php:99
+msgid "DRIFT-NOT-IN-TEMPLATE"
+msgstr "Sablonda yok"
+
+#. Obsolete entries take no part in the comparison.
+#~ msgid "DRIFT-OBSOLETE-IS-IGNORED"
+#~ msgstr "Yok sayilir"

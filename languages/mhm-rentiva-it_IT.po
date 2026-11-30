@@ -837,6 +837,10 @@ msgstr "Prenotazione non trovata."
 msgid "This booking could not be approved. It may have changed — reload the list."
 msgstr "Impossibile approvare questa prenotazione. Potrebbe essere stata modificata: ricarica l'elenco."
 
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:130
+msgid "On this booking the remainder can only be paid online. Send the customer a payment link."
+msgstr "Per questa prenotazione l'importo residuo può essere pagato solo online. Invia al cliente un link di pagamento."
+
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:124 src/Admin/Booking/Actions/DepositManagementAjax.php:177
 msgid "This booking does not use deposit system."
 msgstr "Questa prenotazione non usa il sistema di acconto."
@@ -1055,6 +1059,18 @@ msgstr "Impossibile annullare una prenotazione completata."
 msgid "Cannot cancel a refunded booking."
 msgstr "Impossibile annullare una prenotazione rimborsata."
 
+#: src/Admin/Booking/Helpers/CancellationHandler.php:241
+msgid "This booking is being updated right now, so it was not cancelled. Please try again in a moment."
+msgstr "Questa prenotazione è in fase di aggiornamento, quindi non è stata annullata. Riprova tra un momento."
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:252
+msgid "This booking or its payments changed while it was being cancelled, so it was not cancelled. Please check the booking and try again."
+msgstr "Questa prenotazione o i suoi pagamenti sono cambiati durante l'annullamento, quindi non è stata annullata. Controlla la prenotazione e riprova."
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:262
+msgid "The booking could not be read, so it was not cancelled. Please try again in a moment."
+msgstr "Non è stato possibile leggere la prenotazione, quindi non è stata annullata. Riprova tra un momento."
+
 #: src/Admin/Booking/Helpers/CancellationHandler.php:154
 msgid "You do not have permission to cancel this booking."
 msgstr "Non hai i permessi per annullare questa prenotazione."
@@ -1084,6 +1100,14 @@ msgstr "Annullamento non riuscito: %s"
 #: src/Admin/Booking/Helpers/CancellationHandler.php:268
 msgid "Cancellation failed due to an unexpected error. The site administrator has been notified."
 msgstr "Annullamento non riuscito a causa di un errore imprevisto. L'amministratore del sito è stato informato."
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:593
+msgid "The cancellation of this booking was committed before it had finished (another transaction was opened while it ran). The booking is cancelled; check its vehicle availability and its order."
+msgstr "L'annullamento di questa prenotazione è stato confermato prima di essere terminato (è stata aperta un'altra transazione durante l'esecuzione). La prenotazione è annullata; controlla la disponibilità del veicolo e l'ordine."
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:594
+msgid "The cancellation of this booking was rolled back by the database (a lock conflict with another change to the booking). The booking was not cancelled and nothing was sent."
+msgstr "L'annullamento di questa prenotazione è stato annullato dal database (conflitto di blocco con un'altra modifica alla prenotazione). La prenotazione non è stata annullata e non è stato inviato nulla."
 
 #. translators: %s: the booking's current refund_status, which has no outgoing edge to FAILED.
 #: src/Admin/Booking/Helpers/CancellationHandler.php:358
@@ -1120,6 +1144,10 @@ msgstr "Manca la data di ritiro della prenotazione."
 #: src/Admin/Booking/Helpers/CancellationHandler.php:524 src/Admin/Booking/Helpers/CancellationHandler.php:1384
 msgid "Invalid pickup date/time format."
 msgstr "Formato data/ora di ritiro non valido."
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1737
+msgid "This booking was changed by us, so you can cancel it free of charge."
+msgstr "Questa prenotazione è stata modificata da noi, quindi puoi annullarla gratuitamente."
 
 #: src/Admin/Booking/Helpers/CancellationHandler.php:552
 msgid "Invalid booking data for availability update."
@@ -1544,6 +1572,14 @@ msgid "Are you sure you want to cancel this booking?"
 msgstr "Vuoi davvero annullare questa prenotazione?"
 
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:119
+msgid "Cancel this booking without refund? What the customer has paid is kept."
+msgstr "Annullare questa prenotazione senza rimborso? Quanto il cliente ha pagato viene trattenuto."
+
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:120
+msgid "Enter the reason for the booking history first."
+msgstr "Inserisci prima il motivo per la cronologia della prenotazione."
+
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:119
 msgid "Confirm this refund was handed over and is complete?"
 msgstr "Confermi che questo rimborso è stato consegnato ed è completato?"
 
@@ -1554,6 +1590,14 @@ msgstr "Annullare questa prenotazione e avviare il rimborso?"
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:121
 msgid "Confirm no refund is due for this booking?"
 msgstr "Confermi che non è dovuto alcun rimborso per questa prenotazione?"
+
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:124
+msgid "Refund the payment that arrived after the cancellation? Earlier payments of this booking are not refunded."
+msgstr "Rimborsare il pagamento arrivato dopo l'annullamento? I pagamenti precedenti di questa prenotazione non vengono rimborsati."
+
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:125
+msgid "Reopen this booking and keep the payment that arrived after the cancellation?"
+msgstr "Riaprire questa prenotazione e mantenere il pagamento arrivato dopo l'annullamento?"
 
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:122 src/Admin/Core/AssetManager.php:1223
 msgid "Dismiss this notice"
@@ -1647,6 +1691,16 @@ msgstr "Scadenza:"
 msgid "Payment period expired. Booking can be cancelled."
 msgstr "Periodo di pagamento scaduto. La prenotazione può essere annullata."
 
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:346
+msgid "Remaining Payment"
+msgstr "Pagamento residuo"
+
+#. translators: %s: date and time the remainder is due by, in site time.
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:348
+#, php-format
+msgid "Remainder due by %s"
+msgstr "Importo residuo da pagare entro il %s"
+
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:339 src/Admin/Frontend/Widgets/Elementor/PaymentHistoryWidget.php:35 src/Admin/Settings/ShortcodePages/ShortcodePageActions.php:57
 msgid "Payment History"
 msgstr "Cronologia pagamenti"
@@ -1697,6 +1751,16 @@ msgstr "Pagamenti dell'acconto e dell'importo residuo completati."
 msgid "Mark Payment Received"
 msgstr "Segna pagamento come ricevuto"
 
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:451
+msgid "Unpaid debt"
+msgstr "Debito non pagato"
+
+#. translators: %s: amount still owed.
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:453
+#, php-format
+msgid "%s is still owed on this booking although its vehicle was handed over. Send the customer a payment link."
+msgstr "Per questa prenotazione sono ancora dovuti %s anche se il veicolo è stato consegnato. Invia al cliente un link di pagamento."
+
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:413
 msgid "Process Remaining Amount"
 msgstr "Elabora importo residuo"
@@ -1705,9 +1769,25 @@ msgstr "Elabora importo residuo"
 msgid "Send Payment Link"
 msgstr "Invia link di pagamento"
 
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:471
+msgid "The deposit was paid outside WooCommerce, so no payment link can be sent for the remaining balance."
+msgstr "L'acconto è stato pagato al di fuori di WooCommerce, quindi non è possibile inviare un link di pagamento per l'importo residuo."
+
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:422
 msgid "The deposit was paid outside WooCommerce, so no payment link can be sent for the remaining balance; use \"Process Remaining Amount\" instead to record it as settled."
 msgstr "L'acconto è stato pagato al di fuori di WooCommerce, quindi non è possibile inviare un link di pagamento per il saldo residuo; usa invece \"Elabora importo residuo\" per registrarlo come saldato."
+
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:487
+msgid "Reason, for the booking history:"
+msgstr "Motivo, per la cronologia della prenotazione:"
+
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:491
+msgid "Cancel without refund"
+msgstr "Annulla senza rimborso"
+
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:493
+msgid "The remaining payment was not made in time. Cancelling keeps what the customer has paid and sends them the same e-mail as a cancellation at the deadline."
+msgstr "Il pagamento residuo non è stato effettuato in tempo. L'annullamento trattiene quanto il cliente ha pagato e gli invia la stessa email di un annullamento alla scadenza."
 
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:454 src/Admin/Settings/Groups/FrontendSettings.php:323
 msgid "Cancel Booking"
@@ -1920,6 +2000,14 @@ msgstr "Il nuovo importo (%1$s) è inferiore a quanto incassato (%2$s), quindi i
 #: src/Admin/Booking/Meta/BookingEditPriceFloor.php:299
 msgid "This booking has been refunded, so a change that raises the total is not saved. The vehicle, dates and add-ons were not changed."
 msgstr "Questa prenotazione è stata rimborsata, quindi una modifica che aumenta il totale non viene salvata. Il veicolo, le date e i servizi aggiuntivi non sono stati modificati."
+
+#: src/Admin/Booking/Meta/BookingEditVehicleMove.php:56
+msgid "A paid booking cannot be moved between the site's vehicles and vendor vehicles. Cancel it and create a new booking."
+msgstr "Una prenotazione pagata non può essere spostata tra i veicoli del sito e i veicoli dei venditori. Annullala e crea una nuova prenotazione."
+
+#: src/Admin/Booking/Meta/BookingEditVehicleMove.php:57
+msgid "This booking has a payment in progress, so it cannot be moved between the site's vehicles and vendor vehicles. Wait for the payment or cancel its order, then try again."
+msgstr "Questa prenotazione ha un pagamento in corso, quindi non può essere spostata tra i veicoli del sito e i veicoli dei venditori. Attendi il pagamento o annulla il suo ordine, poi riprova."
 
 #: src/Admin/Booking/Meta/BookingMeta.php:79 src/Admin/Booking/Meta/BookingMeta.php:86 src/Admin/Booking/Meta/BookingStatusBox.php:40
 msgid "Booking Status"
@@ -2570,6 +2658,10 @@ msgstr "Cliente non trovato."
 #, php-format
 msgid "wp_update_user failed while creating a manual booking: %s"
 msgstr "wp_update_user non è riuscito durante la creazione di una prenotazione manuale: %s"
+
+#: src/Admin/Booking/Meta/ManualBookingMetaBox.php:1142
+msgid "On this vehicle the booking is paid online in full. Choose full payment with a payment link."
+msgstr "Per questo veicolo la prenotazione è pagata interamente online. Scegli il pagamento completo con link di pagamento."
 
 #. translators: %s: vehicle title
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:1135
@@ -4820,10 +4912,6 @@ msgstr "VIP"
 msgid "Invalid customer ID."
 msgstr "ID cliente non valido."
 
-#: src/Admin/Customers/CustomersPage.php:341
-msgid "Customers List"
-msgstr "Elenco clienti"
-
 #: src/Admin/Customers/CustomersPage.php:351 src-react/admin/customers/components/CustomerPanel.jsx:44 src-react/admin/customers/components/CustomerPanel.jsx:58
 msgid "Customer Details"
 msgstr "Dettagli cliente"
@@ -5063,6 +5151,22 @@ msgstr "Promemoria: la tua prenotazione #{{booking.order_id}} inizia a breve - {
 msgid "Complete Your Payment - {{site.name}}"
 msgstr "Completa il tuo pagamento - {{site.name}}"
 
+#: src/Admin/Emails/Core/Templates.php:69
+msgid "Your remaining payment is due by {{remaining.deadline}}"
+msgstr "Il tuo pagamento residuo scade il {{remaining.deadline}}"
+
+#: src/Admin/Emails/Core/Templates.php:73
+msgid "Your booking was cancelled"
+msgstr "La tua prenotazione è stata annullata"
+
+#: src/Admin/Emails/Core/Templates.php:77
+msgid "Your booking changed"
+msgstr "La tua prenotazione è cambiata"
+
+#: src/Admin/Emails/Core/Templates.php:82
+msgid "We received your payment after your booking was cancelled"
+msgstr "Abbiamo ricevuto il tuo pagamento dopo l'annullamento della tua prenotazione"
+
 #: src/Admin/Emails/Core/Templates.php:68
 msgid "Welcome to {{site.name}}"
 msgstr "Benvenuto su {{site.name}}"
@@ -5122,6 +5226,22 @@ msgstr "Avviso di rimborso (amministratore)"
 #: src/Admin/Emails/Core/Templates.php:122
 msgid "Remaining Payment Link (Customer)"
 msgstr "Link per il pagamento dell'importo residuo (cliente)"
+
+#: src/Admin/Emails/Core/Templates.php:142
+msgid "Remaining Payment Reminder (Customer)"
+msgstr "Promemoria del pagamento residuo (cliente)"
+
+#: src/Admin/Emails/Core/Templates.php:143
+msgid "Cancelled: Remaining Payment Not Received (Customer)"
+msgstr "Annullata: pagamento residuo non ricevuto (cliente)"
+
+#: src/Admin/Emails/Core/Templates.php:144
+msgid "Booking Changed: Remaining Payment (Customer)"
+msgstr "Prenotazione modificata: pagamento residuo (cliente)"
+
+#: src/Admin/Emails/Core/Templates.php:145
+msgid "Payment Received After Cancellation (Customer)"
+msgstr "Pagamento ricevuto dopo l'annullamento (cliente)"
 
 #: src/Admin/Emails/Core/Templates.php:234 src/Admin/Emails/Core/Templates.php:323
 msgid "No content available for this email."
@@ -5310,6 +5430,22 @@ msgstr "Email di benvenuto al cliente"
 #: src/Admin/Emails/Templates/BookingNotifications.php:236
 msgid "Onboarding email sent after the first successful booking."
 msgstr "Email di benvenuto inviata dopo la prima prenotazione completata con successo."
+
+#: src/Admin/Emails/Templates/BookingNotifications.php:244
+msgid "Sent 24 hours before the remaining payment is due."
+msgstr "Inviata 24 ore prima della scadenza del pagamento residuo."
+
+#: src/Admin/Emails/Templates/BookingNotifications.php:245
+msgid "Sent when an unpaid remainder cancels the booking."
+msgstr "Inviata quando un importo residuo non pagato annulla la prenotazione."
+
+#: src/Admin/Emails/Templates/BookingNotifications.php:246
+msgid "Sent when a change by your team moves the payment deadline."
+msgstr "Inviata quando una modifica del tuo team sposta la scadenza del pagamento."
+
+#: src/Admin/Emails/Templates/BookingNotifications.php:247
+msgid "Sent when a payment arrives after the booking was cancelled."
+msgstr "Inviata quando arriva un pagamento dopo l'annullamento della prenotazione."
 
 #: src/Admin/Emails/Templates/EmailPreview.php:29
 msgid "Send a test and see a live preview side-by-side."
@@ -6936,6 +7072,10 @@ msgstr[1] "Le prenotazioni possono essere effettuate fino a %d giorni prima."
 msgid "Rental cars"
 msgstr "Auto a noleggio"
 
+#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:480
+msgid "Paid when booking; the rest online before the free cancellation period ends."
+msgstr "Pagato alla prenotazione; il resto online prima della fine del periodo di cancellazione gratuita."
+
 #: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:472
 msgid "Paid when booking; the rest at pickup."
 msgstr "Pagato alla prenotazione; il resto al ritiro."
@@ -8367,6 +8507,50 @@ msgstr "L'importo del rimborso supera il saldo residuo"
 msgid "You do not have permission to move money on this booking."
 msgstr "Non hai i permessi per movimentare denaro su questa prenotazione."
 
+#. translators: 1: the booking's current refund status, 2: the WooCommerce order id.
+#: src/Admin/Payment/Refunds/Service.php:252
+#, php-format
+msgid "The refund record of this booking ('%1$s') cannot take another refund, so nothing was refunded. Refund order #%2$d from its WooCommerce order screen."
+msgstr "La registrazione di rimborso di questa prenotazione ('%1$s') non può accettare un altro rimborso, quindi non è stato rimborsato nulla. Rimborsa l'ordine #%2$d dalla sua schermata ordine di WooCommerce."
+
+#. translators: %d: the WooCommerce order id.
+#: src/Admin/Payment/Refunds/Service.php:316
+#, php-format
+msgid "Order #%d is not an order of this booking, so it was not refunded."
+msgstr "L'ordine #%d non è un ordine di questa prenotazione, quindi non è stato rimborsato."
+
+#. translators: %d: the WooCommerce order id.
+#: src/Admin/Payment/Refunds/Service.php:324
+#, php-format
+msgid "Order #%d was never paid, so there is nothing to refund on it."
+msgstr "L'ordine #%d non è mai stato pagato, quindi non c'è nulla da rimborsare."
+
+#. translators: %d: the WooCommerce order id.
+#: src/Admin/Payment/Refunds/Service.php:332
+#, php-format
+msgid "Order #%d also contains other items, so the share of this booking cannot be refunded automatically. Refund it by hand from the order."
+msgstr "L'ordine #%d contiene anche altri articoli, quindi la quota di questa prenotazione non può essere rimborsata automaticamente. Rimborsala a mano dall'ordine."
+
+#. translators: %d: the WooCommerce order id.
+#: src/Admin/Payment/Refunds/Service.php:344
+#, php-format
+msgid "The refund amount is more than order #%d can still give back."
+msgstr "L'importo del rimborso supera quello che l'ordine #%d può ancora restituire."
+
+#: src/Admin/Payment/Refunds/Service.php:373
+msgid "This booking has a late payment waiting for review. Use the late payment actions to refund or reopen it."
+msgstr "Questa prenotazione ha un pagamento in ritardo in attesa di revisione. Usa le azioni per i pagamenti in ritardo per rimborsarlo o riaprire la prenotazione."
+
+#: src/Admin/Payment/Refunds/Service.php:409
+msgid "This booking was paid in an order with other items, so its share cannot be refunded automatically. Refund it by hand from the order."
+msgstr "Questa prenotazione è stata pagata in un ordine con altri articoli, quindi la sua quota non può essere rimborsata automaticamente. Rimborsala a mano dall'ordine."
+
+#. translators: %s: the booking's current refund status, which has no edge to needs_review.
+#: src/Admin/Payment/Refunds/Service.php:426
+#, php-format
+msgid "This booking was paid in an order with other items, so its share cannot be refunded automatically, and it could not be flagged for review: its refund status is '%s'. Refund it by hand from the order."
+msgstr "Questa prenotazione è stata pagata in un ordine con altri articoli, quindi la sua quota non può essere rimborsata automaticamente, e non è stato possibile segnalarla per la revisione: il suo stato di rimborso è '%s'. Rimborsala a mano dall'ordine."
+
 #: src/Admin/Payment/Refunds/Service.php:184
 msgid "Refund not attempted: this request was not attributed to a user allowed to move money."
 msgstr "Rimborso non tentato: questa richiesta non è stata attribuita a un utente autorizzato a movimentare denaro."
@@ -8397,6 +8581,262 @@ msgstr "%1$s era già stato rimborsato prima di questo errore: %2$s"
 msgid "A mhmrentiva_refund_completed listener failed:"
 msgstr "Un listener di mhmrentiva_refund_completed non è riuscito:"
 
+#. translators: %d: the WooCommerce order id.
+#: src/Admin/Payment/Remaining/LatePayment.php:136
+#, php-format
+msgid "A payment (order #%d) arrived on this cancelled booking, but the booking could not be read, so the payment was not recorded as waiting for review yet. It will be tried again."
+msgstr "È arrivato un pagamento (ordine #%d) su questa prenotazione annullata, ma non è stato possibile leggere la prenotazione, quindi il pagamento non è ancora stato registrato come in attesa di revisione. Verrà ritentato."
+
+#. translators: 1: the WooCommerce order id, 2: the amount it collected, 3: the order already waiting for review.
+#: src/Admin/Payment/Remaining/LatePayment.php:166
+#, php-format
+msgid "A second payment (order #%1$d, %2$s) arrived on this cancelled booking while order #%3$d is still waiting for review. It was not applied: refund order #%1$d from its WooCommerce order screen."
+msgstr "È arrivato un secondo pagamento (ordine #%1$d, %2$s) su questa prenotazione annullata mentre l'ordine #%3$d è ancora in attesa di revisione. Non è stato applicato: rimborsa l'ordine #%1$d dalla sua schermata ordine di WooCommerce."
+
+#. translators: 1: the WooCommerce order id, 2: the amount it collected.
+#: src/Admin/Payment/Remaining/LatePayment.php:193
+#, php-format
+msgid "A payment (order #%1$d, %2$s) arrived after this booking was cancelled. It was not applied and the booking was not reopened. Refund that payment or reopen the booking from the booking's Refund box."
+msgstr "È arrivato un pagamento (ordine #%1$d, %2$s) dopo l'annullamento di questa prenotazione. Non è stato applicato e la prenotazione non è stata riaperta. Rimborsa quel pagamento o riapri la prenotazione dal riquadro Rimborso della prenotazione."
+
+#: src/Admin/Payment/Remaining/LatePayment.php:198
+msgid "The e-mail telling the customer that the payment is being reviewed could not be sent."
+msgstr "Non è stato possibile inviare l'email che informa il cliente che il pagamento è in fase di revisione."
+
+#: src/Admin/Payment/Remaining/LatePayment.php:304 src/Admin/Payment/Remaining/LatePayment.php:412
+msgid "No late payment is waiting on this booking."
+msgstr "Nessun pagamento in ritardo è in attesa su questa prenotazione."
+
+#. translators: %d: the WooCommerce order id.
+#: src/Admin/Payment/Remaining/LatePayment.php:313
+#, php-format
+msgid "Order #%d could not be loaded, so nothing was refunded. Check it in WooCommerce."
+msgstr "Non è stato possibile caricare l'ordine #%d, quindi non è stato rimborsato nulla. Controllalo in WooCommerce."
+
+#. translators: %d: the WooCommerce order id.
+#: src/Admin/Payment/Remaining/LatePayment.php:323
+#, php-format
+msgid "Order #%d has nothing left to refund: it was refunded in WooCommerce already. The late payment is no longer waiting."
+msgstr "L'ordine #%d non ha più nulla da rimborsare: è già stato rimborsato in WooCommerce. Il pagamento in ritardo non è più in attesa."
+
+#: src/Admin/Payment/Remaining/LatePayment.php:339
+msgid "Payment received after the booking was cancelled"
+msgstr "Pagamento ricevuto dopo l'annullamento della prenotazione"
+
+#. translators: %d: the WooCommerce order id.
+#: src/Admin/Payment/Remaining/LatePayment.php:359
+#, php-format
+msgid "The refund of the late payment was recorded on order #%d. Its payment method cannot send money back by itself: transfer the amount to the customer by hand, then confirm the transfer in the Refund box."
+msgstr "Il rimborso del pagamento in ritardo è stato registrato sull'ordine #%d. Il suo metodo di pagamento non può restituire il denaro da solo: trasferisci l'importo al cliente a mano, poi conferma il trasferimento nel riquadro Rimborso."
+
+#. translators: %d: the WooCommerce order id.
+#: src/Admin/Payment/Remaining/LatePayment.php:364
+#, php-format
+msgid "The late payment (order #%d) was refunded. Earlier payments of this booking were not touched."
+msgstr "Il pagamento in ritardo (ordine #%d) è stato rimborsato. I pagamenti precedenti di questa prenotazione non sono stati toccati."
+
+#: src/Admin/Payment/Remaining/LatePayment.php:423
+msgid "This booking's payment has already been refunded, so it cannot be reopened. Create a new booking instead."
+msgstr "Il pagamento di questa prenotazione è già stato rimborsato, quindi non può essere riaperta. Crea invece una nuova prenotazione."
+
+#: src/Admin/Payment/Remaining/LatePayment.php:428
+msgid "This booking has no vehicle or dates that can be checked, so it was not reopened. Refund the late payment instead."
+msgstr "Questa prenotazione non ha un veicolo o date che possano essere verificati, quindi non è stata riaperta. Rimborsa invece il pagamento in ritardo."
+
+#: src/Admin/Payment/Remaining/LatePayment.php:476
+msgid "The vehicle is booked or closed for these dates now, so the booking was not reopened. Refund the late payment, or move the booking to other dates first."
+msgstr "Il veicolo è ora prenotato o chiuso per queste date, quindi la prenotazione non è stata riaperta. Rimborsa il pagamento in ritardo oppure sposta prima la prenotazione ad altre date."
+
+#: src/Admin/Payment/Remaining/LatePayment.php:479
+msgid "This booking is no longer cancelled, so there is nothing to reopen. Reload the page."
+msgstr "Questa prenotazione non è più annullata, quindi non c'è nulla da riaprire. Ricarica la pagina."
+
+#: src/Admin/Payment/Remaining/LatePayment.php:482
+msgid "The availability of this booking could not be checked, so nothing was changed. Please try again in a moment."
+msgstr "Non è stato possibile verificare la disponibilità di questa prenotazione, quindi non è stato modificato nulla. Riprova tra un momento."
+
+#: src/Admin/Payment/Remaining/LatePayment.php:523
+msgid "The booking was reopened and the late payment was kept. It still owes a remainder: it will not be cancelled automatically, and the customer was told how long they have to pay or to cancel free of charge."
+msgstr "La prenotazione è stata riaperta e il pagamento in ritardo è stato mantenuto. Ha ancora un importo residuo da pagare: non verrà annullata automaticamente, e il cliente è stato informato di quanto tempo ha per pagare o annullare gratuitamente."
+
+#: src/Admin/Payment/Remaining/LatePayment.php:524
+msgid "The booking was reopened and the late payment was kept."
+msgstr "La prenotazione è stata riaperta e il pagamento in ritardo è stato mantenuto."
+
+#: src/Admin/Payment/Remaining/LatePayment.php:543
+msgid "The booking was reopened, but its refund record could not be updated because it was in use: it still says a refund is waiting for review. Close that review in the Refund box."
+msgstr "La prenotazione è stata riaperta, ma non è stato possibile aggiornare la sua registrazione di rimborso perché era in uso: indica ancora che un rimborso è in attesa di revisione. Chiudi quella revisione nel riquadro Rimborso."
+
+#: src/Admin/Payment/Remaining/LatePayment.php:598
+msgid "This booking is being changed elsewhere right now. Nothing was changed; please try again in a moment."
+msgstr "Questa prenotazione viene modificata altrove in questo momento. Non è stato modificato nulla; riprova tra un momento."
+
+#: src/Admin/Payment/Remaining/LatePayment.php:677
+msgid "Payment received after cancellation"
+msgstr "Pagamento ricevuto dopo l'annullamento"
+
+#. translators: 1: the WooCommerce order id, 2: the amount that can still be refunded on it.
+#: src/Admin/Payment/Remaining/LatePayment.php:681
+#, php-format
+msgid "Order #%1$d (%2$s) was paid after this booking was cancelled. It has not been applied. Refund it, or reopen the booking if its dates are still free."
+msgstr "L'ordine #%1$d (%2$s) è stato pagato dopo l'annullamento di questa prenotazione. Non è stato applicato. Rimborsalo oppure riapri la prenotazione se le sue date sono ancora libere."
+
+#: src/Admin/Payment/Remaining/LatePayment.php:690
+msgid "Refund this payment"
+msgstr "Rimborsa questo pagamento"
+
+#: src/Admin/Payment/Remaining/LatePayment.php:693
+msgid "Reopen the booking"
+msgstr "Riapri la prenotazione"
+
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:65
+msgid "Only an open booking whose remaining payment is collected online can be cancelled without refund."
+msgstr "Solo una prenotazione aperta il cui pagamento residuo viene incassato online può essere annullata senza rimborso."
+
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:69 src/Admin/Payment/Remaining/RemainingAdminCancel.php:86 src/Admin/Payment/Remaining/RemainingAdminCancel.php:100
+msgid "This booking's payments cannot be checked against its orders. Settle it in WooCommerce first."
+msgstr "I pagamenti di questa prenotazione non possono essere confrontati con i suoi ordini. Risolvi prima in WooCommerce."
+
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:73
+msgid "The customer can still pay or cancel free of charge, or the amount due came from a change they did not ask for. It cannot be cancelled without refund now."
+msgstr "Il cliente può ancora pagare o annullare gratuitamente, oppure l'importo dovuto deriva da una modifica che non ha richiesto. Ora non può essere annullata senza rimborso."
+
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:80
+msgid "The payment deadline of this booking has not passed yet."
+msgstr "La scadenza del pagamento di questa prenotazione non è ancora passata."
+
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:93
+msgid "Only a booking with a paid deposit and an unpaid remainder can be cancelled without refund."
+msgstr "Solo una prenotazione con acconto pagato e importo residuo non pagato può essere annullata senza rimborso."
+
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:147 src/Admin/Payment/Remaining/RemainingSchedule.php:396
+msgid "The remaining payment was not received by the deadline."
+msgstr "Il pagamento residuo non è stato ricevuto entro la scadenza."
+
+#. translators: 1: name of the administrator, 2: the reason they gave.
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:160
+#, php-format
+msgid "Cancelled without refund by %1$s: %2$s"
+msgstr "Annullata senza rimborso da %1$s: %2$s"
+
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:168
+msgid "Booking cancelled. Nothing was refunded."
+msgstr "Prenotazione annullata. Non è stato rimborsato nulla."
+
+#. translators: %s: number of bookings.
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:409
+#, php-format
+msgid "%s booking with an online remainder still owes money although its vehicle was handed over or its payment deadline passed. Send the customer a payment link from the booking."
+msgid_plural "%s bookings with an online remainder still owe money although their vehicle was handed over or their payment deadline passed. Send each customer a payment link from the booking."
+msgstr[0] "%s prenotazione con importo residuo online deve ancora del denaro anche se il suo veicolo è stato consegnato o la scadenza del pagamento è passata. Invia al cliente un link di pagamento dalla prenotazione."
+msgstr[1] "%s prenotazioni con importo residuo online devono ancora del denaro anche se i loro veicoli sono stati consegnati o la scadenza del pagamento è passata. Invia a ogni cliente un link di pagamento dalla prenotazione."
+
+#. translators: %s: number of bookings.
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:412
+#, php-format
+msgid "%s booking on hold is still unpaid after the 24 hours its customer was given. The site does not cancel it on its own: use \"Cancel without refund\" on the booking or send a payment link."
+msgid_plural "%s bookings on hold are still unpaid after the 24 hours their customers were given. The site does not cancel them on its own: use \"Cancel without refund\" on each booking or send a payment link."
+msgstr[0] "%s prenotazione in sospeso è ancora non pagata dopo le 24 ore concesse al cliente. Il sito non la annulla da solo: usa \"Annulla senza rimborso\" sulla prenotazione o invia un link di pagamento."
+msgstr[1] "%s prenotazioni in sospeso sono ancora non pagate dopo le 24 ore concesse ai clienti. Il sito non le annulla da solo: usa \"Annulla senza rimborso\" su ogni prenotazione o invia un link di pagamento."
+
+#. translators: %s: number of bookings.
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:415
+#, php-format
+msgid "%s payment arrived after its booking was cancelled and is waiting for you: refund it or reopen the booking."
+msgid_plural "%s payments arrived after their bookings were cancelled and are waiting for you: refund each one or reopen its booking."
+msgstr[0] "%s pagamento è arrivato dopo l'annullamento della sua prenotazione e ti sta aspettando: rimborsalo o riapri la prenotazione."
+msgstr[1] "%s pagamenti sono arrivati dopo l'annullamento delle loro prenotazioni e ti stanno aspettando: rimborsa ciascuno o riapri la rispettiva prenotazione."
+
+#. translators: %s: number of bookings.
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:418
+#, php-format
+msgid "%s booking has a bank transfer for its remainder waiting although the payment deadline has passed. It is not cancelled automatically: confirm the transfer in WooCommerce or use \"Cancel without refund\" on the booking."
+msgid_plural "%s bookings have a bank transfer for their remainder waiting although the payment deadline has passed. They are not cancelled automatically: confirm each transfer in WooCommerce or use \"Cancel without refund\" on the booking."
+msgstr[0] "%s prenotazione ha un bonifico bancario in attesa per il suo importo residuo anche se la scadenza del pagamento è passata. Non viene annullata automaticamente: conferma il bonifico in WooCommerce o usa \"Annulla senza rimborso\" sulla prenotazione."
+msgstr[1] "%s prenotazioni hanno un bonifico bancario in attesa per il loro importo residuo anche se la scadenza del pagamento è passata. Non vengono annullate automaticamente: conferma ogni bonifico in WooCommerce o usa \"Annulla senza rimborso\" sulla prenotazione."
+
+#. translators: %s: number of bookings.
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:421
+#, php-format
+msgid "%s booking entered by hand on a vehicle whose remainder is paid online has not been paid. Send the customer the payment link, or cancel the booking."
+msgid_plural "%s bookings entered by hand on vehicles whose remainder is paid online have not been paid. Send each customer the payment link, or cancel the booking."
+msgstr[0] "%s prenotazione inserita a mano su un veicolo il cui importo residuo si paga online non è stata pagata. Invia al cliente il link di pagamento o annulla la prenotazione."
+msgstr[1] "%s prenotazioni inserite a mano su veicoli il cui importo residuo si paga online non sono state pagate. Invia a ogni cliente il link di pagamento o annulla la prenotazione."
+
+#. translators: %s: number of bookings.
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:424
+#, php-format
+msgid "%s open booking made before the remainder became payable online still has a remainder to collect. It keeps the old flow, paid at pickup; the remainder is recorded in full only when it is paid through a payment link."
+msgid_plural "%s open bookings made before the remainder became payable online still have a remainder to collect. They keep the old flow, paid at pickup; a remainder is recorded in full only when it is paid through a payment link."
+msgstr[0] "%s prenotazione aperta fatta prima che l'importo residuo diventasse pagabile online ha ancora un importo residuo da incassare. Mantiene il vecchio flusso, pagamento al ritiro; l'importo residuo viene registrato per intero solo quando viene pagato tramite un link di pagamento."
+msgstr[1] "%s prenotazioni aperte fatte prima che l'importo residuo diventasse pagabile online hanno ancora un importo residuo da incassare. Mantengono il vecchio flusso, pagamento al ritiro; un importo residuo viene registrato per intero solo quando viene pagato tramite un link di pagamento."
+
+#. translators: %s: number of bookings.
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:427
+#, php-format
+msgid "%s booking with an online remainder cannot be settled automatically: it was paid in an order with other items or in more than one currency. It is never cancelled automatically and its refund is not made automatically; settle it in WooCommerce."
+msgid_plural "%s bookings with an online remainder cannot be settled automatically: they were paid in orders with other items or in more than one currency. They are never cancelled automatically and their refunds are not made automatically; settle them in WooCommerce."
+msgstr[0] "%s prenotazione con importo residuo online non può essere saldata automaticamente: è stata pagata in un ordine con altri articoli o in più di una valuta. Non viene mai annullata automaticamente e il suo rimborso non viene fatto automaticamente; risolvila in WooCommerce."
+msgstr[1] "%s prenotazioni con importo residuo online non possono essere saldate automaticamente: sono state pagate in ordini con altri articoli o in più di una valuta. Non vengono mai annullate automaticamente e i loro rimborsi non vengono fatti automaticamente; risolvile in WooCommerce."
+
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:435
+msgid "Completed, not paid"
+msgstr "Completata, non pagata"
+
+#: src/Admin/Payment/Remaining/RemainingAdminNotices.php:477
+msgid "Show these bookings"
+msgstr "Mostra queste prenotazioni"
+
+#: src/Admin/Payment/Remaining/RemainingCartRule.php:71
+msgid "Coupons cannot be used with a booking whose remainder is paid online by a deadline."
+msgstr "I coupon non possono essere usati con una prenotazione il cui importo residuo si paga online entro una scadenza."
+
+#: src/Admin/Payment/Remaining/RemainingCartRule.php:170
+msgid "This booking is paid on its own. Complete or remove the other items in your cart first, then add this booking again."
+msgstr "Questa prenotazione si paga da sola. Completa o rimuovi prima gli altri articoli nel carrello, poi aggiungi di nuovo questa prenotazione."
+
+#: src/Admin/Payment/Remaining/RemainingCartRule.php:228
+msgid "A booking that is paid online by a deadline is paid on its own. Complete it first, then continue shopping."
+msgstr "Una prenotazione pagata online entro una scadenza si paga da sola. Completala prima, poi continua con gli acquisti."
+
+#: src/Admin/Payment/Remaining/RemainingCartRule.php:233
+msgid "A booking that is paid online by a deadline is paid on its own. Remove the other items from your cart, or this booking, to continue."
+msgstr "Una prenotazione pagata online entro una scadenza si paga da sola. Rimuovi gli altri articoli dal carrello, oppure questa prenotazione, per continuare."
+
+#. translators: %s: date and time the remainder is due by.
+#: src/Admin/Payment/Remaining/RemainingCopy.php:73
+#, php-format
+msgid "Online by %s"
+msgstr "Online entro il %s"
+
+#. translators: %s: date and time the remainder is due by.
+#: src/Admin/Payment/Remaining/RemainingCopy.php:82
+#, php-format
+msgid "If the remainder is not paid by %s, the booking is cancelled and the deposit is not refunded."
+msgstr "Se l'importo residuo non viene pagato entro il %s, la prenotazione viene annullata e l'acconto non viene rimborsato."
+
+#: src/Admin/Payment/Remaining/RemainingHold.php:96
+msgid "This booking's remaining payment could not be checked against its orders (an order shared with other items, payments in more than one currency, or records that do not agree), so it was not cancelled at its payment deadline. Settle it in WooCommerce, then cancel or keep the booking yourself."
+msgstr "Il pagamento residuo di questa prenotazione non ha potuto essere confrontato con i suoi ordini (un ordine condiviso con altri articoli, pagamenti in più di una valuta o registrazioni che non coincidono), quindi non è stata annullata alla scadenza del pagamento. Risolvi in WooCommerce, poi annulla o mantieni tu la prenotazione."
+
+#. translators: %s: date and time.
+#: src/Admin/Payment/Remaining/RemainingHold.php:192
+#, php-format
+msgid "The booking changed without the customer asking: it will not be cancelled automatically for an unpaid remainder. The customer was e-mailed and can pay or cancel free of charge until %s."
+msgstr "La prenotazione è cambiata senza che il cliente lo chiedesse: non verrà annullata automaticamente per un importo residuo non pagato. Il cliente ha ricevuto un'email e può pagare o annullare gratuitamente fino al %s."
+
+#. translators: %s: date and time.
+#: src/Admin/Payment/Remaining/RemainingHold.php:194
+#, php-format
+msgid "The booking changed without the customer asking: it will not be cancelled automatically for an unpaid remainder. The e-mail to the customer could not be sent; they can pay or cancel free of charge until %s."
+msgstr "La prenotazione è cambiata senza che il cliente lo chiedesse: non verrà annullata automaticamente per un importo residuo non pagato. Non è stato possibile inviare l'email al cliente; può pagare o annullare gratuitamente fino al %s."
+
+#. translators: %s: the reason the cancellation was refused.
+#: src/Admin/Payment/Remaining/RemainingSchedule.php:427
+#, php-format
+msgid "A booking whose remaining payment was not received by its deadline could not be cancelled: %s"
+msgstr "Non è stato possibile annullare una prenotazione il cui pagamento residuo non è stato ricevuto entro la scadenza: %s"
+
 #: src/Admin/Payment/WooCommerce/CheckoutJourney.php:321
 msgid "Your booking"
 msgstr "La tua prenotazione"
@@ -8425,6 +8865,22 @@ msgstr "Prenotazione non valida."
 msgid "Access denied."
 msgstr "Accesso negato."
 
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:184
+msgid "This booking is cancelled, so no payment can be made for it. Reopen the booking first if it should still be paid."
+msgstr "Questa prenotazione è annullata, quindi non è possibile effettuare alcun pagamento. Riapri prima la prenotazione se deve ancora essere pagata."
+
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:187
+msgid "This booking is refunded, so no payment can be made for it. Reopen the booking first if it should still be paid."
+msgstr "Questa prenotazione è rimborsata, quindi non è possibile effettuare alcun pagamento. Riapri prima la prenotazione se deve ancora essere pagata."
+
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:193
+msgid "This booking was paid in an order that also contains other items, so its payments cannot be told apart. Refund or adjust that order in WooCommerce; a payment link cannot be sent for this booking."
+msgstr "Questa prenotazione è stata pagata in un ordine che contiene anche altri articoli, quindi i suoi pagamenti non possono essere distinti. Rimborsa o modifica quell'ordine in WooCommerce; non è possibile inviare un link di pagamento per questa prenotazione."
+
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:197
+msgid "This booking was paid in more than one currency, so the amount still due cannot be worked out. Settle it in WooCommerce; a payment link cannot be sent for this booking."
+msgstr "Questa prenotazione è stata pagata in più di una valuta, quindi l'importo ancora dovuto non può essere calcolato. Risolvi in WooCommerce; non è possibile inviare un link di pagamento per questa prenotazione."
+
 #: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:160
 msgid "This booking was already paid outside WooCommerce; collect the remaining balance the same way."
 msgstr "Questa prenotazione è già stata pagata al di fuori di WooCommerce; riscuoti il saldo residuo nello stesso modo."
@@ -8437,6 +8893,14 @@ msgstr "Impossibile creare l'ordine di pagamento. Riprova."
 msgid "No remaining amount due for this booking."
 msgstr "Nessun importo residuo dovuto per questa prenotazione."
 
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:214
+msgid "This booking already has an order waiting for payment. Wait for it to be paid or cancel it before sending a new link."
+msgstr "Questa prenotazione ha già un ordine in attesa di pagamento. Attendi che venga pagato o annullalo prima di inviare un nuovo link."
+
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:223
+msgid "The payment for this booking was refunded in full. Cancel this booking and create a new one to take payment again."
+msgstr "Il pagamento per questa prenotazione è stato rimborsato per intero. Annulla questa prenotazione e creane una nuova per incassare di nuovo un pagamento."
+
 #: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:277
 msgid "Booking product not found. Please contact support."
 msgstr "Prodotto della prenotazione non trovato. Contatta l'assistenza."
@@ -8444,6 +8908,10 @@ msgstr "Prodotto della prenotazione non trovato. Contatta l'assistenza."
 #: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:282
 msgid "Booking product could not be loaded."
 msgstr "Non è stato possibile caricare il prodotto della prenotazione."
+
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:502
+msgid "The amount still due on this booking does not match its payment records. Check its orders in WooCommerce: cancel an unpaid order that is no longer needed, or refund a payment that should not count, then send a new link."
+msgstr "L'importo ancora dovuto su questa prenotazione non corrisponde alle sue registrazioni di pagamento. Controlla i suoi ordini in WooCommerce: annulla un ordine non pagato che non serve più, oppure rimborsa un pagamento che non deve contare, poi invia un nuovo link."
 
 #. translators: 1: vehicle name, 2: booking ID
 #: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:347
@@ -8555,6 +9023,10 @@ msgstr "Data e ora di riconsegna"
 msgid "Deposit Payment"
 msgstr "Pagamento dell'acconto"
 
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:974
+msgid "The deposit is no longer available for this pickup time, so the full amount is now due. Please check the new total and place the order again."
+msgstr "L'acconto non è più disponibile per questo orario di ritiro, quindi ora è dovuto l'importo completo. Controlla il nuovo totale e ripeti l'ordine."
+
 #. translators: %d: the WooCommerce order id with no items.
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1307
 #, php-format
@@ -8665,6 +9137,14 @@ msgstr "Date di prenotazione non valide. Riprova."
 msgid "Sorry, the vehicle \"%1$s\" is no longer available for the selected dates (%2$s - %3$s). The vehicle may have been booked by another customer. Please select different dates or another vehicle."
 msgstr "Il veicolo \"%1$s\" non è più disponibile per le date selezionate (%2$s - %3$s). Il veicolo potrebbe essere stato prenotato da un altro cliente. Seleziona date diverse o un altro veicolo."
 
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3239
+msgid "The amount for this booking no longer matches its payment option. Please check your cart and place the order again."
+msgstr "L'importo di questa prenotazione non corrisponde più alla sua opzione di pagamento. Controlla il carrello e ripeti l'ordine."
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3244
+msgid "Booking cancelled: the amount paid does not match the deposit of the booking."
+msgstr "Prenotazione annullata: l'importo pagato non corrisponde all'acconto della prenotazione."
+
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3047
 msgid "Booking cancelled: Vehicle is not available for rental."
 msgstr "Prenotazione annullata: il veicolo non è disponibile per il noleggio."
@@ -8697,6 +9177,18 @@ msgstr "L'ordine #%1$d della prenotazione #%2$d è stato annullato/non è riusci
 msgid "The payment failed. The booking waits for payment: the customer can pay again on this order. If no payment comes in time, the booking is cancelled automatically."
 msgstr "Il pagamento non è riuscito. La prenotazione è in attesa di pagamento: il cliente può pagare di nuovo su questo ordine. Se il pagamento non arriva in tempo, la prenotazione viene annullata automaticamente."
 
+#. translators: 1: the WooCommerce order id, 2: number of attempts.
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4067
+#, php-format
+msgid "The payment of order #%1$d could not be dealt with in %2$d attempts; from now on it is retried only once a day. Check the order in WooCommerce: refund it, or correct the booking by hand."
+msgstr "Il pagamento dell'ordine #%1$d non ha potuto essere gestito in %2$d tentativi; da ora viene ritentato solo una volta al giorno. Controlla l'ordine in WooCommerce: rimborsalo o correggi la prenotazione a mano."
+
+#. translators: %d: the WooCommerce order id.
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4095
+#, php-format
+msgid "The remaining payment of a booking (order #%d) could not be dealt with now: the booking was being changed elsewhere or could not be read. The balance was left unchanged and the payment will be retried in a minute."
+msgstr "Il pagamento residuo di una prenotazione (ordine #%d) non ha potuto essere gestito ora: la prenotazione veniva modificata altrove o non è stato possibile leggerla. Il saldo è rimasto invariato e il pagamento verrà ritentato tra un minuto."
+
 #. translators: %d: the WooCommerce order id.
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3648
 #, php-format
@@ -8727,6 +9219,10 @@ msgstr "È arrivato un pagamento su questa prenotazione tramite l'ordine #%1$d, 
 msgid "A payment arrived on this booking for an amount that is no longer current (order #%1$d collected %2$s; the remaining amount is %3$s). The remaining amount was left unchanged: check it and correct it by hand."
 msgstr "È arrivato un pagamento su questa prenotazione per un importo non più attuale (l'ordine #%1$d ha incassato %2$s; l'importo residuo è %3$s). L'importo residuo è rimasto invariato: controllalo e correggilo manualmente."
 
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4468
+msgid "The booking was completed, but its order is still waiting for payment, so the order was not marked completed."
+msgstr "La prenotazione è stata completata, ma il suo ordine è ancora in attesa di pagamento, quindi l'ordine non è stato contrassegnato come completato."
+
 #. translators: 1: the WooCommerce order id, 2: the amount the order collected, 3: the booking's current remaining amount.
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3812
 #, php-format
@@ -8744,6 +9240,10 @@ msgstr "La prenotazione è stata annullata, quindi anche il suo ordine è stato 
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4074
 msgid "Payment Options"
 msgstr "Opzioni di pagamento"
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4723
+msgid "Pay the deposit now and the remaining amount online before the free cancellation period ends"
+msgstr "Paga subito l'acconto e l'importo residuo online prima della fine del periodo di cancellazione gratuita"
 
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4088
 msgid "Pay deposit for booking, pay remaining amount at vehicle delivery"
@@ -9331,6 +9831,18 @@ msgstr "Impostazioni aggiornate"
 msgid "Select image"
 msgstr "Seleziona un'immagine"
 
+#: src/Admin/Settings/Core/SettingsSanitizer.php:656
+msgid "Remaining payments are now collected online: you can no longer mark a remainder as paid in cash for your own vehicles; it is paid through a payment link."
+msgstr "I pagamenti residui ora vengono incassati online: non puoi più contrassegnare un importo residuo come pagato in contanti per i tuoi veicoli; si paga tramite un link di pagamento."
+
+#: src/Admin/Settings/Core/SettingsSanitizer.php:657
+msgid "Manual bookings on these vehicles are created in full, with a payment link instead of an offline payment."
+msgstr "Le prenotazioni manuali su questi veicoli vengono create per l'importo completo, con un link di pagamento al posto di un pagamento offline."
+
+#: src/Admin/Settings/Core/SettingsSanitizer.php:658
+msgid "When pickup is less than the cancellation period plus 24 hours away, the deposit option is not offered."
+msgstr "Quando il ritiro è tra meno del periodo di cancellazione più 24 ore, l'opzione acconto non viene offerta."
+
 #: src/Admin/Settings/Core/SettingsSanitizer.php:770 src/Admin/Setup/SetupWizard.php:130
 msgid "No custom color was chosen, so the accent color stays Automatic."
 msgstr "Non è stato scelto alcun colore personalizzato, quindi il colore in risalto resta Automatico."
@@ -9526,6 +10038,22 @@ msgstr "Termine di pagamento (minuti)"
 #: src/Admin/Settings/Groups/BookingSettings.php:196
 msgid "Minutes allowed for payment completion. Set to 0 to disable deadline."
 msgstr "Minuti concessi per completare il pagamento. Imposta 0 per disabilitare il termine."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:204
+msgid "Remaining payment"
+msgstr "Pagamento residuo"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:206
+msgid "At pickup"
+msgstr "Al ritiro"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:207
+msgid "Online, by the end of the free cancellation period"
+msgstr "Online, entro la fine del periodo di cancellazione gratuita"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:209
+msgid "Online: the customer pays the remainder through your site before the free cancellation period ends. If it is not paid, the booking is cancelled and the deposit is not refunded. With this setting you cannot mark a remainder as paid in cash for your own vehicles, manual bookings are created with a payment link, and the deposit option is hidden when pickup is less than the cancellation period plus 24 hours away."
+msgstr "Online: il cliente paga l'importo residuo tramite il tuo sito prima della fine del periodo di cancellazione gratuita. Se non viene pagato, la prenotazione viene annullata e l'acconto non viene rimborsato. Con questa impostazione non puoi contrassegnare un importo residuo come pagato in contanti per i tuoi veicoli, le prenotazioni manuali vengono create con un link di pagamento e l'opzione acconto viene nascosta quando il ritiro è tra meno del periodo di cancellazione più 24 ore."
 
 #: src/Admin/Settings/Groups/BookingSettings.php:203
 msgid "Enable Auto Cancel"
@@ -13350,6 +13878,12 @@ msgstr "incluse maiuscole, minuscole, numeri e caratteri speciali"
 msgid "Confirm New Password"
 msgstr "Conferma nuova password"
 
+#. translators: 1: remaining amount, 2: "Online by {date}".
+#: templates/account/booking-detail.php:87
+#, php-format
+msgid "Deposit paid, %1$s remaining. %2$s"
+msgstr "Acconto pagato, restano %1$s. %2$s"
+
 #. translators: %s: amount due at pickup.
 #: templates/account/booking-detail.php:84
 #, php-format
@@ -13826,6 +14360,22 @@ msgstr "Il rimborso per la prenotazione #%s è stato elaborato."
 msgid "If you have any questions about this refund, please contact us."
 msgstr "Per qualsiasi domanda su questo rimborso, contattaci."
 
+#. translators: %s: date and time.
+#: templates/emails/remaining-expired-customer.html.php:18
+#, php-format
+msgid "The remaining payment was not received by %s, so the booking was cancelled. The deposit is not refunded."
+msgstr "Il pagamento residuo non è stato ricevuto entro il %s, quindi la prenotazione è stata annullata. L'acconto non viene rimborsato."
+
+#. translators: %s: vehicle or service name.
+#: templates/emails/remaining-hold-customer.html.php:18
+#, php-format
+msgid "We changed your booking of %s. Please check the amount and the date below."
+msgstr "Abbiamo modificato la tua prenotazione di %s. Controlla l'importo e la data qui sotto."
+
+#: templates/emails/remaining-hold-customer.html.php:34 templates/emails/remaining-reminder-customer.html.php:35
+msgid "Pay by:"
+msgstr "Paga entro:"
+
 #. translators: %s: vehicle/service name.
 #: templates/emails/remaining-payment-link-customer.html.php:18
 #, php-format
@@ -13840,9 +14390,31 @@ msgstr "Puoi pagare questo importo online in modo sicuro facendo clic sul pulsan
 msgid "Complete Payment"
 msgstr "Completa il pagamento"
 
+#. translators: 1: date and time the payment is due, 2: date and time until which the booking can be cancelled free of charge.
+#: templates/emails/remaining-hold-customer.html.php:51
+#, php-format
+msgid "Please pay the remaining amount by %1$s, or cancel free of charge until %2$s."
+msgstr "Paga l'importo residuo entro il %1$s oppure annulla gratuitamente fino al %2$s."
+
+#. translators: %s: booking number.
+#: templates/emails/remaining-late-payment-customer.html.php:18
+#, php-format
+msgid "Your payment for booking #%s arrived after the booking was cancelled. Our team is reviewing it and will get back to you."
+msgstr "Il tuo pagamento per la prenotazione #%s è arrivato dopo l'annullamento della prenotazione. Il nostro team lo sta verificando e ti ricontatterà."
+
 #: templates/emails/remaining-payment-link-customer.html.php:44
 msgid "If the button does not work, contact us and we will be happy to help."
 msgstr "Se il pulsante non funziona, contattaci e saremo felici di aiutarti."
+
+#. translators: 1: vehicle or service name, 2: date and time.
+#: templates/emails/remaining-reminder-customer.html.php:18
+#, php-format
+msgid "The remaining payment for your booking of %1$s is due by %2$s."
+msgstr "Il pagamento residuo per la tua prenotazione di %1$s scade il %2$s."
+
+#: templates/emails/remaining-reminder-customer.html.php:48
+msgid "If it is not paid by then, the booking is cancelled and the deposit is not refunded."
+msgstr "Se non viene pagato entro tale data, la prenotazione viene annullata e l'acconto non viene rimborsato."
 
 #. translators: %s: customer name.
 #: templates/emails/welcome-customer.html.php:10

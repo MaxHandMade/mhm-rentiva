@@ -38,6 +38,27 @@
  *     into the header, and column-0 anchors ignored indented entries entirely
  *     (both from the review of Lite #48).
  *
+ * The scan above only sees entries the catalog HAS, so a string the catalog
+ * lacks altogether would pass. When the domain's template sits next to the
+ * catalog (languages/<domain>.pot, the domain being the catalog's file name
+ * without its -<locale>.po tail), the two are compared by (msgctxt, msgid):
+ *   missing_from_catalog -- the template has the string, the catalog does not:
+ *                           WordPress shows it in its source language and the
+ *                           empty/fuzzy checks above never get to see it
+ *   not_in_template      -- a live (non-#~) catalog entry the template no longer
+ *                           has: the plugin dropped the string and the catalog
+ *                           still carries it
+ * A catalog with no template next to it is named in the output ("SABLON YOK"),
+ * and what that does to the exit code depends on how the catalog got into the
+ * scan set:
+ *   - found by the default / --plugin-dir glob: exit 2. The full scan of a
+ *     plugin that ships a template must not fall back to the blind state this
+ *     comparison exists to end just because the .pot was deleted, renamed or
+ *     does not match the catalog's name; a green step with a warning line nobody
+ *     reads is that blind state. Findings (exit 1) still take precedence.
+ *   - named on the command line: exit unchanged. That is how a one-off catalog
+ *     or a fixture without a template is checked on purpose.
+ *
  * Not findings: the header entry, and obsolete (#~) entries, which WP-CLI does
  * not compile.
  *
@@ -49,8 +70,10 @@
  *   php bin/check-po-untranslated.php --plugin-dir <plugin root>
  *   Default scan set: every languages/*.po in this plugin.
  *
- * Exit codes: 0 = clean · 1 = untranslated entries found · 2 = nothing to read
- * (a named catalog is missing, or the scan set is empty). Never a silent pass.
+ * Exit codes: 0 = clean · 1 = untranslated, missing or surplus entries found ·
+ * 2 = nothing to read or compare (a named catalog is missing, a template that
+ * exists cannot be read, the scan set is empty, or a globbed catalog has no
+ * template). Never a silent pass.
  *
  * @package MHM_Rentiva
  */
@@ -228,6 +251,75 @@ function mhmrentiva_find_untranslated_entries(string $path, int &$scanned = 0): 
 }
 
 /**
+ * Where the template of a catalog lives: languages/<domain>.pot beside it.
+ *
+ * The domain is the catalog's file name without its -<locale>.po tail
+ * (mhm-rentiva-tr_TR.po -> mhm-rentiva.pot); a name with no locale tail is
+ * its own domain (clean.po -> clean.pot).
+ *
+ * @return string|null Path of the template, or null when there is none.
+ */
+function mhmrentiva_template_for_catalog(string $catalog): ?string
+{
+    // A name without a locale tail (clean.po) is its own domain: clean.pot.
+    $domain = preg_match('/^(.+)-[a-z]{2,3}(?:[_-][A-Za-z0-9]+)*\.po$/', basename($catalog), $m) === 1
+        ? $m[1]
+        : preg_replace('/\.po$/', '', basename($catalog));
+
+    $pot = dirname($catalog) . '/' . $domain . '.pot';
+
+    return is_file($pot) ? $pot : null;
+}
+
+/**
+ * Compare a catalog with its template by (msgctxt, msgid).
+ *
+ * Header entries and obsolete (#~) entries take no part, on either side.
+ *
+ * @param string $catalog  The .po.
+ * @param string $template The .pot.
+ * @return array<int, array{msgid: string, context: string, reason: string}>
+ *         missing_from_catalog first (template order), then not_in_template.
+ */
+function mhmrentiva_find_catalog_drift(string $catalog, string $template): array
+{
+    $keys = static function (string $path): array {
+        $contents = file_get_contents($path);
+        $out      = [];
+        if ($contents === false) {
+            return $out;
+        }
+        foreach (mhmrentiva_po_entries($contents) as $entry) {
+            if ($entry['msgid'] === '' && $entry['context'] === '') {
+                continue;
+            }
+            $out[ $entry['context'] . "\x04" . $entry['msgid'] ] = [
+                'msgid'   => $entry['msgid'],
+                'context' => $entry['context'],
+            ];
+        }
+        return $out;
+    };
+
+    $have = $keys($catalog);
+    $want = $keys($template);
+
+    $findings = [];
+    foreach ($want as $key => $entry) {
+        if (! isset($have[ $key ])) {
+            $findings[] = $entry + [ 'reason' => 'missing_from_catalog' ];
+        }
+    }
+    foreach ($have as $key => $entry) {
+        if (! isset($want[ $key ])) {
+            $findings[] = $entry + [ 'reason' => 'not_in_template' ];
+        }
+    }
+
+    return $findings;
+}
+
+/**
  * CLI entry point.
  *
  * Guarded against the resolved entry script so the PHPUnit gate -- and
@@ -251,6 +343,8 @@ if (PHP_SAPI === 'cli' && isset($argv[0]) && realpath($argv[0]) === realpath(__F
         $catalogs[] = $args[ $i ];
     }
 
+    $explicit = $catalogs !== [];
+
     if ($catalogs === []) {
         $catalogs = glob($plugin_dir . '/languages/*.po') ?: [];
     }
@@ -265,10 +359,13 @@ if (PHP_SAPI === 'cli' && isset($argv[0]) && realpath($argv[0]) === realpath(__F
         'missing_msgstr'      => 'MSGSTR YOK',
         'missing_plural_form' => 'COGUL FORM EKSIK',
         'fuzzy'               => 'FUZZY (tahmin, gozden gecirilmemis)',
+        'missing_from_catalog' => 'KATALOGDA YOK (sablonda var)',
+        'not_in_template'      => 'SABLONDA YOK (katalogda fazla)',
     ];
 
     $total_findings = 0;
     $total_scanned  = 0;
+    $no_template    = [];
 
     foreach ($catalogs as $catalog) {
         if (! is_file($catalog)) {
@@ -280,7 +377,29 @@ if (PHP_SAPI === 'cli' && isset($argv[0]) && realpath($argv[0]) === realpath(__F
         $findings = mhmrentiva_find_untranslated_entries($catalog, $scanned);
         $total_scanned += $scanned;
 
-        printf("%s · incelenen girdi: %d · cevrilmemis: %d\n", basename($catalog), $scanned, count($findings));
+        $template = mhmrentiva_template_for_catalog($catalog);
+        $drift    = [];
+        if ($template !== null) {
+            if (! is_readable($template)) {
+                fwrite(STDERR, "[ERROR] Sablon okunamadi: {$template}\n");
+                exit(2);
+            }
+            $drift = mhmrentiva_find_catalog_drift($catalog, $template);
+        } else {
+            $no_template[] = basename($catalog);
+        }
+
+        $untranslated = count($findings);
+        $findings     = array_merge($findings, $drift);
+
+        printf("%s · incelenen girdi: %d · cevrilmemis: %d", basename($catalog), $scanned, $untranslated);
+        if ($template !== null) {
+            printf(" · sablon: %s · katalogda eksik/fazla: %d", basename($template), count($drift));
+        }
+        echo "\n";
+        if ($template === null) {
+            echo "  SABLON YOK            .pot katalogun yaninda bulunamadi; eksik/fazla girdi taranmadi\n";
+        }
 
         foreach ($findings as $f) {
             $total_findings++;
@@ -295,10 +414,18 @@ if (PHP_SAPI === 'cli' && isset($argv[0]) && realpath($argv[0]) === realpath(__F
     }
 
     if ($total_findings > 0) {
-        printf("\n%d cevrilmemis girdi. WordPress bunlari kaynak dilde (ya da tahmin olarak) gosterir.\n", $total_findings);
+        printf("\n%d bulgu (cevrilmemis, katalogda eksik ya da sablonda olmayan girdi). WordPress bunlari kaynak dilde (ya da tahmin olarak) gosterir.\n", $total_findings);
         exit(1);
     }
 
+    if ($no_template !== [] && ! $explicit) {
+        fprintf(STDERR, "\n[ERROR] Sablonu bulunamayan katalog (eksik/fazla girdi taranamadi): %s\n", implode(', ', $no_template));
+        exit(2);
+    }
+
     printf("\n[OK] %d girdinin hepsi cevrilmis.\n", $total_scanned);
+    if ($no_template !== []) {
+        printf("[UYARI] Sablonu bulunamayan katalog (eksik/fazla girdi taranmadi): %s\n", implode(', ', $no_template));
+    }
     exit(0);
 }

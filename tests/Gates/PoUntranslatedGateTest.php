@@ -23,6 +23,11 @@ use WP_UnitTestCase;
  * with `msgstr ""` and continue on the next lines. A gate that reports those is
  * wrong, and clean.po failing is how that would show.
  *
+ * The scan only sees entries a catalog has, so it also compares the catalog
+ * with the domain's .pot (see "Strings the catalog lacks" below): clean.po has
+ * its clean.pot and stays clean, drift.po differs from drift.pot in exactly the
+ * ways the two template findings name.
+ *
  * Like I18nPlaceholderParityTest, this requires the scanner and drives it, so
  * the CI step and the suite cannot disagree about what counts as untranslated.
  */
@@ -202,6 +207,125 @@ final class PoUntranslatedGateTest extends WP_UnitTestCase
         $this->assertSame(array(), $this->scan($path), 'WP-CLI skips disabled (#~) entries when it compiles; so does this gate.');
     }
 
+    // ── Strings the catalog lacks, and strings the template dropped ──
+
+    public function test_the_clean_fixture_matches_its_template(): void
+    {
+        $this->assertSame(array(), $this->drift($this->fixture('clean.po'), $this->fixture('clean.pot')));
+        $this->assertSame(0, $this->cli(array( $this->fixture('clean.po') ))['code']);
+    }
+
+    public function test_the_drift_fixture_reports_both_template_findings_by_name(): void
+    {
+        $by_msgid = array();
+        foreach ($this->drift($this->fixture('drift.po'), $this->fixture('drift.pot')) as $finding) {
+            $by_msgid[ $finding['context'] . '|' . $finding['msgid'] ] = $finding['reason'];
+        }
+        ksort($by_msgid);
+
+        $this->assertSame(
+            array(
+                'endpoint slug|DRIFT-CONTEXT-ABSENT' => 'missing_from_catalog',
+                'other context|Save'                 => 'missing_from_catalog',
+                'wrong context|Save'                 => 'not_in_template',
+                '|DRIFT-ABSENT-FROM-CATALOG'         => 'missing_from_catalog',
+                '|DRIFT-NOT-IN-TEMPLATE'             => 'not_in_template',
+            ),
+            $by_msgid,
+            'The context is part of the key: the same msgid under another msgctxt is another string. The obsolete entry takes no part.'
+        );
+    }
+
+    public function test_the_cli_exits_one_on_template_drift_and_names_it(): void
+    {
+        $run = $this->cli(array( $this->fixture('drift.po') ));
+
+        $this->assertSame(1, $run['code'], $run['output']);
+        $this->assertStringContainsString('DRIFT-ABSENT-FROM-CATALOG', $run['output']);
+        $this->assertStringContainsString('DRIFT-NOT-IN-TEMPLATE', $run['output']);
+        $this->assertStringNotContainsString('DRIFT-OBSOLETE-IS-IGNORED', $run['output']);
+    }
+
+    public function test_a_catalog_without_a_template_is_said_so_and_does_not_fail_on_that_alone(): void
+    {
+        $path = $this->write_catalog("msgid \"\"\nmsgstr \"\"\n\nmsgid \"Save\"\nmsgstr \"Kaydet\"\n");
+
+        $run = $this->cli(array( $path ));
+
+        $this->assertSame(0, $run['code'], $run['output']);
+        $this->assertStringContainsString('SABLON YOK', $run['output'], 'A skipped comparison must be visible, not silent.');
+    }
+
+    public function test_a_named_catalog_without_a_template_exits_zero_and_is_named_with_a_closing_warning(): void
+    {
+        $path = $this->write_catalog("msgid \"\"\nmsgstr \"\"\n\nmsgid \"Save\"\nmsgstr \"Kaydet\"\n");
+
+        $run = $this->cli(array( $path ));
+
+        $this->assertSame(0, $run['code'], $run['output']);
+        $this->assertStringContainsString('[UYARI] Sablonu bulunamayan katalog (eksik/fazla girdi taranmadi): ' . basename($path), $run['output']);
+    }
+
+    public function test_a_globbed_scan_with_a_catalog_lacking_its_template_exits_two(): void
+    {
+        $dir = sys_get_temp_dir() . '/mhm-po-gate-' . wp_generate_password(8, false);
+        mkdir($dir . '/languages', 0777, true);
+        $po = $dir . '/languages/my-plugin-de_DE.po';
+        file_put_contents($po, "msgid \"\"\nmsgstr \"\"\n\nmsgid \"One\"\nmsgstr \"Eins\"\n");
+
+        try {
+            $run = $this->cli(array( '--plugin-dir', $dir ));
+            $this->assertSame(2, $run['code'], $run['output']);
+            $this->assertStringContainsString('SABLON YOK', $run['output']);
+            $this->assertStringContainsString('my-plugin-de_DE.po', $run['output']);
+        } finally {
+            unlink($po);
+            rmdir($dir . '/languages');
+            rmdir($dir);
+        }
+    }
+
+    public function test_a_hyphenated_locale_tail_and_a_crlf_template_resolve_to_the_domain(): void
+    {
+        $dir = sys_get_temp_dir() . '/mhm-po-gate-' . wp_generate_password(8, false);
+        mkdir($dir . '/languages', 0777, true);
+        $pot = $dir . '/languages/my-plugin.pot';
+        $po  = $dir . '/languages/my-plugin-ca-valencia.po';
+        file_put_contents($pot, "msgid \"\"\r\nmsgstr \"\"\r\n\r\nmsgid \"One\"\r\nmsgstr \"\"\r\n");
+        file_put_contents($po, "msgid \"\"\nmsgstr \"\"\n\nmsgid \"One\"\nmsgstr \"Un\"\n");
+
+        try {
+            $run = $this->cli(array( '--plugin-dir', $dir ));
+            $this->assertSame(0, $run['code'], $run['output']);
+            $this->assertStringContainsString('sablon: my-plugin.pot', $run['output']);
+        } finally {
+            unlink($pot);
+            unlink($po);
+            rmdir($dir . '/languages');
+            rmdir($dir);
+        }
+    }
+
+    public function test_a_locale_tailed_catalog_finds_the_template_of_its_domain(): void
+    {
+        $dir = sys_get_temp_dir() . '/mhm-po-gate-' . wp_generate_password(8, false);
+        mkdir($dir, 0777, true);
+        $pot = $dir . '/my-plugin.pot';
+        $po  = $dir . '/my-plugin-de_DE.po';
+        file_put_contents($pot, "msgid \"\"\nmsgstr \"\"\n\nmsgid \"One\"\nmsgstr \"\"\n\nmsgid \"Two\"\nmsgstr \"\"\n");
+        file_put_contents($po, "msgid \"\"\nmsgstr \"\"\n\nmsgid \"One\"\nmsgstr \"Eins\"\n");
+
+        try {
+            $run = $this->cli(array( $po ));
+            $this->assertSame(1, $run['code'], $run['output']);
+            $this->assertStringContainsString('Two', $run['output']);
+        } finally {
+            unlink($pot);
+            unlink($po);
+            rmdir($dir);
+        }
+    }
+
     // ── The command line ────────────────────────────────────
 
     public function test_the_cli_exits_zero_on_the_clean_fixture(): void
@@ -262,6 +386,16 @@ final class PoUntranslatedGateTest extends WP_UnitTestCase
         require_once dirname(__DIR__, 2) . '/bin/check-po-untranslated.php';
 
         return mhmrentiva_find_untranslated_entries($path, $scanned);
+    }
+
+    /**
+     * @return array<int, array{msgid: string, context: string, reason: string}>
+     */
+    private function drift(string $catalog, string $template): array
+    {
+        require_once dirname(__DIR__, 2) . '/bin/check-po-untranslated.php';
+
+        return mhmrentiva_find_catalog_drift($catalog, $template);
     }
 
     private function fixture(string $name): string

@@ -6240,10 +6240,6 @@ msgstr "VIP"
 msgid "Invalid customer ID."
 msgstr "Geçersiz müşteri kimliği."
 
-#: src/Admin/Customers/CustomersPage.php:341
-msgid "Customers List"
-msgstr "Müşteri listesi"
-
 #: src/Admin/Customers/CustomersPage.php:351
 #: src-react/admin/customers/components/CustomerPanel.jsx:44
 #: src-react/admin/customers/components/CustomerPanel.jsx:58
