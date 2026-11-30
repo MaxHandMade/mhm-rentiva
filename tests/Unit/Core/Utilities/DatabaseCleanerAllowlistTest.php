@@ -115,6 +115,7 @@ final class DatabaseCleanerAllowlistTest extends WP_UnitTestCase
 		'_mhmrentiva_listing_applied_at',
 		// Pro's commission bridge marks an order whose commission is held while
 		// no commission policy is active, until a saved rate replays it.
+		'_mhmrentiva_commission_held',
 		'_mhmrentiva_commission_pending_policy',
 		'_mhmrentiva_iban_change_status',
 		'_mhmrentiva_pending_iban',
