@@ -10,6 +10,7 @@ use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Refunds\Service;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
+use MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use WP_UnitTestCase;
 
@@ -333,6 +334,85 @@ final class PaymentStateOrderChannelTest extends WP_UnitTestCase
 		$this->assertSame(Money::toMinor('108'), $state->paid());
 		$this->assertSame(Money::toMinor('90'), $state->paidThroughOrders());
 		$this->assertSame(Money::toMinor('10'), Money::toMinor('100') - $state->paidThroughOrders(), 'The debt is 10, not 0.');
+	}
+
+	/** A paid order of 90 + 18 tax, priced without tax, carrying the booking. */
+	private function tax_exclusive_order(int $booking_id): \WC_Order
+	{
+		$product = $this->ensure_booking_product();
+		$order   = wc_create_order(array( 'status' => 'pending' ));
+		$item    = new \WC_Order_Item_Product();
+		$item->set_product($product);
+		$item->set_quantity(1);
+		$item->set_subtotal(90);
+		$item->set_total(90);
+		$order->add_item($item);
+		$order->set_prices_include_tax(false);
+		$order->set_cart_tax(18);
+		$order->set_total(108);
+		$order->save();
+		$order->update_status('processing');
+		$order->update_meta_data('_mhmrentiva_booking_id', $booking_id);
+		$order->save();
+		update_post_meta($booking_id, '_mhmrentiva_woocommerce_order_id', $order->get_id());
+
+		return $order;
+	}
+
+	public function test_tax_exclusive_partial_refund_counts_net_of_its_tax(): void
+	{
+		$booking_id = $this->booking(RemainingPolicy::ONLINE, '100');
+		$order      = $this->tax_exclusive_order($booking_id);
+
+		// Half the order back, as an amount: 54 of 108, of which 9 is tax.
+		$refund = wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '54', 'refund_payment' => false ));
+		$this->assertInstanceOf(\WC_Order_Refund::class, $refund);
+
+		$state = PaymentState::forBooking($booking_id, true);
+
+		$this->assertSame(Money::toMinor('54'), $state->refunded(), 'What the customer got back, with tax.');
+		$this->assertSame(Money::toMinor('45'), $state->paidThroughOrders(), 'Half the net 90 stays.');
+	}
+
+	public function test_tax_exclusive_full_refund_leaves_nothing_paid_not_less(): void
+	{
+		$booking_id = $this->booking(RemainingPolicy::ONLINE, '100');
+		$order      = $this->tax_exclusive_order($booking_id);
+
+		$refund = wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '108', 'refund_payment' => false ));
+		$this->assertInstanceOf(\WC_Order_Refund::class, $refund);
+
+		$state = PaymentState::forBooking($booking_id, true);
+
+		$this->assertSame(0, $state->paidThroughOrders(), 'A fully refunded order counts 0, not minus its tax.');
+		$this->assertSame(Money::toMinor('100'), RemainingPaymentHandler::online_due_minor($booking_id), 'The whole total is owed again.');
+	}
+
+	public function test_tax_exclusive_line_refund_reads_the_recorded_tax(): void
+	{
+		$booking_id = $this->booking(RemainingPolicy::ONLINE, '100');
+		$order      = $this->tax_exclusive_order($booking_id);
+
+		// A line refund that gives back the whole 18 tax and 30 of the 90.
+		$refund = wc_create_refund(
+			array(
+				'order_id'       => $order->get_id(),
+				'amount'         => '48',
+				'refund_payment' => false,
+				'line_items'     => array(),
+			)
+		);
+		$this->assertInstanceOf(\WC_Order_Refund::class, $refund);
+		// The tax line WooCommerce writes on a refund made line by line.
+		$tax = new \WC_Order_Item_Tax();
+		$tax->set_rate_id(1);
+		$tax->set_tax_total(-18);
+		$refund->add_item($tax);
+		$refund->save();
+
+		$state = PaymentState::forBooking($booking_id, true);
+
+		$this->assertSame(Money::toMinor('60'), $state->paidThroughOrders(), 'The recorded refund tax is used: 90 - 30.');
 	}
 
 	public function test_cached_variant_cleared_on_status_change(): void

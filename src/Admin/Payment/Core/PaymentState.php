@@ -66,6 +66,7 @@ final class PaymentState {
 		private readonly bool   $mixed_currency = false,
 		private readonly int    $wc_paid_tax = 0,
 		private readonly bool   $unattributable = false,
+		private readonly int    $wc_refunded_tax = 0,
 	) {
 	}
 
@@ -111,6 +112,7 @@ final class PaymentState {
 		$paid       = 0;
 		$paid_tax   = 0;
 		$refunded   = 0;
+		$refund_tax = 0;
 		$refundable = 0;
 		$currency   = '';
 		$mixed      = false;
@@ -126,15 +128,20 @@ final class PaymentState {
 				$unattributable = true;
 			}
 
-			$paid     += Money::toMinor($order->get_total());
-			$refunded += Money::toMinor($order->get_total_refunded());
+			$order_total    = Money::toMinor($order->get_total());
+			$order_refunded = Money::toMinor($order->get_total_refunded());
+
+			$paid     += $order_total;
+			$refunded += $order_refunded;
 			// get_remaining_refund_amount() returns a MAJOR-unit string.
 			$refundable += Money::toMinor($order->get_remaining_refund_amount());
 
 			// Each order on the basis it was priced in, not today's setting: the
 			// store can switch between prices with and without tax after payment.
 			if (! $order->get_prices_include_tax()) {
-				$paid_tax += Money::toMinor($order->get_total_tax());
+				$order_tax   = Money::toMinor($order->get_total_tax());
+				$paid_tax   += $order_tax;
+				$refund_tax += self::taxInRefunds($order, $order_total, $order_tax, $order_refunded);
 			}
 
 			if ($currency === '') {
@@ -164,8 +171,33 @@ final class PaymentState {
 			$offline_refunded,
 			$mixed,
 			$paid_tax,
-			$unattributable
+			$unattributable,
+			$refund_tax
 		);
+	}
+
+	/**
+	 * The tax inside what was refunded from an order priced without tax, in
+	 * minor units.
+	 *
+	 * The order's get_total_refunded() carries tax: a full refund of 90 + 18 tax is 108. A
+	 * refund made line by line records the tax it gave back, and that figure is
+	 * read. A refund of an amount only -- the kind this plugin's refund flow
+	 * makes -- records no tax, so its tax is the order's own share of tax in
+	 * what was refunded: a full refund then gives back exactly the order's tax.
+	 */
+	private static function taxInRefunds(\WC_Order $order, int $order_total, int $order_tax, int $order_refunded): int
+	{
+		if ($order_refunded <= 0 || $order_tax <= 0 || $order_total <= 0) {
+			return 0;
+		}
+
+		$recorded = Money::toMinor($order->get_total_tax_refunded());
+		if ($recorded > 0) {
+			return min($recorded, $order_tax);
+		}
+
+		return min($order_tax, (int) round($order_refunded * $order_tax / $order_total));
 	}
 
 	/**
@@ -538,7 +570,9 @@ final class PaymentState {
 	/**
 	 * Money that arrived through WooCommerce orders and stayed there, on the
 	 * booking's price basis: paid, less the tax of orders priced without tax,
-	 * less what was refunded. The offline channel is not in it.
+	 * less what was refunded -- itself without the tax it gave back on those
+	 * orders, so a fully refunded order counts 0, not minus its tax. The
+	 * offline channel is not in it.
 	 *
 	 * The figure to set against the booking total when every payment goes
 	 * through an order -- a booking whose remainder is collected online: what
@@ -552,7 +586,7 @@ final class PaymentState {
 			return 0;
 		}
 
-		return $this->wc_paid - $this->wc_paid_tax - $this->wc_refunded;
+		return $this->wc_paid - $this->wc_paid_tax - ( $this->wc_refunded - $this->wc_refunded_tax );
 	}
 
 	/**
