@@ -100,7 +100,7 @@ final class RemainingSchedule {
 		return self::to_ts( (string) get_post_meta($booking_id, RemainingFreeze::DEADLINE_META, true));
 	}
 
-	private static function to_ts(string $gmt): ?int
+	public static function to_ts(string $gmt): ?int
 	{
 		if ('' === $gmt) {
 			return null;

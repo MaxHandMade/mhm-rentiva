@@ -191,6 +191,42 @@ final class RemainingAdminCancelTest extends WP_Ajax_UnitTestCase
 		$this->assertSame(0.0, $this->refunded_minor());
 	}
 
+	public function test_refused_without_a_deadline(): void
+	{
+		// A paid deposit and an open remainder, but no deadline on record.
+		$booking_id = $this->online_booking();
+		delete_post_meta($booking_id, \MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::DEADLINE_META);
+
+		$this->assertInstanceOf(\WP_Error::class, RemainingAdminCancel::refusal($booking_id));
+		$this->assertFalse($this->ask($booking_id)['success'] ?? true);
+		$this->assertSame('confirmed', $this->status_of($booking_id));
+	}
+
+	public function test_refused_when_the_records_do_not_say_what_is_owed(): void
+	{
+		// The expiry treats this booking as one a person settles (RECORDS).
+		$booking_id = $this->overdue_hold();
+		update_post_meta($booking_id, '_mhmrentiva_remaining_amount', '900');
+		$link = \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_link_refusal($booking_id);
+		$this->assertSame('mhmrentiva_remaining_records_mismatch', $link instanceof \WP_Error ? $link->get_error_code() : '', 'PREMISE');
+
+		$this->assertInstanceOf(\WP_Error::class, RemainingAdminCancel::refusal($booking_id));
+		$this->assertFalse($this->ask($booking_id)['success'] ?? true);
+		$this->assertSame('confirmed', $this->status_of($booking_id));
+	}
+
+	public function test_refused_for_a_user_who_may_not_move_money(): void
+	{
+		$booking_id = $this->overdue_hold();
+		$this->hook('mhmrentiva_may_move_money', '__return_false');
+		$this->assertTrue(current_user_can('edit_post', $booking_id) || user_can($this->admin_id, 'edit_post', $booking_id), 'PREMISE: may edit the booking.');
+
+		$this->assertStringNotContainsString('id="cancel-without-refund"', $this->box($booking_id));
+		$this->assertFalse($this->ask($booking_id)['success'] ?? true);
+		$this->assertSame('confirmed', $this->status_of($booking_id));
+		$this->assertSame(0.0, $this->refunded_minor());
+	}
+
 	public function test_the_lock_asks_again(): void
 	{
 		// What the button was drawn on no longer holds when the cancellation

@@ -73,9 +73,10 @@ final class RemainingAdminCancel {
 			return self::refused(__('The customer can still pay or cancel free of charge, or the amount due came from a change they did not ask for. It cannot be cancelled without refund now.', 'mhm-rentiva'));
 		}
 
-		$deadline = strtotime(self::read($booking_id, RemainingFreeze::DEADLINE_META, $lock) . ' UTC');
-		$until    = max(false === $deadline ? PHP_INT_MAX : $deadline, (int) RemainingHold::free_cancel_until($booking_id, $lock));
-		if ($until > time()) {
+		// Read as the expiry reads it: no deadline, or one that cannot be
+		// read, has not passed.
+		$deadline = RemainingSchedule::to_ts(self::read($booking_id, RemainingFreeze::DEADLINE_META, $lock));
+		if (null === $deadline || max($deadline, (int) RemainingHold::free_cancel_until($booking_id, $lock)) > time()) {
 			return self::refused(__('The payment deadline of this booking has not passed yet.', 'mhm-rentiva'));
 		}
 
@@ -90,6 +91,13 @@ final class RemainingAdminCancel {
 		if ($due <= 0 || $due >= $total) {
 			// Paid, or nothing taken yet: there is no paid deposit to keep.
 			return self::refused(__('Only a booking with a paid deposit and an unpaid remainder can be cancelled without refund.', 'mhm-rentiva'));
+		}
+
+		// What the expiry leaves to a person (RemainingSchedule::verdict()):
+		// records that do not say what is owed.
+		$link = RemainingPaymentHandler::online_link_refusal($booking_id);
+		if (null !== $link && in_array($link->get_error_code(), array( 'mhmrentiva_remaining_unattributable', 'mhmrentiva_remaining_records_mismatch' ), true)) {
+			return self::refused(__('This booking\'s payments cannot be checked against its orders. Settle it in WooCommerce first.', 'mhm-rentiva'));
 		}
 
 		return null;
