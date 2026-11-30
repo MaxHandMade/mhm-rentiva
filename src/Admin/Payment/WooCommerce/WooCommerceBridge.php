@@ -70,6 +70,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// Classic order-pay form: before the gateway, a booking the order pays
 		// for must still hold its dates.
 		add_action('woocommerce_before_pay_action', array( self::class, 'claim_before_pay' ), 10, 1);
+		// The order-pay page of a booking cancelled meanwhile says so instead
+		// of drawing a form whose submission would be refused.
+		add_action('before_woocommerce_pay', array( self::class, 'refuse_cancelled_booking_pay_page' ), 10, 0);
 		// No cash on delivery for a rental: the classic checkout, its validation,
 		// the order-pay form and the Store API all read this list.
 		add_filter('woocommerce_available_payment_gateways', array( self::class, 'without_cash_on_delivery' ), 10, 1);
@@ -2726,6 +2729,76 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		return null;
+	}
+
+	/** The order whose pay page is being drawn for a cancelled booking; 0 for none. */
+	private static int $pay_page_refused = 0;
+
+	/**
+	 * The order-pay page, before WooCommerce draws it: when every booking the
+	 * unpaid order is for has been cancelled, the page shows that the booking
+	 * can no longer be paid instead of the pay form. The submission is refused
+	 * anyway (claim_before_pay()); this says it before the customer tries.
+	 *
+	 * Only this page's render is affected: WooCommerce's "cannot be paid for"
+	 * branch is taken for this one order, and its message is replaced with
+	 * the booking's. The order keeps its status and is still payable for
+	 * WooCommerce everywhere else -- a gateway callback for money already taken
+	 * must land, so a late payment can be parked as before.
+	 */
+	public static function refuse_cancelled_booking_pay_page(): void
+	{
+		self::$pay_page_refused = 0;
+
+		$order = CheckoutJourney::pay_page_order();
+		if (null === $order || null !== $order->get_date_paid()) {
+			return;
+		}
+
+		$booking_ids = self::linked_booking_ids($order);
+		if (array() === $booking_ids) {
+			return;
+		}
+		foreach ($booking_ids as $booking_id) {
+			if (Status::CANCELLED !== Status::get( (int) $booking_id)) {
+				return;
+			}
+		}
+
+		self::$pay_page_refused = (int) $order->get_id();
+		add_filter('woocommerce_order_needs_payment', array( self::class, 'pay_page_needs_payment' ), PHP_INT_MAX, 2);
+		add_filter('gettext_woocommerce', array( self::class, 'pay_page_refusal_text' ), 10, 2);
+	}
+
+	/**
+	 * @param mixed $needs Whether WooCommerce would take a payment.
+	 * @param mixed $order The order asked about.
+	 * @return mixed
+	 */
+	public static function pay_page_needs_payment($needs, $order = null)
+	{
+		if ($order instanceof \WC_Order && self::$pay_page_refused > 0 && (int) $order->get_id() === self::$pay_page_refused) {
+			return false;
+		}
+
+		return $needs;
+	}
+
+	/**
+	 * WooCommerce's "this order cannot be paid for" on that page, said as the
+	 * booking's reason.
+	 *
+	 * @param mixed $translation The translated text.
+	 * @param mixed $text        The source text.
+	 * @return mixed
+	 */
+	public static function pay_page_refusal_text($translation, $text)
+	{
+		if (self::$pay_page_refused > 0 && 'This order&rsquo;s status is &ldquo;%s&rdquo;&mdash;it cannot be paid for. Please contact us if you need assistance.' === $text) {
+			return self::booking_gone_notice();
+		}
+
+		return $translation;
 	}
 
 	/**
