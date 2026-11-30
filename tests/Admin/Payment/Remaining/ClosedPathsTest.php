@@ -274,6 +274,31 @@ final class ClosedPathsTest extends WP_Ajax_UnitTestCase
 		\WC()->cart->empty_cart();
 	}
 
+	public function test_legacy_add_to_cart_keeps_an_online_booking_on_its_own(): void
+	{
+		$this->ensure_booking_product();
+		$online = $this->online_booking('pending');
+		$other  = $this->online_booking('pending');
+		delete_post_meta($other, '_mhmrentiva_remaining_policy');
+		\WC()->cart->empty_cart();
+		wc_clear_notices();
+
+		// Something else is in the cart: the online booking is refused, the cart untouched.
+		$this->assertTrue(WooCommerceBridge::add_booking_to_cart($other, 100));
+		$before = array_keys(\WC()->cart->get_cart());
+		$this->assertFalse(WooCommerceBridge::add_booking_to_cart($online, 100));
+		$this->assertSame($before, array_keys(\WC()->cart->get_cart()));
+
+		// The online booking alone: admitted, and nothing else joins it.
+		\WC()->cart->empty_cart();
+		$this->assertTrue(WooCommerceBridge::add_booking_to_cart($online, 100));
+		$this->assertFalse(WooCommerceBridge::add_booking_to_cart($other, 100));
+		$this->assertCount(1, \WC()->cart->get_cart());
+
+		\WC()->cart->empty_cart();
+		wc_clear_notices();
+	}
+
 	private function switch_cart_to(string $payment_type): void
 	{
 		WooCommerceBridge::register();

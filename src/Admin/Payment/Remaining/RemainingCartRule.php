@@ -104,7 +104,26 @@ final class RemainingCartRule {
 	 */
 	public static function admits_booking(array $booking_data, array $replaced_keys = array()): bool
 	{
-		if (self::is_online_booking($booking_data)) {
+		return self::admits(self::is_online_booking($booking_data), $replaced_keys);
+	}
+
+	/**
+	 * Whether a line for a booking that already exists may enter the cart: the
+	 * same rule as admits_booking(), the booking's own policy deciding.
+	 *
+	 * @param array<string, mixed> $cart_item The line about to be added.
+	 */
+	public static function admits_line(array $cart_item): bool
+	{
+		return self::admits(self::is_online_line($cart_item));
+	}
+
+	/**
+	 * @param string[] $replaced_keys Cart keys the new line replaces.
+	 */
+	private static function admits(bool $online, array $replaced_keys = array()): bool
+	{
+		if ($online) {
 			$others = array_diff(array_map('strval', array_keys(self::lines(null))), array_map('strval', $replaced_keys));
 			if (array() === $others) {
 				return true;

@@ -574,6 +574,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			'mhmrentiva_booking_price' => $amount,
 		);
 
+		// The cart's own admission rule: a booking paid online by a deadline
+		// is paid on its own. WC_Cart::add_to_cart() runs no validation
+		// filter, so it is asked here; the cart is left as it is.
+		if (! \MHMRentiva\Admin\Payment\Remaining\RemainingCartRule::admits_line($cart_item_data)) {
+			return false;
+		}
+
 		try {
 			\WC()->cart->add_to_cart($product_id, 1, 0, array(), $cart_item_data);
 			return true;
