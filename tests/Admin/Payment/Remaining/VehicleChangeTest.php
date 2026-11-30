@@ -376,12 +376,15 @@ final class VehicleChangeTest extends WP_UnitTestCase
 		$this->pickup_far();
 		$order  = $this->deposit_order('on-hold');
 		$online = $this->vehicle(RemainingPolicy::ONLINE, 'site');
+		$before = $this->meta('_mhmrentiva_total_price');
 
 		$this->move_to($online);
 
 		$this->assertSame((string) $online, $this->meta('_mhmrentiva_vehicle_id'), 'same side: the move is saved');
+		$this->assertNotSame(Money::toMinor($before), Money::toMinor($this->meta('_mhmrentiva_total_price')), 'PREMISE: the move re-priced the booking');
 		$this->assertSame('', BookingEditNotice::peek($this->booking));
 		$this->assertSame('deposit', $this->meta('_mhmrentiva_payment_type'), 'the open order is for the deposit: the split stays');
+		$this->assertSame(Money::toMinor('300'), Money::toMinor($this->meta('_mhmrentiva_deposit_amount')), 'the deposit is what the open order asks for');
 		$this->assertSame(RemainingPolicy::PICKUP, RemainingPolicy::of_booking($this->booking), 'the booking keeps the terms it was ordered under');
 
 		// The bank transfer arrives: only the deposit has been paid.
@@ -440,6 +443,60 @@ final class VehicleChangeTest extends WP_UnitTestCase
 		$this->assertSame((string) $online, $this->meta('_mhmrentiva_vehicle_id'));
 		$this->assertSame('deposit', $this->meta('_mhmrentiva_payment_type'), 'the split stays');
 		$this->assertSame(RemainingPolicy::PICKUP, RemainingPolicy::of_booking($this->booking));
+	}
+
+	/**
+	 * The payment lands while the question is being answered: right after the
+	 * first look at the order has seen it unpaid. Whichever way the answer is
+	 * read, the booking is committed -- either the order is still open or it
+	 * is paid.
+	 */
+	public function test_a_payment_landing_while_the_booking_is_checked_still_counts(): void
+	{
+		$this->require_woocommerce();
+		$this->pickup_far();
+		$order_id = (int) $this->deposit_order('pending')->get_id();
+
+		$landed = false;
+		$land   = static function ($date_paid, $order) use ($order_id, &$landed) {
+			if ($landed || ! $order instanceof \WC_Order || $order_id !== (int) $order->get_id()) {
+				return $date_paid;
+			}
+			$landed = true;
+			// Another request takes the payment, after this read saw none.
+			global $wpdb;
+			$wpdb->update(\Automattic\WooCommerce\Utilities\OrderUtil::get_table_for_orders(), array( 'status' => 'wc-processing' ), array( 'id' => $order_id ));
+			$wpdb->update($wpdb->prefix . 'wc_order_operational_data', array( 'date_paid_gmt' => gmdate('Y-m-d H:i:s') ), array( 'order_id' => $order_id ));
+
+			return $date_paid;
+		};
+		add_filter('woocommerce_order_get_date_paid', $land, 10, 2);
+		try {
+			$committed = BookingEditVehicleMove::money_committed($this->booking);
+		} finally {
+			remove_filter('woocommerce_order_get_date_paid', $land, 10);
+		}
+
+		$this->assertTrue($landed, 'PREMISE: the payment landed during the check');
+		$this->assertTrue($committed);
+	}
+
+	/**
+	 * A deposit booking nothing was collected for can still be sent a link for
+	 * its remainder; a card payment that fails on it keeps the order open for
+	 * another try, and the booking keeps pointing at it.
+	 */
+	public function test_a_failed_remainder_link_order_on_an_unpaid_booking_counts(): void
+	{
+		$this->require_woocommerce();
+		$this->ensure_booking_product();
+		$this->pickup_far();
+		$order = RemainingPaymentHandler::get_or_create_remaining_order($this->booking);
+		$this->assertInstanceOf(\WC_Order::class, $order, 'PREMISE: a link can be made with nothing collected');
+		wc_get_order($order->get_id())->update_status('failed');
+		$this->assertSame((string) $order->get_id(), $this->meta('_mhmrentiva_remaining_order_id'), 'a failed order stays the link');
+
+		$this->assertTrue(BookingEditVehicleMove::money_committed($this->booking));
 	}
 
 	public function test_cancelled_order_does_not_count(): void

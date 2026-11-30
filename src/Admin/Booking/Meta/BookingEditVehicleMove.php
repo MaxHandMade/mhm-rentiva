@@ -120,9 +120,14 @@ final class BookingEditVehicleMove {
 	 * an order was made for the booking's current amounts, so the booking is
 	 * moved as a paid one is. Read from the database, not a snapshot of this
 	 * request.
+	 *
+	 * The open order is looked for first and the payment second: a payment
+	 * that lands between the two looks is then seen by the second, whereas
+	 * the other way round the first would have found nothing paid yet and the
+	 * second no order still open.
 	 */
 	public static function money_committed( int $booking_id ): bool {
-		return self::is_paid( $booking_id ) || PaymentState::hasOrderAwaitingPayment( $booking_id );
+		return PaymentState::hasOrderAwaitingPayment( $booking_id ) || self::is_paid( $booking_id );
 	}
 
 	/**

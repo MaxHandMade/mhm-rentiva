@@ -634,10 +634,10 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		// at the unit price, so a per-day service read as one day).
 		$selection = self::posted_selection( $post_id, $request );
 
-		// A paid booking does not move to a vehicle on the other side of the
-		// site/vendor line, or to one whose remainder is collected otherwise:
-		// the stored vehicle stays and the price floor below decides on it.
-		// See BookingEditVehicleMove.
+		// A paid booking, or one with a payment in progress, does not move to a
+		// vehicle on the other side of the site/vendor line: the stored vehicle
+		// stays and the price floor below decides on it. On the same side it
+		// keeps its remainder terms. See BookingEditVehicleMove.
 		if ( BookingEditVehicleMove::refuse( $post_id, $new_vehicle_id ) ) {
 			$new_vehicle_id = (int) get_post_meta( $post_id, '_mhmrentiva_vehicle_id', true );
 		}
@@ -729,8 +729,9 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 			update_post_meta( $post_id, '_mhmrentiva_addon_total', (float) array_sum( array_column( $addon_details, 'line_total' ) ) );
 		}
 
-		// An unpaid booking takes the remainder terms of its new vehicle, read
-		// from the dates just written and before it is re-priced.
+		// A booking nothing is paid or being paid for takes the remainder terms
+		// of its new vehicle, read from the dates just written and before it is
+		// re-priced.
 		if ( $vehicle_changed ) {
 			BookingEditVehicleMove::reevaluate( $post_id, $new_vehicle_id );
 		}
