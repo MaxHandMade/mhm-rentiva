@@ -201,11 +201,15 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Vendor/Profile/VendorActivity::bookings'                       => array( self::BOOKED, 1 ),
 		'Admin/Vendor/Profile/VendorBadgeEligibility::explain'                => array( self::LIFECYCLE, 3 ),
 		'Admin/Vendor/REST/VendorManagementRestController::get_vendor_detail' => array( self::DISPLAY, 1 ), // A count of commission credits.
+		'Admin/Vendor/VendorBookingDetail::remainder_state'                    => array( self::LIFECYCLE, 1 ), // Picked up or returned with the remainder still owed: unpaid debt.
 		'Admin/Vendor/VendorCityRevenue::last_twelve_months'                  => array( self::BOOKED, 1 ),
 		'Core/Attribute/ProAttributeRegistry::build_schema'                   => array( self::DISPLAY, 1 ), // The free plugin's AllowlistRegistry::ALLOWLIST: attribute values.
 		'Core/Financial/AnalyticsService::get_vehicle_performance'            => array( self::LIFECYCLE, 1 ), // Occupied days.
 		'Core/Financial/AnalyticsService::get_vendor_operational_metrics'     => array( self::LIFECYCLE, 1 ), // Occupied days.
+		'Core/Financial/CommissionHold::(file scope)'                         => array( self::ORDER, 1 ), // PAID_STATUSES: an order that reached a paid status.
 		'Integrations/WooCommerce/CommissionBridge::boot'                     => array( self::ORDER, 1 ), // Commission on the completed order's own lines.
+		'Integrations/WooCommerce/CommissionBridge::has_payment_evidence'      => array( self::ORDER, 2 ), // Cash on delivery counts as paid only once the order is completed.
+		'Integrations/WooCommerce/CommissionBridge::on_order_status_changed'   => array( self::ORDER, 1 ), // A paid order leaving a paid status: its commission is held.
 		'Pro/Extensions/DashboardExtensions::get_transfer_summary'            => array( self::BOOKED, 1 ),
 	);
 
