@@ -297,6 +297,19 @@
 	gap: 10px;
 }
 
+/* "Cancel without refund": its reason field and its hint each take a line of
+   their own (label above the field), so the row's buttons keep their height. */
+.deposit-actions .mhm-cancel-without-refund-reason,
+.deposit-actions .mhm-cancel-without-refund-hint {
+	flex: 1 0 100%;
+	margin: 0;
+}
+
+.deposit-actions .mhm-cancel-without-refund-reason label {
+	display: block;
+	margin-bottom: 4px;
+}
+
 .deposit-action-btn {
 	display: inline-flex;
 	align-items: center;

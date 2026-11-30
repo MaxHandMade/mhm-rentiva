@@ -484,7 +484,7 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		if ( $online_remainder && \MHMRentiva\Admin\Payment\Remaining\RemainingAdminCancel::offered( $post_id ) ) {
 			// Required by the script before it asks; no `required` attribute,
 			// since the field sits inside the post form the Update button sends.
-			echo '<p class="mhm-cancel-without-refund-reason"><label for="cancel-without-refund-reason">' . esc_html__( 'Reason, for the booking history:', 'mhm-rentiva' ) . '</label><br />'
+			echo '<p class="mhm-cancel-without-refund-reason"><label for="cancel-without-refund-reason">' . esc_html__( 'Reason, for the booking history:', 'mhm-rentiva' ) . '</label>'
 				. '<textarea id="cancel-without-refund-reason" class="widefat" rows="2" aria-required="true"></textarea></p>';
 			echo '<button type="button" class="deposit-action-btn danger" id="cancel-without-refund" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
 			echo '<span class="dashicons dashicons-dismiss"></span>';
