@@ -25,7 +25,9 @@ jQuery(document).ready(
 			// Skip .below-h2: those are admin notices NoticePlacement already placed
 			// under the header (the Pro licence warning among them). They stay a
 			// band on the page instead of a toast that disappears after 4 seconds.
-			const $wpNotices = $('.wrap .notice, .wrap .updated, .wrap .error, #setting-error-settings_updated').not('.inline, .below-h2');
+			// Skip the warning printed when the remainder is switched to online
+			// payment too: its three lines have to stay readable, one per line.
+			const $wpNotices = $('.wrap .notice, .wrap .updated, .wrap .error, #setting-error-settings_updated').not('.inline, .below-h2, #setting-error-mhmrentiva_remaining_online_saved');
 
 			if ($wpNotices.length > 0) {
 				$wpNotices.each(
