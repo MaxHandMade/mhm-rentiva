@@ -238,6 +238,20 @@ final class RemainingCartRuleTest extends WP_UnitTestCase
 		$this->assertSame(array(), WC()->cart->get_applied_coupons());
 	}
 
+	public function test_coupon_applied_before_the_online_booking_is_dropped(): void
+	{
+		$this->coupon('early-ten');
+		$this->assertTrue(WC()->cart->apply_coupon('early-ten'));
+		wc_clear_notices();
+
+		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->rental($this->online_vehicle), 300.0));
+		WC()->cart->calculate_totals();
+		WC()->cart->check_cart_coupons();
+
+		$this->assertSame(array(), WC()->cart->get_applied_coupons());
+		$this->assertSame(0.0, (float) WC()->cart->get_discount_total());
+	}
+
 	public function test_coupon_still_applies_to_a_pickup_booking(): void
 	{
 		WooCommerceBridge::add_booking_data_to_cart($this->rental($this->pickup_vehicle), 200.0);
