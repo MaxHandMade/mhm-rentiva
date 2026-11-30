@@ -179,8 +179,12 @@ final class RemainingPaymentHandler {
 		// on it would have to be parked and handed back. Reopening it first puts
 		// it back under its deadline rules. A booking whose vehicle was handed
 		// over or returned may still owe, and stays payable.
-		if (in_array( (string) get_post_meta($booking_id, '_mhmrentiva_status', true), array( \MHMRentiva\Admin\Booking\Core\Status::CANCELLED, \MHMRentiva\Admin\Booking\Core\Status::REFUNDED ), true)) {
+		$booking_status = (string) get_post_meta($booking_id, '_mhmrentiva_status', true);
+		if (\MHMRentiva\Admin\Booking\Core\Status::CANCELLED === $booking_status) {
 			return new \WP_Error('mhmrentiva_booking_closed', __('This booking is cancelled, so no payment can be made for it. Reopen the booking first if it should still be paid.', 'mhm-rentiva'));
+		}
+		if (\MHMRentiva\Admin\Booking\Core\Status::REFUNDED === $booking_status) {
+			return new \WP_Error('mhmrentiva_booking_closed', __('This booking is refunded, so no payment can be made for it. Reopen the booking first if it should still be paid.', 'mhm-rentiva'));
 		}
 
 		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id);
@@ -213,6 +217,12 @@ final class RemainingPaymentHandler {
 
 		$stored = (float) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true);
 		if (self::online_due_minor($booking_id) !== self::owed_minor($booking_id, $stored)) {
+			// Everything its orders took came back: the records still describe
+			// the old split, and no link can be made over them.
+			if ($state->paidThroughOrders() <= 0 && $state->refunded() > 0) {
+				return new \WP_Error('mhmrentiva_remaining_records_mismatch', __('The payment for this booking was refunded in full. Cancel this booking and create a new one to take payment again.', 'mhm-rentiva'));
+			}
+
 			return self::records_mismatch_refusal();
 		}
 

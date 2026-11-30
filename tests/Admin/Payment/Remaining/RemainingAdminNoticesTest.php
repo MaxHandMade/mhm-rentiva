@@ -122,6 +122,13 @@ final class RemainingAdminNoticesTest extends WP_UnitTestCase
 
 		$this->assertSame(array( $booking_id ), $this->findings()[ RemainingAdminNotices::UNPAID_DEBT ]);
 
+		// The box says what to do: no link can be made for it, under the same code.
+		$link = \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_link_refusal($booking_id);
+		$this->assertInstanceOf(\WP_Error::class, $link);
+		$this->assertSame('mhmrentiva_remaining_records_mismatch', $link->get_error_code());
+		$this->assertSame('The payment for this booking was refunded in full. Cancel this booking and create a new one to take payment again.', $link->get_error_message());
+		$this->assertSame(\MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::SKIP, \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::verdict($booking_id), 'The expiry verdict is unchanged.');
+
 		// Before its deadline, it is still the deadline's to settle.
 		$ahead = $this->online_booking(3 * HOUR_IN_SECONDS);
 		wc_create_refund(array( 'order_id' => $this->orders[1], 'amount' => '500', 'refund_payment' => false ));

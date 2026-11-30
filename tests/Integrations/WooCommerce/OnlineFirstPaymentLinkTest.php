@@ -299,6 +299,7 @@ final class OnlineFirstPaymentLinkTest extends WP_Ajax_UnitTestCase
 			$response = $this->send_link($booking_id);
 			$this->assertFalse($response['success'] ?? true, $status . ': ' . (string) $this->_last_response);
 			$this->assertStringContainsString('Reopen the booking', (string) ( $response['data']['message'] ?? '' ), $status);
+			$this->assertStringContainsString('This booking is ' . $status . ',', (string) ( $response['data']['message'] ?? '' ), $status . ': the message names its status.');
 			$this->assertSame(0, $this->remaining_orders_of($booking_id), $status . ': no order was made.');
 
 			$box = $this->box($booking_id);
