@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-30T06:22:13+00:00\n"
+"POT-Creation-Date: 2026-11-30T07:23:23+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -726,8 +726,8 @@ msgstr ""
 #: src/Admin/Payment/Remaining/LatePayment.php:615
 #: src/Admin/Payment/Remaining/LatePayment.php:620
 #: src/Admin/Payment/Remaining/LatePayment.php:638
-#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:123
-#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:128
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:132
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:137
 msgid "You do not have permission for this action."
 msgstr ""
 
@@ -1791,7 +1791,7 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:231
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:235
 #: src/Admin/Frontend/Shortcodes/ContactForm.php:914
-#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:459
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:469
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:739
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:796
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1327
@@ -10555,7 +10555,8 @@ msgid "Only an open booking whose remaining payment is collected online can be c
 msgstr ""
 
 #: src/Admin/Payment/Remaining/RemainingAdminCancel.php:69
-#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:85
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:86
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:100
 msgid "This booking's payments cannot be checked against its orders. Settle it in WooCommerce first."
 msgstr ""
 
@@ -10563,26 +10564,26 @@ msgstr ""
 msgid "The customer can still pay or cancel free of charge, or the amount due came from a change they did not ask for. It cannot be cancelled without refund now."
 msgstr ""
 
-#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:79
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:80
 msgid "The payment deadline of this booking has not passed yet."
 msgstr ""
 
-#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:92
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:93
 msgid "Only a booking with a paid deposit and an unpaid remainder can be cancelled without refund."
 msgstr ""
 
-#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:138
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:147
 #: src/Admin/Payment/Remaining/RemainingSchedule.php:396
 msgid "The remaining payment was not received by the deadline."
 msgstr ""
 
 #. translators: 1: name of the administrator, 2: the reason they gave.
-#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:151
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:160
 #, php-format
 msgid "Cancelled without refund by %1$s: %2$s"
 msgstr ""
 
-#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:159
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:168
 msgid "Booking cancelled. Nothing was refunded."
 msgstr ""
 
@@ -10724,50 +10725,58 @@ msgstr ""
 msgid "Access denied."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:183
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:184
 msgid "This booking is cancelled, so no payment can be made for it. Reopen the booking first if it should still be paid."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:189
-msgid "This booking was paid in an order that also contains other items, so its payments cannot be told apart. Refund or adjust that order in WooCommerce; a payment link cannot be sent for this booking."
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:187
+msgid "This booking is refunded, so no payment can be made for it. Reopen the booking first if it should still be paid."
 msgstr ""
 
 #: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:193
-msgid "This booking was paid in more than one currency, so the amount still due cannot be worked out. Settle it in WooCommerce; a payment link cannot be sent for this booking."
+msgid "This booking was paid in an order that also contains other items, so its payments cannot be told apart. Refund or adjust that order in WooCommerce; a payment link cannot be sent for this booking."
 msgstr ""
 
 #: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:197
-#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:415
+msgid "This booking was paid in more than one currency, so the amount still due cannot be worked out. Settle it in WooCommerce; a payment link cannot be sent for this booking."
+msgstr ""
+
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:201
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:425
 msgid "No remaining amount due for this booking."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:210
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:214
 msgid "This booking already has an order waiting for payment. Wait for it to be paid or cancel it before sending a new link."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:316
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:223
+msgid "The payment for this booking was refunded in full. Cancel this booking and create a new one to take payment again."
+msgstr ""
+
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:326
 msgid "This booking was already paid outside WooCommerce; collect the remaining balance the same way."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:335
-#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:507
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:345
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:517
 msgid "Failed to create payment order. Please try again."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:446
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:456
 msgid "Booking product not found. Please contact support."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:451
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:461
 msgid "Booking product could not be loaded."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:492
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:502
 msgid "The amount still due on this booking does not match its payment records. Check its orders in WooCommerce: cancel an unpaid order that is no longer needed, or refund a payment that should not count, then send a new link."
 msgstr ""
 
 #. translators: 1: vehicle name, 2: booking ID
-#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:519
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:529
 #, php-format
 msgid "Remaining Payment - %1$s #%2$d"
 msgstr ""

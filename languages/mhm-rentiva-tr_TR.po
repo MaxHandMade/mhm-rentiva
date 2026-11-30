@@ -19776,6 +19776,14 @@ msgstr "Bu araçlardaki elle rezervasyonlar çevrim dışı ödeme yerine ödeme
 msgid "When pickup is less than the cancellation period plus 24 hours away, the deposit option is not offered."
 msgstr "Teslime iptal süresi artı 24 saatten az kaldığında kapora seçeneği sunulmaz."
 
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:187
+msgid "This booking is refunded, so no payment can be made for it. Reopen the booking first if it should still be paid."
+msgstr "Bu rezervasyon iade edildi, bu yüzden ödeme yapılamaz. Hâlâ ödenmesi gerekiyorsa önce rezervasyonu yeniden açın."
+
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:223
+msgid "The payment for this booking was refunded in full. Cancel this booking and create a new one to take payment again."
+msgstr "Bu rezervasyonun ödemesi tamamen iade edildi. Yeniden ödeme almak için bu rezervasyonu iptal edip yeni bir rezervasyon oluşturun."
+
 #~ msgid "A paid booking cannot be moved to a vehicle whose remaining payment is collected differently. Cancel it and create a new booking."
 #~ msgstr "Ödenmiş bir rezervasyon, kalan ödemesi farklı şekilde alınan bir araca taşınamaz. Rezervasyonu iptal edip yeni bir rezervasyon oluşturun."
 
