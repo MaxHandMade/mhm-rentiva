@@ -1087,6 +1087,51 @@ final class BookingForm extends AbstractShortcode {
 	}
 
 	/**
+	 * The WooCommerce notices waiting in the session, or null without them.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function cart_notices(): ?array
+	{
+		if (! function_exists('wc_get_notices') || ! did_action('woocommerce_init') || ! function_exists('WC') || ! WC()->session) {
+			return null;
+		}
+
+		$notices = wc_get_notices();
+
+		return is_array($notices) ? $notices : array();
+	}
+
+	/**
+	 * The first error notice added since $before, as plain text; the session
+	 * goes back to $before, so the refusal is not shown again on another page.
+	 *
+	 * @param array<string, mixed>|null $before cart_notices() before the cart was asked.
+	 */
+	private static function take_cart_refusal(?array $before): string
+	{
+		if (null === $before) {
+			return '';
+		}
+
+		$known = array_column( (array) ( $before['error'] ?? array() ), 'notice');
+		$added = array();
+		foreach ( (array) wc_get_notices('error') as $notice) {
+			$text = is_array($notice) ? (string) ( $notice['notice'] ?? '' ) : (string) $notice;
+			if ('' !== $text && ! in_array($text, $known, true)) {
+				$added[] = $text;
+			}
+		}
+		if (array() === $added) {
+			return '';
+		}
+
+		wc_set_notices($before);
+
+		return trim(wp_strip_all_tags($added[0]));
+	}
+
+	/**
 	 * A refusal carrying just a message.
 	 *
 	 * @return array{ok: bool, data: array<string, mixed>}
@@ -1473,6 +1518,10 @@ final class BookingForm extends AbstractShortcode {
 				) + $acceptance;
 
 				try {
+					// The cart's refusal (e.g. a booking paid online is paid on its
+					// own) arrives as a WooCommerce error notice; it is said here,
+					// on the form, and not left behind for the next page.
+					$notices_before = self::cart_notices();
 					// Add booking data to payment system (without creating booking yet)
 					// Booking will be created when payment is processed
 					if ($payment_gateway->add_booking_to_payment($booking_data_for_payment, $amount_to_pay)) {
@@ -1497,6 +1546,10 @@ final class BookingForm extends AbstractShortcode {
 								),
 							)
 						);
+					}
+					$refusal = self::take_cart_refusal($notices_before);
+					if ('' !== $refusal) {
+						return self::failed($refusal);
 					}
 				} catch (\Exception $e) {
 					// Log error but continue to fallback (or show error)

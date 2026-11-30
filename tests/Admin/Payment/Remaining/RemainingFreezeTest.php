@@ -217,6 +217,41 @@ final class RemainingFreezeTest extends WP_Ajax_UnitTestCase
 		$this->assertSame('Choose deposit or full payment at the payment step', $early['deposit_text']);
 	}
 
+	public function test_form_says_why_an_online_booking_cannot_join_the_cart(): void
+	{
+		$this->go_online();
+		$this->require_woocommerce();
+		$this->ensure_booking_product('1');
+		wc_load_cart();
+		WC()->cart->empty_cart();
+		wc_clear_notices();
+		$product = new \WC_Product_Simple();
+		$product->set_name('Sunglasses');
+		$product->set_regular_price('25');
+		$product->save();
+		WC()->cart->add_to_cart($product->get_id(), 1);
+		wc_add_notice('Earlier notice', 'success');
+
+		$submit = $this->dispatch(
+			'mhmrentiva_booking_form',
+			array(
+				'pickup_date'         => $this->day(30),
+				'dropoff_date'        => $this->day(32),
+				'customer_first_name' => 'Jane',
+				'customer_last_name'  => 'Doe',
+				'customer_email'      => 'jane@example.com',
+				'customer_phone'      => '5551112233',
+			)
+		);
+
+		$this->assertFalse($submit['success'] ?? true, (string) wp_json_encode($submit));
+		$this->assertSame('This booking is paid on its own. Complete or remove the other items in your cart first, then add this booking again.', $submit['data']['message'] ?? '');
+		// Said on the form, not again on the next page.
+		$this->assertSame(array(), wc_get_notices('error'));
+		$this->assertSame(array( 'Earlier notice' ), array_column(wc_get_notices('success'), 'notice'));
+		$this->assertCount(1, WC()->cart->get_cart());
+	}
+
 	public function test_card_still_shows_vehicle_rate(): void
 	{
 		$this->go_online();
