@@ -319,6 +319,14 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 			echo '</div>';
 		}
 
+		// On a booking whose remainder is paid online, the first payment's
+		// deadline means nothing once that payment is in; the remainder's
+		// deadline (stored in GMT) is the one that acts from then on.
+		$remainder_deadline = \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_of( $post->ID );
+		if ( null !== $remainder_deadline && \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $post->ID )->paid() > 0 ) {
+			$payment_deadline = '';
+		}
+
 		// Payment deadline
 		if ( $payment_deadline ) { // ⭐ Show deadline for all payment methods (WooCommerce)
 			echo '<div class="payment-deadline-section">';
@@ -330,6 +338,14 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 			if ( $is_open && $now > $deadline && $payment_status !== 'paid' ) {
 				echo '<p class="payment-expired">' . esc_html__( 'Payment period expired. Booking can be cancelled.', 'mhm-rentiva' ) . '</p>';
 			}
+			echo '</div>';
+		}
+
+		if ( null !== $remainder_deadline ) {
+			echo '<div class="payment-deadline-section remainder-deadline-section">';
+			echo '<h4>' . esc_html__( 'Remaining Payment', 'mhm-rentiva' ) . '</h4>';
+			/* translators: %s: date and time the remainder is due by, in site time. */
+			echo '<p><strong>' . esc_html( sprintf( __( 'Remainder due by %s', 'mhm-rentiva' ), wp_date( 'd.m.Y H:i', $remainder_deadline ) ) ) . '</strong></p>';
 			echo '</div>';
 		}
 
@@ -369,7 +385,7 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 			echo '<div class="deposit-timeline-content">';
 			echo '<div class="deposit-timeline-title">' . esc_html__( 'Payment Received', 'mhm-rentiva' ) . '</div>';
 			echo '<div class="deposit-timeline-description">' . esc_html__( 'Deposit payment successfully received.', 'mhm-rentiva' ) . '</div>';
-			echo '<div class="deposit-timeline-date">' . esc_html( gmdate( 'd.m.Y H:i' ) ) . '</div>';
+			echo '<div class="deposit-timeline-date">' . esc_html( wp_date( 'd.m.Y H:i' ) ) . '</div>';
 			echo '</div>';
 			echo '</div>';
 		} else {

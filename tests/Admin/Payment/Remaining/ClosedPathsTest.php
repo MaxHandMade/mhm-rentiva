@@ -115,6 +115,33 @@ final class ClosedPathsTest extends WP_Ajax_UnitTestCase
 		return (string) ob_get_clean();
 	}
 
+	public function test_deposit_box_shows_the_remainder_deadline_in_site_time_and_drops_the_paid_first_deadline(): void
+	{
+		update_option('timezone_string', 'Europe/Istanbul');
+		$booking_id = $this->online_booking();
+		update_post_meta($booking_id, '_mhmrentiva_remaining_deadline', '2031-03-09 07:00:00');
+		update_post_meta($booking_id, '_mhmrentiva_payment_deadline', '2031-03-01 08:30:00');
+		$this->create_paid_order_for_booking($booking_id, '100');
+
+		$html = $this->box($booking_id);
+		update_option('timezone_string', '');
+
+		$this->assertStringContainsString('Remainder due by 09.03.2031 10:00', wp_strip_all_tags($html));
+		$this->assertStringNotContainsString('payment-deadline-section"', $html);
+	}
+
+	public function test_deposit_box_keeps_the_first_deadline_while_the_first_payment_is_open(): void
+	{
+		$booking_id = $this->online_booking('pending');
+		update_post_meta($booking_id, '_mhmrentiva_remaining_deadline', '2031-03-09 07:00:00');
+		update_post_meta($booking_id, '_mhmrentiva_payment_deadline', '2031-03-01 08:30:00');
+
+		$html = $this->box($booking_id);
+
+		$this->assertStringContainsString('payment-deadline-section"', $html);
+		$this->assertStringContainsString('Remainder due by', $html);
+	}
+
 	public function test_process_remaining_payment_refused(): void
 	{
 		$booking_id = $this->online_booking();
