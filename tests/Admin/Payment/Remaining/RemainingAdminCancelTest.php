@@ -108,7 +108,11 @@ final class RemainingAdminCancelTest extends WP_Ajax_UnitTestCase
 	{
 		$booking_id = $this->overdue_hold();
 		$this->assertNull(RemainingAdminCancel::refusal($booking_id), 'PREMISE: allowed.');
-		$this->assertStringContainsString('id="cancel-without-refund"', $this->box($booking_id));
+		$box = $this->box($booking_id);
+		$this->assertStringContainsString('id="cancel-without-refund"', $box);
+		// The reason is typed beside the button, not asked in a browser prompt.
+		$this->assertStringContainsString('<textarea id="cancel-without-refund-reason"', $box);
+		$this->assertStringNotContainsString(' required', $box, 'The field sits inside the post form; a required attribute would block Update.');
 
 		$response = $this->ask($booking_id);
 

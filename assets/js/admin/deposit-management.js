@@ -227,13 +227,17 @@
 
             const $button = $(e.currentTarget);
             const bookingId = $button.data('booking-id');
+            // The reason is typed in the box beside the button and is required.
+            const $reason = $('#cancel-without-refund-reason');
+            const reason = String($reason.val() || '').trim();
 
-            if (!this.confirmAction(mhmDepositManagement.strings.confirmCancelWithoutRefund)) {
+            if (reason === '') {
+                this.showMessage('error', mhmDepositManagement.strings.cancelReasonRequired, $button);
+                $reason.trigger('focus');
                 return;
             }
 
-            const reason = window.prompt(mhmDepositManagement.strings.promptCancelReason, '');
-            if (reason === null) {
+            if (!this.confirmAction(mhmDepositManagement.strings.confirmCancelWithoutRefund)) {
                 return;
             }
 

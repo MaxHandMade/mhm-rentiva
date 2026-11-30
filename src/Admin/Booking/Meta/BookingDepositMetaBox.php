@@ -117,7 +117,7 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 						'confirmApprovePayment'        => __( 'Confirm receipt of deposit payment?', 'mhm-rentiva' ),
 						'confirmCancelBooking'         => __( 'Are you sure you want to cancel this booking?', 'mhm-rentiva' ),
 						'confirmCancelWithoutRefund'   => __( 'Cancel this booking without refund? What the customer has paid is kept.', 'mhm-rentiva' ),
-						'promptCancelReason'           => __( 'Reason, for the booking history:', 'mhm-rentiva' ),
+						'cancelReasonRequired'         => __( 'Enter the reason for the booking history first.', 'mhm-rentiva' ),
 						'confirmCloseManualRefund'     => __( 'Confirm this refund was handed over and is complete?', 'mhm-rentiva' ),
 						'confirmReviewCancelAndRefund' => __( 'Cancel this booking and start the refund?', 'mhm-rentiva' ),
 						'confirmReviewDismiss'         => __( 'Confirm no refund is due for this booking?', 'mhm-rentiva' ),
@@ -482,6 +482,10 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		// may cancel and keep what was paid, once the customer has no free
 		// cancellation left (RemainingAdminCancel::refusal()).
 		if ( $online_remainder && \MHMRentiva\Admin\Payment\Remaining\RemainingAdminCancel::offered( $post_id ) ) {
+			// Required by the script before it asks; no `required` attribute,
+			// since the field sits inside the post form the Update button sends.
+			echo '<p class="mhm-cancel-without-refund-reason"><label for="cancel-without-refund-reason">' . esc_html__( 'Reason, for the booking history:', 'mhm-rentiva' ) . '</label><br />'
+				. '<textarea id="cancel-without-refund-reason" class="widefat" rows="2" aria-required="true"></textarea></p>';
 			echo '<button type="button" class="deposit-action-btn danger" id="cancel-without-refund" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
 			echo '<span class="dashicons dashicons-dismiss"></span>';
 			echo esc_html__( 'Cancel without refund', 'mhm-rentiva' );
