@@ -392,13 +392,13 @@ final class RemainingAdminNotices {
 				return sprintf(_n('%s booking with an online remainder still owes money although its vehicle was handed over or its payment deadline passed. Send the customer a payment link from the booking.', '%s bookings with an online remainder still owe money although their vehicle was handed over or their payment deadline passed. Send each customer a payment link from the booking.', $count, 'mhm-rentiva'), $n);
 			case self::OVERDUE_HOLD:
 				/* translators: %s: number of bookings. */
-				return sprintf(_n('%s booking on hold is still unpaid after the 24 hours its customer was given. The site does not cancel it on its own: cancel it or send a payment link.', '%s bookings on hold are still unpaid after the 24 hours their customers were given. The site does not cancel them on its own: cancel each one or send a payment link.', $count, 'mhm-rentiva'), $n);
+				return sprintf(_n('%s booking on hold is still unpaid after the 24 hours its customer was given. The site does not cancel it on its own: use "Cancel without refund" on the booking or send a payment link.', '%s bookings on hold are still unpaid after the 24 hours their customers were given. The site does not cancel them on its own: use "Cancel without refund" on each booking or send a payment link.', $count, 'mhm-rentiva'), $n);
 			case self::PARKED:
 				/* translators: %s: number of bookings. */
 				return sprintf(_n('%s payment arrived after its booking was cancelled and is waiting for you: refund it or reopen the booking.', '%s payments arrived after their bookings were cancelled and are waiting for you: refund each one or reopen its booking.', $count, 'mhm-rentiva'), $n);
 			case self::TRANSFER_PENDING:
 				/* translators: %s: number of bookings. */
-				return sprintf(_n('%s booking has a bank transfer for its remainder waiting although the payment deadline has passed. It is not cancelled automatically: confirm the transfer in WooCommerce or cancel the booking.', '%s bookings have a bank transfer for their remainder waiting although the payment deadline has passed. They are not cancelled automatically: confirm each transfer in WooCommerce or cancel the booking.', $count, 'mhm-rentiva'), $n);
+				return sprintf(_n('%s booking has a bank transfer for its remainder waiting although the payment deadline has passed. It is not cancelled automatically: confirm the transfer in WooCommerce or use "Cancel without refund" on the booking.', '%s bookings have a bank transfer for their remainder waiting although the payment deadline has passed. They are not cancelled automatically: confirm each transfer in WooCommerce or use "Cancel without refund" on the booking.', $count, 'mhm-rentiva'), $n);
 			case self::MANUAL_UNPAID:
 				/* translators: %s: number of bookings. */
 				return sprintf(_n('%s booking entered by hand on a vehicle whose remainder is paid online has not been paid. Send the customer the payment link, or cancel the booking.', '%s bookings entered by hand on vehicles whose remainder is paid online have not been paid. Send each customer the payment link, or cancel the booking.', $count, 'mhm-rentiva'), $n);

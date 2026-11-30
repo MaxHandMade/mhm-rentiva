@@ -25,6 +25,9 @@
             // Rezervasyon iptal etme
             $(document).on('click', '#cancel-booking', (e) => this.handleCancelBooking(e));
 
+            // Unpaid online remainder: cancel and keep what was paid
+            $(document).on('click', '#cancel-without-refund', (e) => this.handleCancelWithoutRefund(e));
+
             // İade işleme
             $(document).on('click', '#process-refund', (e) => this.handleProcessRefund(e));
 
@@ -202,6 +205,48 @@
                     action: 'mhmrentiva_deposit_cancel_booking',
                     nonce: mhmDepositManagement.nonce,
                     booking_id: bookingId
+                },
+                success: (response) => {
+                    this.hideLoading($button);
+                    if (response.success) {
+                        this.showMessage('success', response.data.message, $button);
+                        this.refreshPage();
+                    } else {
+                        this.showMessage('error', response.data.message || mhmDepositManagement.strings.error, $button);
+                    }
+                },
+                error: () => {
+                    this.hideLoading($button);
+                    this.showMessage('error', mhmDepositManagement.strings.error, $button);
+                }
+            });
+        }
+
+        handleCancelWithoutRefund(e) {
+            e.preventDefault();
+
+            const $button = $(e.currentTarget);
+            const bookingId = $button.data('booking-id');
+
+            if (!this.confirmAction(mhmDepositManagement.strings.confirmCancelWithoutRefund)) {
+                return;
+            }
+
+            const reason = window.prompt(mhmDepositManagement.strings.promptCancelReason, '');
+            if (reason === null) {
+                return;
+            }
+
+            this.showLoading($button);
+
+            $.ajax({
+                url: mhmDepositManagement.ajaxUrl,
+                type: 'POST',
+                data: {
+                    action: 'mhmrentiva_cancel_without_refund',
+                    nonce: mhmDepositManagement.nonce,
+                    booking_id: bookingId,
+                    reason: reason
                 },
                 success: (response) => {
                     this.hideLoading($button);

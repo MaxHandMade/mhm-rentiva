@@ -449,7 +449,7 @@ final class RemainingSchedule {
 		wp_schedule_single_event(time() + self::BUSY_RETRY, self::EXPIRE_HOOK, $args);
 	}
 
-	private static function mail_expired(int $booking_id): void
+	public static function mail_expired(int $booking_id): void
 	{
 		wp_cache_delete($booking_id, 'post_meta');
 

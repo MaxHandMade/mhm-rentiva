@@ -224,27 +224,43 @@ final class RemainingHold {
 		return isset(self::$placed[ $booking_id ]);
 	}
 
-	public static function is_held(int $booking_id): bool
+	/**
+	 * @param bool $lock Inside a booking's transaction: a locking read of the
+	 *                   database, never the object cache.
+	 */
+	public static function is_held(int $booking_id, bool $lock = false): bool
 	{
-		return '' !== (string) get_post_meta($booking_id, self::HOLD_META, true);
+		return '' !== self::read($booking_id, self::HOLD_META, $lock);
 	}
 
-	public static function cause(int $booking_id): string
+	/** @param bool $lock See is_held(). */
+	public static function cause(int $booking_id, bool $lock = false): string
 	{
-		return self::is_held($booking_id) ? (string) get_post_meta($booking_id, self::CAUSE_META, true) : '';
+		return self::is_held($booking_id, $lock) ? self::read($booking_id, self::CAUSE_META, $lock) : '';
+	}
+
+	/**
+	 * One hold meta: through the meta API, or under a lock straight from the
+	 * database (BookingMetaReader), which may throw.
+	 */
+	private static function read(int $booking_id, string $key, bool $lock): string
+	{
+		return $lock
+			? \MHMRentiva\Admin\Booking\Helpers\BookingMetaReader::one($booking_id, $key, true)
+			: (string) get_post_meta($booking_id, $key, true);
 	}
 
 	/**
 	 * End of the 24 hours the hold's e-mail gave the customer; null without a
 	 * hold that was announced to them.
 	 */
-	public static function free_cancel_until(int $booking_id): ?int
+	public static function free_cancel_until(int $booking_id, bool $lock = false): ?int
 	{
-		if (! self::is_held($booking_id) || self::CAUSE_RECORDS === self::cause($booking_id)) {
+		if (! self::is_held($booking_id, $lock) || self::CAUSE_RECORDS === self::cause($booking_id, $lock)) {
 			return null;
 		}
 
-		$since = strtotime( (string) get_post_meta($booking_id, self::SINCE_META, true) . ' UTC');
+		$since = strtotime(self::read($booking_id, self::SINCE_META, $lock) . ' UTC');
 
 		// A hold whose start cannot be read has not run out.
 		return ( false === $since ? time() : $since ) + self::CUSTOMER_SPAN;
@@ -281,15 +297,17 @@ final class RemainingHold {
 	 * May the site cancel this booking and keep what was paid? Not during the
 	 * 24 hours the customer was given, and never while the debt on hold is one
 	 * the change created.
+	 *
+	 * @param bool $lock See is_held().
 	 */
-	public static function cancel_allowed_without_refund(int $booking_id): bool
+	public static function cancel_allowed_without_refund(int $booking_id, bool $lock = false): bool
 	{
-		$until = self::free_cancel_until($booking_id);
+		$until = self::free_cancel_until($booking_id, $lock);
 		if (null === $until) {
 			return true;
 		}
 
-		return ! self::debt_from_change($booking_id) && time() > $until;
+		return ! self::debt_from_change($booking_id, $lock) && time() > $until;
 	}
 
 	/**
@@ -337,9 +355,9 @@ final class RemainingHold {
 		delete_post_meta($booking_id, self::CAUSE_META);
 	}
 
-	private static function debt_from_change(int $booking_id): bool
+	private static function debt_from_change(int $booking_id, bool $lock = false): bool
 	{
-		return in_array(self::cause($booking_id), array( self::CAUSE_ADMIN_PRICE, self::CAUSE_SYSTEM_PRICE ), true);
+		return in_array(self::cause($booking_id, $lock), array( self::CAUSE_ADMIN_PRICE, self::CAUSE_SYSTEM_PRICE ), true);
 	}
 
 	private static function date_format(): string

@@ -343,6 +343,12 @@ final class CancellationHandler {
 			) {
 				$refusal = self::changed_error();
 			}
+			// An administrator's cancellation without refund, asked again on
+			// what the lock shows: the customer's free cancellation must not
+			// have opened in between.
+			if ( null === $refusal && \MHMRentiva\Admin\Payment\Remaining\RemainingAdminCancel::SURFACE === $surface ) {
+				$refusal = \MHMRentiva\Admin\Payment\Remaining\RemainingAdminCancel::refusal( $booking_id, true );
+			}
 			if ( null !== $refusal ) {
 				$wpdb->query( 'ROLLBACK' );
 

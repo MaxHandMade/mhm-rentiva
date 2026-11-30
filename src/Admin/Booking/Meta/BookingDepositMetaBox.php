@@ -116,6 +116,8 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 						'confirmRemainingPayment'      => __( 'Confirm receipt of remaining payment?', 'mhm-rentiva' ),
 						'confirmApprovePayment'        => __( 'Confirm receipt of deposit payment?', 'mhm-rentiva' ),
 						'confirmCancelBooking'         => __( 'Are you sure you want to cancel this booking?', 'mhm-rentiva' ),
+						'confirmCancelWithoutRefund'   => __( 'Cancel this booking without refund? What the customer has paid is kept.', 'mhm-rentiva' ),
+						'promptCancelReason'           => __( 'Reason, for the booking history:', 'mhm-rentiva' ),
 						'confirmCloseManualRefund'     => __( 'Confirm this refund was handed over and is complete?', 'mhm-rentiva' ),
 						'confirmReviewCancelAndRefund' => __( 'Cancel this booking and start the refund?', 'mhm-rentiva' ),
 						'confirmReviewDismiss'         => __( 'Confirm no refund is due for this booking?', 'mhm-rentiva' ),
@@ -458,6 +460,17 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 			// No control where the builder would refuse; say why, and what to do
 			// next, instead. A booking that owes nothing needs no explanation.
 			echo '<p class="description">' . esc_html( $link_refusal->get_error_message() ) . '</p>';
+		}
+
+		// An unpaid remainder the system leaves to a person: the administrator
+		// may cancel and keep what was paid, once the customer has no free
+		// cancellation left (RemainingAdminCancel::refusal()).
+		if ( $online_remainder && \MHMRentiva\Admin\Payment\Remaining\RemainingAdminCancel::offered( $post_id ) ) {
+			echo '<button type="button" class="deposit-action-btn danger" id="cancel-without-refund" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
+			echo '<span class="dashicons dashicons-dismiss"></span>';
+			echo esc_html__( 'Cancel without refund', 'mhm-rentiva' );
+			echo '</button>';
+			echo '<p class="description mhm-cancel-without-refund-hint">' . esc_html__( 'The remaining payment was not made in time. Cancelling keeps what the customer has paid and sends them the same e-mail as a cancellation at the deadline.', 'mhm-rentiva' ) . '</p>';
 		}
 
 		// The two buttons that pay money OUT live in their own boxes:
