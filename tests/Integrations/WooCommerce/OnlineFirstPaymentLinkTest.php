@@ -271,6 +271,96 @@ final class OnlineFirstPaymentLinkTest extends WP_Ajax_UnitTestCase
 		$this->assertWPError(RemainingPaymentHandler::get_or_create_remaining_order($refunded));
 	}
 
+	/** @return list<string> Booking statuses on which no payment order may be made. */
+	private function closed_statuses(): array
+	{
+		return array( 'cancelled', 'refunded' );
+	}
+
+	/** How many remaining-payment orders carry this booking. */
+	private function remaining_orders_of(int $booking_id): int
+	{
+		wp_cache_delete($booking_id, 'post_meta');
+
+		return (int) get_post_meta($booking_id, '_mhmrentiva_remaining_order_id', true) > 0 ? 1 : 0;
+	}
+
+	public function test_no_link_from_the_admin_for_a_cancelled_or_refunded_booking(): void
+	{
+		foreach ($this->closed_statuses() as $status) {
+			$booking_id = $this->manual_online_booking();
+			update_post_meta($booking_id, '_mhmrentiva_status', $status);
+			wp_cache_delete($booking_id, 'post_meta');
+
+			$refusal = RemainingPaymentHandler::online_link_refusal($booking_id);
+			$this->assertInstanceOf(\WP_Error::class, $refusal, $status);
+			$this->assertSame('mhmrentiva_booking_closed', $refusal->get_error_code(), $status);
+
+			$response = $this->send_link($booking_id);
+			$this->assertFalse($response['success'] ?? true, $status . ': ' . (string) $this->_last_response);
+			$this->assertStringContainsString('Reopen the booking', (string) ( $response['data']['message'] ?? '' ), $status);
+			$this->assertSame(0, $this->remaining_orders_of($booking_id), $status . ': no order was made.');
+
+			$box = $this->box($booking_id);
+			$this->assertStringNotContainsString('id="send-remaining-payment-link"', $box, $status);
+			$this->assertStringContainsString('Reopen the booking', $box, $status . ': the box says what to do.');
+		}
+	}
+
+	public function test_a_stale_customer_nonce_makes_no_order_for_a_cancelled_booking(): void
+	{
+		$booking_id  = $this->manual_online_booking();
+		$customer_id = (int) get_post_meta($booking_id, '_mhmrentiva_customer_user_id', true);
+
+		// The customer's page was rendered while the booking was open.
+		wp_set_current_user($customer_id);
+		$nonce = wp_create_nonce('mhmrentiva_pay_remaining_' . $booking_id);
+
+		update_post_meta($booking_id, '_mhmrentiva_status', 'cancelled');
+		wp_cache_delete($booking_id, 'post_meta');
+		$this->assertStringNotContainsString('rv-pay-remaining-btn', $this->customer_detail($booking_id));
+
+		RemainingPaymentHandler::register();
+		wp_set_current_user($customer_id);
+		$_POST                = array(
+			'nonce'      => $nonce,
+			'booking_id' => (string) $booking_id,
+		);
+		$this->_last_response = '';
+		try {
+			$this->_handleAjax('mhmrentiva_pay_remaining');
+		} catch (\WPAjaxDieContinueException | \WPAjaxDieStopException $e) {
+			unset($e);
+		}
+		$response = (array) json_decode((string) $this->_last_response, true);
+
+		$this->assertFalse($response['success'] ?? true, (string) $this->_last_response);
+		$this->assertSame(0, $this->remaining_orders_of($booking_id), 'No order was made.');
+	}
+
+	public function test_no_payment_address_in_a_mail_for_a_cancelled_booking(): void
+	{
+		$booking_id = $this->manual_online_booking();
+		update_post_meta($booking_id, '_mhmrentiva_status', 'cancelled');
+		wp_cache_delete($booking_id, 'post_meta');
+
+		$this->assertSame('', \MHMRentiva\Admin\Payment\Remaining\RemainingHold::payment_url($booking_id));
+		$this->assertWPError(RemainingPaymentHandler::get_or_create_remaining_order($booking_id));
+		$this->assertSame(0, $this->remaining_orders_of($booking_id), 'No order was made.');
+	}
+
+	public function test_links_stay_open_once_the_vehicle_is_handed_over(): void
+	{
+		foreach (array( 'in_progress', 'completed' ) as $status) {
+			$booking_id = $this->manual_online_booking();
+			update_post_meta($booking_id, '_mhmrentiva_status', $status);
+			wp_cache_delete($booking_id, 'post_meta');
+
+			$this->assertNull(RemainingPaymentHandler::online_link_refusal($booking_id), $status);
+			$this->order_from_link($this->send_link($booking_id));
+		}
+	}
+
 	/** Prices shown with no decimals, as a currency switcher answers for some visitors. */
 	public function zero_decimals(): int
 	{

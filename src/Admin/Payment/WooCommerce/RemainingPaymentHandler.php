@@ -162,8 +162,8 @@ final class RemainingPaymentHandler {
 	 * button, and the customer's "Pay remaining" button all ask, so no control
 	 * is drawn where the builder would then refuse.
 	 *
-	 * Refused when the booking is in a shared order or across currencies, owes
-	 * nothing, has another order still waiting for payment (its checkout order,
+	 * Refused when the booking is cancelled or refunded, is in a shared order or
+	 * across currencies, owes nothing, has another order still waiting for payment (its checkout order,
 	 * say: a second order beside it could collect the total twice), or its
 	 * records do not say what is owed. The booking's own pending
 	 * remaining-payment order is not a refusal: it is reused.
@@ -174,6 +174,15 @@ final class RemainingPaymentHandler {
 	public static function online_link_refusal(int $booking_id): ?\WP_Error
 	{
 		wp_cache_delete($booking_id, 'post_meta');
+
+		// A cancelled or refunded booking takes no new payment: money arriving
+		// on it would have to be parked and handed back. Reopening it first puts
+		// it back under its deadline rules. A booking whose vehicle was handed
+		// over or returned may still owe, and stays payable.
+		if (in_array( (string) get_post_meta($booking_id, '_mhmrentiva_status', true), array( \MHMRentiva\Admin\Booking\Core\Status::CANCELLED, \MHMRentiva\Admin\Booking\Core\Status::REFUNDED ), true)) {
+			return new \WP_Error('mhmrentiva_booking_closed', __('This booking is cancelled, so no payment can be made for it. Reopen the booking first if it should still be paid.', 'mhm-rentiva'));
+		}
+
 		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id);
 
 		if ($state->isUnattributable()) {
