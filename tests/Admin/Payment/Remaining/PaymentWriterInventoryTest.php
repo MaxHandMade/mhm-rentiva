@@ -14,11 +14,12 @@ use PHPUnit\Framework\TestCase;
  * from an order's payment. A writer that marks money as received without an
  * order would break that, silently. The list below is every function in the
  * free plugin's `src/` that writes one of the two keys -- a literal key or the
- * MetaKeys constant in an update/add call or a write_booking_meta helper, a
- * `meta_input` entry at creation -- with its class and what it does on an
- * online booking. The variable-key writers bin/check-payment-view-writers.php
- * lists as "generic" are each read and listed with the reason they cannot
- * write either key. A new writer fails this test until it is read and added.
+ * MetaKeys constant in an update/add call or a write_booking_meta helper, or
+ * inside an array (a `KEY =>` entry such as `meta_input` at creation, or an
+ * index assignment `$data['meta_input'][ KEY ] = ...`) -- with its class and
+ * what it does on an online booking. The variable-key writers
+ * bin/check-payment-view-writers.php lists as "generic" are each read and
+ * listed with the reason they cannot write either key. A new writer fails this test until it is read and added.
  *
  * A function that puts one of the keys into a variable, a constant or an
  * array value (`$k = '_mhmrentiva_payment_status';`) is counted as a writer
@@ -180,6 +181,16 @@ final class PaymentWriterInventoryTest extends TestCase
 	/** Either key: a literal, or the MetaKeys constant (imported or fully qualified). */
 	private const KEYS = "(?:'_mhmrentiva_(?:payment_status|remaining_amount)'|\"_mhmrentiva_(?:payment_status|remaining_amount)\"|(?:\\\\?(?:\\w+\\\\)+)?MetaKeys::BOOKING_(?:PAYMENT_STATUS|REMAINING_AMOUNT))";
 
+	/**
+	 * A payment key written inside an array: an index assignment `[ KEY ] =`
+	 * or `[ KEY ] ??=` (a comparison `==` / `===` or a read `$x[ KEY ]` is
+	 * not one), or an entry `KEY =>`. A `KEY =>` that only reads (a lookup
+	 * map, a destructuring list) counts too: it is read and listed like any
+	 * writer. A meta query's `'key' => KEY` is the other way round and is not
+	 * matched here.
+	 */
+	private const ARRAY_WRITE = '\[\s*' . self::KEYS . '\s*\]\s*(?:\?\?)?=(?![=>])|' . self::KEYS . '\s*=>';
+
 	private static function plugin(): string
 	{
 		return dirname(__DIR__, 4);
@@ -198,8 +209,9 @@ final class PaymentWriterInventoryTest extends TestCase
 	private static function writers(): array
 	{
 		$write    = '/\b(?:' . implode('|', array_keys(self::write_call_positions())) . ')\s*\(\s*[^;]{0,300}?' . self::KEYS . '/s';
-		// A `'key' =>` entry: a `meta_input` array, or one built for it.
-		$create   = "/['\"]_mhmrentiva_(?:payment_status|remaining_amount)['\"]\s*=>/";
+		// A key inside an array, literal or MetaKeys: a `KEY =>` entry, or an
+		// index assignment (`$data['meta_input'][ KEY ] = ...`).
+		$create   = '/' . self::ARRAY_WRITE . '/';
 		// A key handed to a variable, a constant or an array value: the write
 		// that follows names no key.
 		$hold     = '/(?:\$\w+|\bconst\s+\w+)\s*=\s*' . self::KEYS . '|=>\s*' . self::KEYS . '/';
@@ -423,6 +435,59 @@ final class PaymentWriterInventoryTest extends TestCase
 	}
 
 	/**
+	 * The values written to a payment key inside an array in $source
+	 * (ARRAY_WRITE, and the same forms through a variable holding a key),
+	 * whitespace collapsed.
+	 *
+	 * @param list<string> $held Variables (with `$`) the source put a payment key in.
+	 * @return list<string>
+	 */
+	private static function array_values_written(string $source, array $held): array
+	{
+		$pattern = self::ARRAY_WRITE;
+		if (array() !== $held) {
+			$names    = implode('|', array_map(static fn(string $v): string => preg_quote($v, '/'), $held));
+			$pattern .= '|\[\s*(?:' . $names . ')\s*\]\s*(?:\?\?)?=(?![=>])|(?:' . $names . ')\s*=>';
+		}
+		preg_match_all('/' . $pattern . '/', $source, $m, PREG_OFFSET_CAPTURE);
+
+		$values = array();
+		foreach ($m[0] as $hit) {
+			$start  = (int) $hit[1] + strlen((string) $hit[0]);
+			$entry  = '>' === substr((string) $hit[0], -1);
+			$depth  = 0;
+			$quote  = '';
+			$length = strlen($source);
+			for ($i = $start; $i < $length; $i++) {
+				$c = $source[ $i ];
+				if ('' !== $quote) {
+					if ('\\' === $c) {
+						++$i;
+					} elseif ($quote === $c) {
+						$quote = '';
+					}
+					continue;
+				}
+				if ("'" === $c || '"' === $c) {
+					$quote = $c;
+				} elseif ('(' === $c || '[' === $c || '{' === $c) {
+					++$depth;
+				} elseif (')' === $c || ']' === $c || '}' === $c) {
+					if (0 === $depth) {
+						break; // The array the entry sits in closes.
+					}
+					--$depth;
+				} elseif (0 === $depth && ( ';' === $c || ( $entry && ',' === $c ) )) {
+					break;
+				}
+			}
+			$values[] = (string) preg_replace('/\s+/', ' ', trim(substr($source, $start, $i - $start)));
+		}
+
+		return $values;
+	}
+
+	/**
 	 * Every write call in $source, declarations left out.
 	 *
 	 * @param array<string, int>|null $positions Call name => key position; the pinned write calls by default.
@@ -593,14 +658,16 @@ final class PaymentWriterInventoryTest extends TestCase
 				continue;
 			}
 
-			// Every value written to a payment key, through any write call
-			// and through a variable the function put a key in.
+			// Every value written to a payment key: through any write call,
+			// inside an array, and through a variable the function put a key in.
 			preg_match_all('/(\$\w+)\s*=\s*' . self::KEYS . '/', $body, $held);
+			$values = self::array_values_written($body, $held[1]);
 			foreach (self::write_calls($body) as $call) {
-				if (1 !== preg_match('/^' . self::KEYS . '$/', $call['key']) && ! in_array($call['key'], $held[1], true)) {
-					continue;
+				if (1 === preg_match('/^' . self::KEYS . '$/', $call['key']) || in_array($call['key'], $held[1], true)) {
+					$values[] = $call['value'];
 				}
-				$value = $call['value'];
+			}
+			foreach ($values as $value) {
 				$this->assertNotSame('', $value, $key . ': a write of a payment key whose value was not read.');
 
 				if (1 === preg_match('/^(?:\'([^\'\\\\]*)\'|"([^"\\\\$]*)")$/', $value, $literal)) {
