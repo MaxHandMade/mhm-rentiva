@@ -415,6 +415,41 @@ final class PaymentStateOrderChannelTest extends WP_UnitTestCase
 		$this->assertSame(Money::toMinor('60'), $state->paidThroughOrders(), 'The recorded refund tax is used: 90 - 30.');
 	}
 
+	/** A line refund of 30 + 6 tax, as WooCommerce's order screen records it. */
+	private function line_refund_with_tax(\WC_Order $order): void
+	{
+		$refund = wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '36', 'refund_payment' => false ));
+		$this->assertInstanceOf(\WC_Order_Refund::class, $refund);
+		$tax = new \WC_Order_Item_Tax();
+		$tax->set_rate_id(1);
+		$tax->set_tax_total(-6);
+		$refund->add_item($tax);
+		$refund->save();
+	}
+
+	public function test_line_refund_then_amount_only_refund_counts_both_taxes(): void
+	{
+		$booking_id = $this->booking(RemainingPolicy::ONLINE, '100');
+		$order      = $this->tax_exclusive_order($booking_id);
+		$this->line_refund_with_tax($order);
+
+		// Then this plugin's refund of an amount: 36 of 108, of which 6 is tax.
+		wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '36', 'refund_payment' => false ));
+
+		$this->assertSame(Money::toMinor('30'), PaymentState::forBooking($booking_id, true)->paidThroughOrders(), '90 - 30 - 30.');
+	}
+
+	public function test_line_refund_then_amount_only_refund_of_the_rest_leaves_zero(): void
+	{
+		$booking_id = $this->booking(RemainingPolicy::ONLINE, '100');
+		$order      = $this->tax_exclusive_order($booking_id);
+		$this->line_refund_with_tax($order);
+
+		wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '72', 'refund_payment' => false ));
+
+		$this->assertSame(0, PaymentState::forBooking($booking_id, true)->paidThroughOrders(), 'The whole order back: 0, not -12.');
+	}
+
 	public function test_cached_variant_cleared_on_status_change(): void
 	{
 		$booking_id = $this->booking(RemainingPolicy::PICKUP);

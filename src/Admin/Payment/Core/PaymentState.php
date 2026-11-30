@@ -180,24 +180,37 @@ final class PaymentState {
 	 * The tax inside what was refunded from an order priced without tax, in
 	 * minor units.
 	 *
-	 * The order's get_total_refunded() carries tax: a full refund of 90 + 18 tax is 108. A
-	 * refund made line by line records the tax it gave back, and that figure is
-	 * read. A refund of an amount only -- the kind this plugin's refund flow
-	 * makes -- records no tax, so its tax is the order's own share of tax in
-	 * what was refunded: a full refund then gives back exactly the order's tax.
+	 * The order's get_total_refunded() carries tax: a full refund of 90 + 18 tax is 108.
+	 * Each refund is read on its own. One made line by line records the tax it
+	 * gave back, and that figure is read. One of an amount only -- the kind
+	 * this plugin's refund flow makes -- records no tax, so its tax is the
+	 * order's own share of tax in that amount. An order refunded in full gives
+	 * back exactly its tax, and never more.
 	 */
 	private static function taxInRefunds(\WC_Order $order, int $order_total, int $order_tax, int $order_refunded): int
 	{
 		if ($order_refunded <= 0 || $order_tax <= 0 || $order_total <= 0) {
 			return 0;
 		}
-
-		$recorded = Money::toMinor($order->get_total_tax_refunded());
-		if ($recorded > 0) {
-			return min($recorded, $order_tax);
+		if ($order_refunded >= $order_total) {
+			return $order_tax;
 		}
 
-		return min($order_tax, (int) round($order_refunded * $order_tax / $order_total));
+		$tax = 0;
+		foreach ($order->get_refunds() as $refund) {
+			// Its tax lines, as WooCommerce's get_total_tax_refunded() sums them.
+			$recorded = 0;
+			foreach ($refund->get_items('tax') as $line) {
+				if ($line instanceof \WC_Order_Item_Tax) {
+					$recorded += abs(Money::toMinor($line->get_tax_total())) + abs(Money::toMinor($line->get_shipping_tax_total()));
+				}
+			}
+			$tax += $recorded > 0
+				? $recorded
+				: (int) round(abs(Money::toMinor($refund->get_amount())) * $order_tax / $order_total);
+		}
+
+		return min($order_tax, $tax);
 	}
 
 	/**
