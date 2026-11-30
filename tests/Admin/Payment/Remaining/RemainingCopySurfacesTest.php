@@ -253,6 +253,32 @@ final class RemainingCopySurfacesTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('not refunded', $html);
 	}
 
+	private function own_bank_transfer(int $booking_id): string
+	{
+		update_post_meta($booking_id, '_mhmrentiva_status', 'pending_payment');
+		$order = $this->order_for($booking_id, 'bacs', 'on-hold');
+		$order->set_customer_id($this->customer_id);
+		$order->save();
+
+		return $this->bank_transfer($order);
+	}
+
+	public function test_bank_transfer_page_offers_no_receipt_upload_on_an_online_booking(): void
+	{
+		$html = $this->own_bank_transfer($this->booking(true, 'pending'));
+
+		$this->assertStringNotContainsString('Upload receipt', $html);
+		$this->assertStringNotContainsString('Upload the receipt in My Account', $html);
+		$this->assertStringContainsString('Email us the receipt', $html);
+	}
+
+	public function test_bank_transfer_page_of_a_pickup_booking_still_offers_the_receipt_upload(): void
+	{
+		$html = $this->own_bank_transfer($this->booking(false, 'pending'));
+
+		$this->assertStringContainsString('Upload receipt', $html);
+	}
+
 	public function test_bank_transfer_page_uses_the_frozen_deadline_after_settings_change(): void
 	{
 		$id    = $this->booking(true);
