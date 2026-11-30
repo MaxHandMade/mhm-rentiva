@@ -4548,6 +4548,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		$current_payment_type = 'deposit'; // Default
 		$has_booking_items    = false;
+		// A booking whose remainder is paid online is alone in its cart.
+		$remainder_online = false;
 
 		// Loop through ALL cart items to calculate totals
 		foreach (\WC()->cart->get_cart() as $cart_item) {
@@ -4560,6 +4562,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			}
 
 			$has_booking_items = true;
+			if (\MHMRentiva\Admin\Payment\Remaining\RemainingCartRule::is_online_line($cart_item)) {
+				$remainder_online = true;
+			}
 
 			$item_total_price    = 0.0;
 			$item_deposit_amount = 0.0;
@@ -4640,7 +4645,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 						<span class="rvs-option__body">
 							<strong class="rvs-option__title"><?php echo esc_html__('Deposit Payment', 'mhm-rentiva'); ?></strong>
 							<span class="rvs-option__desc">
-								<?php echo esc_html__('Pay deposit for booking, pay remaining amount at vehicle delivery', 'mhm-rentiva'); ?>
+								<?php
+								echo $remainder_online
+									? esc_html__('Pay the deposit now and the remaining amount online before the free cancellation period ends', 'mhm-rentiva')
+									: esc_html__('Pay deposit for booking, pay remaining amount at vehicle delivery', 'mhm-rentiva');
+								?>
 								<span class="rvs-payment-type__remaining">
 									<?php echo esc_html__('Remaining:', 'mhm-rentiva'); ?>
 									<?php echo wp_kses(self::cart_money($total_remaining_amount), PriceDisplay::allowed_html()); ?>

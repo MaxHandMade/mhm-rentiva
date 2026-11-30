@@ -8,12 +8,14 @@ use MHMRentiva\Admin\Booking\Pricing\RentalQuote;
 use MHMRentiva\Admin\Frontend\Account\AccountDashboardView;
 use MHMRentiva\Admin\Frontend\Account\AccountRenderer;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown;
+use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\VehicleDetailsView;
 use MHMRentiva\Admin\Payment\Remaining\RemainingCopy;
 use MHMRentiva\Admin\Payment\Remaining\RemainingFreeze;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney;
 use MHMRentiva\Admin\Payment\WooCommerce\RentalCheckoutLook;
 use MHMRentiva\Admin\Payment\WooCommerce\RentalMoneyLabels;
+use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use ReflectionMethod;
 use WP_UnitTestCase;
@@ -359,5 +361,90 @@ final class RemainingCopySurfacesTest extends WP_UnitTestCase
 			'payment_type'   => 'deposit',
 		);
 		$this->assertSame('Online by 2031-03-09 10:00', CheckoutJourney::breakdown_of($snap)['on_pickup']['due_label']);
+	}
+
+	// ------------------------------------------- vehicle page conditions
+
+	public function test_vehicle_conditions_say_the_rest_is_paid_online_on_an_online_vehicle(): void
+	{
+		$this->settings          = array(
+			'mhmrentiva_rental_deposit_type'                 => 'percentage',
+			'mhmrentiva_rental_deposit_rate'                 => 30,
+			'mhmrentiva_booking_cancellation_deadline_hours' => 24,
+		);
+		$this->online_vehicles[] = $this->vehicle_id;
+
+		$deposit = VehicleDetailsView::build($this->vehicle_id, array(), array())['conditions'][0];
+
+		$this->assertSame('Paid when booking; the rest online before the free cancellation period ends.', $deposit['text']);
+	}
+
+	public function test_vehicle_conditions_of_a_pickup_vehicle_are_todays_copy(): void
+	{
+		$this->settings = array(
+			'mhmrentiva_rental_deposit_type'                 => 'percentage',
+			'mhmrentiva_rental_deposit_rate'                 => 30,
+			'mhmrentiva_booking_cancellation_deadline_hours' => 24,
+		);
+
+		$deposit = VehicleDetailsView::build($this->vehicle_id, array(), array())['conditions'][0];
+
+		$this->assertSame('Paid when booking; the rest at pickup.', $deposit['text']);
+	}
+
+	// ----------------------------------------- checkout payment options
+
+	private function checkout_payment_options(bool $online): string
+	{
+		if ($online) {
+			$this->online_vehicles[] = $this->vehicle_id;
+		}
+		$product = $this->ensure_booking_product('100');
+		wc_load_cart();
+		WC()->cart->empty_cart();
+		WC()->cart->add_to_cart(
+			$product->get_id(),
+			1,
+			0,
+			array(),
+			array(
+				'mhmrentiva_booking_data'    => array(
+					'vehicle_id'         => $this->vehicle_id,
+					'pickup_date'        => '2031-03-10',
+					'pickup_time'        => '10:00',
+					'dropoff_date'       => '2031-03-13',
+					'dropoff_time'       => '10:00',
+					'payment_type'       => 'deposit',
+					'deposit_amount'     => 100.0,
+					'remaining_amount'   => 900.0,
+					'deposit_percentage' => 10.0,
+					'total_price'        => 1000.0,
+					'rental_days'        => 3,
+					'selected_addons'    => array(),
+				),
+				'mhmrentiva_booking_price'   => 100.0,
+				'mhmrentiva_booking_pending' => true,
+			)
+		);
+
+		ob_start();
+		WooCommerceBridge::display_payment_type_field();
+		$html = (string) ob_get_clean();
+		WC()->cart->empty_cart();
+
+		return $html;
+	}
+
+	public function test_checkout_deposit_option_says_the_rest_is_paid_online_on_an_online_booking(): void
+	{
+		$html = $this->checkout_payment_options(true);
+
+		$this->assertStringContainsString('Pay the deposit now and the remaining amount online before the free cancellation period ends', $html);
+		$this->assertStringNotContainsString('at vehicle delivery', $html);
+	}
+
+	public function test_checkout_deposit_option_of_a_pickup_booking_is_todays_copy(): void
+	{
+		$this->assertStringContainsString('Pay deposit for booking, pay remaining amount at vehicle delivery', $this->checkout_payment_options(false));
 	}
 }

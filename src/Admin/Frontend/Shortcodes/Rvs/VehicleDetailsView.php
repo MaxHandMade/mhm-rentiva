@@ -476,7 +476,9 @@ final class VehicleDetailsView {
 			? array(
 				/* translators: %s: deposit percentage, e.g. "10%". */
 				'title' => sprintf(__('Deposit %s', 'mhm-rentiva'), CurrencyHelper::format_percentage($rate)),
-				'text'  => __('Paid when booking; the rest at pickup.', 'mhm-rentiva'),
+				'text'  => \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::for_vehicle($vehicle_id)
+					? __('Paid when booking; the rest online before the free cancellation period ends.', 'mhm-rentiva')
+					: __('Paid when booking; the rest at pickup.', 'mhm-rentiva'),
 			)
 			: array(
 				'title' => __('Full payment', 'mhm-rentiva'),
