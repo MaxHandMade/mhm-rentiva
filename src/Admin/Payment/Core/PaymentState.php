@@ -66,7 +66,7 @@ final class PaymentState {
 		private readonly bool   $mixed_currency = false,
 		private readonly int    $wc_paid_tax = 0,
 		private readonly bool   $unattributable = false,
-		private readonly int    $wc_refunded_tax = 0,
+		private readonly int    $wc_retained = 0,
 	) {
 	}
 
@@ -112,7 +112,7 @@ final class PaymentState {
 		$paid       = 0;
 		$paid_tax   = 0;
 		$refunded   = 0;
-		$refund_tax = 0;
+		$retained   = 0;
 		$refundable = 0;
 		$currency   = '';
 		$mixed      = false;
@@ -138,11 +138,16 @@ final class PaymentState {
 
 			// Each order on the basis it was priced in, not today's setting: the
 			// store can switch between prices with and without tax after payment.
+			$order_tax        = 0;
+			$order_refund_tax = 0;
 			if (! $order->get_prices_include_tax()) {
-				$order_tax   = Money::toMinor($order->get_total_tax());
-				$paid_tax   += $order_tax;
-				$refund_tax += self::taxInRefunds($order, $order_total, $order_tax, $order_refunded);
+				$order_tax        = Money::toMinor($order->get_total_tax());
+				$paid_tax        += $order_tax;
+				$order_refund_tax = self::taxInRefunds($order, $order_total, $order_tax, $order_refunded);
 			}
+			// What this order still holds, on the price basis. Never below 0: a
+			// refund larger than what it counts for cannot eat into another order.
+			$retained += max(0, $order_total - $order_tax - ( $order_refunded - $order_refund_tax ));
 
 			if ($currency === '') {
 				$currency = (string) $order->get_currency();
@@ -172,7 +177,7 @@ final class PaymentState {
 			$mixed,
 			$paid_tax,
 			$unattributable,
-			$refund_tax
+			$retained
 		);
 	}
 
@@ -205,9 +210,14 @@ final class PaymentState {
 					$recorded += abs(Money::toMinor($line->get_tax_total())) + abs(Money::toMinor($line->get_shipping_tax_total()));
 				}
 			}
-			$tax += $recorded > 0
-				? $recorded
-				: (int) round(abs(Money::toMinor($refund->get_amount())) * $order_tax / $order_total);
+			// A refund made line by line says what tax it gave back, 0
+			// included; only a refund of an amount alone gets a share.
+			$by_line = array() !== $refund->get_items(array( 'line_item', 'fee', 'shipping' ));
+			if ($recorded > 0 || $by_line) {
+				$tax += $recorded;
+				continue;
+			}
+			$tax += (int) round(abs(Money::toMinor($refund->get_amount())) * $order_tax / $order_total);
 		}
 
 		return min($order_tax, $tax);
@@ -584,8 +594,8 @@ final class PaymentState {
 	 * Money that arrived through WooCommerce orders and stayed there, on the
 	 * booking's price basis: paid, less the tax of orders priced without tax,
 	 * less what was refunded -- itself without the tax it gave back on those
-	 * orders, so a fully refunded order counts 0, not minus its tax. The
-	 * offline channel is not in it.
+	 * orders, so a fully refunded order counts 0, not minus its tax. Each order
+	 * counts at least 0. The offline channel is not in it.
 	 *
 	 * The figure to set against the booking total when every payment goes
 	 * through an order -- a booking whose remainder is collected online: what
@@ -599,7 +609,7 @@ final class PaymentState {
 			return 0;
 		}
 
-		return $this->wc_paid - $this->wc_paid_tax - ( $this->wc_refunded - $this->wc_refunded_tax );
+		return $this->wc_retained;
 	}
 
 	/**

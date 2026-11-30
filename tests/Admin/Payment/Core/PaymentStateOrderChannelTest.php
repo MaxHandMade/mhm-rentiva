@@ -450,6 +450,50 @@ final class PaymentStateOrderChannelTest extends WP_UnitTestCase
 		$this->assertSame(0, PaymentState::forBooking($booking_id, true)->paidThroughOrders(), 'The whole order back: 0, not -12.');
 	}
 
+	/** A refund made line by line: one product line of -$net and the tax lines given. */
+	private function line_refund(\WC_Order $order, string $amount, float $net, float $tax): void
+	{
+		$refund = wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => $amount, 'refund_payment' => false ));
+		$this->assertInstanceOf(\WC_Order_Refund::class, $refund);
+		$line = new \WC_Order_Item_Product();
+		$line->set_product($this->ensure_booking_product());
+		$line->set_quantity(-1);
+		$line->set_subtotal(-$net);
+		$line->set_total(-$net);
+		$refund->add_item($line);
+		if ($tax > 0) {
+			$item = new \WC_Order_Item_Tax();
+			$item->set_rate_id(1);
+			$item->set_tax_total(-$tax);
+			$refund->add_item($item);
+		}
+		$refund->save();
+	}
+
+	public function test_a_line_refund_that_gave_back_no_tax_is_not_given_a_share(): void
+	{
+		$booking_id = $this->booking(RemainingPolicy::ONLINE, '100');
+		$order      = $this->tax_exclusive_order($booking_id);
+
+		// 30 of the net back, explicitly without tax.
+		$this->line_refund($order, '30', 30, 0);
+
+		$this->assertSame(Money::toMinor('60'), PaymentState::forBooking($booking_id, true)->paidThroughOrders(), '90 - 30, no tax share.');
+	}
+
+	public function test_an_over_refunded_order_counts_zero_not_less(): void
+	{
+		$booking_id = $this->booking(RemainingPolicy::ONLINE, '200');
+		$order      = $this->tax_exclusive_order($booking_id);
+		$other      = $this->paid_order(array( array( $booking_id, '50' ) ), $booking_id);
+		update_post_meta($booking_id, '_mhmrentiva_remaining_order_id', $other->get_id());
+
+		// A line refund of 100 that recorded no tax: 90 net - 100 would be -10.
+		$this->line_refund($order, '100', 100, 0);
+
+		$this->assertSame(Money::toMinor('50'), PaymentState::forBooking($booking_id, true)->paidThroughOrders(), 'The other order is not eaten into.');
+	}
+
 	public function test_cached_variant_cleared_on_status_change(): void
 	{
 		$booking_id = $this->booking(RemainingPolicy::PICKUP);
