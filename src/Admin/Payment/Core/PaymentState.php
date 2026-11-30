@@ -369,6 +369,13 @@ final class PaymentState {
 	 * on hold (a bank transfer not yet received) or failed (a payment that can
 	 * be tried again) -- with nothing paid through it yet? The same orders
 	 * forBooking() reads, from the database.
+	 *
+	 * So is an order whose status already says paid (WooCommerce's paid
+	 * statuses, is_paid()) but which carries no payment date, the mark
+	 * forBooking() counts money by: the order tables store writes the status
+	 * before the payment date, and an order set to processing by hand on a
+	 * store whose orders skip processing never gets one. Either way the money
+	 * is on its way or was declared received, and is not read as nothing.
 	 */
 	public static function hasOrderAwaitingPayment(int $booking_id): bool
 	{
@@ -388,7 +395,7 @@ final class PaymentState {
 			$order = wc_get_order($order_id);
 			if ($order instanceof \WC_Order
 				&& null === $order->get_date_paid()
-				&& $order->has_status(array( 'pending', 'on-hold', 'failed' ))) {
+				&& ( $order->has_status(array( 'pending', 'on-hold', 'failed' )) || $order->is_paid() )) {
 				return true;
 			}
 		}
@@ -422,8 +429,10 @@ final class PaymentState {
 			$order_cache->remove($order_id);
 		}
 
-		if (! class_exists(\Automattic\WooCommerce\Utilities\OrderUtil::class)
-			|| ! \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_datastore_cache_enabled()) {
+		// The setting's reader is in WooCommerce 9.6 and later.
+		$order_util = 'Automattic\WooCommerce\Utilities\OrderUtil';
+		if (! is_callable(array( $order_util, 'custom_orders_table_datastore_cache_enabled' ))
+			|| ! call_user_func(array( $order_util, 'custom_orders_table_datastore_cache_enabled' ))) {
 			return;
 		}
 

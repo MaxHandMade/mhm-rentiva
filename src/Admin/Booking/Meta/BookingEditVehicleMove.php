@@ -116,7 +116,8 @@ final class BookingEditVehicleMove {
 	 * Is money committed to this booking under its current terms? Either some
 	 * has been collected -- through an order or offline -- or one of its orders
 	 * is still waiting for a payment: a bank transfer not yet received, a
-	 * checkout not yet finished, a card payment that can be tried again. Such
+	 * checkout not yet finished, a card payment that can be tried again, an
+	 * order marked paid whose payment date is not written yet. Such
 	 * an order was made for the booking's current amounts, so the booking is
 	 * moved as a paid one is. Read from the database, not a snapshot of this
 	 * request.

@@ -40,6 +40,18 @@ final class PaymentStateForgetLoadedOrdersTest extends WP_UnitTestCase
 		parent::tearDown();
 	}
 
+	/**
+	 * forgetLoadedOrders() reaches the order tables' own cache through these
+	 * two WooCommerce methods, and skips that step quietly where they are
+	 * missing. A WooCommerce that drops either must turn this red rather than
+	 * let orders be read stale.
+	 */
+	public function test_the_woocommerce_methods_the_eviction_relies_on_exist(): void
+	{
+		$this->assertTrue(method_exists(OrderUtil::class, 'custom_orders_table_datastore_cache_enabled'));
+		$this->assertTrue(method_exists(\Automattic\WooCommerce\Internal\DataStores\Orders\OrdersTableDataStore::class, 'clear_cached_data'));
+	}
+
 	/** @return array<string, array{0: string}> */
 	public static function data_caching(): array
 	{

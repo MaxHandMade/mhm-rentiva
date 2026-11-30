@@ -482,6 +482,32 @@ final class VehicleChangeTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * An order whose status already says paid but whose payment date is not
+	 * written yet -- the order tables store writes the status first and the
+	 * payment date after it, or an order marked processing by hand that
+	 * WooCommerce gives no payment date. Money is on its way, or was declared
+	 * received: the booking is committed.
+	 */
+	public function test_an_order_marked_paid_without_a_payment_date_counts(): void
+	{
+		$this->require_woocommerce();
+		if (! \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()) {
+			$this->markTestSkipped('The order tables store is not in use.');
+		}
+		$this->pickup_far();
+		$order_id = (int) $this->deposit_order('pending')->get_id();
+
+		global $wpdb;
+		$wpdb->update(\Automattic\WooCommerce\Utilities\OrderUtil::get_table_for_orders(), array( 'status' => 'wc-processing' ), array( 'id' => $order_id ));
+		PaymentState::forgetLoadedOrders(array( $order_id ));
+		$read = wc_get_order($order_id);
+		$this->assertSame('processing', $read->get_status(), 'PREMISE: the status says paid');
+		$this->assertNull($read->get_date_paid(), 'PREMISE: no payment date yet');
+
+		$this->assertTrue(BookingEditVehicleMove::money_committed($this->booking));
+	}
+
+	/**
 	 * A deposit booking nothing was collected for can still be sent a link for
 	 * its remainder; a card payment that fails on it keeps the order open for
 	 * another try, and the booking keeps pointing at it.
