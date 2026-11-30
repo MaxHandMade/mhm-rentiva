@@ -252,6 +252,29 @@ final class RemainingFreezeTest extends WP_Ajax_UnitTestCase
 		$this->assertCount(1, WC()->cart->get_cart());
 	}
 
+	public function test_taking_the_refusal_keeps_other_notices_added_beside_it(): void
+	{
+		$this->require_woocommerce();
+		wc_load_cart();
+		wc_clear_notices();
+		wc_add_notice('Earlier notice', 'success');
+		$before = wc_get_notices();
+
+		// The cart refuses and, in the same request, something else speaks too.
+		wc_add_notice('This booking is paid on its own.', 'error');
+		wc_add_notice('Another plugin says hello', 'notice');
+		wc_add_notice('A second error', 'error');
+
+		$take = new \ReflectionMethod(\MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::class, 'take_cart_refusal');
+		$take->setAccessible(true);
+
+		$this->assertSame('This booking is paid on its own.', $take->invoke(null, $before));
+		// Only the refusal shown on the form leaves the queue.
+		$this->assertSame(array( 'A second error' ), array_column(wc_get_notices('error'), 'notice'));
+		$this->assertSame(array( 'Another plugin says hello' ), array_column(wc_get_notices('notice'), 'notice'));
+		$this->assertSame(array( 'Earlier notice' ), array_column(wc_get_notices('success'), 'notice'));
+	}
+
 	public function test_card_still_shows_vehicle_rate(): void
 	{
 		$this->go_online();

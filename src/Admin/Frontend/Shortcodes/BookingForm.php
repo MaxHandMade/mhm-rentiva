@@ -1103,8 +1103,9 @@ final class BookingForm extends AbstractShortcode {
 	}
 
 	/**
-	 * The first error notice added since $before, as plain text; the session
-	 * goes back to $before, so the refusal is not shown again on another page.
+	 * The first error notice added since $before, as plain text. That one
+	 * notice leaves the session, so the refusal is not shown again on another
+	 * page; every other notice, earlier or added beside it, stays.
 	 *
 	 * @param array<string, mixed>|null $before cart_notices() before the cart was asked.
 	 */
@@ -1114,21 +1115,28 @@ final class BookingForm extends AbstractShortcode {
 			return '';
 		}
 
-		$known = array_column( (array) ( $before['error'] ?? array() ), 'notice');
-		$added = array();
-		foreach ( (array) wc_get_notices('error') as $notice) {
+		$known  = array_column( (array) ( $before['error'] ?? array() ), 'notice');
+		$all    = wc_get_notices();
+		$all    = is_array($all) ? $all : array();
+		$errors = array_values( (array) ( $all['error'] ?? array() ));
+		foreach ($errors as $index => $notice) {
 			$text = is_array($notice) ? (string) ( $notice['notice'] ?? '' ) : (string) $notice;
-			if ('' !== $text && ! in_array($text, $known, true)) {
-				$added[] = $text;
+			if ('' === $text || in_array($text, $known, true)) {
+				continue;
 			}
-		}
-		if (array() === $added) {
-			return '';
+
+			unset($errors[ $index ]);
+			if (array() === $errors) {
+				unset($all['error']);
+			} else {
+				$all['error'] = array_values($errors);
+			}
+			wc_set_notices($all);
+
+			return trim(wp_strip_all_tags($text));
 		}
 
-		wc_set_notices($before);
-
-		return trim(wp_strip_all_tags($added[0]));
+		return '';
 	}
 
 	/**
