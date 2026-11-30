@@ -365,8 +365,57 @@ final class PaymentState {
 	}
 
 	/**
+	 * Does one of this booking's orders hold money, or is money on its way
+	 * through one? Any of the same orders forBooking() reads, from the
+	 * database, in one pass:
+	 *
+	 * - money arrived through it (a payment date), refunded since or not;
+	 * - its status says paid (WooCommerce's paid statuses, is_paid()) though
+	 *   no payment date is written yet: the order tables store writes the
+	 *   status before the payment date, a cancelled order can still be paid,
+	 *   and an order set to processing by hand on a store whose orders skip
+	 *   processing never gets a date -- money on its way or declared received;
+	 * - it still waits for its payment: pending, on hold (a bank transfer not
+	 *   yet received) or failed (a payment that can be tried again).
+	 *
+	 * A cancelled or refunded order nothing was paid through holds nothing.
+	 * Wider than forBooking()'s paid orders, which count only dated payments;
+	 * it does not change them.
+	 */
+	public static function hasOrderMoneyCommitted(int $booking_id): bool
+	{
+		if (! function_exists('wc_get_order')) {
+			return false;
+		}
+
+		wp_cache_delete($booking_id, 'post_meta');
+		$online     = RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id);
+		$candidates = array_values(array_unique(array_filter(
+			array_map('intval', self::candidateOrders($booking_id, $online)),
+			static fn(int $order_id): bool => $order_id > 0
+		)));
+		self::forgetLoadedOrders($candidates);
+
+		foreach ($candidates as $order_id) {
+			$order = wc_get_order($order_id);
+			if ($order instanceof \WC_Order
+				&& ( null !== $order->get_date_paid()
+					|| $order->is_paid()
+					|| $order->has_status(array( 'pending', 'on-hold', 'failed' )) )) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Drop these orders from WooCommerce's in-request order cache, so the next
 	 * wc_get_order() reads them from the database.
+	 *
+	 * With WooCommerce's "HPOS Data Caching" feature on, the order tables' data
+	 * store also keeps each order's row and meta in a cache of its own; that is
+	 * emptied too, or the order would be built again from the old row.
 	 *
 	 * @param int[] $order_ids
 	 */
@@ -376,10 +425,31 @@ final class PaymentState {
 			return;
 		}
 
+		$ids = array_values(array_filter(array_map('intval', $order_ids), static fn(int $order_id): bool => $order_id > 0));
+		if (array() === $ids) {
+			return;
+		}
+
 		$order_cache = wc_get_container()->get(\Automattic\WooCommerce\Caches\OrderCache::class);
-		foreach ($order_ids as $order_id) {
-			if ( (int) $order_id > 0) {
-				$order_cache->remove( (int) $order_id);
+		foreach ($ids as $order_id) {
+			$order_cache->remove($order_id);
+		}
+
+		// The setting's reader is in WooCommerce 9.6 and later.
+		$order_util = 'Automattic\WooCommerce\Utilities\OrderUtil';
+		if (! is_callable(array( $order_util, 'custom_orders_table_datastore_cache_enabled' ))
+			|| ! call_user_func(array( $order_util, 'custom_orders_table_datastore_cache_enabled' ))) {
+			return;
+		}
+
+		// The data store's own eviction, which WooCommerce calls when it writes
+		// order rows around its CRUD layer. Named as a string: the class is
+		// WooCommerce's, and only the order tables store has it.
+		$tables_store = 'Automattic\\WooCommerce\\Internal\\DataStores\\Orders\\OrdersTableDataStore';
+		if (class_exists($tables_store)) {
+			$store = wc_get_container()->get($tables_store);
+			if (is_object($store) && method_exists($store, 'clear_cached_data')) {
+				$store->clear_cached_data($ids);
 			}
 		}
 	}
