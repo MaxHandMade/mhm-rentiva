@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace MHMRentiva\Admin\Booking\Meta;
 
 use MHMRentiva\Admin\Booking\Helpers\CancellationWindow;
-use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Remaining\RemainingFreeze;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
@@ -24,8 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Which vehicle a booking may be moved to, and what the move changes.
  *
  * A booking nothing has been paid for is taken as made on the new vehicle:
- * its remainder terms are those of that vehicle (RemainingFreeze), including
- * the rule that no deposit is taken online too close to the deadline.
+ * its remainder terms are those of that vehicle (RemainingFreeze), and on a
+ * vehicle collected online it is paid in full by payment link, as the manual
+ * screen books one.
  *
  * A booking with money collected keeps the terms it was paid under. It may
  * move only to a vehicle on the same side -- the site's own fleet or vendors'
@@ -75,14 +75,21 @@ final class BookingEditVehicleMove {
 		if ( RemainingPolicy::ONLINE === RemainingPolicy::for_vehicle( $vehicle_id ) ) {
 			RemainingFreeze::apply( $post_id, $vehicle_id );
 
-			// Too close to the deadline for a deposit on this vehicle: the
-			// whole amount is due, and the re-pricing that follows writes it.
-			$start = self::start_ts( $post_id );
-			if ( null !== $start
-				&& 'deposit' === (string) get_post_meta( $post_id, '_mhmrentiva_payment_type', true )
-				&& ! RemainingFreeze::deposit_allowed( $vehicle_id, $start )
-			) {
+			// Nothing is paid yet, so the booking is set up as the manual screen
+			// books an online vehicle: in full, by payment link, with nothing
+			// stored as remaining -- the payment link then asks for the total.
+			// A deposit split left in place would not match what the orders
+			// owe and no link could be made. The re-pricing that follows
+			// writes the new total.
+			if ( 'full' !== (string) get_post_meta( $post_id, '_mhmrentiva_payment_type', true ) ) {
 				update_post_meta( $post_id, '_mhmrentiva_payment_type', 'full' );
+				update_post_meta( $post_id, '_mhmrentiva_deposit_type', 'full_payment' );
+				update_post_meta( $post_id, '_mhmrentiva_payment_display', __( 'Full Payment', 'mhm-rentiva' ) );
+				update_post_meta( $post_id, '_mhmrentiva_deposit_amount', (string) get_post_meta( $post_id, '_mhmrentiva_total_price', true ) );
+				update_post_meta( $post_id, '_mhmrentiva_remaining_amount', '0' );
+			}
+			if ( 'offline' === (string) get_post_meta( $post_id, '_mhmrentiva_payment_method', true ) ) {
+				update_post_meta( $post_id, '_mhmrentiva_payment_method', 'online' );
 			}
 
 			return;
@@ -107,17 +114,6 @@ final class BookingEditVehicleMove {
 		$state = PaymentState::forBooking( $post_id, true );
 
 		return $state->paidThroughOrders() > 0 || $state->paid() > 0;
-	}
-
-	private static function start_ts( int $post_id ): ?int {
-		$times = Util::parse_datetimes(
-			(string) get_post_meta( $post_id, '_mhmrentiva_pickup_date', true ),
-			(string) get_post_meta( $post_id, '_mhmrentiva_start_time', true ),
-			(string) get_post_meta( $post_id, '_mhmrentiva_dropoff_date', true ),
-			(string) get_post_meta( $post_id, '_mhmrentiva_end_time', true )
-		);
-
-		return is_wp_error( $times ) ? null : (int) $times['start_ts'];
 	}
 
 	/** One notice slot per booking: an earlier refusal in the same Update is kept. */

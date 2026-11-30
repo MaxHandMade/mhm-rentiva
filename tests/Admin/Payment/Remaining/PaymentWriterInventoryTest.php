@@ -70,6 +70,9 @@ final class PaymentWriterInventoryTest extends TestCase
 	private const WRITERS = array(
 		// Expiry sweep: payment status `cancelled` on the bookings it cancels.
 		'AutoCancel::cancel_booking_with_orders'               => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),
+		// Vehicle move of an unpaid booking onto an online vehicle: full, remainder 0,
+		// as the manual screen books it; payment status untouched (nothing is paid).
+		'BookingEditVehicleMove::reevaluate'                   => array( self::START, self::ONLINE_AS_IS ),
 		// Edit-screen re-price; its online branch writes the order-channel due.
 		'BookingMeta::recalculate_booking_costs'               => array( self::REPRICING, self::ONLINE_ORDER_DUE ),
 		// "Remaining paid" by hand: remainder 0 and paid.

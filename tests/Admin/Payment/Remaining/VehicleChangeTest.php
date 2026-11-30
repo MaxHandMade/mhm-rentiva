@@ -10,9 +10,11 @@ use MHMRentiva\Admin\Booking\Meta\BookingEditMetaBox;
 use MHMRentiva\Admin\Booking\Meta\BookingEditNotice;
 use MHMRentiva\Admin\Booking\Meta\BookingEditPriceFloor;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
+use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Remaining\RemainingFreeze;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\Remaining\RemainingSchedule;
+use MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use WP_UnitTestCase;
 
@@ -179,6 +181,38 @@ final class VehicleChangeTest extends WP_UnitTestCase
 		$this->assertSame('full', $this->meta('_mhmrentiva_payment_type'), 'the deposit rule of the new vehicle applies');
 		$this->assertSame((float) $this->meta('_mhmrentiva_total_price'), (float) $this->meta('_mhmrentiva_deposit_amount'));
 		$this->assertSame(0.0, (float) $this->meta('_mhmrentiva_remaining_amount'));
+	}
+
+	/** Pickup ten days away: a deposit is allowed on an online vehicle. */
+	private function pickup_far(): void
+	{
+		$this->pickup = (int) ( floor(( time() + 10 * DAY_IN_SECONDS ) / HOUR_IN_SECONDS) * HOUR_IN_SECONDS );
+		update_post_meta($this->booking, '_mhmrentiva_pickup_date', wp_date('Y-m-d', $this->pickup));
+		update_post_meta($this->booking, '_mhmrentiva_start_time', wp_date('H:i', $this->pickup));
+		update_post_meta($this->booking, '_mhmrentiva_dropoff_date', wp_date('Y-m-d', $this->pickup + 3 * DAY_IN_SECONDS));
+		update_post_meta($this->booking, '_mhmrentiva_end_time', wp_date('H:i', $this->pickup));
+	}
+
+	public function test_unpaid_deposit_booking_moved_to_an_online_vehicle_can_be_paid_in_full(): void
+	{
+		$this->require_woocommerce();
+		$this->ensure_booking_product();
+		$this->pickup_far();
+		$online = $this->vehicle(RemainingPolicy::ONLINE, 'site');
+
+		$this->move_to($online);
+
+		$this->assertSame((string) $online, $this->meta('_mhmrentiva_vehicle_id'), 'nothing paid: the move is saved');
+		$this->assertSame(RemainingPolicy::ONLINE, $this->meta(RemainingPolicy::BOOKING_META));
+		// As the manual screen books an online vehicle: in full, by payment link.
+		$this->assertSame('full', $this->meta('_mhmrentiva_payment_type'));
+		$this->assertSame(0.0, (float) $this->meta('_mhmrentiva_remaining_amount'));
+		$this->assertSame((float) $this->meta('_mhmrentiva_total_price'), (float) $this->meta('_mhmrentiva_deposit_amount'));
+
+		$this->assertNull(RemainingPaymentHandler::online_link_refusal($this->booking), 'a payment link can be made');
+		$order = RemainingPaymentHandler::get_or_create_remaining_order($this->booking);
+		$this->assertInstanceOf(\WC_Order::class, $order);
+		$this->assertSame(Money::toMinor($this->meta('_mhmrentiva_total_price')), Money::toMinor($order->get_total()), 'the link asks for the total');
 	}
 
 	public function test_unpaid_booking_moved_to_a_pickup_vehicle_drops_the_online_terms(): void
