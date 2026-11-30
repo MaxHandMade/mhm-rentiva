@@ -365,19 +365,24 @@ final class PaymentState {
 	}
 
 	/**
-	 * Is one of this booking's orders still waiting for its money -- pending,
-	 * on hold (a bank transfer not yet received) or failed (a payment that can
-	 * be tried again) -- with nothing paid through it yet? The same orders
-	 * forBooking() reads, from the database.
+	 * Does one of this booking's orders hold money, or is money on its way
+	 * through one? Any of the same orders forBooking() reads, from the
+	 * database, in one pass:
 	 *
-	 * So is an order whose status already says paid (WooCommerce's paid
-	 * statuses, is_paid()) but which carries no payment date, the mark
-	 * forBooking() counts money by: the order tables store writes the status
-	 * before the payment date, and an order set to processing by hand on a
-	 * store whose orders skip processing never gets one. Either way the money
-	 * is on its way or was declared received, and is not read as nothing.
+	 * - money arrived through it (a payment date), refunded since or not;
+	 * - its status says paid (WooCommerce's paid statuses, is_paid()) though
+	 *   no payment date is written yet: the order tables store writes the
+	 *   status before the payment date, a cancelled order can still be paid,
+	 *   and an order set to processing by hand on a store whose orders skip
+	 *   processing never gets a date -- money on its way or declared received;
+	 * - it still waits for its payment: pending, on hold (a bank transfer not
+	 *   yet received) or failed (a payment that can be tried again).
+	 *
+	 * A cancelled or refunded order nothing was paid through holds nothing.
+	 * Wider than forBooking()'s paid orders, which count only dated payments;
+	 * it does not change them.
 	 */
-	public static function hasOrderAwaitingPayment(int $booking_id): bool
+	public static function hasOrderMoneyCommitted(int $booking_id): bool
 	{
 		if (! function_exists('wc_get_order')) {
 			return false;
@@ -394,8 +399,9 @@ final class PaymentState {
 		foreach ($candidates as $order_id) {
 			$order = wc_get_order($order_id);
 			if ($order instanceof \WC_Order
-				&& null === $order->get_date_paid()
-				&& ( $order->has_status(array( 'pending', 'on-hold', 'failed' )) || $order->is_paid() )) {
+				&& ( null !== $order->get_date_paid()
+					|| $order->is_paid()
+					|| $order->has_status(array( 'pending', 'on-hold', 'failed' )) )) {
 				return true;
 			}
 		}

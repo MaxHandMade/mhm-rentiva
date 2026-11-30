@@ -482,6 +482,46 @@ final class VehicleChangeTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * A cancelled order can still be paid. The payment lands after the first
+	 * look has seen it cancelled, and only its status is written yet: the
+	 * last look at the booking's orders sees it paid.
+	 */
+	public function test_a_payment_landing_on_a_cancelled_order_while_the_booking_is_checked_counts(): void
+	{
+		$this->require_woocommerce();
+		if (! \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()) {
+			$this->markTestSkipped('The order tables store is not in use.');
+		}
+		$this->pickup_far();
+		$order_id = (int) $this->deposit_order('cancelled')->get_id();
+		update_post_meta($this->booking, '_mhmrentiva_payment_status', 'pending');
+		$this->assertFalse(BookingEditVehicleMove::money_committed($this->booking), 'PREMISE: a cancelled order holds nothing');
+
+		$landed = false;
+		$land   = static function ($date_paid, $order) use ($order_id, &$landed) {
+			if ($landed || ! $order instanceof \WC_Order || $order_id !== (int) $order->get_id()) {
+				return $date_paid;
+			}
+			$landed = true;
+			// Another request is taking the payment: its status is written,
+			// its payment date not yet.
+			global $wpdb;
+			$wpdb->update(\Automattic\WooCommerce\Utilities\OrderUtil::get_table_for_orders(), array( 'status' => 'wc-processing' ), array( 'id' => $order_id ));
+
+			return $date_paid;
+		};
+		add_filter('woocommerce_order_get_date_paid', $land, 10, 2);
+		try {
+			$committed = BookingEditVehicleMove::money_committed($this->booking);
+		} finally {
+			remove_filter('woocommerce_order_get_date_paid', $land, 10);
+		}
+
+		$this->assertTrue($landed, 'PREMISE: the payment landed during the check');
+		$this->assertTrue($committed);
+	}
+
+	/**
 	 * An order whose status already says paid but whose payment date is not
 	 * written yet -- the order tables store writes the status first and the
 	 * payment date after it, or an order marked processing by hand that
