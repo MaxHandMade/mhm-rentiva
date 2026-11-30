@@ -1,0 +1,25 @@
+# Template for drift.po. The catalog is fully translated; it differs from this
+# template in exactly three ways, one per finding below.
+msgid ""
+msgstr ""
+"Project-Id-Version: fixture\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: src/Example.php:10
+msgid "Save"
+msgstr ""
+
+#: src/Example.php:20
+msgid "DRIFT-ABSENT-FROM-CATALOG"
+msgstr ""
+
+#: src/Example.php:30
+msgctxt "endpoint slug"
+msgid "DRIFT-CONTEXT-ABSENT"
+msgstr ""
+
+#: src/Example.php:40
+msgctxt "other context"
+msgid "Save"
+msgstr ""
