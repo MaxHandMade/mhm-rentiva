@@ -22,6 +22,34 @@ final class CancellationWindow {
 
 	public const FROZEN_HOURS_META = '_mhmrentiva_remaining_window_hours';
 
+	/** The pickup time a booking or a quote without a readable one is taken at. */
+	public const FALLBACK_PICKUP_TIME = '10:00';
+
+	/**
+	 * A pickup time as 'HH:MM', from 'H:MM', 'HH:MM' or 'HH:MM:SS'; null when
+	 * it cannot be read.
+	 */
+	public static function pickup_time( string $value ): ?string {
+		$value = trim( $value );
+		if ( 1 === preg_match( '/^(\d{1,2}):(\d{2})/', $value, $m ) && (int) $m[1] < 24 && (int) $m[2] < 60 ) {
+			return sprintf( '%02d:%s', (int) $m[1], $m[2] );
+		}
+
+		return null;
+	}
+
+	/**
+	 * The pickup instant of a date and time not yet stored on a booking (a
+	 * cart, an order snapshot), read as moment() reads a booking's: the
+	 * site's timezone, and the fallback time when none can be read. Null for
+	 * a date that cannot be read.
+	 */
+	public static function pickup_ts( string $date, string $time ): ?int {
+		$pickup = \DateTime::createFromFormat( 'Y-m-d H:i', $date . ' ' . ( self::pickup_time( $time ) ?? self::FALLBACK_PICKUP_TIME ), wp_timezone() );
+
+		return $pickup ? $pickup->getTimestamp() : null;
+	}
+
 	/**
 	 * Pickup instant and deadline of a booking, as Unix timestamps.
 	 *

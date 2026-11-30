@@ -536,7 +536,7 @@ final class LatePaymentParkTest extends WP_Ajax_UnitTestCase
 			$this->assertNotFalse(wp_next_scheduled('mhmrentiva_remaining_settle_retry', $args), 'Attempt ' . $attempt . ' is followed by another.');
 		}
 		$this->assertSame( (string) $cap, (string) wc_get_order($link_id)->get_meta('_mhmrentiva_remaining_retry', true), 'The order counts the attempts.');
-		$this->assertStringNotContainsString('no longer retried', (string) wp_json_encode(get_post_meta($booking_id, '_mhmrentiva_booking_history', true)));
+		$this->assertStringNotContainsString('retried only once a day', (string) wp_json_encode(get_post_meta($booking_id, '_mhmrentiva_booking_history', true)));
 
 		wp_clear_scheduled_hook('mhmrentiva_remaining_settle_retry', $args);
 		WooCommerceBridge::retry_remaining_settlement($booking_id, $link_id);
@@ -545,15 +545,15 @@ final class LatePaymentParkTest extends WP_Ajax_UnitTestCase
 		$this->assertSame( (string) $link_id, $this->meta_of($booking_id, '_mhmrentiva_remaining_retry'), 'The booking still points at the payment.');
 		wp_cache_delete($booking_id, 'post_meta');
 		$history = (string) wp_json_encode(get_post_meta($booking_id, '_mhmrentiva_booking_history', true));
-		$this->assertStringContainsString('no longer retried', $history);
+		$this->assertStringContainsString('retried only once a day', $history);
 		$notes = implode(' | ', wp_list_pluck(wc_get_order_notes(array( 'order_id' => $link_id )), 'content'));
-		$this->assertStringContainsString('no longer retried', $notes);
+		$this->assertStringContainsString('retried only once a day', $notes);
 
 		// A later attempt (the daily sweep, a person) adds no second note and no event.
 		WooCommerceBridge::retry_remaining_settlement($booking_id, $link_id);
 		$this->assertFalse(wp_next_scheduled('mhmrentiva_remaining_settle_retry', $args));
 		wp_cache_delete($booking_id, 'post_meta');
-		$this->assertSame(1, substr_count( (string) wp_json_encode(get_post_meta($booking_id, '_mhmrentiva_booking_history', true)), 'no longer retried'));
+		$this->assertSame(1, substr_count( (string) wp_json_encode(get_post_meta($booking_id, '_mhmrentiva_booking_history', true)), 'retried only once a day'));
 
 		// Once the records are put right, that attempt parks it.
 		delete_post_meta($booking_id, LatePayment::META);

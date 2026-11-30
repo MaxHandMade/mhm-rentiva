@@ -835,13 +835,13 @@ final class CancellationHandler {
 	 */
 	public static function pickup_time_for( int $booking_id ): string {
 		foreach ( array( '_mhmrentiva_start_time', '_mhmrentiva_pickup_time', '_mhmrentiva_booking_pickup_time' ) as $key ) {
-			$value = trim( (string) get_post_meta( $booking_id, $key, true ) );
-			if ( 1 === preg_match( '/^(\d{1,2}):(\d{2})/', $value, $m ) && (int) $m[1] < 24 && (int) $m[2] < 60 ) {
-				return sprintf( '%02d:%s', (int) $m[1], $m[2] );
+			$time = CancellationWindow::pickup_time( (string) get_post_meta( $booking_id, $key, true ) );
+			if ( null !== $time ) {
+				return $time;
 			}
 		}
 
-		return '10:00';
+		return CancellationWindow::FALLBACK_PICKUP_TIME;
 	}
 
 	/**

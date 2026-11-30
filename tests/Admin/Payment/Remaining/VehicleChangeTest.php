@@ -299,6 +299,13 @@ final class VehicleChangeTest extends WP_UnitTestCase
 		$this->assertSame('24', $this->meta(CancellationWindow::FROZEN_HOURS_META));
 		$this->assertSame($deadline, $this->meta(RemainingFreeze::DEADLINE_META), 'the deadline stays');
 		$this->assertSame('deposit', $this->meta('_mhmrentiva_payment_type'));
+
+		// And the remainder can still be paid online after the move.
+		$this->ensure_booking_product();
+		$this->assertNull(RemainingPaymentHandler::online_link_refusal($this->booking));
+		$order = RemainingPaymentHandler::get_or_create_remaining_order($this->booking);
+		$this->assertInstanceOf(\WC_Order::class, $order);
+		$this->assertSame(Money::toMinor('2700'), Money::toMinor($order->get_total()), 'the link asks for the remainder');
 	}
 
 	public function test_paid_same_side_same_policy_allowed(): void

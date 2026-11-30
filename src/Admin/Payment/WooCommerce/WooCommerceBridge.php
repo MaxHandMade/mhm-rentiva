@@ -3984,7 +3984,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			if (self::SETTLE_RETRY_CAP + 1 === $attempts) {
 				$message = sprintf(
 					/* translators: 1: the WooCommerce order id, 2: number of attempts. */
-					__('The payment of order #%1$d could not be dealt with in %2$d attempts and is no longer retried automatically. Check the order in WooCommerce: refund it, or correct the booking by hand.', 'mhm-rentiva'),
+					__('The payment of order #%1$d could not be dealt with in %2$d attempts; from now on it is retried only once a day. Check the order in WooCommerce: refund it, or correct the booking by hand.', 'mhm-rentiva'),
 					$order_id,
 					self::SETTLE_RETRY_CAP
 				);

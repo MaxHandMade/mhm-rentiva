@@ -107,6 +107,28 @@ final class RemainingAdminNoticesTest extends WP_UnitTestCase
 		$this->assertSame(array( $booking_id ), $this->findings()[ RemainingAdminNotices::UNPAID_DEBT ]);
 	}
 
+	public function test_an_open_booking_whose_deposit_was_refunded_in_full_is_an_unpaid_debt(): void
+	{
+		// The deposit came back in full (which cancels the booking) and the
+		// booking was opened again without a hold -- a status change from the
+		// list or the REST API. It owes its whole total again, the expiry
+		// leaves it alone (nothing paid to keep), and only a person can act.
+		$booking_id = $this->online_booking(-3 * HOUR_IN_SECONDS);
+		$refund     = wc_create_refund(array( 'order_id' => $this->orders[0], 'amount' => '500', 'refund_payment' => false ));
+		$this->assertInstanceOf(\WC_Order_Refund::class, $refund);
+		$this->assertSame('cancelled', $this->status_of($booking_id), 'PREMISE: a full refund cancels it.');
+		update_post_meta($booking_id, '_mhmrentiva_status', 'confirmed');
+		$this->assertSame(\MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::SKIP, \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::verdict($booking_id), 'PREMISE: the expiry skips it.');
+
+		$this->assertSame(array( $booking_id ), $this->findings()[ RemainingAdminNotices::UNPAID_DEBT ]);
+
+		// Before its deadline, it is still the deadline's to settle.
+		$ahead = $this->online_booking(3 * HOUR_IN_SECONDS);
+		wc_create_refund(array( 'order_id' => $this->orders[1], 'amount' => '500', 'refund_payment' => false ));
+		update_post_meta($ahead, '_mhmrentiva_status', 'confirmed');
+		$this->assertNotContains($ahead, $this->findings()[ RemainingAdminNotices::UNPAID_DEBT ]);
+	}
+
 	public function test_a_paid_or_pickup_booking_raises_nothing(): void
 	{
 		$this->online_booking(-3 * DAY_IN_SECONDS, array( '_mhmrentiva_status' => 'completed', '_mhmrentiva_remaining_amount' => '0' ), '1500');

@@ -312,6 +312,25 @@ final class RemainingCopySurfacesTest extends WP_UnitTestCase
 		$this->assertArrayHasKey('due_label', $on_pickup);
 	}
 
+	public function test_a_snapshot_without_a_pickup_time_shows_the_deadline_the_booking_will_freeze(): void
+	{
+		update_option('date_format', 'Y-m-d');
+		update_option('time_format', 'H:i');
+		$this->online_vehicles[] = $this->vehicle_id;
+		$snap                    = array(
+			'vehicle_id'     => $this->vehicle_id,
+			'pickup_date'    => '2031-03-10',
+			'rental_days'    => 2,
+			'total_price'    => 1000,
+			'deposit_amount' => 100,
+			'payment_type'   => 'deposit',
+		);
+
+		// No time on the snapshot: the cancellation window's own fallback
+		// pickup time, 10:00, as the booking's frozen deadline will use.
+		$this->assertSame('Online by 2031-03-09 10:00', CheckoutJourney::breakdown_of($snap)['on_pickup']['due_label']);
+	}
+
 	public function test_deadline_shown_in_site_time_on_a_dst_day(): void
 	{
 		update_option('timezone_string', 'America/New_York');

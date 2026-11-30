@@ -19,7 +19,8 @@ if (! defined('ABSPATH')) {
  * in the booking's history:
  *
  * - an unpaid debt: the vehicle was handed over or returned, or the deadline
- *   passed without the expiry acting, and money is still owed;
+ *   passed without the expiry acting -- or with nothing for it to act on, the
+ *   deposit having been refunded in full -- and money is still owed;
  * - a hold whose 24 hours for the customer ran out unpaid;
  * - a payment that arrived after its booking was cancelled;
  * - a bank transfer for the remainder still waiting when the deadline passed
@@ -229,9 +230,25 @@ final class RemainingAdminNotices {
 				return $deadline + self::EXPIRY_GRACE <= $now ? self::UNPAID_DEBT : null;
 			case RemainingSchedule::RECORDS:
 				return self::RECORDS;
+			case RemainingSchedule::SKIP:
+				// Its deposit came back in full while the booking stayed open:
+				// it owes its whole total again, the expiry has nothing paid to
+				// keep, and no first-payment deadline acts on it any more.
+				return self::deposit_refunded_in_full($booking_id) ? self::UNPAID_DEBT : null;
 			default:
 				return null;
 		}
+	}
+
+	/** Paid through an order once, all of it refunded, the total owed again. */
+	private static function deposit_refunded_in_full(int $booking_id): bool
+	{
+		$state = PaymentState::forBookingCached($booking_id);
+
+		return array() !== $state->orders()
+			&& $state->refunded() > 0
+			&& $state->paidThroughOrders() <= 0
+			&& RemainingPaymentHandler::online_due_minor($booking_id) > 0;
 	}
 
 	/** Paid in a shared order or in more than one currency. */

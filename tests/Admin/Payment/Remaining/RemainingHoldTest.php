@@ -309,6 +309,19 @@ final class RemainingHoldTest extends WP_UnitTestCase
 		$this->assertTrue(RemainingHold::cancel_allowed_without_refund($booking_id));
 	}
 
+	public function test_no_deadline_moved_mail_once_a_records_hold_landed(): void
+	{
+		// The date moved by more than a day (a plain notice is queued), and
+		// in the same Update the payments turned out not to be checkable.
+		$booking_id = $this->online_booking(10 * DAY_IN_SECONDS);
+		$this->set_deadline($booking_id, 30 * HOUR_IN_SECONDS);
+		RemainingHold::place($booking_id, RemainingHold::CAUSE_RECORDS);
+
+		RemainingHold::announce_deadline_change($booking_id);
+
+		$this->assertSame(array(), $this->mailed(), 'No mail without a payment button for a booking the site has to settle.');
+	}
+
 	// --- what the hold gives the customer ----------------------------------
 
 	public function test_hold_refunds_debt_created_by_the_change_on_cancel(): void

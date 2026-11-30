@@ -167,6 +167,12 @@ final class RemainingHold {
 	 */
 	private static function tell(int $booking_id, string $what): void
 	{
+		// Payments that cannot be checked are the site's to settle: no mail
+		// asks the customer to pay, and it would carry no payment button.
+		if (self::CAUSE_RECORDS === self::cause($booking_id)) {
+			return;
+		}
+
 		$until = self::free_cancel_until($booking_id);
 		if (null === $until) {
 			if (self::ANNOUNCE_NOTICE === $what) {

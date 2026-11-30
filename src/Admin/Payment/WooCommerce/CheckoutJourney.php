@@ -571,14 +571,14 @@ final class CheckoutJourney {
 			return null;
 		}
 
-		$time = (string) ( $snap['pickup_time'] ?? '' );
-		try {
-			$start = new \DateTimeImmutable($date . ' ' . ( '' !== $time ? $time : '00:00' ), wp_timezone());
-		} catch (\Exception $e) {
+		// Read as the booking's frozen deadline will be: the same fallback
+		// pickup time when the snapshot carries none.
+		$start = \MHMRentiva\Admin\Booking\Helpers\CancellationWindow::pickup_ts($date, (string) ( $snap['pickup_time'] ?? '' ));
+		if (null === $start) {
 			return null;
 		}
 
-		return \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_before_booking($vehicle_id, $start->getTimestamp());
+		return \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_before_booking($vehicle_id, $start);
 	}
 
 	/**
