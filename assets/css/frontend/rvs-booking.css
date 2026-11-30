@@ -510,8 +510,18 @@
 		line-height: 1.35;
 	}
 
-	/* "· Deposit (10%) 392.50": one line of its own, never split from its amount. */
-	.rvs-shell .rvs-booking__bar-note [data-rvs-bar-deposit] {
+	/* The note wraps inside its own column (never under the button); only the
+	   amount itself is kept in one piece. */
+	.rvs-shell .rvs-booking__bar-total {
+		flex: 1 1 auto;
+	}
+
+	.rvs-shell .rvs-booking__bar-note {
+		overflow-wrap: anywhere;
+	}
+
+	.rvs-shell .rvs-booking__bar-note .woocommerce-Price-amount,
+	.rvs-shell .rvs-booking__bar-note bdi {
 		white-space: nowrap;
 	}
 
