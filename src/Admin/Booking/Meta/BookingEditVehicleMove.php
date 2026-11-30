@@ -29,8 +29,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * A booking with money collected keeps the terms it was paid under. It may
  * move only to a vehicle on the same side -- the site's own fleet or vendors'
- * -- whose remainder is collected the way the booking's is; any other move is
- * refused, the stored vehicle stays and the rest of the Update is saved.
+ * -- and keeps those terms there, however the new vehicle's remainder is
+ * collected today. A move across sides is refused, the stored vehicle stays
+ * and the rest of the Update is saved.
  */
 final class BookingEditVehicleMove {
 
@@ -53,12 +54,10 @@ final class BookingEditVehicleMove {
 			return true;
 		}
 
-		if ( RemainingPolicy::of_booking( $post_id ) !== RemainingPolicy::for_vehicle( $vehicle_id ) ) {
-			self::notify( $post_id, __( 'A paid booking cannot be moved to a vehicle whose remaining payment is collected differently. Cancel it and create a new booking.', 'mhm-rentiva' ) );
-
-			return true;
-		}
-
+		// Same side: allowed whichever way the new vehicle's remainder is
+		// collected today -- a site that changed its setting after payment
+		// still gives a customer a replacement car. The booking keeps the
+		// terms it was paid under (reevaluate() leaves a paid booking alone).
 		return false;
 	}
 

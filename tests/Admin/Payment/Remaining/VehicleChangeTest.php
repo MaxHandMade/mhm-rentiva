@@ -24,7 +24,8 @@ use WP_UnitTestCase;
  * A booking nothing has been paid for is taken as made on the new vehicle:
  * its remainder terms follow that vehicle. A paid booking keeps the terms it
  * was paid under, so it may only move to a vehicle on the same side (the
- * site's own fleet, or vendors') whose remainder is collected the same way.
+ * site's own fleet, or vendors'); there it keeps those terms whichever way
+ * the new vehicle's remainder is collected today.
  *
  * @covers \MHMRentiva\Admin\Booking\Meta\BookingEditVehicleMove
  * @covers \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::owner_side
@@ -262,17 +263,42 @@ final class VehicleChangeTest extends WP_UnitTestCase
 		$this->assertStringContainsString(self::CROSS_SIDE, BookingEditNotice::peek($this->booking));
 	}
 
-	public function test_paid_booking_refused_when_policy_differs_on_same_side(): void
+	public function test_paid_pickup_booking_moves_to_an_online_vehicle_on_the_same_side(): void
 	{
+		// The site switched to online collection after this booking was paid.
 		$this->paid_offline();
 		$online = $this->vehicle(RemainingPolicy::ONLINE, 'site');
 
 		$this->move_to($online);
 
-		$this->assertSame((string) $this->from, $this->meta('_mhmrentiva_vehicle_id'), 'vehicle kept');
-		$this->assertSame(RemainingPolicy::PICKUP, RemainingPolicy::of_booking($this->booking), 'not frozen online');
-		$this->assertSame('Note from this Update', $this->meta('_mhmrentiva_special_notes'));
-		$this->assertStringContainsString('A paid booking cannot be moved to a vehicle whose remaining payment is collected differently.', BookingEditNotice::peek($this->booking));
+		$this->assertSame((string) $online, $this->meta('_mhmrentiva_vehicle_id'), 'the move is saved');
+		$this->assertSame('', BookingEditNotice::peek($this->booking), 'no refusal');
+		$this->assertSame(RemainingPolicy::PICKUP, RemainingPolicy::of_booking($this->booking), 'the booking keeps the terms it was paid under');
+		$this->assertSame('', $this->meta(RemainingFreeze::DEADLINE_META), 'no deadline is added');
+		$this->assertSame('full', $this->meta('_mhmrentiva_payment_type'));
+		$this->assertSame('paid', $this->meta('_mhmrentiva_payment_status'));
+		$this->assertFalse(wp_next_scheduled(RemainingSchedule::EXPIRE_HOOK, array( $this->booking )), 'no expiry');
+	}
+
+	public function test_paid_online_booking_moves_to_a_pickup_vehicle_on_the_same_side(): void
+	{
+		// The site switched back to collection at pickup after this booking was paid.
+		$this->require_woocommerce();
+		$this->policies[ $this->from ] = RemainingPolicy::ONLINE;
+		$this->freeze_online();
+		update_post_meta($this->booking, '_mhmrentiva_payment_status', 'paid');
+		$this->create_paid_order_for_booking($this->booking, '300');
+		$deadline = $this->meta(RemainingFreeze::DEADLINE_META);
+		$pickup   = $this->vehicle(RemainingPolicy::PICKUP, 'site');
+
+		$this->move_to($pickup);
+
+		$this->assertSame((string) $pickup, $this->meta('_mhmrentiva_vehicle_id'), 'the move is saved');
+		$this->assertSame('', BookingEditNotice::peek($this->booking), 'no refusal');
+		$this->assertSame(RemainingPolicy::ONLINE, $this->meta(RemainingPolicy::BOOKING_META), 'the booking keeps its frozen terms');
+		$this->assertSame('24', $this->meta(CancellationWindow::FROZEN_HOURS_META));
+		$this->assertSame($deadline, $this->meta(RemainingFreeze::DEADLINE_META), 'the deadline stays');
+		$this->assertSame('deposit', $this->meta('_mhmrentiva_payment_type'));
 	}
 
 	public function test_paid_same_side_same_policy_allowed(): void
