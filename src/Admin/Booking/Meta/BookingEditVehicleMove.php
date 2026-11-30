@@ -1,0 +1,123 @@
+<?php
+/**
+ * An admin Update that moves a booking to another vehicle.
+ *
+ * @package MHM_Rentiva
+ */
+
+declare(strict_types=1);
+
+namespace MHMRentiva\Admin\Booking\Meta;
+
+use MHMRentiva\Admin\Booking\Helpers\CancellationWindow;
+use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Remaining\RemainingFreeze;
+use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
+use MHMRentiva\Admin\Payment\Remaining\RemainingSchedule;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Which vehicle a booking may be moved to, and what the move changes.
+ *
+ * A booking nothing has been paid for is taken as made on the new vehicle:
+ * its remainder terms are those of that vehicle (RemainingFreeze), and on a
+ * vehicle collected online it is paid in full by payment link, as the manual
+ * screen books one.
+ *
+ * A booking with money collected keeps the terms it was paid under. It may
+ * move only to a vehicle on the same side -- the site's own fleet or vendors'
+ * -- and keeps those terms there, however the new vehicle's remainder is
+ * collected today. A move across sides is refused, the stored vehicle stays
+ * and the rest of the Update is saved.
+ */
+final class BookingEditVehicleMove {
+
+	/**
+	 * Should this Update keep the stored vehicle? Decided before anything is
+	 * written; the notice is queued here.
+	 */
+	public static function refuse( int $post_id, int $vehicle_id ): bool {
+		$stored = (int) get_post_meta( $post_id, '_mhmrentiva_vehicle_id', true );
+		if ( $vehicle_id <= 0 || $vehicle_id === $stored || 'mhmrentiva_vehicle' !== get_post_type( $vehicle_id ) ) {
+			return false;
+		}
+		if ( ! self::is_paid( $post_id ) ) {
+			return false;
+		}
+
+		if ( RemainingPolicy::owner_side( $stored ) !== RemainingPolicy::owner_side( $vehicle_id ) ) {
+			self::notify( $post_id, __( 'A paid booking cannot be moved between the site\'s vehicles and vendor vehicles. Cancel it and create a new booking.', 'mhm-rentiva' ) );
+
+			return true;
+		}
+
+		// Same side: allowed whichever way the new vehicle's remainder is
+		// collected today -- a site that changed its setting after payment
+		// still gives a customer a replacement car. The booking keeps the
+		// terms it was paid under (reevaluate() leaves a paid booking alone).
+		return false;
+	}
+
+	/**
+	 * After the new vehicle, dates and times are written and before the booking
+	 * is re-priced: an unpaid booking takes the remainder terms of its new
+	 * vehicle. A paid one keeps its own.
+	 */
+	public static function reevaluate( int $post_id, int $vehicle_id ): void {
+		if ( self::is_paid( $post_id ) ) {
+			return;
+		}
+
+		if ( RemainingPolicy::ONLINE === RemainingPolicy::for_vehicle( $vehicle_id ) ) {
+			RemainingFreeze::apply( $post_id, $vehicle_id );
+
+			// Nothing is paid yet, so the booking is set up as the manual screen
+			// books an online vehicle: in full, by payment link, with nothing
+			// stored as remaining -- the payment link then asks for the total.
+			// A deposit split left in place would not match what the orders
+			// owe and no link could be made. The re-pricing that follows
+			// writes the new total.
+			if ( 'full' !== (string) get_post_meta( $post_id, '_mhmrentiva_payment_type', true ) ) {
+				update_post_meta( $post_id, '_mhmrentiva_payment_type', 'full' );
+				update_post_meta( $post_id, '_mhmrentiva_deposit_type', 'full_payment' );
+				update_post_meta( $post_id, '_mhmrentiva_payment_display', __( 'Full Payment', 'mhm-rentiva' ) );
+				update_post_meta( $post_id, '_mhmrentiva_deposit_amount', (string) get_post_meta( $post_id, '_mhmrentiva_total_price', true ) );
+				update_post_meta( $post_id, '_mhmrentiva_remaining_amount', '0' );
+			}
+			if ( 'offline' === (string) get_post_meta( $post_id, '_mhmrentiva_payment_method', true ) ) {
+				update_post_meta( $post_id, '_mhmrentiva_payment_method', 'online' );
+			}
+
+			return;
+		}
+
+		if ( RemainingPolicy::ONLINE !== RemainingPolicy::of_booking( $post_id ) ) {
+			return;
+		}
+
+		// Collected at pickup from now on: no deadline, no reminder, no expiry.
+		delete_post_meta( $post_id, RemainingPolicy::BOOKING_META );
+		delete_post_meta( $post_id, CancellationWindow::FROZEN_HOURS_META );
+		delete_post_meta( $post_id, RemainingFreeze::DEADLINE_META );
+		RemainingSchedule::reschedule( $post_id );
+	}
+
+	/**
+	 * Has any money been collected for the booking, through an order or
+	 * offline? Read from the database, not a snapshot of this request.
+	 */
+	private static function is_paid( int $post_id ): bool {
+		$state = PaymentState::forBooking( $post_id, true );
+
+		return $state->paidThroughOrders() > 0 || $state->paid() > 0;
+	}
+
+	/** One notice slot per booking: an earlier refusal in the same Update is kept. */
+	private static function notify( int $post_id, string $message ): void {
+		$earlier = BookingEditNotice::peek( $post_id );
+		BookingEditNotice::queue( $post_id, '' !== $earlier && $earlier !== $message ? $earlier . ' ' . $message : $message, 'warning' );
+	}
+}

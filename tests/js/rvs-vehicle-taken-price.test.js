@@ -34,6 +34,7 @@ describe( 'rvs vehicle page: price while the car is taken', () => {
 						<p data-rvs-vd-message role="status" hidden></p>
 						<div class="rvs-vd__alternatives" data-rvs-vd-alternatives role="status"><p>OLD</p></div>
 						<a href="/book?old" data-rvs-vd-continue>Continue</a>
+						<ul><li data-rvs-vd-deposit-text>Paid in full when booking</li></ul>
 					</div>
 					<div class="rvs-vd__bar">
 						<button type="button" id="bar-total" data-rvs-vd-breakdown-open data-rvs-vd-priced>
@@ -157,6 +158,19 @@ describe( 'rvs vehicle page: price while the car is taken', () => {
 			expect( $( sel ).querySelector( '.rvs-breakdown__total' ) ).not.toBeNull();
 		} );
 		expect( $( '[data-rvs-vd-message]' ).hidden ).toBe( true );
+	} );
+
+	test( 'the deposit bullet follows the quoted window, as the breakdown does', async () => {
+		await boot();
+		change();
+		answer( 0, { ...free, deposit_text: 'Choose deposit or full payment at the payment step' } );
+
+		expect( $( '[data-rvs-vd-deposit-text]' ).textContent ).toBe( 'Choose deposit or full payment at the payment step' );
+
+		change();
+		answer( 1, { ...free, deposit_text: 'Paid in full when booking' } );
+
+		expect( $( '[data-rvs-vd-deposit-text]' ).textContent ).toBe( 'Paid in full when booking' );
 	} );
 
 	test( 'a rule refusal (not taken) keeps the total', async () => {

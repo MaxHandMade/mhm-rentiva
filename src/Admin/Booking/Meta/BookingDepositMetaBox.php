@@ -116,9 +116,13 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 						'confirmRemainingPayment'      => __( 'Confirm receipt of remaining payment?', 'mhm-rentiva' ),
 						'confirmApprovePayment'        => __( 'Confirm receipt of deposit payment?', 'mhm-rentiva' ),
 						'confirmCancelBooking'         => __( 'Are you sure you want to cancel this booking?', 'mhm-rentiva' ),
+						'confirmCancelWithoutRefund'   => __( 'Cancel this booking without refund? What the customer has paid is kept.', 'mhm-rentiva' ),
+						'cancelReasonRequired'         => __( 'Enter the reason for the booking history first.', 'mhm-rentiva' ),
 						'confirmCloseManualRefund'     => __( 'Confirm this refund was handed over and is complete?', 'mhm-rentiva' ),
 						'confirmReviewCancelAndRefund' => __( 'Cancel this booking and start the refund?', 'mhm-rentiva' ),
 						'confirmReviewDismiss'         => __( 'Confirm no refund is due for this booking?', 'mhm-rentiva' ),
+						'confirmLatePaymentRefund'     => __( 'Refund the payment that arrived after the cancellation? Earlier payments of this booking are not refunded.', 'mhm-rentiva' ),
+						'confirmLatePaymentReopen'     => __( 'Reopen this booking and keep the payment that arrived after the cancellation?', 'mhm-rentiva' ),
 						'dismiss'                      => __( 'Dismiss this notice', 'mhm-rentiva' ),
 						'processing'                   => __( 'Processing...', 'mhm-rentiva' ),
 						'success'                      => __( 'Operation successful!', 'mhm-rentiva' ),
@@ -174,6 +178,13 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 			return false;
 		}
 
+		// A payment that arrived after the cancellation is waiting: its own two
+		// actions (Refund box) are the only refund path until it is dealt with.
+		// This refund would take the money from the booking's first order.
+		if ( \MHMRentiva\Admin\Payment\Remaining\LatePayment::parked_order_id( $booking_id ) > 0 ) {
+			return false;
+		}
+
 		return PaymentState::forBooking( $booking_id )->refundable() > 0;
 	}
 
@@ -187,7 +198,7 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		$deposit_type     = get_post_meta( $post->ID, '_mhmrentiva_deposit_type', true );
 		$payment_display  = get_post_meta( $post->ID, '_mhmrentiva_payment_display', true );
 		// The deadline the customer is shown and refused by, from pickup
-		// (CancellationHandler::deadline_moment()). The stored meta this read
+		// (CancellationWindow::moment()). The stored meta this read
 		// was "booking time + 24 h" and no longer exists (#20, 2026-11-10).
 		$cancellation_info     = \MHMRentiva\Admin\Booking\Helpers\CancellationHandler::get_cancellation_info( $post->ID );
 		$cancellation_deadline = $cancellation_info['deadline_ts'];
@@ -308,6 +319,14 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 			echo '</div>';
 		}
 
+		// On a booking whose remainder is paid online, the first payment's
+		// deadline means nothing once that payment is in; the remainder's
+		// deadline (stored in GMT) is the one that acts from then on.
+		$remainder_deadline = \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_of( $post->ID );
+		if ( null !== $remainder_deadline && \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $post->ID )->paid() > 0 ) {
+			$payment_deadline = '';
+		}
+
 		// Payment deadline
 		if ( $payment_deadline ) { // ⭐ Show deadline for all payment methods (WooCommerce)
 			echo '<div class="payment-deadline-section">';
@@ -319,6 +338,14 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 			if ( $is_open && $now > $deadline && $payment_status !== 'paid' ) {
 				echo '<p class="payment-expired">' . esc_html__( 'Payment period expired. Booking can be cancelled.', 'mhm-rentiva' ) . '</p>';
 			}
+			echo '</div>';
+		}
+
+		if ( null !== $remainder_deadline ) {
+			echo '<div class="payment-deadline-section remainder-deadline-section">';
+			echo '<h4>' . esc_html__( 'Remaining Payment', 'mhm-rentiva' ) . '</h4>';
+			/* translators: %s: date and time the remainder is due by, in site time. */
+			echo '<p><strong>' . esc_html( sprintf( __( 'Remainder due by %s', 'mhm-rentiva' ), wp_date( 'd.m.Y H:i', $remainder_deadline ) ) ) . '</strong></p>';
 			echo '</div>';
 		}
 
@@ -358,7 +385,7 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 			echo '<div class="deposit-timeline-content">';
 			echo '<div class="deposit-timeline-title">' . esc_html__( 'Payment Received', 'mhm-rentiva' ) . '</div>';
 			echo '<div class="deposit-timeline-description">' . esc_html__( 'Deposit payment successfully received.', 'mhm-rentiva' ) . '</div>';
-			echo '<div class="deposit-timeline-date">' . esc_html( gmdate( 'd.m.Y H:i' ) ) . '</div>';
+			echo '<div class="deposit-timeline-date">' . esc_html( wp_date( 'd.m.Y H:i' ) ) . '</div>';
 			echo '</div>';
 			echo '</div>';
 		} else {
@@ -397,8 +424,11 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		echo '<div class="deposit-actions-section">';
 		echo '<div class="deposit-actions">';
 
+		// An online-remainder booking is paid through orders only: no hand-settling controls.
+		$online_remainder = \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking( $post_id );
+
 		// EFT/Havale: Mark deposit payment as received
-		if ( in_array( $payment_status, array( 'pending', 'unpaid', '' ), true ) &&
+		if ( ! $online_remainder && in_array( $payment_status, array( 'pending', 'unpaid', '' ), true ) &&
 			in_array( $booking_status, array( 'pending', 'confirmed' ), true ) ) {
 			echo '<button type="button" class="deposit-action-btn success" id="approve-payment" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
 			echo '<span class="dashicons dashicons-yes-alt"></span>';
@@ -406,21 +436,61 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 			echo '</button>';
 		}
 
-		// Remaining balance button
-		if ( $payment_type === 'deposit' && $remaining_amount > 0 && $payment_status === 'paid' ) {
-			echo '<button type="button" class="deposit-action-btn primary" id="process-remaining-payment" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
-			echo '<span class="dashicons dashicons-money-alt"></span>';
-			echo esc_html__( 'Process Remaining Amount', 'mhm-rentiva' );
-			echo '</button>';
+		// Remaining balance button. An online booking owes whatever its orders have not paid, of any payment type.
+		$link_refusal = $online_remainder ? \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_link_refusal( $post_id ) : null;
+		$has_debt     = $online_remainder
+			? null === $link_refusal
+			: ( $payment_type === 'deposit' && $remaining_amount > 0 && $payment_status === 'paid' );
+
+		// Handed over or returned with money still owed: no deadline acts on
+		// this booking any more, only a person can collect it.
+		if ( $online_remainder && in_array( $booking_status, array( 'in_progress', 'completed' ), true ) ) {
+			$due_minor = \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_due_minor( $post_id );
+			if ( $due_minor > 0 ) {
+				$due = $due_minor / ( 10 ** \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::debt_decimals() );
+				echo '<p class="description mhm-remaining-unpaid-debt"><strong>' . esc_html__( 'Unpaid debt', 'mhm-rentiva' ) . ':</strong> ';
+				/* translators: %s: amount still owed. */
+				echo esc_html( sprintf( __( '%s is still owed on this booking although its vehicle was handed over. Send the customer a payment link.', 'mhm-rentiva' ), self::format_price( (float) $due ) ) );
+				echo '</p>';
+			}
+		}
+		if ( $has_debt ) {
+			if ( ! $online_remainder ) {
+				echo '<button type="button" class="deposit-action-btn primary" id="process-remaining-payment" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
+				echo '<span class="dashicons dashicons-money-alt"></span>';
+				echo esc_html__( 'Process Remaining Amount', 'mhm-rentiva' );
+				echo '</button>';
+			}
 
 			if ( DepositManagementAjax::can_send_remaining_payment_link( $post_id ) ) {
 				echo '<button type="button" class="deposit-action-btn primary" id="send-remaining-payment-link" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
 				echo '<span class="dashicons dashicons-email-alt"></span>';
 				echo esc_html__( 'Send Payment Link', 'mhm-rentiva' );
 				echo '</button>';
+			} elseif ( $online_remainder ) {
+				echo '<p class="description">' . esc_html__( 'The deposit was paid outside WooCommerce, so no payment link can be sent for the remaining balance.', 'mhm-rentiva' ) . '</p>';
 			} else {
 				echo '<p class="description">' . esc_html__( 'The deposit was paid outside WooCommerce, so no payment link can be sent for the remaining balance; use "Process Remaining Amount" instead to record it as settled.', 'mhm-rentiva' ) . '</p>';
 			}
+		} elseif ( $link_refusal instanceof \WP_Error && 'mhmrentiva_no_remaining_amount' !== $link_refusal->get_error_code() ) {
+			// No control where the builder would refuse; say why, and what to do
+			// next, instead. A booking that owes nothing needs no explanation.
+			echo '<p class="description">' . esc_html( $link_refusal->get_error_message() ) . '</p>';
+		}
+
+		// An unpaid remainder the system leaves to a person: the administrator
+		// may cancel and keep what was paid, once the customer has no free
+		// cancellation left (RemainingAdminCancel::refusal()).
+		if ( $online_remainder && \MHMRentiva\Admin\Payment\Remaining\RemainingAdminCancel::offered( $post_id ) ) {
+			// Required by the script before it asks; no `required` attribute,
+			// since the field sits inside the post form the Update button sends.
+			echo '<p class="mhm-cancel-without-refund-reason"><label for="cancel-without-refund-reason">' . esc_html__( 'Reason, for the booking history:', 'mhm-rentiva' ) . '</label>'
+				. '<textarea id="cancel-without-refund-reason" class="widefat" rows="2" aria-required="true"></textarea></p>';
+			echo '<button type="button" class="deposit-action-btn danger" id="cancel-without-refund" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
+			echo '<span class="dashicons dashicons-dismiss"></span>';
+			echo esc_html__( 'Cancel without refund', 'mhm-rentiva' );
+			echo '</button>';
+			echo '<p class="description mhm-cancel-without-refund-hint">' . esc_html__( 'The remaining payment was not made in time. Cancelling keeps what the customer has paid and sends them the same e-mail as a cancellation at the deadline.', 'mhm-rentiva' ) . '</p>';
 		}
 
 		// The two buttons that pay money OUT live in their own boxes:

@@ -616,10 +616,16 @@ final class SettingsSanitizer {
 	}
 
 	private static function sanitize_booking_settings( array $input, array $defaults ): array {
+		$remaining_policy = self::validate_enum( (string) ( $input['mhmrentiva_booking_remaining_payment_policy'] ?? '' ), array( 'pickup', 'online' ), 'pickup' );
+		if ( 'online' === $remaining_policy ) {
+			self::warn_remaining_online();
+		}
+
 		return array(
 			'mhmrentiva_booking_cancellation_deadline_hours' => self::get_int( $input, 'mhmrentiva_booking_cancellation_deadline_hours', 24, 1, 168 ),
 			'mhmrentiva_booking_payment_deadline_minutes' => self::get_int( $input, 'mhmrentiva_booking_payment_deadline_minutes', 30, 0, 1440 ),
 			'mhmrentiva_booking_auto_cancel_enabled'      => self::get_bool( $input, 'mhmrentiva_booking_auto_cancel_enabled' ),
+			'mhmrentiva_booking_remaining_payment_policy' => $remaining_policy,
 			'mhmrentiva_booking_buffer_time'              => self::get_int( $input, 'mhmrentiva_booking_buffer_time', 60, 0, 1440 ),
 			'mhmrentiva_booking_send_confirmation_emails' => self::get_bool( $input, 'mhmrentiva_booking_send_confirmation_emails' ),
 			'mhmrentiva_booking_send_reminder_emails'     => self::get_bool( $input, 'mhmrentiva_booking_send_reminder_emails' ),
@@ -632,6 +638,31 @@ final class SettingsSanitizer {
 			// Rental agreement on the booking form; an empty text uses the template.
 			'mhmrentiva_rental_agreement_enabled'         => self::get_bool( $input, 'mhmrentiva_rental_agreement_enabled' ),
 			'mhmrentiva_rental_agreement_text'            => \MHMRentiva\Admin\Core\Helpers\Sanitizer::lines( $input['mhmrentiva_rental_agreement_text'] ?? '' ),
+		);
+	}
+
+	/**
+	 * Saved with the remainder collected online: what that changes, one line
+	 * each, shown once however many times the save runs the sanitizer.
+	 */
+	private static function warn_remaining_online(): void {
+		foreach ( \get_settings_errors( 'mhmrentiva_settings' ) as $error ) {
+			if ( 'mhmrentiva_remaining_online_saved' === ( $error['code'] ?? '' ) ) {
+				return;
+			}
+		}
+
+		$lines = array(
+			\__( 'Remaining payments are now collected online: you can no longer mark a remainder as paid in cash for your own vehicles; it is paid through a payment link.', 'mhm-rentiva' ),
+			\__( 'Manual bookings on these vehicles are created in full, with a payment link instead of an offline payment.', 'mhm-rentiva' ),
+			\__( 'When pickup is less than the cancellation period plus 24 hours away, the deposit option is not offered.', 'mhm-rentiva' ),
+		);
+
+		\add_settings_error(
+			'mhmrentiva_settings',
+			'mhmrentiva_remaining_online_saved',
+			implode( '<br />', array_map( 'esc_html', $lines ) ),
+			'warning'
 		);
 	}
 

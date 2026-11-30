@@ -600,6 +600,12 @@ final class Plugin {
 		// ⭐ CRITICAL: WooCommerce Bridge - Handles ALL payment transactions (Single Cash Register)
 		if (class_exists(Admin\Payment\WooCommerce\WooCommerceBridge::class)) {
 			Admin\Payment\WooCommerce\WooCommerceBridge::register();
+			Admin\Payment\Remaining\RemainingCartRule::register();
+			Admin\Payment\Remaining\RemainingSchedule::register();
+			Admin\Payment\Remaining\RemainingHold::register();
+			Admin\Payment\Remaining\LatePayment::register();
+			Admin\Payment\Remaining\RemainingAdminNotices::register();
+			Admin\Payment\Remaining\RemainingAdminCancel::register();
 		} else {
 			\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error('WooCommerceBridge class NOT FOUND!');
 		}

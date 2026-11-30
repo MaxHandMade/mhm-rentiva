@@ -85,6 +85,10 @@ final class Mailer {
 		'booking_reminder_customer'       => 'mhmrentiva_booking_reminder_enabled',
 		'refund_customer'                 => 'mhmrentiva_refund_customer_enabled',
 		'refund_admin'                    => 'mhmrentiva_refund_admin_enabled',
+		'remaining_reminder_customer'     => 'mhmrentiva_remaining_reminder_enabled',
+		'remaining_expired_customer'      => 'mhmrentiva_remaining_expired_enabled',
+		'remaining_hold_customer'         => 'mhmrentiva_remaining_hold_enabled',
+		'remaining_late_payment_customer' => 'mhmrentiva_remaining_late_payment_enabled',
 	);
 
 	/**

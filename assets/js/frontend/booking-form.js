@@ -1026,6 +1026,7 @@
                 return;
             }
             if (!this.validateForm()) {
+                this.revealMessages();
                 return;
             }
 
@@ -1072,10 +1073,12 @@
                         }
                     } else {
                         this.showError(response.data?.message || this.getMessage('error_occurred'));
+                        this.revealMessages();
                     }
                 },
                 error: () => {
                     this.showError(this.getMessage('error_occurred'));
+                    this.revealMessages();
                 },
                 complete: () => {
                     if (!leaving) {
@@ -1263,6 +1266,18 @@
 
         showError(message) {
             this.showMessage('error', message);
+        }
+
+        // After "Book": the answer lands under the form, often far above the
+        // viewport (and the phone's fixed band). Bring it to the middle of
+        // the screen; role="alert" already announces it, so focus stays.
+        revealMessages() {
+            const el = this.hook('messages').get(0);
+            if (!el || el.hidden || typeof el.scrollIntoView !== 'function') {
+                return;
+            }
+            const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            el.scrollIntoView({ block: 'center', behavior: reduced ? 'instant' : 'smooth' });
         }
 
         showSuccess(message) {

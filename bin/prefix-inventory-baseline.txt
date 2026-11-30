@@ -198,8 +198,16 @@
 '_mhmrentiva_refund_txn_id'
 '_mhmrentiva_refunded_amount'
 '_mhmrentiva_release_after'
+'_mhmrentiva_remaining_admin_hold'
+'_mhmrentiva_remaining_admin_hold_cause'
+'_mhmrentiva_remaining_admin_hold_since'
 '_mhmrentiva_remaining_amount'
+'_mhmrentiva_remaining_deadline'
+'_mhmrentiva_remaining_late_payment'
 '_mhmrentiva_remaining_order_id'
+'_mhmrentiva_remaining_policy'
+'_mhmrentiva_remaining_retry'
+'_mhmrentiva_remaining_window_hours'
 '_mhmrentiva_removed_details'
 '_mhmrentiva_rental_days'
 '_mhmrentiva_rentiva_welcome_sent'
@@ -500,6 +508,7 @@
 'mhmrentiva_booking_refund'
 'mhmrentiva_booking_refunded'
 'mhmrentiva_booking_remaining'
+'mhmrentiva_booking_remaining_payment_policy'
 'mhmrentiva_booking_reminder_body'
 'mhmrentiva_booking_reminder_enabled'
 'mhmrentiva_booking_reminder_hours_before'
@@ -906,6 +915,10 @@
 'mhmrentiva_refund_msg'
 'mhmrentiva_register_settings_providers'
 'mhmrentiva_register_url'
+'mhmrentiva_remaining_expire'
+'mhmrentiva_remaining_reminder'
+'mhmrentiva_remaining_settle_retry'
+'mhmrentiva_remaining_sweep'
 'mhmrentiva_remove_blocked_from_all'
 'mhmrentiva_render_email_type'
 'mhmrentiva_render_settings_tab'
@@ -1094,6 +1107,7 @@
 'mhmrentiva_vehicle_meta_nonce'
 'mhmrentiva_vehicle_min_engine_size'
 'mhmrentiva_vehicle_min_rental_days'
+'mhmrentiva_vehicle_owner_side'
 'mhmrentiva_vehicle_paused_body'
 'mhmrentiva_vehicle_paused_subject'
 'mhmrentiva_vehicle_pricing_section'
@@ -1249,6 +1263,8 @@ wp_ajax_mhmrentiva_get_calendar
 wp_ajax_mhmrentiva_get_email_template
 wp_ajax_mhmrentiva_get_uninstall_stats
 wp_ajax_mhmrentiva_get_vehicle_info
+wp_ajax_mhmrentiva_late_payment_refund
+wp_ajax_mhmrentiva_late_payment_reopen
 wp_ajax_mhmrentiva_list_backups
 wp_ajax_mhmrentiva_list_cron_jobs
 wp_ajax_mhmrentiva_list_full_backups
@@ -1304,3 +1320,7 @@ wp_ajax_nopriv_mhmrentiva_submit_rating
 wp_ajax_nopriv_mhmrentiva_toggle_compare
 wp_ajax_nopriv_mhmrentiva_toggle_favorite
 wp_ajax_nopriv_mhmrentiva_update_booking_payment_type
+'mhmrentiva_remaining_reminder_enabled'
+'mhmrentiva_remaining_expired_enabled'
+'mhmrentiva_remaining_hold_enabled'
+'mhmrentiva_remaining_late_payment_enabled'

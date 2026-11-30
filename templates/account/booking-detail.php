@@ -29,6 +29,7 @@ use MHMRentiva\Admin\Frontend\Account\AccountPaymentSummary;
 use MHMRentiva\Admin\Frontend\Account\BookingSummaryPage;
 use MHMRentiva\Admin\Frontend\Account\BookingTimeline;
 use MHMRentiva\Admin\Frontend\Account\CancellationView;
+use MHMRentiva\Admin\Payment\Remaining\RemainingCopy;
 use MHMRentiva\Admin\Frontend\Shortcodes\Core\AbstractShortcode;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsStatus;
@@ -78,10 +79,16 @@ switch (AccountPaymentSummary::for_booking($booking_id, $booking_status)['kind']
 		$payment_line = sprintf(__('%s refunded', 'mhm-rentiva'), wp_strip_all_tags($minor_html($payment_state->refunded())));
 		break;
 	case AccountPaymentSummary::DEPOSIT:
-		$payment_line = RvsBreakdown::is_closed($booking_id)
-			? __('Deposit paid', 'mhm-rentiva')
+		$remainder_due = RemainingCopy::due_label($booking_id);
+		if (RvsBreakdown::is_closed($booking_id)) {
+			$payment_line = __('Deposit paid', 'mhm-rentiva');
+		} elseif (null !== $remainder_due) {
+			/* translators: 1: remaining amount, 2: "Online by {date}". */
+			$payment_line = sprintf(__('Deposit paid, %1$s remaining. %2$s', 'mhm-rentiva'), $money_text($remaining_amount), $remainder_due);
+		} else {
 			/* translators: %s: amount due at pickup. */
-			: sprintf(__('Deposit paid, %s due at pickup', 'mhm-rentiva'), $money_text($remaining_amount));
+			$payment_line = sprintf(__('Deposit paid, %s due at pickup', 'mhm-rentiva'), $money_text($remaining_amount));
+		}
 		break;
 	case AccountPaymentSummary::PAID:
 		$payment_line = __('Paid in full', 'mhm-rentiva');
@@ -102,8 +109,12 @@ $paid_rows = BookingSummaryPage::paid_rows($booking_id, $breakdown);
 // Pay the balance -- today's condition, unchanged (m21): never while the
 // deposit order itself is unpaid (that would open a second order).
 $pay_remaining = null;
-if ('deposit' === $payment_type && $deposit_amount > 0
-	&& $remaining_amount > 0 && ! ( $wc_order_id && ! $money_received ) && in_array($booking_status, array( 'pending', 'confirmed' ), true)
+// An online booking owes what its orders have not paid, of any payment type.
+$online_debt = \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id);
+$has_debt    = $online_debt
+	? null === \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_link_refusal($booking_id)
+	: ( 'deposit' === $payment_type && $deposit_amount > 0 && $remaining_amount > 0 );
+if ($has_debt && ! ( $wc_order_id && ! $money_received ) && in_array($booking_status, array( 'pending', 'confirmed' ), true)
 ) {
 	$pay_remaining = \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::is_hybrid_booking($booking_id)
 		? array( 'hybrid' => true )

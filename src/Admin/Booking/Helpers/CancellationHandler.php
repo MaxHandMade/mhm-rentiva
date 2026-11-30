@@ -95,8 +95,6 @@ final class CancellationHandler {
 	 *               $refund is still used internally to build 'problems'.
 	 */
 	public static function cancel_booking( int $booking_id, int $user_id = 0, string $reason = '', bool $force = false, bool $system = false, string $surface = '' ) {
-		global $wpdb;
-
 		// Validate booking exists
 		$booking = get_post( $booking_id );
 		if ( ! $booking || $booking->post_type !== 'mhmrentiva_booking' ) {
@@ -106,29 +104,20 @@ final class CancellationHandler {
 			);
 		}
 
-		// Get current status
-		$current_status = Status::get( $booking_id );
+		// What the cancellation is decided on, as the booking stands now. Read
+		// from the database: the same facts are read again under the booking's
+		// lock, and a difference between the two means the booking changed in
+		// between, which a value left in the object cache must not fake.
+		try {
+			$before = self::decisive_state( $booking_id, false );
+		} catch ( \RuntimeException $e ) {
+			return self::unreadable_error();
+		}
 
 		// Check if booking can be cancelled
-		if ( Status::CANCELLED === $current_status ) {
-			return new \WP_Error(
-				'already_cancelled',
-				__( 'This booking is already cancelled.', 'mhm-rentiva' )
-			);
-		}
-
-		if ( Status::COMPLETED === $current_status ) {
-			return new \WP_Error(
-				'booking_completed',
-				__( 'Cannot cancel a completed booking.', 'mhm-rentiva' )
-			);
-		}
-
-		if ( Status::REFUNDED === $current_status ) {
-			return new \WP_Error(
-				'booking_refunded',
-				__( 'Cannot cancel a refunded booking.', 'mhm-rentiva' )
-			);
+		$status_refusal = self::status_refusal( $before['status'] );
+		if ( null !== $status_refusal ) {
+			return $status_refusal;
 		}
 
 		// Check cancellation deadline (skip for admin with force flag)
@@ -155,8 +144,234 @@ final class CancellationHandler {
 			);
 		}
 
+		// The decision and its writes run under the booking's lock, which the
+		// settlement of a remaining payment takes too: the two never cross.
+		// Everything after the commit -- the refund, the e-mails, the
+		// cancelled action -- runs with the lock released again (a refund
+		// listener may take a lock of its own, and the two must not nest).
+		try {
+			$committed = BookingMutex::run(
+				$booking_id,
+				static function () use ( $booking_id, $user_id, $reason, $surface, $before ) {
+					return self::cancel_under_lock( $booking_id, $user_id, $reason, $surface, $before );
+				},
+				BookingMutex::waitSeconds( $booking_id )
+			);
+		} catch ( BookingMutexBusy $e ) {
+			return self::busy_error();
+		}
+
+		if ( is_wp_error( $committed ) ) {
+			return $committed;
+		}
+
+		return self::after_commit( $booking_id, $user_id, $reason, $surface );
+	}
+
+	/**
+	 * The facts a cancellation is decided on: the booking's status, what it
+	 * still owes and how it is paid, and the orders that hold its money.
+	 *
+	 * @param bool $lock Inside the cancellation's transaction: locking reads,
+	 *                   which return the latest committed rows rather than the
+	 *                   transaction's view, and the booking's orders read past
+	 *                   the copies this request has already loaded.
+	 * @return array<string, mixed>
+	 * @throws BookingMutexBusy  When a row is locked elsewhere and was not released in time.
+	 * @throws \RuntimeException When a read failed.
+	 */
+	private static function decisive_state( int $booking_id, bool $lock ): array {
+		$state = array();
+		foreach (
+			array(
+				'status'         => '_mhmrentiva_status',
+				'remaining'      => '_mhmrentiva_remaining_amount',
+				'payment_status' => '_mhmrentiva_payment_status',
+				'payment_type'   => '_mhmrentiva_payment_type',
+				'hold'           => '_mhmrentiva_remaining_admin_hold',
+				'mismatch'       => '_mhmrentiva_payment_mismatch',
+			) as $name => $key
+		) {
+			$state[ $name ] = BookingMetaReader::one( $booking_id, $key, $lock );
+		}
+
+		$payment = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id, true );
+
+		$state['orders']   = $payment->orders();
+		$state['paid']     = $payment->paid();
+		$state['refunded'] = $payment->refunded();
+
+		return $state;
+	}
+
+	/**
+	 * Why a booking in this status cannot be cancelled; null when it can.
+	 */
+	private static function status_refusal( string $status ): ?\WP_Error {
+		if ( Status::CANCELLED === $status ) {
+			return new \WP_Error(
+				'already_cancelled',
+				__( 'This booking is already cancelled.', 'mhm-rentiva' )
+			);
+		}
+
+		if ( Status::COMPLETED === $status ) {
+			return new \WP_Error(
+				'booking_completed',
+				__( 'Cannot cancel a completed booking.', 'mhm-rentiva' )
+			);
+		}
+
+		if ( Status::REFUNDED === $status ) {
+			return new \WP_Error(
+				'booking_refunded',
+				__( 'Cannot cancel a refunded booking.', 'mhm-rentiva' )
+			);
+		}
+
+		return null;
+	}
+
+	/**
+	 * Somebody else is deciding on the booking right now; nothing was changed.
+	 */
+	private static function busy_error(): \WP_Error {
+		return new \WP_Error(
+			'mhmrentiva_booking_busy',
+			__( 'This booking is being updated right now, so it was not cancelled. Please try again in a moment.', 'mhm-rentiva' )
+		);
+	}
+
+	/**
+	 * The booking's status or payments changed between the request and the
+	 * lock -- a payment arrived, another cancellation ran; nothing was changed.
+	 */
+	private static function changed_error(): \WP_Error {
+		return new \WP_Error(
+			'mhmrentiva_booking_changed',
+			__( 'This booking or its payments changed while it was being cancelled, so it was not cancelled. Please check the booking and try again.', 'mhm-rentiva' )
+		);
+	}
+
+	/**
+	 * The booking's records could not be read; nothing was changed.
+	 */
+	private static function unreadable_error(): \WP_Error {
+		return new \WP_Error(
+			'cancellation_failed',
+			__( 'The booking could not be read, so it was not cancelled. Please try again in a moment.', 'mhm-rentiva' )
+		);
+	}
+
+	/**
+	 * The transaction of a cancellation, with the booking's lock held.
+	 *
+	 * The first statement locks the booking's own row. A remaining payment
+	 * settled inside a transaction that is still open elsewhere holds that row,
+	 * so this waits for it to end and then reads what it committed: the status
+	 * and payment facts are read again with locking reads and compared with
+	 * what the request saw before the lock ($before). A plain read before the
+	 * row lock would fix this transaction's view at the state before the wait.
+	 * Any difference refuses the cancellation; the caller looks and asks again.
+	 *
+	 * The row wait is this session's innodb_lock_wait_timeout, lowered for the
+	 * transaction and put back after it. A wait that runs out rolls the whole
+	 * transaction back (the server only rolls the statement back) and answers
+	 * that the booking is busy.
+	 *
+	 * While the transaction is open the vehicle and booking locks are told so
+	 * (Locker::enterForeignTransaction()): the status change below runs its
+	 * listeners before the commit, and one that asked for such a lock would
+	 * otherwise commit this transaction half-way.
+	 *
+	 * @param array<string, mixed> $before decisive_state() as read before the lock.
+	 * @return true|\WP_Error True once committed; WP_Error when nothing was changed.
+	 */
+	private static function cancel_under_lock( int $booking_id, int $user_id, string $reason, string $surface, array $before ) {
+		global $wpdb;
+
+		$session_wait = $wpdb->get_var( 'SELECT @@SESSION.innodb_lock_wait_timeout' );
+		$wpdb->query( $wpdb->prepare( 'SET SESSION innodb_lock_wait_timeout = %d', BookingMutex::waitSeconds( $booking_id ) ) );
+		$locker_flag = Locker::enterForeignTransaction();
+
+		try {
+			return self::cancel_in_transaction( $booking_id, $user_id, $reason, $surface, $before );
+		} finally {
+			Locker::leaveForeignTransaction( $locker_flag );
+			if ( is_numeric( $session_wait ) ) {
+				$wpdb->query( $wpdb->prepare( 'SET SESSION innodb_lock_wait_timeout = %d', (int) $session_wait ) );
+			}
+		}
+	}
+
+	/**
+	 * The transaction of cancel_under_lock() itself.
+	 *
+	 * @param array<string, mixed> $before decisive_state() as read before the lock.
+	 * @return true|\WP_Error
+	 */
+	private static function cancel_in_transaction( int $booking_id, int $user_id, string $reason, string $surface, array $before ) {
+		global $wpdb;
+
 		// Begin transaction-like operation
 		$wpdb->query( 'START TRANSACTION' );
+
+		try {
+			// First statement of the transaction; see cancel_under_lock().
+			if ( ! BookingMetaReader::lockBookingRow( $booking_id ) ) {
+				$wpdb->query( 'ROLLBACK' );
+
+				return new \WP_Error(
+					'invalid_booking',
+					__( 'Invalid booking ID.', 'mhm-rentiva' )
+				);
+			}
+
+			$now     = self::decisive_state( $booking_id, true );
+			$refusal = self::status_refusal( $now['status'] );
+			if ( null === $refusal && $now !== $before ) {
+				$refusal = self::changed_error();
+			}
+			// A cancellation for a remainder unpaid at its deadline is decided
+			// once more here, on what the lock shows: a payment that arrived
+			// just before the first look above reads the same before and after
+			// it, and the booking it paid must stay.
+			if ( null === $refusal
+				&& \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::SURFACE === $surface
+				&& \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === BookingMetaReader::one( $booking_id, \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::BOOKING_META, true )
+				&& \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::CANCEL !== \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::verdict( $booking_id, true )
+			) {
+				$refusal = self::changed_error();
+			}
+			// An administrator's cancellation without refund, asked again on
+			// what the lock shows: the customer's free cancellation must not
+			// have opened in between.
+			if ( null === $refusal && \MHMRentiva\Admin\Payment\Remaining\RemainingAdminCancel::SURFACE === $surface ) {
+				$refusal = \MHMRentiva\Admin\Payment\Remaining\RemainingAdminCancel::refusal( $booking_id, true );
+			}
+			if ( null !== $refusal ) {
+				$wpdb->query( 'ROLLBACK' );
+
+				return $refusal;
+			}
+		} catch ( BookingMutexBusy $e ) {
+			$wpdb->query( 'ROLLBACK' );
+
+			return self::busy_error();
+		} catch ( \RuntimeException $e ) {
+			$wpdb->query( 'ROLLBACK' );
+
+			return self::unreadable_error();
+		}
+
+		// The writes below go through the meta API, which reads the status it
+		// replaces from the object cache.
+		wp_cache_delete( $booking_id, 'post_meta' );
+
+		$errors_before = self::database_error_count();
+		// The probe transaction_stands() asks about.
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- A class constant, not input; a savepoint name cannot be a placeholder.
+		$wpdb->query( 'SAVEPOINT ' . self::SAVEPOINT );
 
 		try {
 			// Save cancellation metadata BEFORE status update so email hooks can read it
@@ -180,6 +395,12 @@ final class CancellationHandler {
 
 			// Update booking status to cancelled (fires mhmrentiva_booking_status_changed)
 			$status_updated = Status::update_status( $booking_id, Status::CANCELLED, $user_id );
+
+			// The listeners of the status change have run, and their writes
+			// are not checked by anyone: ask before going on.
+			if ( ! self::transaction_stands( $booking_id, $errors_before ) ) {
+				return self::after_lost_transaction( $booking_id );
+			}
 
 			if ( ! $status_updated ) {
 				throw new \Exception( __( 'Failed to update booking status.', 'mhm-rentiva' ) );
@@ -218,6 +439,13 @@ final class CancellationHandler {
 				}
 			}
 
+			// Asked again right before the commit: a commit on a transaction
+			// the server has already rolled back reports success and keeps
+			// nothing.
+			if ( ! self::transaction_stands( $booking_id, $errors_before ) ) {
+				return self::after_lost_transaction( $booking_id );
+			}
+
 			// Commit changes
 			$wpdb->query( 'COMMIT' );
 		} catch ( \Throwable $e ) {
@@ -230,6 +458,8 @@ final class CancellationHandler {
 			// the post-commit try below guards against the same defect class.
 			// Rollback on error
 			$wpdb->query( 'ROLLBACK' );
+			// The meta API cached what the rolled-back writes wrote.
+			wp_cache_delete( $booking_id, 'post_meta' );
 
 			// Catching \Throwable here has two consequences. (a) This branch
 			// must write to the Logs like every other failure branch, so it
@@ -269,6 +499,114 @@ final class CancellationHandler {
 			);
 		}
 
+		return true;
+	}
+
+	/** The savepoint that tells whether the cancellation's transaction is still open. */
+	private const SAVEPOINT = 'mhmrentiva_cancel';
+
+	/**
+	 * How many database errors this request has recorded so far (wpdb keeps
+	 * every one, shown or not).
+	 */
+	private static function database_error_count(): int {
+		global $EZSQL_ERROR;
+
+		return is_array( $EZSQL_ERROR ) ? count( $EZSQL_ERROR ) : 0;
+	}
+
+	/**
+	 * Is the cancellation's transaction still whole?
+	 *
+	 * Two things can take it away without anything in PHP noticing, because
+	 * the statement that failed was a meta write whose result nobody reads (a
+	 * listener's, or the vehicle's availability):
+	 *
+	 *  - a deadlock: the server rolls the whole transaction back and the
+	 *    request carries on in autocommit, every later write kept on its own,
+	 *    the commit a no-op. The savepoint set at the start is then gone, and
+	 *    releasing it fails -- that is the probe, and it does not depend on
+	 *    reading an error message;
+	 *  - a lock wait that ran out: only that statement is rolled back and the
+	 *    transaction stays open, one write short. Found in the errors wpdb
+	 *    recorded since the transaction began, by the server's (English)
+	 *    message.
+	 *
+	 * @phpstan-impure
+	 * @param int $errors_before database_error_count() when the transaction began.
+	 */
+	private static function transaction_stands( int $booking_id, int $errors_before ): bool {
+		global $wpdb, $EZSQL_ERROR;
+
+		$suppress = $wpdb->suppress_errors( true );
+		try {
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- A class constant, not input; a savepoint name cannot be a placeholder.
+			$released = $wpdb->query( 'RELEASE SAVEPOINT ' . self::SAVEPOINT );
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- A class constant, not input; a savepoint name cannot be a placeholder.
+			$open = false !== $released && false !== $wpdb->query( 'SAVEPOINT ' . self::SAVEPOINT );
+		} finally {
+			$wpdb->suppress_errors( $suppress );
+		}
+		if ( ! $open ) {
+			return false;
+		}
+
+		foreach ( array_slice( is_array( $EZSQL_ERROR ) ? $EZSQL_ERROR : array(), $errors_before ) as $error ) {
+			$message = (string) ( $error['error_str'] ?? '' );
+			if ( false !== stripos( $message, 'Lock wait timeout' ) || false !== stripos( $message, 'Deadlock found' ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * The cancellation's transaction did not survive its own writes
+	 * (transaction_stands()). Whatever is left of it is rolled back, and the
+	 * booking's row says which of two things happened:
+	 *
+	 *  - the booking is not cancelled: the server took the transaction away.
+	 *    Nothing follows -- no e-mail, no refund, no cancelled action -- and
+	 *    the caller hears that the booking is busy;
+	 *  - the booking is cancelled: something a listener ran committed the
+	 *    transaction half-way. The cancellation stands, so what follows a
+	 *    cancellation must follow this one too, and the half that was cut off
+	 *    is logged for a human.
+	 *
+	 * @return true|\WP_Error
+	 */
+	private static function after_lost_transaction( int $booking_id ) {
+		global $wpdb;
+
+		$wpdb->query( 'ROLLBACK' );
+		wp_cache_delete( $booking_id, 'post_meta' );
+
+		try {
+			$cancelled = Status::CANCELLED === BookingMetaReader::one( $booking_id, '_mhmrentiva_status' );
+		} catch ( \RuntimeException $e ) {
+			$cancelled = false;
+		}
+
+		\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error_linked(
+			$cancelled
+				? __( 'The cancellation of this booking was committed before it had finished (another transaction was opened while it ran). The booking is cancelled; check its vehicle availability and its order.', 'mhm-rentiva' )
+				: __( 'The cancellation of this booking was rolled back by the database (a lock conflict with another change to the booking). The booking was not cancelled and nothing was sent.', 'mhm-rentiva' ),
+			$booking_id,
+			array( 'reason' => $cancelled ? 'cancel_committed_early' : 'cancel_transaction_lost' ),
+			\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::CATEGORY_SYSTEM
+		);
+
+		return $cancelled ? true : self::busy_error();
+	}
+
+	/**
+	 * What follows a committed cancellation: the admin copy, the refund and
+	 * the cancelled action. Runs with the booking's lock released.
+	 *
+	 * @return array{cancelled: bool, problems: array<int, string>}
+	 */
+	private static function after_commit( int $booking_id, int $user_id, string $reason, string $surface ): array {
 		// Past this line nothing may be rolled back: the booking IS
 		// cancelled and the customer has been told. A failure in any of the
 		// three steps below is "cancelled, with problems", never
@@ -447,7 +785,13 @@ final class CancellationHandler {
 	 * @return true|\WP_Error True if can cancel, WP_Error if deadline passed
 	 */
 	public static function check_cancellation_deadline( int $booking_id ) {
-		$moment = self::deadline_moment( $booking_id );
+		// A booking changed without the customer asking can be cancelled free
+		// of charge past its own deadline (RemainingHold).
+		if ( \MHMRentiva\Admin\Payment\Remaining\RemainingHold::free_cancel_open( $booking_id ) ) {
+			return true;
+		}
+
+		$moment = CancellationWindow::for_booking( $booking_id );
 		if ( is_wp_error( $moment ) ) {
 			return $moment;
 		}
@@ -491,48 +835,13 @@ final class CancellationHandler {
 	 */
 	public static function pickup_time_for( int $booking_id ): string {
 		foreach ( array( '_mhmrentiva_start_time', '_mhmrentiva_pickup_time', '_mhmrentiva_booking_pickup_time' ) as $key ) {
-			$value = trim( (string) get_post_meta( $booking_id, $key, true ) );
-			if ( 1 === preg_match( '/^(\d{1,2}):(\d{2})/', $value, $m ) && (int) $m[1] < 24 && (int) $m[2] < 60 ) {
-				return sprintf( '%02d:%s', (int) $m[1], $m[2] );
+			$time = CancellationWindow::pickup_time( (string) get_post_meta( $booking_id, $key, true ) );
+			if ( null !== $time ) {
+				return $time;
 			}
 		}
 
-		return '10:00';
-	}
-
-	/**
-	 * Pickup instant and cancellation deadline, both Unix timestamps, for
-	 * check_cancellation_deadline() and get_cancellation_info() alike.
-	 *
-	 * @return array{pickup: int, deadline: int, hours: int}|\WP_Error
-	 */
-	private static function deadline_moment( int $booking_id ) {
-		$deadline_hours = (int) SettingsCore::get( 'mhmrentiva_booking_cancellation_deadline_hours', 24 );
-		$pickup_date    = (string) get_post_meta( $booking_id, '_mhmrentiva_pickup_date', true );
-
-		if ( '' === $pickup_date ) {
-			return new \WP_Error(
-				'invalid_booking_data',
-				__( 'Booking pickup date is missing.', 'mhm-rentiva' )
-			);
-		}
-
-		$pickup = \DateTime::createFromFormat( 'Y-m-d H:i', $pickup_date . ' ' . self::pickup_time_for( $booking_id ), wp_timezone() );
-		if ( ! $pickup ) {
-			return new \WP_Error(
-				'invalid_datetime',
-				__( 'Invalid pickup date/time format.', 'mhm-rentiva' )
-			);
-		}
-
-		$deadline = clone $pickup;
-		$deadline->modify( '-' . $deadline_hours . ' hours' );
-
-		return array(
-			'pickup'   => $pickup->getTimestamp(),
-			'deadline' => $deadline->getTimestamp(),
-			'hours'    => $deadline_hours,
-		);
+		return CancellationWindow::FALLBACK_PICKUP_TIME;
 	}
 
 	/**
@@ -1029,6 +1338,16 @@ final class CancellationHandler {
 				return __( "Refund not attempted: this booking's payment is split across more than one currency and cannot be totalled automatically. It has been flagged for manual review.", 'mhm-rentiva' );
 			}
 
+			// Before pending, for the same reason as the currency guard above:
+			// a booking whose remainder is collected online, found in an order
+			// with other items, is parked for a human (needs_review is reachable
+			// from the empty status only) and nothing is refunded. The
+			// cancellation itself has committed already.
+			$unattributable = \MHMRentiva\Admin\Payment\Refunds\Service::refuseUnattributable( $booking_id, $surface );
+			if ( null !== $unattributable ) {
+				return $unattributable->get_error_message();
+			}
+
 			$pending_recorded = \MHMRentiva\Admin\Payment\Core\RefundStatus::transition( $booking_id, \MHMRentiva\Admin\Payment\Core\RefundStatus::PENDING, array( 'surface' => $surface ) );
 
 			if ( ! $pending_recorded ) {
@@ -1158,7 +1477,24 @@ final class CancellationHandler {
 				return null;
 			}
 
-			$result  = \MHMRentiva\Admin\Payment\Refunds\Service::processFullRefund( $booking_id, $reason, $user_id, $surface );
+			$result = \MHMRentiva\Admin\Payment\Refunds\Service::processFullRefund( $booking_id, $reason, $user_id, $surface );
+
+			// The unattributable refusal was asked before pending above; this
+			// only meets a booking that became so in between. Nothing moved, so
+			// the pending marker closes as failed rather than standing.
+			if ( is_wp_error( $result ) ) {
+				\MHMRentiva\Admin\Payment\Core\RefundStatus::transition(
+					$booking_id,
+					\MHMRentiva\Admin\Payment\Core\RefundStatus::FAILED,
+					array(
+						'reason'  => $result->get_error_code(),
+						'surface' => $surface,
+					)
+				);
+
+				return $result->get_error_message();
+			}
+
 			$success = '1' === ( $result['mhmrentiva_refund'] ?? '0' );
 
 			// processFullRefund() returns early -- before finish() -- when
@@ -1363,7 +1699,7 @@ final class CancellationHandler {
 	/**
 	 * Get cancellation deadline info for display
 	 *
-	 * Same deadline as check_cancellation_deadline() (deadline_moment()).
+	 * Same deadline as check_cancellation_deadline() (CancellationWindow::for_booking()).
 	 * `deadline_ts` (Unix timestamp, null when unknown) was added in 6.4.0;
 	 * the other keys are unchanged.
 	 *
@@ -1371,7 +1707,7 @@ final class CancellationHandler {
 	 * @return array{can_cancel: bool, deadline: string, deadline_ts: ?int, hours_remaining: float, message: string}
 	 */
 	public static function get_cancellation_info( int $booking_id ): array {
-		$moment = self::deadline_moment( $booking_id );
+		$moment = CancellationWindow::for_booking( $booking_id );
 
 		if ( is_wp_error( $moment ) ) {
 			return array(
@@ -1389,6 +1725,18 @@ final class CancellationHandler {
 		$hours_remaining = ( $moment['deadline'] - time() ) / 3600;
 		$can_cancel      = $hours_remaining >= 0;
 		$deadline_local  = wp_date( 'Y-m-d H:i', $moment['deadline'] );
+
+		// Past its own deadline, and open again through a hold (see
+		// check_cancellation_deadline()).
+		if ( ! $can_cancel && \MHMRentiva\Admin\Payment\Remaining\RemainingHold::free_cancel_open( $booking_id ) ) {
+			return array(
+				'can_cancel'      => true,
+				'deadline'        => (string) $deadline_local,
+				'deadline_ts'     => $moment['deadline'],
+				'hours_remaining' => round( $hours_remaining, 1 ),
+				'message'         => __( 'This booking was changed by us, so you can cancel it free of charge.', 'mhm-rentiva' ),
+			);
+		}
 
 		if ( $can_cancel ) {
 			$message = sprintf(

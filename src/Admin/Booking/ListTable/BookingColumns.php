@@ -75,6 +75,8 @@ final class BookingColumns {
 		// View engine: which face of the screen is active. Same
 		// bookmarkable-display-parameter reasoning as the params above.
 		'mhmrentiva_view',
+		// The remainder notices' lists (RemainingAdminNotices::FILTER_VAR).
+		'mhmrentiva_remaining',
 	);
 
 	/**
@@ -896,7 +898,7 @@ final class BookingColumns {
 
 		printf(
 			'<a class="rv-bkl-chip%s" href="%s">%s <span class="rv-bkl-chip__count">%d</span></a>',
-			'' === $current ? ' is-active' : '',
+			'' === $current && '' === \MHMRentiva\Admin\Payment\Remaining\RemainingAdminNotices::active_filter() ? ' is-active' : '',
 			esc_url( $base ),
 			esc_html__( 'All', 'mhm-rentiva' ),
 			(int) $stats['total']
@@ -916,6 +918,10 @@ final class BookingColumns {
 				absint( $count )
 			);
 		}
+
+		// Online bookings handed back with money still owed: the one finding
+		// of the remainder notices that is also a chip of this list.
+		\MHMRentiva\Admin\Payment\Remaining\RemainingAdminNotices::render_chip( $base );
 
 		echo '</div>';
 	}

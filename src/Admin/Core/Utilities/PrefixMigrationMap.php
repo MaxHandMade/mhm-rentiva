@@ -244,6 +244,10 @@ final class PrefixMigrationMap {
         'mhm_rentiva_refund_customer_body'                 => 'mhmrentiva_refund_customer_body',
         'mhm_rentiva_refund_customer_enabled'              => 'mhmrentiva_refund_customer_enabled',
         'mhm_rentiva_refund_customer_subject'              => 'mhmrentiva_refund_customer_subject',
+        'mhm_rentiva_remaining_expired_enabled'            => 'mhmrentiva_remaining_expired_enabled',
+        'mhm_rentiva_remaining_hold_enabled'               => 'mhmrentiva_remaining_hold_enabled',
+        'mhm_rentiva_remaining_late_payment_enabled'       => 'mhmrentiva_remaining_late_payment_enabled',
+        'mhm_rentiva_remaining_reminder_enabled'           => 'mhmrentiva_remaining_reminder_enabled',
         'mhm_rentiva_rest_settings'                        => 'mhmrentiva_rest_settings',
         'mhm_rentiva_secondary_color'                      => 'mhmrentiva_secondary_color',
         'mhm_rentiva_sender_email'                         => 'mhmrentiva_sender_email',
@@ -845,6 +849,14 @@ final class PrefixMigrationMap {
         // ElementorPlainTextMigration::CRON_HOOK (DB schema 4.6.0): the single
         // event that drives the plain text rebuild batch by batch.
         'mhmrentiva_rebuild_elementor_plain_text',
+        // WooCommerceBridge::settle_later(): the single event that settles a
+        // remaining payment which arrived while its booking's lock was held.
+        'mhmrentiva_remaining_settle_retry',
+        // RemainingSchedule: the reminder and the expiry of an online
+        // remainder (single events per booking) and their daily sweep.
+        'mhmrentiva_remaining_reminder',
+        'mhmrentiva_remaining_expire',
+        'mhmrentiva_remaining_sweep',
     ];
 
     /**

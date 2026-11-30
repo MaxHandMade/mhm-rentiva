@@ -318,7 +318,7 @@ final class CheckoutJourney {
 			$booking_id   = $booking_id > 0 || $several ? $booking_id : self::booking_id_of($order);
 			$summary_link = $owner && $booking_id > 0 && WooCommerceIntegration::can_view_booking($booking_id) ? BookingSummaryPage::url($booking_id) : '';
 
-			$vars = self::summary_vars($rental['data'], $several ? '' : __('Your booking', 'mhm-rentiva'), $link, $summary_link, $state);
+			$vars = self::summary_vars($rental['data'], $several ? '' : __('Your booking', 'mhm-rentiva'), $link, $summary_link, $state, $booking_id);
 
 			// The deposit row names what this order charges now, so its figure
 			// is the order's, in the order's currency -- tax, coupon and fees
@@ -513,7 +513,7 @@ final class CheckoutJourney {
 	 * @param array<string, mixed> $snap Cart or order line booking data.
 	 * @return array{summary: array<string, mixed>}
 	 */
-	private static function summary_vars(array $snap, string $heading, string $link, string $summary_link = '', string $state = RentalMoneyLabels::STATE_DUE): array
+	private static function summary_vars(array $snap, string $heading, string $link, string $summary_link = '', string $state = RentalMoneyLabels::STATE_DUE, int $booking_id = 0): array
 	{
 		$vehicle_id = (int) ( $snap['vehicle_id'] ?? 0 );
 
@@ -523,7 +523,7 @@ final class CheckoutJourney {
 				'title'     => $vehicle_id > 0 ? get_the_title($vehicle_id) : '',
 				'image_id'  => $vehicle_id > 0 ? (int) get_post_thumbnail_id($vehicle_id) : 0,
 				'dates'     => self::window_text($snap),
-				'breakdown' => self::breakdown_of($snap, $state),
+				'breakdown' => self::breakdown_of($snap, $state, $booking_id),
 				'link'      => $link,
 				'summary'   => $summary_link,
 				'paid'      => RentalMoneyLabels::STATE_PAID === $state,
@@ -535,20 +535,50 @@ final class CheckoutJourney {
 	 * The snapshot's breakdown, its deposit row named after how the money stands.
 	 * The rate is the snapshot's own: the setting may have changed since.
 	 *
-	 * @param array<string, mixed> $snap Cart or order line booking data.
+	 * @param array<string, mixed> $snap       Cart or order line booking data.
+	 * @param int                  $booking_id The booking the snapshot belongs to, 0 before it exists.
 	 * @return array<string, mixed> RvsBreakdown::from_quote().
 	 */
-	public static function breakdown_of(array $snap, string $state = RentalMoneyLabels::STATE_DUE): array
+	public static function breakdown_of(array $snap, string $state = RentalMoneyLabels::STATE_DUE, int $booking_id = 0): array
 	{
 		$deposit = 'full' === (string) ( $snap['payment_type'] ?? '' ) ? 0.0 : (float) ( $snap['deposit_amount'] ?? 0 );
 		$rate    = (float) ( $snap['deposit_percentage'] ?? 0 );
 
-		$breakdown = RvsBreakdown::from_quote(self::quote_from_snapshot($snap), $deposit, self::addon_rows($snap), $rate);
+		$breakdown = RvsBreakdown::from_quote(self::quote_from_snapshot($snap), $deposit, self::addon_rows($snap), $rate, self::remainder_deadline_of($snap, $booking_id));
 		if (null !== $breakdown['deposit']) {
 			$breakdown['deposit']['label'] = RentalMoneyLabels::deposit_label($state, $rate);
 		}
 
 		return $breakdown;
+	}
+
+	/**
+	 * The remainder deadline to show. A booking that exists keeps the terms it
+	 * was made with (none for a pickup booking); before it exists the deadline
+	 * is the one the vehicle's live terms would give.
+	 *
+	 * @param array<string, mixed> $snap Cart or order line booking data.
+	 */
+	private static function remainder_deadline_of(array $snap, int $booking_id = 0): ?int
+	{
+		if ($booking_id > 0) {
+			return \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_of($booking_id);
+		}
+
+		$vehicle_id = (int) ( $snap['vehicle_id'] ?? 0 );
+		$date       = (string) ( $snap['pickup_date'] ?? '' );
+		if ($vehicle_id <= 0 || '' === $date) {
+			return null;
+		}
+
+		// Read as the booking's frozen deadline will be: the same fallback
+		// pickup time when the snapshot carries none.
+		$start = \MHMRentiva\Admin\Booking\Helpers\CancellationWindow::pickup_ts($date, (string) ( $snap['pickup_time'] ?? '' ));
+		if (null === $start) {
+			return null;
+		}
+
+		return \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_before_booking($vehicle_id, $start);
 	}
 
 	/**

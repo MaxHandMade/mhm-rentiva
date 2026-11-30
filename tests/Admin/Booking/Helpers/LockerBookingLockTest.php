@@ -56,6 +56,34 @@ final class LockerBookingLockTest extends WP_UnitTestCase
 		$this->assertSame('ran', Locker::withBookingLock($this->booking_id, static fn() => 'ran'));
 	}
 
+	public function test_with_booking_lock_takes_booking_row_first(): void
+	{
+		global $wpdb;
+
+		// Every lock on a booking is taken in one order -- its row, then its
+		// meta -- so that two of them cannot each hold a half and wait for the
+		// other.
+		$locking = array();
+		$record  = static function ($query) use (&$locking) {
+			if (false !== stripos( (string) $query, 'FOR UPDATE')) {
+				$locking[] = (string) $query;
+			}
+
+			return $query;
+		};
+		add_filter('query', $record);
+		try {
+			Locker::withBookingLock($this->booking_id, static fn() => 'ran');
+		} finally {
+			remove_filter('query', $record);
+		}
+
+		$this->assertCount(2, $locking);
+		$this->assertStringContainsString($wpdb->posts, $locking[0], 'the booking\'s row first');
+		$this->assertStringNotContainsString($wpdb->postmeta, $locking[0]);
+		$this->assertStringContainsString($wpdb->postmeta, $locking[1], 'then its meta');
+	}
+
 	public function test_a_failed_lock_read_does_not_run_the_callback(): void
 	{
 		$ran    = false;

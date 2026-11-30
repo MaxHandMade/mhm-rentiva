@@ -320,7 +320,7 @@ final class RentalCheckoutLook {
 		}
 
 		$snap      = CheckoutJourney::order_rental_data($order);
-		$breakdown = null !== $snap ? CheckoutJourney::breakdown_of($snap, RentalMoneyLabels::STATE_TO_SEND) : null;
+		$breakdown = null !== $snap ? CheckoutJourney::breakdown_of($snap, RentalMoneyLabels::STATE_TO_SEND, CheckoutJourney::booking_id_of($order)) : null;
 
 		$to_send = array(
 			'label' => null !== $breakdown && null !== $breakdown['deposit'] ? (string) $breakdown['deposit']['label'] : __('To send', 'mhm-rentiva'),
@@ -333,9 +333,15 @@ final class RentalCheckoutLook {
 		$user       = get_current_user_id();
 		if (is_user_logged_in() && $user > 0 && (int) $order->get_customer_id() === $user) {
 			$booking_id = CheckoutJourney::booking_id_of($order);
-			$upload_url = $booking_id > 0 && WooCommerceIntegration::can_view_booking($booking_id)
-				? AccountController::get_booking_view_url($booking_id)
-				: wc_get_account_endpoint_url(AccountController::get_endpoint_slug('bookings', 'rentiva-bookings'));
+			if ($booking_id <= 0) {
+				$upload_url = wc_get_account_endpoint_url(AccountController::get_endpoint_slug('bookings', 'rentiva-bookings'));
+			} elseif (AccountController::receipt_upload_allowed($booking_id)) {
+				// Promised only where My Account offers it (not on a booking
+				// whose remainder is paid online): otherwise the receipt is emailed.
+				$upload_url = WooCommerceIntegration::can_view_booking($booking_id)
+					? AccountController::get_booking_view_url($booking_id)
+					: wc_get_account_endpoint_url(AccountController::get_endpoint_slug('bookings', 'rentiva-bookings'));
+			}
 		}
 
 		Templates::render(

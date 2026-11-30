@@ -1087,6 +1087,59 @@ final class BookingForm extends AbstractShortcode {
 	}
 
 	/**
+	 * The WooCommerce notices waiting in the session, or null without them.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function cart_notices(): ?array
+	{
+		if (! function_exists('wc_get_notices') || ! did_action('woocommerce_init') || ! function_exists('WC') || ! WC()->session) {
+			return null;
+		}
+
+		$notices = wc_get_notices();
+
+		return is_array($notices) ? $notices : array();
+	}
+
+	/**
+	 * The first error notice added since $before, as plain text. That one
+	 * notice leaves the session, so the refusal is not shown again on another
+	 * page; every other notice, earlier or added beside it, stays.
+	 *
+	 * @param array<string, mixed>|null $before cart_notices() before the cart was asked.
+	 */
+	private static function take_cart_refusal(?array $before): string
+	{
+		if (null === $before) {
+			return '';
+		}
+
+		$known  = array_column( (array) ( $before['error'] ?? array() ), 'notice');
+		$all    = wc_get_notices();
+		$all    = is_array($all) ? $all : array();
+		$errors = array_values( (array) ( $all['error'] ?? array() ));
+		foreach ($errors as $index => $notice) {
+			$text = is_array($notice) ? (string) ( $notice['notice'] ?? '' ) : (string) $notice;
+			if ('' === $text || in_array($text, $known, true)) {
+				continue;
+			}
+
+			unset($errors[ $index ]);
+			if (array() === $errors) {
+				unset($all['error']);
+			} else {
+				$all['error'] = array_values($errors);
+			}
+			wc_set_notices($all);
+
+			return trim(wp_strip_all_tags($text));
+		}
+
+		return '';
+	}
+
+	/**
 	 * A refusal carrying just a message.
 	 *
 	 * @return array{ok: bool, data: array<string, mixed>}
@@ -1420,6 +1473,10 @@ final class BookingForm extends AbstractShortcode {
 				return self::failed(__('Price could not be calculated.', 'mhm-rentiva'));
 			}
 
+			// The payment that was priced: a deposit the pickup date no longer
+			// allows was priced as a full payment.
+			$payment_type = (string) $deposit_result['payment_type'];
+
 			// ⭐ PAYMENT GATEWAY INTEGRATION: Use interface-based payment gateway
 			// This allows different payment systems (WooCommerce, custom gateways, etc.)
 
@@ -1469,6 +1526,10 @@ final class BookingForm extends AbstractShortcode {
 				) + $acceptance;
 
 				try {
+					// The cart's refusal (e.g. a booking paid online is paid on its
+					// own) arrives as a WooCommerce error notice; it is said here,
+					// on the form, and not left behind for the next page.
+					$notices_before = self::cart_notices();
 					// Add booking data to payment system (without creating booking yet)
 					// Booking will be created when payment is processed
 					if ($payment_gateway->add_booking_to_payment($booking_data_for_payment, $amount_to_pay)) {
@@ -1493,6 +1554,10 @@ final class BookingForm extends AbstractShortcode {
 								),
 							)
 						);
+					}
+					$refusal = self::take_cart_refusal($notices_before);
+					if ('' !== $refusal) {
+						return self::failed($refusal);
 					}
 				} catch (\Exception $e) {
 					// Log error but continue to fallback (or show error)
@@ -1792,7 +1857,8 @@ final class BookingForm extends AbstractShortcode {
 			$quote,
 			$show_deposit ? (float) $deposit_result['deposit_amount'] : 0.0,
 			$addon_lines,
-			$show_deposit ? $rate : 0.0
+			$show_deposit ? $rate : 0.0,
+			\MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_before_booking($vehicle_id, $start_ts)
 		);
 
 		return (string) Templates::render(

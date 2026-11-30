@@ -91,6 +91,30 @@ final class VehicleDetailsRvsAjaxTest extends WP_Ajax_UnitTestCase
 	}
 
 	/**
+	 * The card's deposit bullet is for the quoted window: a late pickup on a
+	 * vehicle whose remainder is paid online is charged in full, an early one
+	 * may take a deposit, and the answer says which.
+	 */
+	public function test_quote_carries_the_deposit_bullet_of_the_quoted_window(): void
+	{
+		$settings = get_option('mhmrentiva_settings');
+		$settings['mhmrentiva_booking_cancellation_deadline_hours'] = 120;
+		update_option('mhmrentiva_settings', $settings);
+		$online = static fn () => 'online';
+		add_filter('mhmrentiva_vehicle_remaining_policy', $online);
+
+		$day  = static fn (int $offset): string => ( new \DateTimeImmutable('today', wp_timezone()) )->modify('+' . $offset . ' days')->format('Y-m-d');
+		$late = $this->quote(array( 'pickup_date' => $day(3), 'return_date' => $day(5) ));
+		delete_transient('mhmrentiva_rate_limit_vehicle_quote');
+		$early = $this->quote(array( 'pickup_date' => $day(30), 'return_date' => $day(32) ));
+		remove_filter('mhmrentiva_vehicle_remaining_policy', $online);
+
+		$this->assertTrue($late['success'] ?? false, (string) wp_json_encode($late));
+		$this->assertSame('Paid in full when booking', $late['data']['deposit_text']);
+		$this->assertSame('Choose deposit or full payment at the payment step', $early['data']['deposit_text']);
+	}
+
+	/**
 	 * PR S: the quote's continue link carries the car's own pickup point; a
 	 * posted location that differs is not read, and the answer's window has none.
 	 */

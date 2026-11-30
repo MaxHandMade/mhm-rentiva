@@ -18,6 +18,7 @@ use MHMRentiva\Admin\Core\Security\VerifiedRequest;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentGatewayInterface;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Remaining\RemainingCartRule;
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 
@@ -69,11 +70,16 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// Classic order-pay form: before the gateway, a booking the order pays
 		// for must still hold its dates.
 		add_action('woocommerce_before_pay_action', array( self::class, 'claim_before_pay' ), 10, 1);
+		// The order-pay page of a booking cancelled meanwhile says so instead
+		// of drawing a form whose submission would be refused.
+		add_action('before_woocommerce_pay', array( self::class, 'refuse_cancelled_booking_pay_page' ), 10, 0);
 		// No cash on delivery for a rental: the classic checkout, its validation,
 		// the order-pay form and the Store API all read this list.
 		add_filter('woocommerce_available_payment_gateways', array( self::class, 'without_cash_on_delivery' ), 10, 1);
 		// The list is only what is shown; these refuse on every classic entry.
 		add_action('woocommerce_after_checkout_validation', array( self::class, 'refuse_cash_on_delivery_at_checkout' ), 20, 2);
+		// A deposit line repriced to the full amount on this submission.
+		add_action('woocommerce_after_checkout_validation', array( self::class, 'refuse_repriced_deposit_at_checkout' ), 10, 2);
 		add_action('woocommerce_before_pay_action', array( self::class, 'refuse_cash_on_delivery_on_pay' ), 5, 1);
 		// A refused classic order-pay keeps no COD method (WooCommerce saves it
 		// before it counts the notices).
@@ -86,6 +92,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		add_action('woocommerce_thankyou', array( self::class, 'create_booking_from_order_fallback' ), 5, 1);
 		add_action('woocommerce_order_status_changed', array( self::class, 'handle_order_status_change' ), 10, 4);
 		add_action('mhmrentiva_booking_status_changed', array( self::class, 'sync_completed_to_wc' ), 10, 3);
+		// A remaining payment that arrived while the booking was being decided
+		// on elsewhere is settled a minute later.
+		add_action('mhmrentiva_remaining_settle_retry', array( self::class, 'retry_remaining_settlement' ), 10, 2);
 
 		// ⭐ WooCommerce refund hook - handles actual refund amounts
 		add_action('woocommerce_refund_created', array( self::class, 'handle_order_refunded' ), 10, 2);
@@ -491,6 +500,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// lines go only once the new one is in: a failed add keeps them.
 		$old_keys = self::overlapping_rental_keys($booking_data);
 
+		// A booking whose remainder is paid online is paid on its own: it does
+		// not join other lines, and nothing joins it. The cart is never emptied
+		// for it -- other lines may belong to another plugin.
+		if (! RemainingCartRule::admits_booking($booking_data, $old_keys)) {
+			return false;
+		}
+
 		// The add-on rows as priced now, beside the charge fixed now: an add-on
 		// re-priced, renamed or deleted before checkout keeps its row.
 		if (! isset($booking_data['addon_lines'])) {
@@ -560,6 +576,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			'mhmrentiva_booking_id'    => $booking_id,
 			'mhmrentiva_booking_price' => $amount,
 		);
+
+		// The cart's own admission rule: a booking paid online by a deadline
+		// is paid on its own. WC_Cart::add_to_cart() runs no validation
+		// filter, so it is asked here; the cart is left as it is.
+		if (! \MHMRentiva\Admin\Payment\Remaining\RemainingCartRule::admits_line($cart_item_data)) {
+			return false;
+		}
 
 		try {
 			\WC()->cart->add_to_cart($product_id, 1, 0, array(), $cart_item_data);
@@ -861,12 +884,109 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return;
 		}
 
+		self::reprice_late_deposit_lines($cart);
+
 		foreach ($cart->get_cart() as $cart_item) {
 			if (isset($cart_item['mhmrentiva_booking_price'])) {
 				// Set cart item price to deposit amount (for payment)
 				$cart_item['data']->set_price($cart_item['mhmrentiva_booking_price']);
 				self::name_booking_line($cart_item);
 			}
+		}
+	}
+
+	/**
+	 * This request repriced a deposit line to the full amount
+	 * (reprice_late_deposit_lines()); read once by the checkout refusals.
+	 */
+	private static bool $deposit_repriced = false;
+
+	/**
+	 * A deposit line whose pickup no longer leaves a day to pay a remainder
+	 * collected online becomes a full payment.
+	 *
+	 * The line was priced as a deposit when it reached the cart; time passed
+	 * before checkout. Classic and block checkout both total the cart through
+	 * woocommerce_before_calculate_totals, so this is the one place a deposit
+	 * line changes. The snapshot is rewritten as a full payment (deposit =
+	 * total), the shape every later step already reads as "no deposit": the
+	 * checkout's payment choice offers only full payment, and the booking is
+	 * written as one.
+	 *
+	 * @param mixed $cart The cart being totalled.
+	 */
+	private static function reprice_late_deposit_lines($cart): void
+	{
+		if (! $cart instanceof \WC_Cart) {
+			return;
+		}
+
+		foreach ($cart->get_cart() as $key => $cart_item) {
+			if (empty($cart_item['mhmrentiva_booking_pending']) || ! isset($cart_item['mhmrentiva_booking_data']) || ! is_array($cart_item['mhmrentiva_booking_data'])) {
+				continue;
+			}
+
+			$booking_data = $cart_item['mhmrentiva_booking_data'];
+			if ('deposit' !== self::snapshot_payment_type($booking_data)) {
+				continue;
+			}
+
+			$vehicle_id = (int) ( $booking_data['vehicle_id'] ?? 0 );
+			$total      = (float) ( $booking_data['total_price'] ?? 0 );
+			$start_ts   = self::parse_datetime_to_timestamp( (string) ( $booking_data['pickup_date'] ?? '' ), (string) ( $booking_data['pickup_time'] ?? '' ));
+			if ($vehicle_id <= 0 || $total <= 0 || ! $start_ts) {
+				continue;
+			}
+			if (\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed($vehicle_id, $start_ts)) {
+				continue;
+			}
+
+			$booking_data['payment_type']     = 'full';
+			$booking_data['deposit_amount']   = $total;
+			$booking_data['remaining_amount'] = 0;
+			$booking_data['deposit_type']     = \MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator::TYPE_FULL_PAYMENT;
+			$booking_data['payment_display']  = __('Full Payment', 'mhm-rentiva');
+			if (isset($booking_data['pay_now_price'])) {
+				$booking_data['pay_now_price'] = $total;
+			}
+
+			$cart->cart_contents[ $key ]['mhmrentiva_booking_data']  = $booking_data;
+			$cart->cart_contents[ $key ]['mhmrentiva_booking_price'] = $total;
+
+			self::$deposit_repriced = true;
+		}
+	}
+
+	/**
+	 * Whether this request turned a deposit line into a full payment; asking
+	 * clears it, so a checkout is refused for it once.
+	 */
+	private static function take_deposit_repricing(): bool
+	{
+		$repriced               = self::$deposit_repriced;
+		self::$deposit_repriced = false;
+
+		return $repriced;
+	}
+
+	private static function deposit_repriced_notice(): string
+	{
+		return __('The deposit is no longer available for this pickup time, so the full amount is now due. Please check the new total and place the order again.', 'mhm-rentiva');
+	}
+
+	/**
+	 * Classic checkout: the order is not placed on a total the customer has
+	 * not seen. The submission that repriced a deposit line is refused once;
+	 * the next one charges the total now shown.
+	 *
+	 * @param mixed $data   The posted checkout data.
+	 * @param mixed $errors The validation errors.
+	 */
+	public static function refuse_repriced_deposit_at_checkout($data, $errors): void
+	{
+		unset($data);
+		if ($errors instanceof \WP_Error && self::take_deposit_repricing()) {
+			$errors->add('mhmrentiva_deposit_unavailable', self::deposit_repriced_notice());
 		}
 	}
 
@@ -1356,7 +1476,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 				// Create booking from cart data
 				try {
-					$booking_id = self::create_booking_from_data($booking_data, $order_id, $halt);
+					$line_price = $item->get_meta('_mhmrentiva_booking_price', true);
+					$booking_id = self::create_booking_from_data($booking_data, (int) $order_id, $halt, is_numeric($line_price) ? (float) $line_price : null);
 					if ($halt && ! $booking_id) {
 						self::halt_checkout(__('Your booking could not be created and no payment was taken. Please try again.', 'mhm-rentiva'), (int) $order_id);
 					}
@@ -1654,7 +1775,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// refilled: an admin may have re-priced it, or sent a new link, a
 			// moment ago.
 			try {
-				$owed = RemainingPaymentHandler::debt_minor(self::read_booking_meta($booking_id, '_mhmrentiva_remaining_amount'));
+				// A cancelled booking takes no payment, and a new link would
+				// not help: say that, not that the amount moved.
+				if (Status::CANCELLED === self::read_booking_meta($booking_id, '_mhmrentiva_status')) {
+					return self::booking_gone_notice();
+				}
+				$owed = RemainingPaymentHandler::owed_minor($booking_id, self::read_booking_meta($booking_id, '_mhmrentiva_remaining_amount'));
 				$link = (int) self::read_booking_meta($booking_id, '_mhmrentiva_remaining_order_id');
 			} catch (\RuntimeException $e) {
 				return $stale;
@@ -1840,7 +1966,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 *
 	 * @return array{0: int, 1: int, 2: int}
 	 */
-	private static function booking_window(int $booking_id): array
+	public static function booking_window(int $booking_id): array
 	{
 		$vehicle_id = (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true);
 		$start_ts   = (int) get_post_meta($booking_id, '_mhmrentiva_start_ts', true);
@@ -1889,16 +2015,14 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * leave the other for BookingConflicts' JOIN to see.
 	 * They read as a failure, so the caller refuses. No row reads as ''.
 	 *
+	 * The reader itself is shared (BookingMetaReader).
+	 *
+	 * @param bool $lock A locking read; see read_booking_meta_rows().
 	 * @throws \RuntimeException When the read failed or the rows disagree ('mhmrentiva_booking_read_failed').
 	 */
-	private static function read_booking_meta(int $booking_id, string $key): string
+	private static function read_booking_meta(int $booking_id, string $key, bool $lock = false): string
 	{
-		$rows = self::read_booking_meta_rows($booking_id, $key);
-		if (count(array_unique($rows)) > 1) {
-			throw new \RuntimeException('mhmrentiva_booking_read_failed');
-		}
-
-		return $rows[0] ?? '';
+		return \MHMRentiva\Admin\Booking\Helpers\BookingMetaReader::one($booking_id, $key, $lock);
 	}
 
 	/** A write_booking_meta() answer: the value was written and every row holds it. */
@@ -1936,20 +2060,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	private static function read_booking_meta_rows(int $booking_id, string $key, bool $lock = false): array
 	{
-		global $wpdb;
-
-		$sql = $wpdb->prepare(
-			"SELECT meta_value FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = %s ORDER BY meta_id ASC",
-			$booking_id,
-			$key
-		);
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- A locked decision must not trust the object cache; $sql is prepared above.
-		$values = $wpdb->get_col($lock ? $sql . ' FOR UPDATE' : $sql);
-		if ('' !== (string) $wpdb->last_error || ! is_array($values)) {
-			throw new \RuntimeException('mhmrentiva_booking_read_failed');
-		}
-
-		return array_values(array_map('strval', $values));
+		return \MHMRentiva\Admin\Booking\Helpers\BookingMetaReader::rows($booking_id, $key, $lock);
 	}
 
 	/**
@@ -2500,12 +2611,18 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * a refunded or no-show booking is closed without a word to the operator.
 	 * The notification hooks run after COMMIT.
 	 *
-	 * @param string $to Status::CONFIRMED or Status::COMPLETED.
+	 * A remaining payment that finds its booking cancelled is refused, and
+	 * parked for the site when it is this status change that brought the
+	 * money (park_late_payment()).
+	 *
+	 * @param string         $to         Status::CONFIRMED or Status::COMPLETED.
+	 * @param \WC_Order|null $order      The order whose status changed.
+	 * @param string         $old_status The order's status before the change.
 	 * @return string|null null when the payment stands (confirmed, completed or
 	 *                     left as the status table allows); else why the booking
 	 *                     was not confirmed.
 	 */
-	private static function confirm_paid_booking(int $booking_id, bool $remaining, string $to): ?string
+	private static function confirm_paid_booking(int $booking_id, bool $remaining, string $to, ?\WC_Order $order = null, string $old_status = ''): ?string
 	{
 		wp_cache_delete($booking_id, 'post_meta');
 		// Which path decides is read from the database too: a stale cached
@@ -2521,6 +2638,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		list($vehicle_id, $start_ts, $end_ts) = self::booking_window($booking_id);
 		if ($remaining && Status::CANCELLED === $status) {
+			// Paid all the same: the payment waits for the site
+			// (LatePayment), the booking stays cancelled. One that could
+			// not be parked now is tried again (settle_later()).
+			if ($order instanceof \WC_Order && ! self::park_late_payment($booking_id, $order, $old_status)) {
+				self::settle_later($booking_id, $order, $old_status);
+			}
+
 			return self::booking_gone_notice();
 		}
 		if ($vehicle_id <= 0) {
@@ -2578,6 +2702,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			case 'taken':
 				return self::booked_meanwhile_notice($vehicle_id, $start_ts, $end_ts);
 			case 'gone':
+				// Cancelled between the first look and the lock.
+				if ($order instanceof \WC_Order && ! self::park_late_payment($booking_id, $order, $old_status)) {
+					self::settle_later($booking_id, $order, $old_status);
+				}
+
 				return self::booking_gone_notice();
 			case 'write_failed':
 				return self::write_failed_notice();
@@ -2600,6 +2729,76 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		return null;
+	}
+
+	/** The order whose pay page is being drawn for a cancelled booking; 0 for none. */
+	private static int $pay_page_refused = 0;
+
+	/**
+	 * The order-pay page, before WooCommerce draws it: when every booking the
+	 * unpaid order is for has been cancelled, the page shows that the booking
+	 * can no longer be paid instead of the pay form. The submission is refused
+	 * anyway (claim_before_pay()); this says it before the customer tries.
+	 *
+	 * Only this page's render is affected: WooCommerce's "cannot be paid for"
+	 * branch is taken for this one order, and its message is replaced with
+	 * the booking's. The order keeps its status and is still payable for
+	 * WooCommerce everywhere else -- a gateway callback for money already taken
+	 * must land, so a late payment can be parked as before.
+	 */
+	public static function refuse_cancelled_booking_pay_page(): void
+	{
+		self::$pay_page_refused = 0;
+
+		$order = CheckoutJourney::pay_page_order();
+		if (null === $order || null !== $order->get_date_paid()) {
+			return;
+		}
+
+		$booking_ids = self::linked_booking_ids($order);
+		if (array() === $booking_ids) {
+			return;
+		}
+		foreach ($booking_ids as $booking_id) {
+			if (Status::CANCELLED !== Status::get( (int) $booking_id)) {
+				return;
+			}
+		}
+
+		self::$pay_page_refused = (int) $order->get_id();
+		add_filter('woocommerce_order_needs_payment', array( self::class, 'pay_page_needs_payment' ), PHP_INT_MAX, 2);
+		add_filter('gettext_woocommerce', array( self::class, 'pay_page_refusal_text' ), 10, 2);
+	}
+
+	/**
+	 * @param mixed $needs Whether WooCommerce would take a payment.
+	 * @param mixed $order The order asked about.
+	 * @return mixed
+	 */
+	public static function pay_page_needs_payment($needs, $order = null)
+	{
+		if ($order instanceof \WC_Order && self::$pay_page_refused > 0 && (int) $order->get_id() === self::$pay_page_refused) {
+			return false;
+		}
+
+		return $needs;
+	}
+
+	/**
+	 * WooCommerce's "this order cannot be paid for" on that page, said as the
+	 * booking's reason.
+	 *
+	 * @param mixed $translation The translated text.
+	 * @param mixed $text        The source text.
+	 * @return mixed
+	 */
+	public static function pay_page_refusal_text($translation, $text)
+	{
+		if (self::$pay_page_refused > 0 && 'This order&rsquo;s status is &ldquo;%s&rdquo;&mdash;it cannot be paid for. Please contact us if you need assistance.' === $text) {
+			return self::booking_gone_notice();
+		}
+
+		return $translation;
 	}
 
 	/**
@@ -2911,6 +3110,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * woocommerce_check_cart_items, where validate_cart_availability() removes
 	 * a refused line.) A retry of the same order does not collide with the
 	 * booking its first attempt made (own_booking_of_cart_line()).
+	 * A Store API cart GET can consume the once-only deposit repricing refusal;
+	 * the customer has then seen the new total.
 	 *
 	 * @param \WP_Error $errors Collected by WooCommerce.
 	 * @param mixed     $cart   The cart.
@@ -2919,6 +3120,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	{
 		if (! $errors instanceof \WP_Error || ! $cart instanceof \WC_Cart) {
 			return;
+		}
+
+		// The same once-only refusal the classic checkout makes
+		// (refuse_repriced_deposit_at_checkout()).
+		if (self::take_deposit_repricing()) {
+			$errors->add('mhmrentiva_deposit_unavailable', self::deposit_repriced_notice());
 		}
 
 		$seen = array();
@@ -3004,11 +3211,40 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 	/**
 	 * Create booking from booking data array
+	 *
+	 * @param float|null $line_price What the order line charged for this booking
+	 *                               (its `_mhmrentiva_booking_price`); null when unknown.
 	 */
-	private static function create_booking_from_data(array $booking_data, int $order_id, bool $halt = false): ?int
+	private static function create_booking_from_data(array $booking_data, int $order_id, bool $halt = false, ?float $line_price = null): ?int
 	{
 		$booking_data['payment_type'] = self::snapshot_payment_type($booking_data);
 		$booking_data                 = self::with_order_contact($booking_data, $order_id);
+
+		// A deposit booking must have been charged its deposit. The cart is
+		// where a deposit turns into a full payment (reprice_late_deposit_lines());
+		// a line that disagrees with its snapshot is refused, never rewritten here.
+		if ('deposit' === $booking_data['payment_type'] && null !== $line_price
+			&& Money::toMinor($line_price) !== Money::toMinor( (float) ( $booking_data['deposit_amount'] ?? 0 ))) {
+			AdvancedLogger::error(
+				'Cannot create booking - the order line does not charge the deposit its payment type says',
+				array(
+					'order_id'       => $order_id,
+					'vehicle_id'     => $booking_data['vehicle_id'] ?? 0,
+					'line_price'     => $line_price,
+					'deposit_amount' => $booking_data['deposit_amount'] ?? null,
+				),
+				AdvancedLogger::CATEGORY_BOOKING
+			);
+			if ($halt) {
+				self::halt_checkout(__('The amount for this booking no longer matches its payment option. Please check your cart and place the order again.', 'mhm-rentiva'), $order_id);
+			}
+			// After payment nothing can stop: cancel, as for any refused rental.
+			$order = function_exists('wc_get_order') ? call_user_func('wc_get_order', $order_id) : false;
+			if ($order) {
+				$order->update_status('cancelled', __('Booking cancelled: the amount paid does not match the deposit of the booking.', 'mhm-rentiva'));
+			}
+			return null;
+		}
 
 		// Parse dates to timestamps
 		$start_ts = self::parse_datetime_to_timestamp($booking_data['pickup_date'], $booking_data['pickup_time']);
@@ -3212,6 +3448,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 						);
 					}
 
+					// The remainder terms the booking is made under, in the same
+					// transaction as the booking itself.
+					\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::apply($booking_id, (int) $booking_data['vehicle_id']);
+
 					// Add booking history note
 					if (class_exists('MHMRentiva\Admin\Booking\Meta\BookingMeta')) {
 						\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
@@ -3228,6 +3468,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				return $booking_id;
 			}
 		);
+
+		// The transaction has ended: the booking's remainder events, if it was
+		// kept (RemainingFreeze::apply()).
+		\MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::flush_after_commit();
 
 		// Date conflict: log and cancel the order OUTSIDE the transaction, so a
 		// WooCommerce write cannot be rolled back with the booking guard and does
@@ -3315,7 +3559,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// a date-only comparison completes a booking at midnight on
 			// the drop-off day, hours before the car is back.
 			$target  = 'completed' === $new_status && \MHMRentiva\Admin\Booking\Helpers\Util::rental_has_ended($booking_id) ? Status::COMPLETED : Status::CONFIRMED;
-			$refusal = self::confirm_paid_booking($booking_id, $is_remaining, $target);
+			$refusal = self::confirm_paid_booking($booking_id, $is_remaining, $target, $order instanceof \WC_Order ? $order : null, (string) $old_status);
 			if (self::UNLOCKED_NOT_HELD === $refusal) {
 				// An unlocked write did not hold: the note says what the
 				// booking holds now. Only a paid mark that held reaches the
@@ -3570,6 +3814,29 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
+	 * The remaining amount a payment-type switch leaves on a booking.
+	 *
+	 * "Full" clears it, except on a booking whose remainder is collected
+	 * online: its debt is cleared by paid orders alone, so the switch leaves
+	 * the total less what the orders already hold. Subtracting the paid orders is
+	 * defensive: may_retype_booking() already refuses a booking that has an order.
+	 */
+	private static function remaining_after_retype(int $booking_id, string $payment_type, float $total_price, float $deposit_amount): float
+	{
+		if ('full' !== $payment_type) {
+			return max(0.0, round($total_price - $deposit_amount, 2));
+		}
+
+		if (\MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE !== \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id)) {
+			return 0.0;
+		}
+
+		// At the debt's own precision, not the visitor's: a shopper shown prices
+		// without decimals would otherwise store 201 for 200.50.
+		return RemainingPaymentHandler::online_due_minor($booking_id) / ( 10 ** RemainingPaymentHandler::debt_decimals() );
+	}
+
+	/**
 	 * May the checkout's payment-type switch rewrite this booking's payment
 	 * type and remaining amount? Only while nothing has been collected on it:
 	 * no paid WooCommerce order, and a payment status that is still
@@ -3584,14 +3851,31 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		return in_array( (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true), array( 'pending', 'unpaid', '' ), true);
 	}
 
+	/** The answer of request_started(), once asked. */
+	private static ?int $request_started = null;
+
 	/**
 	 * When this request started (Unix seconds): a date_paid older than this
-	 * was written by an earlier request. The current time outside a web or
-	 * CLI request that sets it.
+	 * was written by an earlier request.
+	 *
+	 * Asked once and remembered: code that replaces $_SERVER later in the
+	 * request must not move the start, and "now" is not a start -- a payment
+	 * taken a second ago in this very request would read as an earlier one.
+	 * Without REQUEST_TIME, WordPress's own load timer; the current time last.
 	 */
 	private static function request_started(): int
 	{
-		return isset($_SERVER['REQUEST_TIME']) ? (int) $_SERVER['REQUEST_TIME'] : time();
+		if (null === self::$request_started) {
+			if (isset($_SERVER['REQUEST_TIME'])) {
+				self::$request_started = (int) $_SERVER['REQUEST_TIME'];
+			} elseif (isset($GLOBALS['timestart']) && is_numeric($GLOBALS['timestart'])) {
+				self::$request_started = (int) $GLOBALS['timestart'];
+			} else {
+				self::$request_started = time();
+			}
+		}
+
+		return self::$request_started;
 	}
 
 	/**
@@ -3631,18 +3915,263 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 *    marked, and the booking is flagged for a human, with an order note and
 	 *    a linked log entry.
 	 *
-	 * The booking's amount is read from the database, not the object cache.
+	 * The booking's amount is read from the database, not the object cache,
+	 * under the booking's lock (BookingMutex): a cancellation and this
+	 * settlement decide one after the other, never across each other. When the
+	 * lock cannot be had the payment is not judged now: the booking is marked
+	 * and the settlement runs again a minute later (settle_later()).
+	 *
+	 * @return bool Whether the payment was judged: applied, flagged for a human,
+	 *              or found to need nothing. False when it has to be tried
+	 *              again -- the lock was busy, the booking could not be read,
+	 *              or the cleared balance did not hold.
 	 */
-	private static function settle_remaining_from_order(int $booking_id, \WC_Order $order, string $old_status): void
+	private static function settle_remaining_from_order(int $booking_id, \WC_Order $order, string $old_status): bool
 	{
 		if ('' !== (string) $order->get_meta('_mhmrentiva_remaining_applied', true)) {
-			return;
+			return true;
 		}
 		// A payment already found not to fit is decided once, by a human: a
 		// later transition (processing -> completed) must not clear a balance
 		// the operator has corrected since, nor flag it again.
 		if ('' !== (string) $order->get_meta('_mhmrentiva_remaining_mismatch', true)) {
+			return true;
+		}
+
+		try {
+			return (bool) \MHMRentiva\Admin\Booking\Helpers\BookingMutex::run(
+				$booking_id,
+				static function () use ($booking_id, $order, $old_status): bool {
+					return self::settle_remaining_under_lock($booking_id, $order, $old_status);
+				},
+				\MHMRentiva\Admin\Booking\Helpers\BookingMutex::waitSeconds($booking_id)
+			);
+		} catch (\MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy $e) {
+			// Never out of here: this runs inside WooCommerce's order-status
+			// hook, and an exception would stop every listener after it.
+			self::settle_later($booking_id, $order, $old_status);
+
+			return false;
+		}
+	}
+
+	/**
+	 * Did this status change bring the order's money -- as opposed to an order
+	 * paid and judged earlier that merely moves on (processing to completed)
+	 * after its booking was cancelled? An order already applied, found not to
+	 * fit, or paid before this change is not a late payment; one whose own
+	 * first settlement never judged it is.
+	 */
+	private static function is_late_payment(\WC_Order $order, string $old_status): bool
+	{
+		if (null === $order->get_date_paid()
+			|| '' !== (string) $order->get_meta('_mhmrentiva_remaining_applied', true)
+			|| '' !== (string) $order->get_meta('_mhmrentiva_remaining_mismatch', true)
+		) {
+			return false;
+		}
+
+		return '' !== (string) $order->get_meta('_mhmrentiva_remaining_retry', true)
+			|| ! self::remaining_paid_earlier($order, $old_status);
+	}
+
+	/**
+	 * Late payments are parked for bookings whose remainder is collected
+	 * online. One collected at pickup keeps what it always got: the refusal
+	 * and the note on the order.
+	 */
+	private static function parks_late_payments(int $booking_id): bool
+	{
+		return \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id);
+	}
+
+	/**
+	 * A remaining payment arrived on a cancelled booking: park it for the site
+	 * (LatePayment::park()) -- the booking remembers the order, the customer
+	 * is told once, nothing is applied and nothing is reopened.
+	 *
+	 * @return bool False only when a late payment should have been parked and
+	 *              is not on record: the caller keeps it retryable
+	 *              (settle_later()). True when it was parked, was on record
+	 *              already, or is not a late payment to park at all.
+	 */
+	private static function park_late_payment(int $booking_id, \WC_Order $order, string $old_status): bool
+	{
+		if (! self::parks_late_payments($booking_id) || ! self::is_late_payment($order, $old_status)) {
+			return true;
+		}
+
+		return \MHMRentiva\Admin\Payment\Remaining\LatePayment::park($booking_id, $order)
+			|| \MHMRentiva\Admin\Payment\Remaining\LatePayment::is_recorded($order);
+	}
+
+	/** Seconds until a remaining payment the booking's lock kept waiting is settled again. */
+	private const SETTLE_RETRY_DELAY = 60;
+
+	/**
+	 * How many times in a row a remaining payment is tried again by itself.
+	 * After that nothing more is scheduled: the booking keeps its mark, and a
+	 * note on the booking and on the order says a person has to look.
+	 */
+	public const SETTLE_RETRY_CAP = 10;
+
+	/**
+	 * Was this order paid before the status change being handled? See
+	 * settle_remaining_under_lock().
+	 */
+	private static function remaining_paid_earlier(\WC_Order $order, string $old_status): bool
+	{
+		$paid_at = $order->get_date_paid();
+
+		return in_array($old_status, array( 'processing', 'completed' ), true)
+			|| ( null !== $paid_at && $paid_at->getTimestamp() < self::request_started() )
+			// A clear this order wrote that could not be read back: it may
+			// have held, so the order is treated as applied until a human
+			// looks, in this request too.
+			|| '' !== (string) $order->get_meta('_mhmrentiva_remaining_unverified', true);
+	}
+
+	/**
+	 * The booking's lock was busy when a remaining payment arrived: nothing was
+	 * judged. The booking is marked with the order (`_mhmrentiva_remaining_retry`)
+	 * and one event (`mhmrentiva_remaining_settle_retry`: booking id, order id)
+	 * settles it a minute from now.
+	 *
+	 * The order is marked as never judged, as after a failed read, and on the
+	 * same condition (its first payment only): the retry runs in a later
+	 * request, where the payment would otherwise read as one taken earlier and
+	 * be flagged instead of applied.
+	 *
+	 * The order's mark counts the attempts made in a row. Past
+	 * SETTLE_RETRY_CAP no further event is scheduled: the booking keeps its
+	 * mark (the daily sweep and a person can still find the payment), and the
+	 * booking and the order each get one note saying so.
+	 */
+	private static function settle_later(int $booking_id, \WC_Order $order, string $old_status): void
+	{
+		$order_id = (int) $order->get_id();
+
+		$attempts = (int) $order->get_meta('_mhmrentiva_remaining_retry', true);
+		if ($attempts > 0 || ! self::remaining_paid_earlier($order, $old_status)) {
+			++$attempts;
+			$order->update_meta_data('_mhmrentiva_remaining_retry', (string) $attempts);
+			$order->save_meta_data();
+		}
+		update_post_meta($booking_id, '_mhmrentiva_remaining_retry', $order_id);
+
+		if ($attempts > self::SETTLE_RETRY_CAP) {
+			// Said once, when the cap is passed; a later attempt adds nothing.
+			if (self::SETTLE_RETRY_CAP + 1 === $attempts) {
+				$message = sprintf(
+					/* translators: 1: the WooCommerce order id, 2: number of attempts. */
+					__('The payment of order #%1$d could not be dealt with in %2$d attempts; from now on it is retried only once a day. Check the order in WooCommerce: refund it, or correct the booking by hand.', 'mhm-rentiva'),
+					$order_id,
+					self::SETTLE_RETRY_CAP
+				);
+				$order->add_order_note($message);
+				\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note($booking_id, $message, 'payment_update');
+				AdvancedLogger::error_linked(
+					$message,
+					$booking_id,
+					array(
+						'order_id' => $order_id,
+						'surface'  => 'wc_status_change',
+						'reason'   => 'remaining_settle_gave_up',
+					),
+					AdvancedLogger::CATEGORY_SYSTEM
+				);
+			}
+
 			return;
+		}
+
+		$args = array( $booking_id, $order_id );
+		if (false === wp_next_scheduled('mhmrentiva_remaining_settle_retry', $args)) {
+			wp_schedule_single_event(time() + self::SETTLE_RETRY_DELAY, 'mhmrentiva_remaining_settle_retry', $args);
+		}
+
+		AdvancedLogger::error_linked(
+			/* translators: %d: the WooCommerce order id. */
+			sprintf(__('The remaining payment of a booking (order #%d) could not be dealt with now: the booking was being changed elsewhere or could not be read. The balance was left unchanged and the payment will be retried in a minute.', 'mhm-rentiva'), $order_id),
+			$booking_id,
+			array(
+				'order_id' => $order_id,
+				'surface'  => 'wc_status_change',
+				'reason'   => 'remaining_settle_busy',
+			),
+			AdvancedLogger::CATEGORY_SYSTEM
+		);
+	}
+
+	/**
+	 * Settle a remaining payment the booking's lock kept waiting
+	 * (settle_later()). The booking's mark is cleared only once the payment
+	 * was judged, or no longer stands: a lock that is busy again schedules the
+	 * next attempt, and a booking that could not be read keeps its mark, which
+	 * is the only handle left on an order that will not change status again.
+	 *
+	 * @param int|string $booking_id
+	 * @param int|string $order_id
+	 */
+	public static function retry_remaining_settlement($booking_id, $order_id = 0): void
+	{
+		$booking_id = (int) $booking_id;
+		$order_id   = (int) $order_id;
+		if ($booking_id <= 0 || $order_id <= 0 || ! function_exists('wc_get_order')) {
+			return;
+		}
+
+		PaymentState::forgetLoadedOrders(array( $order_id ));
+		$order = wc_get_order($order_id);
+		// Only a payment that still stands: the order is the booking's
+		// remaining-payment order and sits in a paid status now.
+		$stands = $order instanceof \WC_Order
+			&& self::is_remaining_order($order)
+			&& $order->has_status(array( 'processing', 'completed' ))
+			&& in_array($booking_id, array_map('intval', self::linked_booking_ids($order)), true);
+
+		$judged = true;
+		if ($stands) {
+			$scope = PaymentView::begin($booking_id);
+			try {
+				$judged = self::settle_remaining_from_order($booking_id, $order, '');
+			} finally {
+				PaymentView::end($scope);
+			}
+		}
+
+		if ($judged) {
+			wp_cache_delete($booking_id, 'post_meta');
+			if ( (int) get_post_meta($booking_id, '_mhmrentiva_remaining_retry', true) === $order_id) {
+				delete_post_meta($booking_id, '_mhmrentiva_remaining_retry');
+			}
+		}
+	}
+
+	/**
+	 * The body of settle_remaining_from_order(), with the booking's lock held.
+	 *
+	 * The booking's own row is locked before anything is read, on every path:
+	 * under autocommit that lock ends with the statement and the booking's lock
+	 * alone keeps a cancellation out; inside a transaction somebody else opened
+	 * around the status change the row stays locked until that transaction
+	 * ends, so a cancellation waits for whatever this run decided -- also when
+	 * all it writes is the mismatch flag.
+	 *
+	 * @return bool Whether the payment was judged; see settle_remaining_from_order().
+	 * @throws \MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy When the booking's row is held elsewhere.
+	 */
+	private static function settle_remaining_under_lock(int $booking_id, \WC_Order $order, string $old_status): bool
+	{
+		$row_failed = false;
+		try {
+			\MHMRentiva\Admin\Booking\Helpers\BookingMetaReader::lockBookingRow($booking_id);
+		} catch (\MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy $e) {
+			throw $e;
+		} catch (\RuntimeException $e) {
+			// Handled with the reads below: nothing is decided on a booking
+			// that could not be locked.
+			$row_failed = true;
 		}
 
 		// Paid in an earlier request: the money it carries reached the booking
@@ -3659,17 +4188,19 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// on-hold as paid must not turn a bank transfer's first payment
 		// (on-hold -> processing) into one paid earlier.
 		$was_paid     = in_array($old_status, array( 'processing', 'completed' ), true);
-		$paid_at      = $order->get_date_paid();
-		$paid_earlier = $was_paid
-			|| ( null !== $paid_at && $paid_at->getTimestamp() < self::request_started() )
-			// A clear this order wrote that could not be read back: it may
-			// have held, so the order is treated as applied until a human
-			// looks, in this request too.
-			|| '' !== (string) $order->get_meta('_mhmrentiva_remaining_unverified', true);
+		$paid_earlier = self::remaining_paid_earlier($order, $old_status);
 
 		try {
-			$owed_major = self::read_booking_meta($booking_id, '_mhmrentiva_remaining_amount');
-			$link       = (int) self::read_booking_meta($booking_id, '_mhmrentiva_remaining_order_id');
+			if ($row_failed) {
+				throw new \RuntimeException('mhmrentiva_booking_read_failed');
+			}
+			// Locking reads: the latest committed rows, also inside a
+			// transaction whose view is older.
+			$owed_major = self::read_booking_meta($booking_id, '_mhmrentiva_remaining_amount', true);
+			$link       = (int) self::read_booking_meta($booking_id, '_mhmrentiva_remaining_order_id', true);
+			$cancelled  = Status::CANCELLED === self::read_booking_meta($booking_id, '_mhmrentiva_status', true);
+		} catch (\MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy $e) {
+			throw $e;
 		} catch (\RuntimeException $e) {
 			// Remember that this payment was never judged, so the
 			// pre-upgrade exception below cannot take it for one the old
@@ -3692,9 +4223,24 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				),
 				AdvancedLogger::CATEGORY_SYSTEM
 			);
-			return;
+			return false;
 		}
-		$owed = RemainingPaymentHandler::debt_minor($owed_major);
+		// The booking was cancelled between the payment's first look at it and
+		// this lock: the money is not applied to a booking that let go of its
+		// dates. It waits for the site instead. Judged only once it is on
+		// record; a park that did not land is tried again. A booking collected
+		// at pickup does not come here.
+		if ($cancelled && self::parks_late_payments($booking_id) && self::is_late_payment($order, $old_status)) {
+			if (self::park_late_payment($booking_id, $order, $old_status)) {
+				return true;
+			}
+			self::settle_later($booking_id, $order, $old_status);
+
+			return false;
+		}
+
+		// The first payment of a full booking on an online vehicle owes the total though 0 is stored.
+		$owed = RemainingPaymentHandler::owed_minor($booking_id, $owed_major, $order);
 
 		// An order whose own first settle failed to read (or whose write did
 		// not hold) was never judged, whatever it shows; it is judged now.
@@ -3711,7 +4257,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			&& ! $never_judged
 			&& ( $paid_before || $was_paid )
 		) {
-			return;
+			return true;
 		}
 
 		// Only the booking's link settles it: PaymentState reads the link, so a
@@ -3724,7 +4270,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// write that held. One that did not stays retryable: the next
 			// transition settles it (PR #195 review).
 			try {
-				$held = self::meta_holds(self::write_booking_meta_alone($booking_id, '_mhmrentiva_remaining_amount', '0', $owed_major));
+				// Nothing to clear when 0 is already stored.
+				$held = 0 === RemainingPaymentHandler::debt_minor($owed_major)
+					|| self::meta_holds(self::write_booking_meta_alone($booking_id, '_mhmrentiva_remaining_amount', '0', $owed_major));
 			} catch (\RuntimeException $e) {
 				$held = false;
 			}
@@ -3764,11 +4312,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					),
 					AdvancedLogger::CATEGORY_SYSTEM
 				);
-				return;
+				// Not held: tried again. Unverified: a human's, never retried.
+				return ! $not_held;
 			}
 			$order->update_meta_data('_mhmrentiva_remaining_applied', (string) $owed);
 			$order->save_meta_data();
-			return;
+			return true;
 		}
 
 		$flag = array(
@@ -3801,6 +4350,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			),
 			AdvancedLogger::CATEGORY_SYSTEM
 		);
+
+		return true;
 	}
 
 	/**
@@ -3897,6 +4448,26 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		if ($new_status === 'completed') {
 			// Only advance from processing/on-hold — do not touch already completed or cancelled orders
 			if (! $order->has_status(array( 'processing', 'on-hold' ))) {
+				return;
+			}
+
+			// WooCommerce stamps an order moved to completed as paid, and the
+			// order handler then writes the booking paid. Where the remainder
+			// is collected online only money that arrived through an order is
+			// paid: an order still waiting for it (a bank transfer on hold, a
+			// cash-on-delivery order) stays as it is, and the booking stays a
+			// debt for the administrator. A cash-on-delivery order waits in
+			// processing with no paid date, so it too stays in processing and
+			// the booking gets the note below; once the cash is taken, the
+			// administrator completes the order by hand, and that order's
+			// payment writes the booking paid.
+			if (\MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking( (int) $booking_id)
+				&& null === $order->get_date_paid()) {
+				\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
+					(int) $booking_id,
+					__('The booking was completed, but its order is still waiting for payment, so the order was not marked completed.', 'mhm-rentiva'),
+					'payment_update'
+				);
 				return;
 			}
 
@@ -4050,6 +4621,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		$current_payment_type = 'deposit'; // Default
 		$has_booking_items    = false;
+		// A booking whose remainder is paid online is alone in its cart.
+		$remainder_online = false;
 
 		// Loop through ALL cart items to calculate totals
 		foreach (\WC()->cart->get_cart() as $cart_item) {
@@ -4062,6 +4635,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			}
 
 			$has_booking_items = true;
+			if (\MHMRentiva\Admin\Payment\Remaining\RemainingCartRule::is_online_line($cart_item)) {
+				$remainder_online = true;
+			}
 
 			$item_total_price    = 0.0;
 			$item_deposit_amount = 0.0;
@@ -4142,7 +4718,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 						<span class="rvs-option__body">
 							<strong class="rvs-option__title"><?php echo esc_html__('Deposit Payment', 'mhm-rentiva'); ?></strong>
 							<span class="rvs-option__desc">
-								<?php echo esc_html__('Pay deposit for booking, pay remaining amount at vehicle delivery', 'mhm-rentiva'); ?>
+								<?php
+								echo $remainder_online
+									? esc_html__('Pay the deposit now and the remaining amount online before the free cancellation period ends', 'mhm-rentiva')
+									: esc_html__('Pay deposit for booking, pay remaining amount at vehicle delivery', 'mhm-rentiva');
+								?>
 								<span class="rvs-payment-type__remaining">
 									<?php echo esc_html__('Remaining:', 'mhm-rentiva'); ?>
 									<?php echo wp_kses(self::cart_money($total_remaining_amount), PriceDisplay::allowed_html()); ?>
@@ -4361,7 +4941,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					update_post_meta(
 						$booking_id,
 						'_mhmrentiva_remaining_amount',
-						$effective_payment_type === 'full' ? 0 : max(0, round($total_price - $deposit_amount, 2))
+						self::remaining_after_retype($booking_id, $effective_payment_type, $total_price, $deposit_amount)
 					);
 				} finally {
 					PaymentView::end($scope);

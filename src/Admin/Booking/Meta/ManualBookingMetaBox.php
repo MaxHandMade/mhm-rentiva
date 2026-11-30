@@ -520,7 +520,8 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 		foreach ( $vehicles as $vehicle ) {
 			$price_float = \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::get_price_per_day( $vehicle->ID );
 			$price_text  = $price_float > 0 ? ' (' . self::format_addon_price( $price_float ) . '/' . __( 'day', 'mhm-rentiva' ) . ')' : '';
-			echo '<option value="' . esc_attr( $vehicle->ID ) . '" data-price="' . esc_attr( $price_float ) . '">';
+			$remaining_policy = \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::for_vehicle( (int) $vehicle->ID );
+			echo '<option value="' . esc_attr( $vehicle->ID ) . '" data-price="' . esc_attr( $price_float ) . '" data-remaining-policy="' . esc_attr( $remaining_policy ) . '">';
 			echo esc_html( $vehicle->post_title . $price_text );
 			echo '</option>';
 		}
@@ -705,14 +706,15 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 		echo '<label for="mhmrentiva_manual_payment_type" class="mhm-field-label">' . esc_html__( 'Payment Type', 'mhm-rentiva' ) . '</label>';
 		echo '<select id="mhmrentiva_manual_payment_type" name="mhmrentiva_manual_payment_type" class="mhm-field-select">';
 		echo '<option value="full">' . esc_html__( 'Full Payment', 'mhm-rentiva' ) . '</option>';
-		echo '<option value="deposit"' . selected( 'deposit', 'deposit', false ) . '>' . esc_html__( 'Deposit', 'mhm-rentiva' ) . '</option>';
+		// data-online-disabled: the script turns these off for a vehicle paid online in full.
+		echo '<option value="deposit" data-online-disabled="1"' . selected( 'deposit', 'deposit', false ) . '>' . esc_html__( 'Deposit', 'mhm-rentiva' ) . '</option>';
 		echo '</select>';
 		echo '</div>';
 
 		echo '<div class="mhm-field-group">';
 		echo '<label for="mhmrentiva_manual_payment_method" class="mhm-field-label">' . esc_html__( 'Payment Method', 'mhm-rentiva' ) . '</label>';
 		echo '<select id="mhmrentiva_manual_payment_method" name="mhmrentiva_manual_payment_method" class="mhm-field-select" aria-describedby="mhmrentiva_manual_payment_method_note">';
-		echo '<option value="offline"' . selected( 'offline', 'offline', false ) . '>' . esc_html__( 'Offline', 'mhm-rentiva' ) . '</option>';
+		echo '<option value="offline" data-online-disabled="1"' . selected( 'offline', 'offline', false ) . '>' . esc_html__( 'Offline', 'mhm-rentiva' ) . '</option>';
 		echo '<option value="online">' . esc_html__( 'Online', 'mhm-rentiva' ) . '</option>';
 		echo '</select>';
 		echo '<span id="mhmrentiva_manual_payment_method_note" class="description">' . esc_html__( 'Online: the payment link is sent separately.', 'mhm-rentiva' ) . '</span>';
@@ -1125,7 +1127,22 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 
 		// Store the payment that was priced: a "deposit" request for a vehicle
 		// that takes no deposit (rate 0) was priced as a full payment.
-		$payment_type = (string) $deposit_result['payment_type'];
+		$requested_type = $payment_type;
+		$payment_type   = (string) $deposit_result['payment_type'];
+
+		// A vehicle whose remainder is collected online is booked here in full,
+		// with a payment link, or not at all: a deposit or an offline payment
+		// would leave a booking with no order to collect on. Refused, never
+		// quietly turned into something else. Other vehicles keep the flow as it was.
+		if (\MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::for_vehicle($vehicle_id)
+			&& ! ( 'full' === $requested_type && 'full' === $payment_type && 'online' === $payment_method )) {
+			wp_send_json_error(
+				array(
+					'code'    => 'mhmrentiva_remaining_online_only',
+					'message' => esc_html__('On this vehicle the booking is paid online in full. Choose full payment with a payment link.', 'mhm-rentiva'),
+				)
+			);
+		}
 
 		// Create booking
 		$booking_data = array(
@@ -1219,9 +1236,17 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 					return null;
 				}
 
+				// The remainder terms the booking is made under, in the same
+				// transaction as the booking itself.
+				\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::apply( (int) $booking_id, $vehicle_id);
+
 				return (int) $booking_id;
 			}
 		);
+
+		// The transaction has ended: the booking's remainder events, if it was
+		// kept (RemainingFreeze::apply()).
+		\MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::flush_after_commit();
 
 		if (false === $creation_result) {
 			wp_send_json_error(array( 'message' => esc_html__('This vehicle has just been booked for the selected dates.', 'mhm-rentiva') ));

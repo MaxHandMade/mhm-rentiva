@@ -50,6 +50,7 @@ final class BookingSettings {
 			'mhmrentiva_booking_cancellation_deadline_hours' => 24,
 			'mhmrentiva_booking_payment_deadline_minutes' => 30,
 			'mhmrentiva_booking_auto_cancel_enabled'      => '1',
+			'mhmrentiva_booking_remaining_payment_policy' => 'pickup',
 			'mhmrentiva_booking_send_confirmation_emails' => '1',
 			'mhmrentiva_booking_send_reminder_emails'     => '1',
 			'mhmrentiva_booking_admin_notifications'      => '1',
@@ -194,6 +195,18 @@ final class BookingSettings {
 			0,
 			1440,
 			__( 'Minutes allowed for payment completion. Set to 0 to disable deadline.', 'mhm-rentiva' ),
+			self::SECTION_TIME
+		);
+
+		SettingsHelper::select_field(
+			$page_slug,
+			'mhmrentiva_booking_remaining_payment_policy',
+			__( 'Remaining payment', 'mhm-rentiva' ),
+			array(
+				'pickup' => __( 'At pickup', 'mhm-rentiva' ),
+				'online' => __( 'Online, by the end of the free cancellation period', 'mhm-rentiva' ),
+			),
+			__( 'Online: the customer pays the remainder through your site before the free cancellation period ends. If it is not paid, the booking is cancelled and the deposit is not refunded. With this setting you cannot mark a remainder as paid in cash for your own vehicles, manual bookings are created with a payment link, and the deposit option is hidden when pickup is less than the cancellation period plus 24 hours away.', 'mhm-rentiva' ),
 			self::SECTION_TIME
 		);
 

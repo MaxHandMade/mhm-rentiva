@@ -25,6 +25,9 @@
             // Rezervasyon iptal etme
             $(document).on('click', '#cancel-booking', (e) => this.handleCancelBooking(e));
 
+            // Unpaid online remainder: cancel and keep what was paid
+            $(document).on('click', '#cancel-without-refund', (e) => this.handleCancelWithoutRefund(e));
+
             // İade işleme
             $(document).on('click', '#process-refund', (e) => this.handleProcessRefund(e));
 
@@ -36,6 +39,10 @@
 
             // needs_review: iade gerekmiyor
             $(document).on('click', '#review-dismiss', (e) => this.handleReviewDismiss(e));
+
+            // A payment that arrived after the cancellation: refund it, or reopen the booking
+            $(document).on('click', '#late-payment-refund', (e) => this.handleLatePaymentRefund(e));
+            $(document).on('click', '#late-payment-reopen', (e) => this.handleLatePaymentReopen(e));
 
             // Durum güncelleme
 
@@ -215,6 +222,52 @@
             });
         }
 
+        handleCancelWithoutRefund(e) {
+            e.preventDefault();
+
+            const $button = $(e.currentTarget);
+            const bookingId = $button.data('booking-id');
+            // The reason is typed in the box beside the button and is required.
+            const $reason = $('#cancel-without-refund-reason');
+            const reason = String($reason.val() || '').trim();
+
+            if (reason === '') {
+                this.showMessage('error', mhmDepositManagement.strings.cancelReasonRequired, $button);
+                $reason.trigger('focus');
+                return;
+            }
+
+            if (!this.confirmAction(mhmDepositManagement.strings.confirmCancelWithoutRefund)) {
+                return;
+            }
+
+            this.showLoading($button);
+
+            $.ajax({
+                url: mhmDepositManagement.ajaxUrl,
+                type: 'POST',
+                data: {
+                    action: 'mhmrentiva_cancel_without_refund',
+                    nonce: mhmDepositManagement.nonce,
+                    booking_id: bookingId,
+                    reason: reason
+                },
+                success: (response) => {
+                    this.hideLoading($button);
+                    if (response.success) {
+                        this.showMessage('success', response.data.message, $button);
+                        this.refreshPage();
+                    } else {
+                        this.showMessage('error', response.data.message || mhmDepositManagement.strings.error, $button);
+                    }
+                },
+                error: () => {
+                    this.hideLoading($button);
+                    this.showMessage('error', mhmDepositManagement.strings.error, $button);
+                }
+            });
+        }
+
         handleProcessRefund(e) {
             e.preventDefault();
 
@@ -346,6 +399,50 @@
                     nonce: mhmDepositManagement.nonce,
                     booking_id: bookingId,
                     reason: reason
+                },
+                success: (response) => {
+                    this.hideLoading($button);
+                    if (response.success) {
+                        this.showMessage('success', response.data.message, $button);
+                        this.refreshPage();
+                    } else {
+                        this.showMessage('error', response.data.message || mhmDepositManagement.strings.error, $button);
+                    }
+                },
+                error: () => {
+                    this.hideLoading($button);
+                    this.showMessage('error', mhmDepositManagement.strings.error, $button);
+                }
+            });
+        }
+
+        handleLatePaymentRefund(e) {
+            this.postLatePaymentAction('mhmrentiva_late_payment_refund', 'confirmLatePaymentRefund', e);
+        }
+
+        handleLatePaymentReopen(e) {
+            this.postLatePaymentAction('mhmrentiva_late_payment_reopen', 'confirmLatePaymentReopen', e);
+        }
+
+        postLatePaymentAction(action, confirmKey, e) {
+            e.preventDefault();
+
+            const $button = $(e.currentTarget);
+            const bookingId = $button.data('booking-id');
+
+            if (!this.confirmAction(mhmDepositManagement.strings[confirmKey])) {
+                return;
+            }
+
+            this.showLoading($button);
+
+            $.ajax({
+                url: mhmDepositManagement.ajaxUrl,
+                type: 'POST',
+                data: {
+                    action: action,
+                    nonce: mhmDepositManagement.nonce,
+                    booking_id: bookingId
                 },
                 success: (response) => {
                     this.hideLoading($button);

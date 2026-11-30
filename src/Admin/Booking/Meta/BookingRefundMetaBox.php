@@ -67,6 +67,10 @@ final class BookingRefundMetaBox {
 		// the page if it sat after the early return.
 		self::render_needs_review_controls( $bid );
 
+		// A remaining payment that arrived after the cancellation waits here
+		// for one of two decisions: refund that order, or reopen the booking.
+		\MHMRentiva\Admin\Payment\Remaining\LatePayment::render_controls( $bid );
+
 		// The refund action itself (it lives in this box, not in
 		// Payment Management). Same placement as the controls above and for a
 		// sharper reason: the early return below fires for EVERY booking with a
@@ -183,6 +187,14 @@ final class BookingRefundMetaBox {
 	 */
 	private static function render_needs_review_controls( int $booking_id ): void {
 		if ( RefundStatus::NEEDS_REVIEW !== RefundStatus::get( $booking_id ) ) {
+			return;
+		}
+
+		// A review opened by a payment that arrived after the cancellation has
+		// its own two controls (LatePayment::render_controls()), and they are
+		// the single place to act: "No refund is due" here would close the
+		// record while that payment still waits.
+		if ( \MHMRentiva\Admin\Payment\Remaining\LatePayment::parked_order_id( $booking_id ) > 0 ) {
 			return;
 		}
 

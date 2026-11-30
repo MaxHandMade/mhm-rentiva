@@ -27,8 +27,12 @@ src/Admin/Booking/Core/Hooks.php
 src/Admin/Booking/Core/PaymentView.php
 src/Admin/Booking/Core/Status.php
 src/Admin/Booking/Helpers/BookingConflicts.php
+src/Admin/Booking/Helpers/BookingMetaReader.php
+src/Admin/Booking/Helpers/BookingMutex.php
+src/Admin/Booking/Helpers/BookingMutexBusy.php
 src/Admin/Booking/Helpers/Cache.php
 src/Admin/Booking/Helpers/CancellationHandler.php
+src/Admin/Booking/Helpers/CancellationWindow.php
 src/Admin/Booking/Helpers/Locker.php
 src/Admin/Booking/Helpers/NextFreeWindow.php
 src/Admin/Booking/Helpers/SiteTime.php
@@ -41,6 +45,7 @@ src/Admin/Booking/Meta/BookingEditDates.php
 src/Admin/Booking/Meta/BookingEditMetaBox.php
 src/Admin/Booking/Meta/BookingEditNotice.php
 src/Admin/Booking/Meta/BookingEditPriceFloor.php
+src/Admin/Booking/Meta/BookingEditVehicleMove.php
 src/Admin/Booking/Meta/BookingMeta.php
 src/Admin/Booking/Meta/BookingPortalMetaBox.php
 src/Admin/Booking/Meta/BookingRefundMetaBox.php
@@ -206,6 +211,15 @@ src/Admin/Payment/Core/PaymentState.php
 src/Admin/Payment/Core/RefundLock.php
 src/Admin/Payment/Core/RefundStatus.php
 src/Admin/Payment/Refunds/RefundValidator.php
+src/Admin/Payment/Remaining/RemainingCartRule.php
+src/Admin/Payment/Remaining/RemainingCopy.php
+src/Admin/Payment/Remaining/RemainingFreeze.php
+src/Admin/Payment/Remaining/LatePayment.php
+src/Admin/Payment/Remaining/RemainingAdminCancel.php
+src/Admin/Payment/Remaining/RemainingAdminNotices.php
+src/Admin/Payment/Remaining/RemainingHold.php
+src/Admin/Payment/Remaining/RemainingPolicy.php
+src/Admin/Payment/Remaining/RemainingSchedule.php
 src/Admin/Payment/Refunds/Service.php
 src/Admin/Payment/WooCommerce/CheckoutJourney.php
 src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php

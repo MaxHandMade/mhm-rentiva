@@ -19,6 +19,7 @@ use MHMRentiva\Admin\Payment\Core\MoneyAuthorization;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
+use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler;
 use MHMRentiva\Admin\Emails\Core\Mailer;
 use MHMRentiva\Admin\Emails\Notifications\RefundNotifications;
@@ -104,6 +105,33 @@ final class DepositManagementAjax {
 		add_action( 'wp_ajax_mhmrentiva_review_dismiss', array( self::class, 'review_dismiss' ) );
 	}
 
+	/**
+	 * A booking whose remainder is collected online is paid through a
+	 * WooCommerce order only: nothing here may mark money as received by hand.
+	 * Keyed on the policy the booking was created under, never on today's
+	 * setting or vehicle filter.
+	 *
+	 * The refusal points at the payment link; where no link can be made for
+	 * the booking either, it gives that reason instead, so the administrator
+	 * is never sent to a control that would refuse in turn.
+	 */
+	private static function refuse_when_remainder_is_online( int $booking_id ): void {
+		if ( RemainingPolicy::ONLINE !== RemainingPolicy::of_booking( $booking_id ) ) {
+			return;
+		}
+
+		$link_refusal = RemainingPaymentHandler::online_link_refusal( $booking_id );
+
+		wp_send_json_error(
+			array(
+				'code'    => 'mhmrentiva_remaining_online_only',
+				'message' => $link_refusal instanceof \WP_Error
+					? $link_refusal->get_error_message()
+					: __( 'On this booking the remainder can only be paid online. Send the customer a payment link.', 'mhm-rentiva' ),
+			)
+		);
+	}
+
 	public static function process_remaining_payment(): void {
 		// Line-local nonce check, redundant by design -- see the class
 		// docblock. authorize_booking_action() below is authoritative.
@@ -113,6 +141,8 @@ final class DepositManagementAjax {
 		if ( ! $booking_id ) {
 			return;
 		}
+
+		self::refuse_when_remainder_is_online( $booking_id );
 
 		// Payment history scope (PaymentView): the success reply comes after
 		// `finally`, so the row is written before wp_die() ends the request.
@@ -171,15 +201,24 @@ final class DepositManagementAjax {
 			return;
 		}
 
-		// Deposit system check (same guard as process_remaining_payment())
-		$payment_type = get_post_meta( $booking_id, '_mhmrentiva_payment_type', true );
-		if ( $payment_type !== 'deposit' ) {
-			wp_send_json_error( array( 'message' => __( 'This booking does not use deposit system.', 'mhm-rentiva' ) ) );
-		}
+		// An online booking is paid by order whatever its payment type: it has a
+		// link whenever its orders leave something due. A pickup booking keeps
+		// the deposit-only rule (same guard as process_remaining_payment()).
+		if ( RemainingPolicy::ONLINE === RemainingPolicy::of_booking( $booking_id ) ) {
+			$refusal = RemainingPaymentHandler::online_link_refusal( $booking_id );
+			if ( null !== $refusal ) {
+				wp_send_json_error( array( 'message' => $refusal->get_error_message() ) );
+			}
+		} else {
+			$payment_type = get_post_meta( $booking_id, '_mhmrentiva_payment_type', true );
+			if ( $payment_type !== 'deposit' ) {
+				wp_send_json_error( array( 'message' => __( 'This booking does not use deposit system.', 'mhm-rentiva' ) ) );
+			}
 
-		$remaining_amount = floatval( get_post_meta( $booking_id, '_mhmrentiva_remaining_amount', true ) );
-		if ( $remaining_amount <= 0 ) {
-			wp_send_json_error( array( 'message' => __( 'No remaining amount found.', 'mhm-rentiva' ) ) );
+			$remaining_amount = floatval( get_post_meta( $booking_id, '_mhmrentiva_remaining_amount', true ) );
+			if ( $remaining_amount <= 0 ) {
+				wp_send_json_error( array( 'message' => __( 'No remaining amount found.', 'mhm-rentiva' ) ) );
+			}
 		}
 
 		$order = RemainingPaymentHandler::get_or_create_remaining_order( $booking_id );
@@ -253,6 +292,8 @@ final class DepositManagementAjax {
 		if ( ! $booking_id ) {
 			return;
 		}
+
+		self::refuse_when_remainder_is_online( $booking_id );
 
 		$payment_status = get_post_meta( $booking_id, '_mhmrentiva_payment_status', true );
 		if ( ! in_array( $payment_status, array( 'pending', 'unpaid', 'pending_verification', '' ), true ) ) {
@@ -356,6 +397,13 @@ final class DepositManagementAjax {
 			return;
 		}
 
+		// A late payment waiting on the booking closes this refund; said in
+		// its own words, before the generic refusal below would hide why.
+		$parked = \MHMRentiva\Admin\Payment\Refunds\Service::refuseParkedLatePayment( $booking_id );
+		if ( null !== $parked ) {
+			wp_send_json_error( array( 'message' => $parked->get_error_message() ) );
+		}
+
 		// The same predicate the deposit screen gates its button on and the
 		// refund box gates its link on. Three copies of this question used to
 		// live in three files and disagree; see
@@ -424,6 +472,15 @@ final class DepositManagementAjax {
 		// writes it in major units; keep the unit of the key rather than
 		// silently rescaling a stored audit record.
 		$refund_amount_major = (float) Money::toMajor( $refund_amount );
+
+		// A booking whose share of its order cannot be told apart is refused
+		// with a WP_Error and parked for review; it reads as any other refusal.
+		if ( is_wp_error( $result ) ) {
+			$result = array(
+				'mhmrentiva_refund'     => '0',
+				'mhmrentiva_refund_msg' => $result->get_error_message(),
+			);
+		}
 
 		if ( '1' !== ( $result['mhmrentiva_refund'] ?? '0' ) ) {
 			$message = (string) ( $result['mhmrentiva_refund_msg'] ?? '' );
@@ -804,6 +861,14 @@ final class DepositManagementAjax {
 		// bar review_cancel_and_refund() and close_manual_refund() use.
 		if ( ! MoneyAuthorization::mayMoveMoney( $booking_id, $actor, 'review_action' ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission for this action.', 'mhm-rentiva' ) ) );
+		}
+
+		// A review opened by a late payment is closed by that payment's own
+		// actions: "no refund is due" here would close the record while the
+		// payment still waits.
+		$parked = \MHMRentiva\Admin\Payment\Refunds\Service::refuseParkedLatePayment( $booking_id );
+		if ( null !== $parked ) {
+			wp_send_json_error( array( 'message' => $parked->get_error_message() ) );
 		}
 
 		// trim() BEFORE the length cap. Capping first could

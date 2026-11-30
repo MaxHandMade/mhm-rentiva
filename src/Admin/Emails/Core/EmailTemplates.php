@@ -255,7 +255,15 @@ final class EmailTemplates {
 			'mhmrentiva_welcome_email_body'        => 'html',
 		);
 
-		self::save_email_fields($fields, $req);
+		// Online remainder e-mails: on/off only.
+		$remaining_fields = array(
+			'mhmrentiva_remaining_reminder_enabled'     => 'checkbox',
+			'mhmrentiva_remaining_expired_enabled'      => 'checkbox',
+			'mhmrentiva_remaining_hold_enabled'         => 'checkbox',
+			'mhmrentiva_remaining_late_payment_enabled' => 'checkbox',
+		);
+
+		self::save_email_fields(array_merge($fields, $remaining_fields), $req);
 	}
 
 
@@ -416,6 +424,15 @@ final class EmailTemplates {
 			$ctx['amount'] = CurrencyHelper::format_price( (float) Money::toMajor($amount_kurus), Money::decimals(), $cur !== '' ? $cur : null);
 			$ctx['status'] = (string) ( $ctx['booking']['payment']['status'] ?? '' );
 			$ctx['reason'] = '';
+		}
+		if (in_array($key, array( 'remaining_reminder_customer', 'remaining_expired_customer', 'remaining_hold_customer' ), true) && ! isset($ctx['remaining'])) {
+			// What their senders add (RemainingSchedule, RemainingHold): the
+			// booking's own deadline and debt, or a sample two days ahead.
+			$deadline         = ( $booking_id > 0 ? \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::deadline_ts($booking_id) : null ) ?? time() + 2 * DAY_IN_SECONDS;
+			$ctx['remaining'] = \MHMRentiva\Admin\Payment\Remaining\RemainingHold::mail_context($booking_id, $deadline, $deadline);
+			if ($booking_id <= 0) {
+				$ctx['remaining']['amount'] = 1000.0;
+			}
 		}
 
 		/**

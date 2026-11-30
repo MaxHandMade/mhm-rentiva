@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Admin\Payment\Core;
 
 use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
+use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -64,8 +65,20 @@ final class PaymentState {
 		private readonly int    $offline_refunded,
 		private readonly bool   $mixed_currency = false,
 		private readonly int    $wc_paid_tax = 0,
+		private readonly bool   $unattributable = false,
+		private readonly int    $wc_retained = 0,
 	) {
 	}
+
+	/**
+	 * Snapshots handed out by forBookingCached() in this request.
+	 *
+	 * @var array<int, self>
+	 */
+	private static array $cache = array();
+
+	/** Whether the hooks that empty $cache are in place. */
+	private static bool $cache_hooks = false;
 
 	/**
 	 * Resolve one consistent snapshot of a booking's payment state.
@@ -73,14 +86,33 @@ final class PaymentState {
 	 * Named forBooking() rather than for(): `for` is a reserved
 	 * word and, while PHP 7+ accepts it as a method name, it reads badly at
 	 * every call site.
+	 *
+	 * @param bool $fresh Read the booking's orders from the database even when
+	 *                    this request has loaded them already: WooCommerce keeps
+	 *                    a loaded order for the rest of the request, so an order
+	 *                    another request has paid since still reads unpaid. For
+	 *                    a decision taken under a lock.
 	 */
-	public static function forBooking(int $booking_id): self
+	public static function forBooking(int $booking_id, bool $fresh = false): self
 	{
-		$order_ids = self::resolvePaidOrders($booking_id);
+		if ($fresh) {
+			// The pointers below are read through the meta API.
+			wp_cache_delete($booking_id, 'post_meta');
+		}
+
+		$online = RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id);
+		if ($fresh && function_exists('wc_get_order')) {
+			self::forgetLoadedOrders(self::candidateOrders($booking_id, $online));
+		}
+
+		$order_ids = self::resolvePaidOrders($booking_id, $online);
+
+		$unattributable = false;
 
 		$paid       = 0;
 		$paid_tax   = 0;
 		$refunded   = 0;
+		$retained   = 0;
 		$refundable = 0;
 		$currency   = '';
 		$mixed      = false;
@@ -92,16 +124,30 @@ final class PaymentState {
 				continue;
 			}
 
-			$paid     += Money::toMinor($order->get_total());
-			$refunded += Money::toMinor($order->get_total_refunded());
+			if ($online && ! $unattributable && self::orderCarriesOtherItems($order, $booking_id)) {
+				$unattributable = true;
+			}
+
+			$order_total    = Money::toMinor($order->get_total());
+			$order_refunded = Money::toMinor($order->get_total_refunded());
+
+			$paid     += $order_total;
+			$refunded += $order_refunded;
 			// get_remaining_refund_amount() returns a MAJOR-unit string.
 			$refundable += Money::toMinor($order->get_remaining_refund_amount());
 
 			// Each order on the basis it was priced in, not today's setting: the
 			// store can switch between prices with and without tax after payment.
+			$order_tax        = 0;
+			$order_refund_tax = 0;
 			if (! $order->get_prices_include_tax()) {
-				$paid_tax += Money::toMinor($order->get_total_tax());
+				$order_tax        = Money::toMinor($order->get_total_tax());
+				$paid_tax        += $order_tax;
+				$order_refund_tax = self::taxInRefunds($order, $order_total, $order_tax, $order_refunded);
 			}
+			// What this order still holds, on the price basis. Never below 0: a
+			// refund larger than what it counts for cannot eat into another order.
+			$retained += max(0, $order_total - $order_tax - ( $order_refunded - $order_refund_tax ));
 
 			if ($currency === '') {
 				$currency = (string) $order->get_currency();
@@ -129,8 +175,117 @@ final class PaymentState {
 			$offline_paid,
 			$offline_refunded,
 			$mixed,
-			$paid_tax
+			$paid_tax,
+			$unattributable,
+			$retained
 		);
+	}
+
+	/**
+	 * The tax inside what was refunded from an order priced without tax, in
+	 * minor units.
+	 *
+	 * The order's get_total_refunded() carries tax: a full refund of 90 + 18 tax is 108.
+	 * Each refund is read on its own. One made line by line records the tax it
+	 * gave back, and that figure is read. One of an amount only -- the kind
+	 * this plugin's refund flow makes -- records no tax, so its tax is the
+	 * order's own share of tax in that amount. An order refunded in full gives
+	 * back exactly its tax, and never more.
+	 */
+	private static function taxInRefunds(\WC_Order $order, int $order_total, int $order_tax, int $order_refunded): int
+	{
+		if ($order_refunded <= 0 || $order_tax <= 0 || $order_total <= 0) {
+			return 0;
+		}
+		if ($order_refunded >= $order_total) {
+			return $order_tax;
+		}
+
+		$tax = 0;
+		foreach ($order->get_refunds() as $refund) {
+			// Its tax lines, as WooCommerce's get_total_tax_refunded() sums them.
+			$recorded = 0;
+			foreach ($refund->get_items('tax') as $line) {
+				if ($line instanceof \WC_Order_Item_Tax) {
+					$recorded += abs(Money::toMinor($line->get_tax_total())) + abs(Money::toMinor($line->get_shipping_tax_total()));
+				}
+			}
+			// A refund made line by line says what tax it gave back, 0
+			// included; only a refund of an amount alone gets a share.
+			$by_line = array() !== $refund->get_items(array( 'line_item', 'fee', 'shipping' ));
+			if ($recorded > 0 || $by_line) {
+				$tax += $recorded;
+				continue;
+			}
+			$tax += (int) round(abs(Money::toMinor($refund->get_amount())) * $order_tax / $order_total);
+		}
+
+		return min($order_tax, $tax);
+	}
+
+	/**
+	 * The forBooking() snapshot, kept for the rest of the request: for display
+	 * surfaces that ask about the same booking many times in one page. A decision -- a
+	 * refund, an order, a cancellation -- always calls forBooking().
+	 *
+	 * Emptied when an order changes status or is refunded, and when a booking's
+	 * payment meta or one of its order pointers is written, so a page that
+	 * changes the money and then shows it reads the new figures.
+	 */
+	public static function forBookingCached(int $booking_id): self
+	{
+		if (! self::$cache_hooks) {
+			self::$cache_hooks = true;
+
+			$flush = array( self::class, 'flushCache' );
+			add_action('woocommerce_order_status_changed', $flush, 10, 0);
+			add_action('woocommerce_order_refunded', $flush, 10, 0);
+
+			$on_meta = array( self::class, 'flushCacheOnMeta' );
+			add_action('added_post_meta', $on_meta, 10, 3);
+			add_action('updated_post_meta', $on_meta, 10, 3);
+			add_action('deleted_post_meta', $on_meta, 10, 3);
+		}
+
+		if (! isset(self::$cache[ $booking_id ])) {
+			self::$cache[ $booking_id ] = self::forBooking($booking_id);
+		}
+
+		return self::$cache[ $booking_id ];
+	}
+
+	/** Forget every snapshot forBookingCached() handed out. */
+	public static function flushCache(): void
+	{
+		self::$cache = array();
+	}
+
+	/**
+	 * Hooked to the post meta write actions: forget a booking's snapshot when
+	 * its payment meta, a refund record, an order pointer or its remainder
+	 * policy is written.
+	 *
+	 * @param mixed $meta_ids  Unused.
+	 * @param mixed $object_id The post the meta belongs to.
+	 * @param mixed $meta_key  The meta key written.
+	 */
+	public static function flushCacheOnMeta($meta_ids, $object_id, $meta_key): void
+	{
+		$key = (string) $meta_key;
+
+		if (0 !== strpos($key, '_mhmrentiva_')) {
+			return;
+		}
+
+		if (false === strpos($key, 'payment')
+			&& false === strpos($key, 'order_id')
+			&& false === strpos($key, 'refund')
+			&& RemainingPolicy::BOOKING_META !== $key
+		) {
+			return;
+		}
+
+		unset(self::$cache[ (int) $object_id ]);
 	}
 
 	// The booking id is deliberately NOT kept as a property. PHPStan level 5
@@ -146,22 +301,26 @@ final class PaymentState {
 	 * remaining-payment order, which is why the refund subsystem never saw the
 	 * second half of a deposit booking's money.
 	 *
+	 * A booking collected at pickup reads its two pointers only: a paid order
+	 * that is not the booking's link (a stale link, an amount that no longer
+	 * fit) stays out, and the order-status handler reports it for a human. A
+	 * booking whose remainder is collected online is paid only through orders
+	 * built for it, so every order carrying its id -- on a line item or on the
+	 * order -- is its money and counts (still reported when it was not the
+	 * link). The pointers come first, so an order whose own booking id was
+	 * overwritten is still found, and each order counts once.
+	 *
 	 * @return int[]
 	 */
-	private static function resolvePaidOrders(int $booking_id): array
+	private static function resolvePaidOrders(int $booking_id, bool $online = false): array
 	{
 		if (! function_exists('wc_get_order')) {
 			return array();
 		}
 
-		$candidates = array(
-			BookingQueryHelper::resolve_wc_order_id($booking_id),
-			(int) get_post_meta($booking_id, '_mhmrentiva_remaining_order_id', true),
-		);
-
 		$paid = array();
 
-		foreach ($candidates as $order_id) {
+		foreach (self::candidateOrders($booking_id, $online) as $order_id) {
 			if ($order_id <= 0 || in_array($order_id, $paid, true)) {
 				continue;
 			}
@@ -177,6 +336,156 @@ final class PaymentState {
 		}
 
 		return $paid;
+	}
+
+	/**
+	 * The orders that may hold this booking's money, paid or not: its two
+	 * pointers first, then -- for a booking whose remainder is collected
+	 * online -- every order carrying its id.
+	 *
+	 * @return int[]
+	 */
+	private static function candidateOrders(int $booking_id, bool $online): array
+	{
+		$candidates = array(
+			BookingQueryHelper::resolve_wc_order_id($booking_id),
+			(int) get_post_meta($booking_id, '_mhmrentiva_remaining_order_id', true),
+		);
+
+		if ($online) {
+			$found = array_values(array_unique(array_merge(
+				self::ordersWithBookingLine($booking_id),
+				self::ordersWithBookingMeta($booking_id)
+			)));
+			sort($found);
+			$candidates = array_merge($candidates, $found);
+		}
+
+		return $candidates;
+	}
+
+	/**
+	 * Drop these orders from WooCommerce's in-request order cache, so the next
+	 * wc_get_order() reads them from the database.
+	 *
+	 * @param int[] $order_ids
+	 */
+	public static function forgetLoadedOrders(array $order_ids): void
+	{
+		if (! function_exists('wc_get_container') || ! class_exists(\Automattic\WooCommerce\Caches\OrderCache::class)) {
+			return;
+		}
+
+		$order_cache = wc_get_container()->get(\Automattic\WooCommerce\Caches\OrderCache::class);
+		foreach ($order_ids as $order_id) {
+			if ( (int) $order_id > 0) {
+				$order_cache->remove( (int) $order_id);
+			}
+		}
+	}
+
+	/**
+	 * Orders with a line item carrying this booking's id. Order items live in
+	 * WooCommerce's own item tables under both order storages.
+	 *
+	 * @return int[]
+	 */
+	private static function ordersWithBookingLine(int $booking_id): array
+	{
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- money state, read from the database; one booking's lines.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT oi.order_id FROM {$wpdb->prefix}woocommerce_order_items oi
+				INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta im ON im.order_item_id = oi.order_item_id
+				WHERE oi.order_item_type = 'line_item' AND im.meta_key = '_mhmrentiva_booking_id' AND im.meta_value = %s",
+				(string) $booking_id
+			)
+		);
+
+		return array_map('intval', is_array($ids) ? $ids : array());
+	}
+
+	/**
+	 * Orders whose own `_mhmrentiva_booking_id` is this booking, in either
+	 * order storage.
+	 *
+	 * @return int[]
+	 */
+	private static function ordersWithBookingMeta(int $booking_id): array
+	{
+		$hpos = class_exists(\Automattic\WooCommerce\Utilities\OrderUtil::class)
+			&& \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+
+		if ($hpos && function_exists('wc_get_orders')) {
+			/** @var array<int|string>|\stdClass $ids 'return' => 'ids': order IDs. */
+			$ids = wc_get_orders(
+				array(
+					'limit'      => -1,
+					'return'     => 'ids',
+					// 'all', not 'any': 'any' leaves trashed orders out.
+					'status'     => 'all',
+					'type'       => 'shop_order',
+					'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- one booking's orders.
+						array(
+							'key'   => '_mhmrentiva_booking_id',
+							'value' => (string) $booking_id,
+						),
+					),
+				)
+			);
+
+			return array_map('intval', is_array($ids) ? $ids : array());
+		}
+
+		// The posts store drops a caller's meta_query (see
+		// BookingEditPriceFloor::has_remaining_order()); the orders are posts.
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- money state, read from the database; one booking's orders.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT p.ID FROM {$wpdb->posts} p
+				INNER JOIN {$wpdb->postmeta} b ON b.post_id = p.ID AND b.meta_key = '_mhmrentiva_booking_id' AND b.meta_value = %s
+				WHERE p.post_type = 'shop_order'",
+				(string) $booking_id
+			)
+		);
+
+		return array_map('intval', is_array($ids) ? $ids : array());
+	}
+
+	/**
+	 * Does this order carry anything besides this booking -- another booking's
+	 * line or another product's? Its total is then not this booking's money
+	 * alone, and no per-line share is recorded.
+	 *
+	 * A line without a booking id is this booking's only in an order of one
+	 * line whose own booking id is this booking (orders from before line ids).
+	 */
+	public static function orderCarriesOtherItems(\WC_Order $order, int $booking_id): bool
+	{
+		$lines  = 0;
+		$linked = 0;
+
+		foreach ($order->get_items() as $item) {
+			++$lines;
+			$id = (int) $item->get_meta('_mhmrentiva_booking_id', true);
+
+			if ($id > 0) {
+				++$linked;
+				if ($id !== $booking_id) {
+					return true;
+				}
+			}
+		}
+
+		if (0 === $linked) {
+			return $lines > 1 || (int) $order->get_meta('_mhmrentiva_booking_id', true) !== $booking_id;
+		}
+
+		return $linked < $lines;
 	}
 
 	/**
@@ -279,6 +588,43 @@ final class PaymentState {
 		}
 
 		return $this->wc_paid - $this->wc_paid_tax + $this->offline_paid;
+	}
+
+	/**
+	 * Money that arrived through WooCommerce orders and stayed there, on the
+	 * booking's price basis: paid, less the tax of orders priced without tax,
+	 * less what was refunded -- itself without the tax it gave back on those
+	 * orders, so a fully refunded order counts 0, not minus its tax. Each order
+	 * counts at least 0. The offline channel is not in it.
+	 *
+	 * The figure to set against the booking total when every payment goes
+	 * through an order -- a booking whose remainder is collected online: what
+	 * is still owed is the total less this.
+	 *
+	 * Zeroed when isMixedCurrency(), for the same reason as paid().
+	 */
+	public function paidThroughOrders(): int
+	{
+		if ($this->mixed_currency) {
+			return 0;
+		}
+
+		return $this->wc_retained;
+	}
+
+	/**
+	 * True when a booking whose remainder is collected online sits in a paid
+	 * order with other items -- another booking's line or another product's.
+	 * Its share of that order cannot be told apart from the order total, so no
+	 * automatic money path (refund, remaining-payment order, expiry) may act
+	 * on it; a human settles it.
+	 *
+	 * Always false for a booking collected at pickup, whose shared orders keep
+	 * their long-standing handling.
+	 */
+	public function isUnattributable(): bool
+	{
+		return $this->unattributable;
 	}
 
 	/**

@@ -449,12 +449,14 @@
 		display: none;
 	}
 
+	/* The card's own side inset (the summary rows above use --rvs-s4), and
+	   room under a two-line note and the phone's home indicator. */
 	.rvs-shell .rvs-booking__bar {
 		flex-direction: row;
 		align-items: center;
 		gap: 12px;
 		min-height: 72px;
-		padding: 0 16px;
+		padding: var(--rvs-s2) var(--rvs-s4) calc(var(--rvs-s2) + env(safe-area-inset-bottom, 0px));
 	}
 
 	.rvs-shell .rvs-booking__toggle {
@@ -505,6 +507,22 @@
 		color: var(--rvs-muted);
 		font-size: 13px;
 		font-weight: 400;
+		line-height: 1.35;
+	}
+
+	/* The note wraps inside its own column (never under the button); only the
+	   amount itself is kept in one piece. */
+	.rvs-shell .rvs-booking__bar-total {
+		flex: 1 1 auto;
+	}
+
+	.rvs-shell .rvs-booking__bar-note {
+		overflow-wrap: anywhere;
+	}
+
+	.rvs-shell .rvs-booking__bar-note .woocommerce-Price-amount,
+	.rvs-shell .rvs-booking__bar-note bdi {
+		white-space: nowrap;
 	}
 
 	.rvs-shell .rvs-booking__submit {
@@ -517,6 +535,20 @@
 @media (max-width: 480px) {
 	.rvs-shell .rvs-booking__window {
 		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* A narrow phone: the button gives up some width so the deposit line fits. */
+	.rvs-shell .rvs-booking__submit {
+		flex: 0 1 auto;
+		padding: 0 var(--rvs-s3);
+	}
+
+	.rvs-shell .rvs-booking__bar-total strong {
+		font-size: 18px;
+	}
+
+	.rvs-shell .rvs-booking__bar-note {
+		font-size: 12px;
 	}
 }
 

@@ -61,6 +61,15 @@
 					<span class="detail-label" style="font-weight: bold; color: #555;"><?php esc_html_e( 'Remaining Amount:', 'mhm-rentiva' ); ?></span>
 					<span class="detail-value" style="color: #333;"><?php echo esc_html( \MHMRentiva\Admin\Core\CurrencyHelper::format_price( \MHMRentiva\Admin\Core\CurrencyHelper::to_amount( $remaining_amount ), 2 ) ); ?></span>
 				</div>
+				<?php
+				$remainder_deadline = \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_of( (int) ( $data['booking']['id'] ?? 0 ) );
+				if ( null !== $remainder_deadline ) :
+					?>
+					<div class="detail-row" style="display: flex; justify-content: space-between; margin: 10px 0; padding: 8px 0; border-bottom: 1px solid #eee;">
+						<span class="detail-label" style="font-weight: bold; color: #555;"><?php echo esc_html( \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::due_label_at( $remainder_deadline ) ); ?></span>
+					</div>
+					<p style="color: #555;"><?php echo esc_html( \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::loss_sentence( $remainder_deadline ) ); ?></p>
+				<?php endif; ?>
 			<?php endif; ?>
 
 			<div class="detail-row" style="display: flex; justify-content: space-between; margin: 10px 0; padding: 8px 0; border-bottom: 1px solid #eee;">

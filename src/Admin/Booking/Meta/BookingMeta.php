@@ -1134,6 +1134,10 @@ final class BookingMeta extends AbstractMetaBox {
 		// not as the orders' totals.
 		$unknown   = BookingEditPriceFloor::collected_is_unknown($booking_id, $state);
 		$collected = $unknown ? 0 : $state->paidOnPriceBasis();
+		// A booking whose remainder is collected online owes its total less
+		// what its orders hold; read before the total is rewritten.
+		$online     = \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id);
+		$due_before = $online ? \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_due_minor($booking_id) : 0;
 
 		// While money has been collected the total is computed in the
 		// calculator's full mode: its deposit mode rounds to two decimals, so a
@@ -1192,6 +1196,29 @@ final class BookingMeta extends AbstractMetaBox {
 						'total'      => \MHMRentiva\Admin\Payment\Core\Money::toMinor($total_price),
 					),
 					\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::CATEGORY_PAYMENT
+				);
+			}
+		} elseif ($collected > 0 && $online) {
+			// Every payment of this booking is an order: what it owes is the
+			// new total less what its orders hold, refunds taken off, in the
+			// store's own precision -- the figure its payment link is built
+			// for and its payment is checked against.
+			$precision = 10 ** \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::debt_decimals();
+			$due       = \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_due_minor($booking_id);
+			if ($due > 0 && 'deposit' !== $payment_type) {
+				update_post_meta($booking_id, '_mhmrentiva_payment_type', 'deposit');
+				update_post_meta($booking_id, '_mhmrentiva_deposit_amount', ( \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::debt_minor($total_price) - $due ) / $precision);
+			}
+			update_post_meta($booking_id, '_mhmrentiva_remaining_amount', $due / $precision);
+
+			// A debt the customer did not ask for: the booking is not
+			// cancelled for it at its deadline, and the customer is told.
+			if ($due > $due_before && $due < \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::debt_minor($total_price)) {
+				\MHMRentiva\Admin\Payment\Remaining\RemainingHold::place(
+					$booking_id,
+					get_current_user_id() > 0
+						? \MHMRentiva\Admin\Payment\Remaining\RemainingHold::CAUSE_ADMIN_PRICE
+						: \MHMRentiva\Admin\Payment\Remaining\RemainingHold::CAUSE_SYSTEM_PRICE
 				);
 			}
 		} elseif ($collected > 0) {
