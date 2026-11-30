@@ -19292,10 +19292,6 @@ msgstr "Kapora WooCommerce dışında ödendi; bu yüzden kalan tutar için öde
 msgid "A paid booking cannot be moved between the site's vehicles and vendor vehicles. Cancel it and create a new booking."
 msgstr "Ödenmiş bir rezervasyon sitenin araçlarıyla bayi araçları arasında taşınamaz. Rezervasyonu iptal edip yeni bir rezervasyon oluşturun."
 
-#: src/Admin/Booking/Meta/BookingEditVehicleMove.php:57
-msgid "A paid booking cannot be moved to a vehicle whose remaining payment is collected differently. Cancel it and create a new booking."
-msgstr "Ödenmiş bir rezervasyon, kalan ödemesi farklı şekilde alınan bir araca taşınamaz. Rezervasyonu iptal edip yeni bir rezervasyon oluşturun."
-
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:1142
 msgid "On this vehicle the booking is paid online in full. Choose full payment with a payment link."
 msgstr "Bu araçta rezervasyonun tamamı çevrimiçi ödenir. Ödeme bağlantısıyla tam ödemeyi seçin."
@@ -19511,10 +19507,10 @@ msgstr[1] "Kalanı çevrimiçi ödenen %s rezervasyonun, aracı teslim edilmiş 
 #. translators: %s: number of bookings.
 #: src/Admin/Payment/Remaining/RemainingAdminNotices.php:336
 #, php-format
-msgid "%s booking on hold is still unpaid after the 24 hours its customer was given. The site does not cancel it on its own: cancel it or send a payment link."
-msgid_plural "%s bookings on hold are still unpaid after the 24 hours their customers were given. The site does not cancel them on its own: cancel each one or send a payment link."
-msgstr[0] "Bekletilen %s rezervasyon, müşterisine tanınan 24 saat dolduğu hâlde hâlâ ödenmedi. Site bunu kendiliğinden iptal etmez: iptal edin ya da bir ödeme bağlantısı gönderin."
-msgstr[1] "Bekletilen %s rezervasyon, müşterilerine tanınan 24 saat dolduğu hâlde hâlâ ödenmedi. Site bunları kendiliğinden iptal etmez: her birini iptal edin ya da bir ödeme bağlantısı gönderin."
+msgid "%s booking on hold is still unpaid after the 24 hours its customer was given. The site does not cancel it on its own: use \"Cancel without refund\" on the booking or send a payment link."
+msgid_plural "%s bookings on hold are still unpaid after the 24 hours their customers were given. The site does not cancel them on its own: use \"Cancel without refund\" on each booking or send a payment link."
+msgstr[0] "Bekletilen %s rezervasyon, müşterisine tanınan 24 saat dolduğu hâlde hâlâ ödenmedi. Site bunu kendiliğinden iptal etmez: rezervasyonda \"İadesiz iptal et\"i kullanın ya da bir ödeme bağlantısı gönderin."
+msgstr[1] "Bekletilen %s rezervasyon, müşterilerine tanınan 24 saat dolduğu hâlde hâlâ ödenmedi. Site bunları kendiliğinden iptal etmez: her rezervasyonda \"İadesiz iptal et\"i kullanın ya da bir ödeme bağlantısı gönderin."
 
 #. translators: %s: number of bookings.
 #: src/Admin/Payment/Remaining/RemainingAdminNotices.php:339
@@ -19527,10 +19523,10 @@ msgstr[1] "Rezervasyonları iptal edildikten sonra gelen %s ödeme sizi bekliyor
 #. translators: %s: number of bookings.
 #: src/Admin/Payment/Remaining/RemainingAdminNotices.php:342
 #, php-format
-msgid "%s booking has a bank transfer for its remainder waiting although the payment deadline has passed. It is not cancelled automatically: confirm the transfer in WooCommerce or cancel the booking."
-msgid_plural "%s bookings have a bank transfer for their remainder waiting although the payment deadline has passed. They are not cancelled automatically: confirm each transfer in WooCommerce or cancel the booking."
-msgstr[0] "%s rezervasyonda, ödeme son tarihi geçtiği hâlde kalan için bekleyen bir havale var. Otomatik iptal edilmez: havaleyi WooCommerce'te onaylayın ya da rezervasyonu iptal edin."
-msgstr[1] "%s rezervasyonda, ödeme son tarihi geçtiği hâlde kalan için bekleyen havale var. Otomatik iptal edilmezler: her havaleyi WooCommerce'te onaylayın ya da rezervasyonu iptal edin."
+msgid "%s booking has a bank transfer for its remainder waiting although the payment deadline has passed. It is not cancelled automatically: confirm the transfer in WooCommerce or use \"Cancel without refund\" on the booking."
+msgid_plural "%s bookings have a bank transfer for their remainder waiting although the payment deadline has passed. They are not cancelled automatically: confirm each transfer in WooCommerce or use \"Cancel without refund\" on the booking."
+msgstr[0] "%s rezervasyonda, ödeme son tarihi geçtiği hâlde kalan için bekleyen bir havale var. Otomatik iptal edilmez: havaleyi WooCommerce'te onaylayın ya da rezervasyonda \"İadesiz iptal et\"i kullanın."
+msgstr[1] "%s rezervasyonda, ödeme son tarihi geçtiği hâlde kalan için bekleyen havale var. Otomatik iptal edilmezler: her havaleyi WooCommerce'te onaylayın ya da rezervasyonda \"İadesiz iptal et\"i kullanın."
 
 #. translators: %s: number of bookings.
 #: src/Admin/Payment/Remaining/RemainingAdminNotices.php:345
@@ -19645,8 +19641,8 @@ msgstr "Rezervasyon iptal edildi: ödenen tutar rezervasyonun kaporasıyla uyuş
 #. translators: 1: the WooCommerce order id, 2: number of attempts.
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3987
 #, php-format
-msgid "The payment of order #%1$d could not be dealt with in %2$d attempts and is no longer retried automatically. Check the order in WooCommerce: refund it, or correct the booking by hand."
-msgstr "#%1$d numaralı siparişin ödemesi %2$d denemede işlenemedi ve artık otomatik olarak yeniden denenmiyor. Siparişi WooCommerce'te kontrol edin: iade edin ya da rezervasyonu elle düzeltin."
+msgid "The payment of order #%1$d could not be dealt with in %2$d attempts; from now on it is retried only once a day. Check the order in WooCommerce: refund it, or correct the booking by hand."
+msgstr "#%1$d numaralı siparişin ödemesi %2$d denemede işlenemedi; bundan sonra yalnızca günde bir kez yeniden denenir. Siparişi WooCommerce'te kontrol edin: iade edin ya da rezervasyonu elle düzeltin."
 
 #. translators: %d: the WooCommerce order id.
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4015
@@ -19713,6 +19709,75 @@ msgstr "%1$s rezervasyonunuzun kalan ödemesi için son tarih %2$s."
 #: templates/emails/remaining-reminder-customer.html.php:48
 msgid "If it is not paid by then, the booking is cancelled and the deposit is not refunded."
 msgstr "O tarihe kadar ödenmezse rezervasyon iptal edilir ve kapora iade edilmez."
+
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:119
+msgid "Cancel this booking without refund? What the customer has paid is kept."
+msgstr "Bu rezervasyon iade yapılmadan iptal edilsin mi? Müşterinin ödediği tutar iade edilmez."
+
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:120
+msgid "Reason, for the booking history:"
+msgstr "Neden (rezervasyon geçmişi için):"
+
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:471
+msgid "Cancel without refund"
+msgstr "İadesiz iptal et"
+
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:473
+msgid "The remaining payment was not made in time. Cancelling keeps what the customer has paid and sends them the same e-mail as a cancellation at the deadline."
+msgstr "Kalan ödeme zamanında yapılmadı. İptal, müşterinin ödediği tutarı iade etmez ve müşteriye son tarihteki iptalle aynı e-postayı gönderir."
+
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:65
+msgid "Only an open booking whose remaining payment is collected online can be cancelled without refund."
+msgstr "Yalnızca kalan ödemesi çevrimiçi alınan açık bir rezervasyon iadesiz iptal edilebilir."
+
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:69 src/Admin/Payment/Remaining/RemainingAdminCancel.php:85
+msgid "This booking's payments cannot be checked against its orders. Settle it in WooCommerce first."
+msgstr "Bu rezervasyonun ödemeleri siparişleriyle karşılaştırılamıyor. Önce WooCommerce'te düzeltin."
+
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:73
+msgid "The customer can still pay or cancel free of charge, or the amount due came from a change they did not ask for. It cannot be cancelled without refund now."
+msgstr "Müşteri hâlâ ödeyebilir ya da ücretsiz iptal edebilir veya borç müşterinin istemediği bir değişiklikten doğdu. Rezervasyon şu anda iadesiz iptal edilemez."
+
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:79
+msgid "The payment deadline of this booking has not passed yet."
+msgstr "Bu rezervasyonun ödeme son tarihi henüz geçmedi."
+
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:92
+msgid "Only a booking with a paid deposit and an unpaid remainder can be cancelled without refund."
+msgstr "Yalnızca kaporası ödenmiş ve kalanı ödenmemiş bir rezervasyon iadesiz iptal edilebilir."
+
+#. translators: 1: name of the administrator, 2: the reason they gave.
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:151
+#, php-format
+msgid "Cancelled without refund by %1$s: %2$s"
+msgstr "%1$s tarafından iadesiz iptal edildi: %2$s"
+
+#: src/Admin/Payment/Remaining/RemainingAdminCancel.php:159
+msgid "Booking cancelled. Nothing was refunded."
+msgstr "Rezervasyon iptal edildi. Hiçbir iade yapılmadı."
+
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:183
+msgid "This booking is cancelled, so no payment can be made for it. Reopen the booking first if it should still be paid."
+msgstr "Bu rezervasyon iptal edildi, bu yüzden ödeme yapılamaz. Hâlâ ödenmesi gerekiyorsa önce rezervasyonu yeniden açın."
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4388
+msgid "The booking was completed, but its order is still waiting for payment, so the order was not marked completed."
+msgstr "Rezervasyon tamamlandı ancak siparişi hâlâ ödeme bekliyor, bu yüzden sipariş tamamlandı olarak işaretlenmedi."
+
+#: src/Admin/Settings/Core/SettingsSanitizer.php:656
+msgid "Remaining payments are now collected online: you can no longer mark a remainder as paid in cash for your own vehicles; it is paid through a payment link."
+msgstr "Kalan ödemeler artık çevrimiçi alınıyor: kendi araçlarınızda kalanı nakit ödendi olarak işaretleyemezsiniz; kalan bir ödeme bağlantısıyla ödenir."
+
+#: src/Admin/Settings/Core/SettingsSanitizer.php:657
+msgid "Manual bookings on these vehicles are created in full, with a payment link instead of an offline payment."
+msgstr "Bu araçlardaki elle rezervasyonlar çevrim dışı ödeme yerine ödeme bağlantısıyla, tam ödemeli oluşturulur."
+
+#: src/Admin/Settings/Core/SettingsSanitizer.php:658
+msgid "When pickup is less than the cancellation period plus 24 hours away, the deposit option is not offered."
+msgstr "Teslime iptal süresi artı 24 saatten az kaldığında kapora seçeneği sunulmaz."
+
+#~ msgid "A paid booking cannot be moved to a vehicle whose remaining payment is collected differently. Cancel it and create a new booking."
+#~ msgstr "Ödenmiş bir rezervasyon, kalan ödemesi farklı şekilde alınan bir araca taşınamaz. Rezervasyonu iptal edip yeni bir rezervasyon oluşturun."
 
 #~ msgid "Booking cancelled by customer."
 #~ msgstr "Rezervasyon müşteri tarafından iptal edildi."

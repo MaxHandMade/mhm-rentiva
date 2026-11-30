@@ -89,7 +89,7 @@ final class RemainingAdminCancel {
 		$due   = RemainingPaymentHandler::online_due_minor($booking_id);
 		if ($due <= 0 || $due >= $total) {
 			// Paid, or nothing taken yet: there is no paid deposit to keep.
-			return self::refused(__('This booking has no paid deposit and unpaid remainder to cancel it over.', 'mhm-rentiva'));
+			return self::refused(__('Only a booking with a paid deposit and an unpaid remainder can be cancelled without refund.', 'mhm-rentiva'));
 		}
 
 		return null;
