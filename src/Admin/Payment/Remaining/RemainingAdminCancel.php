@@ -100,7 +100,8 @@ final class RemainingAdminCancel {
 	 */
 	public static function offered(int $booking_id): bool
 	{
-		return RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id)
+		return 'mhmrentiva_booking' === get_post_type($booking_id)
+			&& RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id)
 			&& current_user_can('edit_post', $booking_id)
 			&& MoneyAuthorization::mayMoveMoney($booking_id, get_current_user_id(), 'admin_deposit')
 			&& null === self::refusal($booking_id);
