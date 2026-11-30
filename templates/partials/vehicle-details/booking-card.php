@@ -138,7 +138,7 @@ $mhmrentiva_continue   = static function (string $extra_class) use ($mhmrentiva_
 		<?php $mhmrentiva_continue('rvs-btn--lg rvs-vd__continue'); ?>
 
 		<ul class="rvs-vd__assurances">
-			<li><?php echo esc_html( (string) $mhmrentiva_booking['deposit_text']); ?></li>
+			<li data-rvs-vd-deposit-text><?php echo esc_html( (string) $mhmrentiva_booking['deposit_text']); ?></li>
 			<?php if ('' !== (string) $mhmrentiva_booking['cancel_text']) : ?>
 				<li><?php echo esc_html( (string) $mhmrentiva_booking['cancel_text']); ?></li>
 			<?php endif; ?>

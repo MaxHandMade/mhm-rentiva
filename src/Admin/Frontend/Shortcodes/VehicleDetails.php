@@ -172,6 +172,9 @@ final class VehicleDetails extends AbstractShortcode {
 					'breakdown'   => $booking['breakdown'],
 					'collapsible' => true,
 				), true ) : '',
+				// The deposit bullet for the quoted window: a late pickup on a
+				// vehicle whose remainder is paid online takes no deposit.
+				'deposit_text'      => (string) $booking['deposit_text'],
 				'continue_url'      => (string) $booking['continue_url'],
 				'available'         => (bool) $booking['available'],
 				'message'           => (string) $booking['message'],
