@@ -400,6 +400,10 @@ final class PaymentState {
 	 * Drop these orders from WooCommerce's in-request order cache, so the next
 	 * wc_get_order() reads them from the database.
 	 *
+	 * With WooCommerce's "HPOS Data Caching" feature on, the order tables' data
+	 * store also keeps each order's row and meta in a cache of its own; that is
+	 * emptied too, or the order would be built again from the old row.
+	 *
 	 * @param int[] $order_ids
 	 */
 	public static function forgetLoadedOrders(array $order_ids): void
@@ -408,10 +412,29 @@ final class PaymentState {
 			return;
 		}
 
+		$ids = array_values(array_filter(array_map('intval', $order_ids), static fn(int $order_id): bool => $order_id > 0));
+		if (array() === $ids) {
+			return;
+		}
+
 		$order_cache = wc_get_container()->get(\Automattic\WooCommerce\Caches\OrderCache::class);
-		foreach ($order_ids as $order_id) {
-			if ( (int) $order_id > 0) {
-				$order_cache->remove( (int) $order_id);
+		foreach ($ids as $order_id) {
+			$order_cache->remove($order_id);
+		}
+
+		if (! class_exists(\Automattic\WooCommerce\Utilities\OrderUtil::class)
+			|| ! \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_datastore_cache_enabled()) {
+			return;
+		}
+
+		// The data store's own eviction, which WooCommerce calls when it writes
+		// order rows around its CRUD layer. Named as a string: the class is
+		// WooCommerce's, and only the order tables store has it.
+		$tables_store = 'Automattic\\WooCommerce\\Internal\\DataStores\\Orders\\OrdersTableDataStore';
+		if (class_exists($tables_store)) {
+			$store = wc_get_container()->get($tables_store);
+			if (is_object($store) && method_exists($store, 'clear_cached_data')) {
+				$store->clear_cached_data($ids);
 			}
 		}
 	}
