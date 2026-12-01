@@ -149,6 +149,22 @@ final class RvsCardViewTest extends WP_UnitTestCase
 		$this->assertSame(3, $view['price']['days']);
 		$this->assertSame(PriceDisplay::for_shop(3900.0)['html'], $view['price']['primary_html']);
 		$this->assertStringStartsWith('3 days total · ', $view['price']['secondary']);
+		// The daily figure beside the total is the period's own day rate
+		// (1000 x 1.3), not the undated base price.
+		$this->assertStringContainsString(wp_strip_all_tags(PriceDisplay::for_shop(1300.0)['html']) . '/day', $view['price']['secondary']);
+	}
+
+	public function test_a_dated_daily_figure_averages_the_period_with_its_weekend(): void
+	{
+		// Friday 16 -> Monday 19 July 2027: Fri 1300 + Sat 1560 + Sun 1560 = 4420, 3 days -> 1473.33/day.
+		$view = RvsCardView::from_vehicle(
+			$this->vehicle(),
+			array(),
+			array( 'pickup_date' => '2027-07-16', 'return_date' => '2027-07-19', 'pickup_time' => '10:00' )
+		);
+
+		$this->assertSame(PriceDisplay::for_shop(4420.0)['html'], $view['price']['primary_html']);
+		$this->assertStringContainsString(wp_strip_all_tags(PriceDisplay::for_shop(4420.0 / 3)['html']) . '/day', $view['price']['secondary']);
 	}
 
 	public function test_required_addon_is_part_of_the_total(): void
