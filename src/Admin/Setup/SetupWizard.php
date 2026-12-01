@@ -949,6 +949,12 @@ final class SetupWizard {
 			}
 		}
 
+		// Plain permalinks: the address will be ?page_id=N, unknown until the
+		// page exists, and /slug/ would 404 — show none rather than a wrong one.
+		if ('' === (string) get_option('permalink_structure')) {
+			return '—';
+		}
+
 		$slug = wp_unique_post_slug(self::page_slug($page), 0, 'publish', 'page', 0);
 		return wp_make_link_relative(home_url(user_trailingslashit($slug, 'page')));
 	}

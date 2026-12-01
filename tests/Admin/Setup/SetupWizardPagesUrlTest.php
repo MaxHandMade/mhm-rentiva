@@ -108,6 +108,25 @@ final class SetupWizardPagesUrlTest extends WP_UnitTestCase
 		}
 	}
 
+	/**
+	 * Plain permalinks: a new page's address is ?page_id=N, unknown until it
+	 * exists, and /slug/ would 404. Show no address rather than a wrong one.
+	 */
+	public function test_plain_permalinks_show_no_address_for_a_missing_page(): void
+	{
+		$this->set_permalink_structure('');
+		$this->assertSame('—', $this->call('page_url_for', $this->booking_form_page()));
+	}
+
+	public function test_plain_permalinks_show_a_present_page_by_its_id_address(): void
+	{
+		$this->set_permalink_structure('');
+		$post_id = self::factory()->post->create(array( 'post_type' => 'page', 'post_status' => 'publish' ));
+
+		$this->assertSame(wp_make_link_relative(get_permalink($post_id)), $this->call('page_url_for', $this->booking_form_page(), $post_id));
+		$this->assertStringContainsString('page_id=' . $post_id, (string) $this->call('page_url_for', $this->booking_form_page(), $post_id));
+	}
+
 	public function test_present_page_shows_its_real_address(): void
 	{
 		$page    = $this->booking_form_page();
