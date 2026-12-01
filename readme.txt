@@ -5,7 +5,7 @@ Requires at least: 7.0
 Tested up to:      7.1
 Requires PHP:      8.1
 Requires Plugins:  woocommerce
-Stable tag:        6.5.0
+Stable tag:        6.5.1
 License:           GPLv2 or later
 License URI:       http://www.gnu.org/licenses/gpl-2.0.html
 Plugin URI:        https://wpalemi.com/rentiva/
@@ -214,19 +214,19 @@ ordinary visitors can also send re-opens the bypass this default closes.
 
 WordPress.org shows at most 5,000 characters of this section, so it lists what a site owner needs for the release since the version in the directory. The complete history, in English and Turkish, ships with the plugin as changelog.json and changelog-tr.json.
 
+= 6.5.1 =
+* Rentiva Pro users: update Pro to 6.7.1 after this release. No database step runs on this update.
+* Changed: on the Vehicles and Bookings calendar views, vehicles are listed by their nearest upcoming pickup, soonest first, across all pages; vehicles with nothing coming up follow, by name.
+* Fixed: the search bar opens on Settings > Booking > Default Rental Days (never below the minimum rental) instead of a fixed 3 days. The vehicle page's booking card follows.
+* Fixed: with dates chosen, the per-day price on vehicle cards comes from the same calculation as the total, so season and weekend rates show in both.
+* Fixed: the admin copy of the booking cancellation e-mail has its own text instead of the customer's greeting. Submitting the booking form without accepting the rental agreement shows the message once and moves focus to the box.
+* Fixed: the setup wizard shows each page's real address, also under plain permalinks, and the pages it creates use the wide layout. The dashboard chart's number axis follows the admin language; a cancelled booking's remaining amount is struck through instead of shown as owed.
+* Changed: the Bookings list fits a 1200 px window; the ID, Type and Deposit columns are hidden by default (Screen Options brings them back). In a cart with a rental and other products, the checkout payment options use the deposit card's accent colour.
+* Removed from the editors: "Hide navigation" of My Bookings and Payment history and "Show vehicle image" of My Bookings, which had no effect; pages that set them render as before.
+* Developer: new filter mhmrentiva_vehicle_card_dealer_line on rental vehicle cards.
+
 = 6.5.0 =
-* Rentiva Pro users: update Pro to 6.7.0 after this release; Pro 6.6.0 keeps working until then. No database step runs on this update.
-* After you update: clear your page cache, so that pages cached by 6.4.x pick up the new booking card and My Account markup.
-* Note for themes: overrides of templates/partials/vehicle-details/booking-card.php, templates/partials/rvs/*.php or templates/account/booking-detail.php keep their old copy without the remaining-payment lines. Update them.
-* New: Settings > Booking > Remaining payment. "At pickup", the default, works as before. With "Online", the customer pays the rest through a payment link before free cancellation ends (from My Account, a reminder e-mail 24 hours before, or a link you send); a booking still unpaid at the deadline is cancelled without a refund. Bookings made before the update are not changed.
-* New: with Online, a deposit is offered only when there is time to pay the rest, and the booking is paid on its own in the cart; coupons cannot be used on it for now.
-* Added: German, French, Italian, Brazilian Portuguese and Spanish translations ship with the plugin, next to Turkish.
-* Security: the customer CSV export escapes formulas after separators and line breaks too (;-separated locales such as Turkish and German). The receipt upload label and the gallery viewer's image address are no longer read as HTML.
-* Changed: a declined card no longer cancels the booking; the customer can pay again until the payment deadline.
-* Changed: the My Account menu is a row of tabs above the content. Admin screens share one look, with notices under the page title.
-* Fixed: a deposit booking could cost one cent more than its total. On stores that enter prices without tax, re-pricing left the remaining amount short by the deposit's tax. An old remaining-payment link could clear a newer debt.
-* Fixed: moving a booking while its deposit payment is in progress keeps its remaining amount. E-mails show their boxes and buttons again. "%10" is no longer cut from saved text. The thank-you page of a cancelled rental no longer asks for payment.
-* Fixed: phone layouts of the admin lists, the dashboard and the booking form's add-ons.
+* Adds an optional online payment of the remaining amount (Settings > Booking > Remaining payment; At pickup stays the default), five bundled translations (German, French, Italian, Brazilian Portuguese, Spanish) and formula escaping in the customer CSV. Clear your page cache after updating from 6.4.x, and update template overrides of the booking card and account booking pages. The complete list is in changelog.json.
 
 = 6.4.1 =
 * Fixed: a customer whose account WooCommerce creates, at checkout or in My Account, gets one welcome e-mail, WooCommerce's own new-account e-mail, instead of that and Rentiva's welcome. If that WooCommerce e-mail is switched off (WooCommerce > Settings > Emails), Rentiva's welcome is still sent.
@@ -239,6 +239,9 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 * Requires WordPress 7.0. A new search strip, results page, vehicle card and My Account design; an optional rental agreement on the booking form; taxes come only from WooCommerce > Settings > Tax, and the booking form quotes exactly what is charged. Coming from 6.3.x: clear your page cache after updating, and update template overrides. The complete list is in changelog.json.
 
 == Upgrade Notice ==
+
+= 6.5.1 =
+Orders calendar vehicles by next pickup, opens the search bar on your Default Rental Days setting and fixes several admin and booking-form details. Rentiva Pro: update Pro to 6.7.1 after this.
 
 = 6.5.0 =
 Adds an optional online payment of the remaining amount (Settings > Booking > Remaining payment; At pickup stays the default) and five bundled translations, and escapes formulas in the customer CSV. Rentiva Pro: update Pro to 6.7.0 after this.

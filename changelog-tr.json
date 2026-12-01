@@ -1,5 +1,26 @@
 [
   {
+    "version": "6.5.1",
+    "date": "2026-12-02",
+    "type": "patch",
+    "title": "Takvimde araçlar en yakın teslime göre sıralı, arama çubuğu varsayılan kiralama günüyle açılıyor ve yönetim ile rezervasyon formunda bir dizi düzeltme",
+    "summary": "6.5.1, Araçlar ve Rezervasyonlar takvimlerinde araçları en yakın teslimlerine göre sıralıyor; arama çubuğu artık sabit 3 gün yerine Varsayılan kiralama günü ayarıyla açılıyor. Tarih seçilince araç kartındaki günlük fiyat toplamla uyumlu, iptal e-postasının yönetici kopyası kendi metnini taşıyor; kurulum sihirbazı, pano ve Rezervasyonlar listesi daha düzenli. Güncellemede veritabanı adımı çalışmaz. Rentiva Pro kullanıcıları: Pro'yu 6.7.1'e güncelleyin.",
+    "changes": [
+      "Değişti: Araçlar ve Rezervasyonlar takvim görünümlerinde araçlar, en yakın teslimlerine (bekleyen ya da onaylı rezervasyonlar, transferler dahil) göre en yakın önce olacak biçimde, tüm sayfalar boyunca sıralanıyor. Önünde rezervasyon olmayan araçlar ada göre arkadan geliyor.",
+      "Düzeltildi: arama çubuğu \"Varsayılan kiralama günü\" ayarıyla (Ayarlar > Rezervasyon) açılıyor, asla en az kiralama süresinin altına inmiyor. Önceden sabit 3 günle açılıyordu; 3 gün isteyen site ayarı 3 yapar. Araç sayfasındaki rezervasyon kartı da bunu izliyor.",
+      "Düzeltildi: tarih seçilince araç kartlarındaki günlük fiyat, toplamla aynı fiyat hesabından geliyor; sezon ve hafta sonu fiyatları ikisinde de görünüyor. Önceden tarihsiz taban fiyatı gösteriyordu, örneğin \"1 gün toplam 1.755 · 1.950/gün\".",
+      "Düzeltildi: rezervasyon iptal e-postasının yönetici kopyası, müşterinin karşılama metni yerine kendi metnini taşıyor (iptal eden, rezervasyon, müşteri, araç, tarihler, neden ve rezervasyona bağlantı).",
+      "Düzeltildi: kiralama sözleşmesi onaylanmadan rezervasyon formu gönderilirse uyarı kutunun altında bir kez görünüyor ve odak kutuya taşınıyor.",
+      "Düzeltildi: kurulum sihirbazının önerilen sayfa adresleri her sayfanın gerçek adresini ya da \"Eksik sayfaları oluştur\"un vereceği adresi gösteriyor; düz kalıcı bağlantılarda da. Sihirbazın oluşturduğu sayfalar geniş düzeni kullanıyor.",
+      "Düzeltildi: pano grafiğinin sayı ekseni yönetici dilini izliyor; iptal edilmiş ya da iade edilmiş rezervasyonun kalan tutarı borç gibi değil, üstü çizili gösteriliyor.",
+      "Değişti: Rezervasyonlar listesi 1200 px'lik pencereye sığıyor: Kimlik, Tür ve Kapora sütunları varsayılan olarak gizli. Ekran Seçenekleri geri getirir; Ekran Seçenekleri'ni kaydetmiş kullanıcılar kendi seçimini korur.",
+      "Düzeltildi: bir kiralama ile başka ürünlerin bulunduğu sepette ödeme seçenekleri, kapora kartıyla aynı vurgu rengini kullanıyor.",
+      "Kaldırıldı: Rezervasyonlarım ve Ödeme geçmişi için \"Gezinmeyi gizle\" ayarı ile Rezervasyonlarım için \"Araç görselini göster\" ayarı editörlerde artık sunulmuyor; hiçbir sitede etkileri yoktu, bunları ayarlamış sayfalar eskisi gibi görünür. Arama sonuçlarının blok editörü önizlemesi karşılaştırma çubuğunu artık bloğun üstünde göstermiyor.",
+      "Geliştiriciler için not: kiralama araç kartlarında yeni mhmrentiva_vehicle_card_dealer_line filtresi (Rentiva Pro bayiyi göstermek için kullanır).",
+      "Site sahipleri için not: bu güncellemede veritabanı adımı çalışmaz. Rentiva Pro kullanıcıları: Pro'yu 6.7.1'e güncelleyin."
+    ]
+  },
+  {
     "version": "6.5.0",
     "date": "2026-12-01",
     "type": "minor",
