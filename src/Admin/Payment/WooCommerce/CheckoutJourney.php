@@ -88,6 +88,15 @@ final class CheckoutJourney {
 			$classes[] = 'rvs-rental';
 		}
 
+		// Any Rentiva line on the checkout form, a mixed cart included: Rentiva's
+		// payment-type card (an .rvs-shell) sits beside the theme's payment
+		// methods there, so the colour tokens also reach `#payment` under this
+		// class (rvs-tokens.css) and both read the same accent. Only the form
+		// page: the order pages answer from the order, not from the cart.
+		if (is_array($classes) && self::is_checkout_form() && WooCommerceBridge::cart_has_booking()) {
+			$classes[] = 'rvs-has-rentiva-line';
+		}
+
 		return $classes;
 	}
 
@@ -98,6 +107,19 @@ final class CheckoutJourney {
 	 * the order (named with its key): their cart is empty or about something
 	 * else.
 	 */
+	/**
+	 * The checkout form itself: not its thank-you or order-pay endpoint.
+	 */
+	private static function is_checkout_form(): bool
+	{
+		if (! function_exists('is_checkout') || ! is_checkout()) {
+			return false;
+		}
+
+		return ! ( function_exists('is_order_received_page') && is_order_received_page() )
+			&& ! ( function_exists('is_checkout_pay_page') && is_checkout_pay_page() );
+	}
+
 	public static function is_rental_request(): bool
 	{
 		if (function_exists('is_order_received_page') && is_order_received_page()) {

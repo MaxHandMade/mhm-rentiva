@@ -257,7 +257,34 @@ final class RentalScopeTest extends WP_UnitTestCase
 	{
 		$css = (string) file_get_contents(MHMRENTIVA_PLUGIN_PATH . 'assets/css/rvs/rvs-tokens.css');
 
-		$this->assertMatchesRegularExpression('/\.woocommerce-account \.woocommerce,\s*body\.rvs-rental,\s*\.rvs-cart-line\s*\{/', $css);
+		$this->assertMatchesRegularExpression('/\.woocommerce-account \.woocommerce,\s*body\.rvs-rental,\s*\.rvs-cart-line,\s*body\.rvs-has-rentiva-line #payment\s*\{/', $css);
+	}
+
+	/**
+	 * A mixed cart's checkout is the theme's page (no `rvs-rental`), yet
+	 * Rentiva's payment-type card sits beside the theme's payment methods.
+	 * Both must read the same accent, so any Rentiva line marks the body and
+	 * the tokens reach `#payment` there; the shop's own checkout stays clean.
+	 */
+	public function test_any_rentiva_line_marks_the_checkout_body_for_the_payment_box(): void
+	{
+		add_filter('woocommerce_is_checkout', '__return_true');
+
+		$this->assertSame(
+			array( 'rental' => true, 'product' => false, 'mixed' => true, 'transfer' => true ),
+			$this->ask(static fn() => in_array('rvs-has-rentiva-line', CheckoutJourney::body_class(array( 'x' )), true))
+		);
+	}
+
+	public function test_the_rentiva_line_class_needs_the_checkout_page(): void
+	{
+		$this->add_rental();
+		$this->add_product();
+
+		$this->assertNotContains('rvs-has-rentiva-line', CheckoutJourney::body_class(array( 'x' )), 'Not on any other page.');
+
+		add_filter('woocommerce_is_cart', '__return_true');
+		$this->assertNotContains('rvs-has-rentiva-line', CheckoutJourney::body_class(array( 'x' )), 'The cart has no payment box.');
 	}
 
 	// ------------------------------------------------------- field rules (R3)

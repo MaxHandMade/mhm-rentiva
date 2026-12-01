@@ -29,6 +29,13 @@
  * cart the page is the theme's, yet the line's meta and thumbnail are drawn
  * from these tokens. The class sits on that row only.
  *
+ * And the payment box of a checkout that carries any Rentiva line
+ * (`body.rvs-has-rentiva-line #payment`, CheckoutJourney::body_class()): on a
+ * mixed cart the page is the theme's, but Rentiva's payment-type card sits
+ * beside the theme's payment methods, and a theme that draws those from these
+ * tokens must get the same accent the card does. The shop's own checkout
+ * never has the class.
+ *
  * Product-specific file: the palette is Rentiva's. The shell and primitives
  * that read it (rvs-shell.css, rvs-primitives.css) are generic.
  */
@@ -36,7 +43,8 @@
 .rvs-shell,
 .woocommerce-account .woocommerce,
 body.rvs-rental,
-.rvs-cart-line {
+.rvs-cart-line,
+body.rvs-has-rentiva-line #payment {
 	/* Surfaces and text */
 	--rvs-bg: #f0f6fc;
 	--rvs-surface: #ffffff;
