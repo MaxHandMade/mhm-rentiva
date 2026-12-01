@@ -120,6 +120,24 @@ final class NearestDepartureTest extends WP_UnitTestCase
 		$this->assertSame(sprintf('%04d-%02d-01 00:00', $yr + 1, $cur), wp_date('Y-m-d H:i', $future));
 	}
 
+	public function test_a_booking_saved_under_the_older_meta_keys_counts(): void
+	{
+		$tz      = new \DateTimeZone(wp_timezone_string());
+		$soon    = new \DateTimeImmutable('+2 days', $tz);
+		$later   = time() + 9 * DAY_IN_SECONDS;
+		$legacy  = $this->vehicle('Zulu Legacy');
+		$current = $this->vehicle('Alpha Current');
+
+		// Only the older keys, no start instant, no status: read as pending.
+		$old = self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking' ));
+		update_post_meta($old, '_mhmrentiva_booking_vehicle_id', $legacy);
+		update_post_meta($old, '_mhmrentiva_booking_pickup_date', $soon->format('Y-m-d'));
+		update_post_meta($old, '_mhmrentiva_pickup_time', '10:00');
+		$this->booking($current, 'confirmed', $later);
+
+		$this->assertSame(array( $legacy, $current ), NearestDeparture::order(array( $current, $legacy ), time()));
+	}
+
 	public function test_empty_input_is_empty(): void
 	{
 		$this->assertSame(array(), NearestDeparture::order(array(), time()));

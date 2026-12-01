@@ -16,7 +16,10 @@ if (! defined('ABSPATH')) {
  * next pickup is soonest sits on top, the ones with nothing coming up sink to
  * the bottom. "Next pickup" is the earliest start instant at or after a
  * reference moment among the vehicle's open bookings (pending and confirmed;
- * a transfer is a booking too). The start instant is the stored
+ * a transfer is a booking too). Bookings saved under the older meta keys
+ * (`_mhmrentiva_booking_vehicle_id`, `_mhmrentiva_booking_status`,
+ * `_mhmrentiva_booking_pickup_date`) are read the same way the occupancy map
+ * reads them, a missing status counting as pending. The start instant is the stored
  * `_mhmrentiva_start_ts`, else the local pickup date and time read in the
  * site's zone -- the same reading the availability rule uses -- so a booking
  * saved before the instant was stored still sorts correctly.
@@ -44,23 +47,26 @@ final class NearestDeparture {
 	LEFT JOIN (
 		SELECT vehicle_id, MIN(start_ts) AS next_ts
 		FROM (
-			SELECT CAST(pm_vid.meta_value AS UNSIGNED) AS vehicle_id,
+			SELECT CAST(COALESCE(NULLIF(pm_vid.meta_value, ''), pm_vid_old.meta_value) AS UNSIGNED) AS vehicle_id,
 				COALESCE(
 					CAST(NULLIF(pm_ts.meta_value, '') AS UNSIGNED),
-					TIMESTAMPDIFF(SECOND, '1970-01-01 00:00:00', CONVERT_TZ(CONCAT(pm_date.meta_value, ' ', COALESCE(NULLIF(pm_time.meta_value, ''), %s)), %s, '+00:00'))
+					TIMESTAMPDIFF(SECOND, '1970-01-01 00:00:00', CONVERT_TZ(CONCAT(COALESCE(NULLIF(pm_date.meta_value, ''), pm_date_old.meta_value), ' ', COALESCE(NULLIF(pm_time.meta_value, ''), %s)), %s, '+00:00'))
 				) AS start_ts
 			FROM %i p
-			INNER JOIN %i pm_vid ON p.ID = pm_vid.post_id AND pm_vid.meta_key = %s
-			INNER JOIN %i pm_status ON p.ID = pm_status.post_id AND pm_status.meta_key = %s
+			LEFT JOIN %i pm_vid ON p.ID = pm_vid.post_id AND pm_vid.meta_key = %s
+			LEFT JOIN %i pm_vid_old ON p.ID = pm_vid_old.post_id AND pm_vid_old.meta_key = %s
+			LEFT JOIN %i pm_status ON p.ID = pm_status.post_id AND pm_status.meta_key = %s
+			LEFT JOIN %i pm_status_old ON p.ID = pm_status_old.post_id AND pm_status_old.meta_key = %s
 			LEFT JOIN %i pm_date ON p.ID = pm_date.post_id AND pm_date.meta_key = %s
+			LEFT JOIN %i pm_date_old ON p.ID = pm_date_old.post_id AND pm_date_old.meta_key = %s
 			LEFT JOIN %i pm_time ON p.ID = pm_time.post_id AND pm_time.meta_key IN (%s, %s)
 			LEFT JOIN %i pm_ts ON p.ID = pm_ts.post_id AND pm_ts.meta_key = %s
 			LEFT JOIN %i pm_deadline ON p.ID = pm_deadline.post_id AND pm_deadline.meta_key = %s
 			WHERE p.post_type = %s
 			AND p.post_status IN ('publish', 'private')
-			AND pm_status.meta_value IN (%s, %s)
-			AND (pm_status.meta_value != 'pending' OR pm_deadline.meta_value IS NULL OR pm_deadline.meta_value = '' OR pm_deadline.meta_value > %s)
-			AND CAST(pm_vid.meta_value AS UNSIGNED) IN (";
+			AND COALESCE(NULLIF(pm_status.meta_value, ''), NULLIF(pm_status_old.meta_value, ''), 'pending') IN (%s, %s)
+			AND (COALESCE(NULLIF(pm_status.meta_value, ''), NULLIF(pm_status_old.meta_value, ''), 'pending') != 'pending' OR pm_deadline.meta_value IS NULL OR pm_deadline.meta_value = '' OR pm_deadline.meta_value > %s)
+			AND CAST(COALESCE(NULLIF(pm_vid.meta_value, ''), pm_vid_old.meta_value) AS UNSIGNED) IN (";
 
 	private const SQL_MID = ')
 		) bookings
@@ -124,9 +130,15 @@ final class NearestDeparture {
 				$wpdb->postmeta,
 				'_mhmrentiva_vehicle_id',
 				$wpdb->postmeta,
+				'_mhmrentiva_booking_vehicle_id',
+				$wpdb->postmeta,
 				'_mhmrentiva_status',
 				$wpdb->postmeta,
+				'_mhmrentiva_booking_status',
+				$wpdb->postmeta,
 				'_mhmrentiva_pickup_date',
+				$wpdb->postmeta,
+				'_mhmrentiva_booking_pickup_date',
 				$wpdb->postmeta,
 				'_mhmrentiva_pickup_time',
 				'_mhmrentiva_start_time',
