@@ -2,6 +2,7 @@ import { useRef, useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import Chart from 'chart.js/auto';
 import { fmtMoney } from '../../../shared/format';
+import { pageLocale } from '../../../shared/locale';
 
 export default function RevenueChart( { revenueData, currency } ) {
 	const canvasRef = useRef( null );
@@ -36,6 +37,10 @@ export default function RevenueChart( { revenueData, currency } ) {
 				} ],
 			},
 			options: {
+				// Axis numbers in the admin page's language: without it Chart.js
+				// uses the browser's, so an English screen on a Turkish browser
+				// labelled the axis "1.200".
+				locale: pageLocale(),
 				responsive: true,
 				maintainAspectRatio: false, // Container'a uy, default aspect ratio dikey büyütme yapmasın (max-height: dashboard.css'te .mhm-revenue-chart canvas).
 				plugins: {

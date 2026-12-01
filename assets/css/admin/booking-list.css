@@ -109,6 +109,24 @@
 	color: var(--mhm-success);
 }
 
+/* The Customer cell is "Name - phone"; core's fixed layout gave it an equal
+   share (101 px at a 1200 px window), 81 px of content, and an 11-digit phone
+   (85 px) split mid-number. 130 px holds it; the other columns keep >= 97 px,
+   which measured no split in headers or dates at 1200, 1280, 1440 and 1920.
+   Desktop only: under 783 px core stacks the cells itself. */
+@media screen and (min-width: 783px) {
+	.mhm-booking-list .wp-list-table .column-title {
+		width: 130px;
+	}
+}
+
+/* A cancelled/refunded booking's balance: shown, but not as debt. */
+.mhm-booking-list .remaining-amount.is-void {
+	color: #8a8f98;
+	font-weight: normal;
+	text-decoration: line-through;
+}
+
 /* Styles for customer info in title column */
 .mhm-booking-list .column-title strong a {
 	color: var(--mhm-primary);

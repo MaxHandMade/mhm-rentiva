@@ -24,7 +24,7 @@ final class RvsColorTokens {
 	public const HANDLE = 'mhm-rentiva-rvs-tokens';
 
 	/** Same selector list as rvs-tokens.css's token rule (a test reads the file). */
-	public const SCOPES = array( '.rvs-shell', '.woocommerce-account .woocommerce', 'body.rvs-rental', '.rvs-cart-line' );
+	public const SCOPES = array( '.rvs-shell', '.woocommerce-account .woocommerce', 'body.rvs-rental', '.rvs-cart-line', 'body.rvs-has-rentiva-line #payment' );
 
 	/** The eight literal tokens, in print order; build() prints only these. */
 	public const TOKENS = array( 'bg', 'accent-strong', 'accent-deep', 'accent-100', 'sel-text', 'on-accent', 'accent-text', 'accent-text-hover' );

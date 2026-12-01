@@ -140,14 +140,41 @@ final class BookingDetailNoticeHookTest extends WP_UnitTestCase
 
 		$out = wp_kses( $block, AccountRenderer::notice_allowed_html() );
 
-		$this->assertStringContainsString( '<section class="mhm-swap mhm-swap--pending" aria-live="polite">', $out );
-		$this->assertStringContainsString( '<form method="post" class="mhm-swap__form">', $out );
-		$this->assertStringContainsString( '<input type="hidden" name="_wpnonce" value="abc123"', $out );
-		$this->assertStringContainsString( '<input type="hidden" name="key" value="k"', $out );
-		$this->assertStringContainsString( '<button type="submit" name="choice" value="accept" class="mhm-swap__button">I approve</button>', $out );
-		$this->assertStringContainsString( '<h2 id="t1" class="mhm-swap__title">', $out );
-		$this->assertStringContainsString( 'role="alert"', $out );
+		// Read as markup, not as a string: WordPress trunk's wp_kses() rewrites
+		// attribute order and void tags (`<br />` → `<br>`), which is the same
+		// HTML. What must hold is that each element and attribute survives.
+		$this->assertTagWith( $out, 'SECTION', array( 'class' => 'mhm-swap mhm-swap--pending', 'aria-live' => 'polite' ) );
+		$this->assertTagWith( $out, 'FORM', array( 'method' => 'post', 'class' => 'mhm-swap__form' ) );
+		$this->assertTagWith( $out, 'INPUT', array( 'type' => 'hidden', 'name' => '_wpnonce', 'value' => 'abc123' ) );
+		$this->assertTagWith( $out, 'INPUT', array( 'type' => 'hidden', 'name' => 'key', 'value' => 'k' ) );
+		$this->assertTagWith( $out, 'BUTTON', array( 'type' => 'submit', 'name' => 'choice', 'value' => 'accept', 'class' => 'mhm-swap__button' ) );
+		$this->assertTagWith( $out, 'H2', array( 'id' => 't1', 'class' => 'mhm-swap__title' ) );
+		$this->assertTagWith( $out, 'P', array( 'class' => 'mhm-swap__notice', 'role' => 'alert' ) );
+		$this->assertStringContainsString( 'I approve</button>', $out );
 		$this->assertStringNotContainsString( '<script', $out );
+	}
+
+	/**
+	 * Some element named $tag carries every attribute in $attributes.
+	 *
+	 * @param array<string, string> $attributes
+	 */
+	private function assertTagWith( string $html, string $tag, array $attributes ): void {
+		$processor = new \WP_HTML_Tag_Processor( $html );
+		while ( $processor->next_tag( $tag ) ) {
+			$matches = true;
+			foreach ( $attributes as $name => $value ) {
+				if ( $processor->get_attribute( $name ) !== $value ) {
+					$matches = false;
+					break;
+				}
+			}
+			if ( $matches ) {
+				$this->addToAssertionCount( 1 );
+				return;
+			}
+		}
+		$this->fail( sprintf( 'No <%s> with %s in: %s', $tag, wp_json_encode( $attributes ), $html ) );
 	}
 
 	public function test_the_allowlist_can_be_extended_by_an_add_on(): void
