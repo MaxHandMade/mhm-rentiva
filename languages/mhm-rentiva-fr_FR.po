@@ -16329,3 +16329,15 @@ msgstr "Tous les clients"
 #: src/Admin/Customers/CustomersPage.php:542
 msgid "Back to customer details"
 msgstr "Retour aux détails du client"
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:992
+msgid "A booking has been cancelled."
+msgstr "Une réservation a été annulée."
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:977
+msgid "Cancelled by:"
+msgstr "Annulée par :"
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1000
+msgid "View Booking"
+msgstr "Voir la réservation"

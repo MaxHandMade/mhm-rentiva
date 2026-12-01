@@ -130,7 +130,7 @@ final class ParityLabelsTest extends WP_UnitTestCase
 				$this->assertNotSame( '', $label, "$class parity control '$id' has an empty label." );
 			}
 		}
-		$this->assertSame( 119, $total, 'Lite parity control count changed; update the dictionary and this pin.' );
+		$this->assertSame( 116, $total, 'Lite parity control count changed; update the dictionary and this pin.' );
 	}
 
 	public function test_user_dashboard_has_no_parity_controls(): void
@@ -201,7 +201,6 @@ final class ParityLabelsTest extends WP_UnitTestCase
 		// Same canonical key, different inspector string: the block-qualified entry wins.
 		$this->assertSame( __( 'Sort Order', 'mhm-rentiva' ), ParityLabels::label( 'order', 'payment-history' ) );
 		$this->assertSame( __( 'Limit Results', 'mhm-rentiva' ), ParityLabels::label( 'limit', 'payment-history' ) );
-		$this->assertSame( __( 'Show Vehicle Image', 'mhm-rentiva' ), ParityLabels::label( 'show_image', 'my-bookings' ) );
 		$this->assertSame( __( 'Show Image', 'mhm-rentiva' ), ParityLabels::label( 'show_image', 'vehicles-grid' ) );
 
 		// show_time_select: boolean in booking-form, enum in unified-search.

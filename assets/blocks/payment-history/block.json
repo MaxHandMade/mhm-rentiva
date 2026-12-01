@@ -88,10 +88,6 @@
             "type": "string",
             "default": "10"
         },
-        "hideNav": {
-            "type": "boolean",
-            "default": false
-        },
         "className": {
             "type": "string",
             "default": ""

@@ -49,7 +49,7 @@ trait SettingHasEffectGate
 
 	/**
 	 * The data-dependent groups ("surface|tag|key") whose fixture can not be built
-	 * while WooCommerce is loaded (hide_nav); pinned by equality.
+	 * while WooCommerce is loaded (none today); pinned by equality.
 	 *
 	 * @return list<string>
 	 */
@@ -161,14 +161,14 @@ trait SettingHasEffectGate
 
 		// A fixture may report "unavailable" only for the rows pinned in
 		// gate_unavailable(), and only while WooCommerce is loaded; then all of them
-		// must be reported. Their effect is proven by HideNavHasEffectTest instead.
+		// must be reported. Each needs its own proof elsewhere.
 		// Any other unavailable row -- or a pinned one that renders -- fails.
 		$expected = class_exists('WooCommerce') ? $this->gate_unavailable() : array();
 		$actual   = array_keys($unavailable);
 		sort($expected);
 		sort($actual);
 		fwrite(STDERR, "
-SettingHasEffectTest: data-dependent rows not rendered here (" . count($unavailable) . ", proven by HideNavHasEffectTest):
+SettingHasEffectTest: data-dependent rows not rendered here (" . count($unavailable) . "):
 " . implode("
 ", $unavailable) . "
 "); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- test diagnostics.

@@ -103,16 +103,16 @@ Note:
 ### 3.3 Account
 
 #### `[rentiva_my_bookings]`
-`class`, `hide_nav`, `limit`, `order`, `show_booking_dates`, `show_image`, `show_pagination`, `show_price`, `show_status_toggle`, `status`
+`class`, `limit`, `order`, `show_booking_dates`, `show_pagination`, `show_price`, `show_status_toggle`, `status`
 
 #### `[rentiva_my_favorites]`
 `class`, `columns`, `layout`, `limit`, `no_results_text`, `order`, `orderby`, `show_availability_status`, `show_booking_btn`, `show_booking_button`, `show_category`, `show_favorite_btn`, `show_features`, `show_image`, `show_price`, `show_rating`, `show_title`
 
 #### `[rentiva_payment_history]`
-`class`, `hide_nav`, `limit`, `order`, `orderby`, `show_booking_link`, `show_date`, `show_pagination`, `show_payment_method`, `status`
+`class`, `limit`, `order`, `orderby`, `show_booking_link`, `show_date`, `show_pagination`, `show_payment_method`, `status`
 
 #### `[rentiva_messages]`
-`class`, `hide_nav`, `show_avatar`, `show_thread_preview`
+`class`, `show_avatar`, `show_thread_preview`
 
 ### 3.4 Transfer
 
@@ -171,7 +171,7 @@ renders like the default.
 | `rentiva_unified_search` | `redirect_page` | `default` | A published page ID or a same-site URL sets the form action; anything else (including `0`) falls back to the global search results page. |
 | `rentiva_unified_search` | `search_layout` | `horizontal` | `horizontal` / `vertical`. The Elementor "Layout Style" control writes this key. **`layout` is no longer read** — use `search_layout`. |
 | `rentiva_my_bookings` | `show_booking_dates`, `show_status_toggle`, `show_price` | `1` | Columns of both tables. |
-| `rentiva_my_bookings` | `show_image` | `1` | The image column. **Takes effect only outside the WooCommerce account page** (the integrated page never shows it). |
+| `rentiva_my_bookings` | `show_image` | `1` | Retired: no editor offers it and it has no effect (the WooCommerce account page never shows the image column). Old content that carries it renders unchanged. |
 | `rentiva_my_bookings` | `show_pagination` | `1` | Pager over `limit`; the page comes from `?mhmrentiva_page=N` (out of range shows the last page; invalid shows page 1). The status/search filters run before paging. The block's "Limit Results" control now writes `limit`. |
 | `rentiva_my_favorites` | `orderby` | `added` | `added` (saved order; `order` does not apply), `name`, `price` (favourites without a price go last). Legacy `date` = `added`, `title` = `name`. |
 | `rentiva_my_favorites` | `layout` | `grid` | `grid` or `list` (one card per row). |
@@ -202,7 +202,7 @@ renders like the default.
 Notes:
 - `show_book_button` on `[rentiva_featured_vehicles]` → use `show_booking_button`.
 - `layout` on `[rentiva_unified_search]` → use `search_layout`.
-- `[rentiva_my_bookings]` `show_image` only takes effect outside the WooCommerce account page.
+- `hide_nav` (my bookings, payment history, messages) and `[rentiva_my_bookings]` `show_image` are retired: still accepted in old content, no longer offered, no effect.
 - Account lists page with the public query var `mhmrentiva_page` (core `paged` is redirected away on the WooCommerce endpoint).
 
 ---
@@ -217,10 +217,10 @@ Notes:
 | `mhm-rentiva/booking-form` | `rentiva_booking_form` | `vehicle_id`, `show_addons`, `show_vehicle_selector`, `form_title`, `enable_deposit`, `show_vehicle_info`, `show_time_select`, `className`, `startDate`, `endDate`, `defaultDays`, `redirectUrl` |
 | `mhm-rentiva/contact` | `rentiva_contact` | `showBookingIdField`, `showCompanyInfo`, `successMessage`, `className`, `type`, `title`, `description`, `showPhone`, `showCompany`, `showVehicleSelector`, `showPriority`, `showAttachment`, `redirectUrl`, `emailTo`, `autoReply`, `theme` |
 | `mhm-rentiva/featured-vehicles` | `rentiva_featured_vehicles` | `layout`, `showPrice`, `showRating`, `showCategory`, `showBookButton`, `showFeatures`, `showBrand`, `showCompareButton`, `showFavoriteButton`, `serviceType`, `filterCategories`, `sortBy`, `sortOrder`, `limit`, `columns`, `className`, `ids`, `autoplay`, `interval`, `maxFeatures`, `imageSize`, `viewAllUrl`, `viewAllText` |
-| `mhm-rentiva/messages` | `rentiva_messages` | `showThreadPreview`, `className`, `hideNav` |
-| `mhm-rentiva/my-bookings` | `rentiva_my_bookings` | `showVehicleImage`, `showBookingDates`, `showPrice`, `showStatus`, `filterStatus`, `sortOrder`, `showPagination`, `className`, `limit`, `hideNav` |
+| `mhm-rentiva/messages` | `rentiva_messages` | `showThreadPreview`, `className` |
+| `mhm-rentiva/my-bookings` | `rentiva_my_bookings` | `showBookingDates`, `showPrice`, `showStatus`, `filterStatus`, `sortOrder`, `showPagination`, `className`, `limit` |
 | `mhm-rentiva/my-favorites` | `rentiva_my_favorites` | `layout`, `showPrice`, `showAvailabilityStatus`, `showCategory`, `showBookButton`, `showRating`, `sortBy`, `sortOrder`, `columns`, `className`, `limit`, `showFavoriteButton`, `showImage`, `showTitle`, `showFeatures`, `noResultsText` |
-| `mhm-rentiva/payment-history` | `rentiva_payment_history` | `showPaymentMethod`, `showDate`, `showBookingLink`, `filterStatus`, `sortBy`, `sortOrder`, `showPagination`, `className`, `limit`, `hideNav` |
+| `mhm-rentiva/payment-history` | `rentiva_payment_history` | `showPaymentMethod`, `showDate`, `showBookingLink`, `filterStatus`, `sortBy`, `sortOrder`, `showPagination`, `className`, `limit` |
 | `mhm-rentiva/search-results` | `rentiva_search_results` | `layout`, `showPrice`, `showRating`, `showFilters`, `showSorting`, `showPagination`, `limit`, `showFavoriteButton`, `showCompareButton`, `className`, `showBookingButton`, `showTitle`, `showFeatures`, `showBadges`, `showViewToggle`, `defaultSort` |
 | `mhm-rentiva/testimonials` | `rentiva_testimonials` | `layout`, `showDate`, `showAuthorAvatar`, `showRating`, `showQuotes`, `filterRating`, `sortBy`, `sortOrder`, `columns`, `className`, `limit`, `vehicleId`, `showVehicle`, `showCustomer`, `autoRotate` |
 | `mhm-rentiva/transfer-results` | `rentiva_transfer_results` | `layout`, `showPrice`, `showVehicleDetails`, `showLuggageInfo`, `showPassengerCount`, `showBookButton`, `showRouteInfo`, `sortOrder`, `limit`, `showFavoriteButton`, `showCompareButton`, `className`, `columns` |
@@ -518,16 +518,13 @@ This matrix enforces the Render Parity Rule. It compares the explicit defaults a
 | :--- | :--- | :--- | :--- | :--- |
 | `className` | `""` | *N/A* | Schema: string (maps to `class`) | ⚠️ Block Only |
 | `filterStatus` | `all` | *N/A* | Schema: enum (maps to `status`) | ⚠️ Block Only |
-| `hide_nav` | *N/A* | `false` | Schema: bool | ⚠️ SC Only |
 | `limit` | `10` | `10` | Schema: int | ✅ |
 | `order` | *N/A* | `DESC` | Schema: enum | ⚠️ SC Only |
 | `showBookingDates` | `true` | *N/A* | Schema: bool (maps to `show_booking_dates`) | ⚠️ Block Only |
 | `showPagination` | `true` | *N/A* | Schema: bool (maps to `show_pagination`) | ⚠️ Block Only |
 | `showPrice` | `true` | *N/A* | Schema: bool (maps to `show_price`) | ⚠️ Block Only |
 | `showStatus` | `true` | *N/A* | Schema: bool (maps to `show_status_toggle`) | ⚠️ Block Only |
-| `showVehicleImage` | `true` | *N/A* | Schema: bool (maps to `show_image`) | ⚠️ Block Only |
 | `show_booking_dates` | *N/A* | `1` | Schema: bool | ⚠️ SC Only |
-| `show_image` | *N/A* | `1` | Schema: bool | ⚠️ SC Only |
 | `show_pagination` | *N/A* | `1` | Schema: bool | ⚠️ SC Only |
 | `show_price` | *N/A* | `1` | Schema: bool | ⚠️ SC Only |
 | `show_status_toggle` | *N/A* | `1` | Schema: bool | ⚠️ SC Only |
@@ -567,7 +564,6 @@ This matrix enforces the Render Parity Rule. It compares the explicit defaults a
 | :--- | :--- | :--- | :--- | :--- |
 | `className` | `""` | *N/A* | Schema: string (maps to `class`) | ⚠️ Block Only |
 | `filterStatus` | `all` | *N/A* | Schema: enum (maps to `status`) | ⚠️ Block Only |
-| `hide_nav` | *N/A* | `false` | Schema: bool | ⚠️ SC Only |
 | `limit` | `10` | `10` | Schema: int | ✅ |
 | `order` | *N/A* | `desc` | Schema: enum | ⚠️ SC Only |
 | `orderby` | *N/A* | `date` | Schema: enum (`date`, `amount`) | ⚠️ SC Only |
@@ -694,7 +690,6 @@ This matrix enforces the Render Parity Rule. It compares the explicit defaults a
 | Attribute | Block (`block.json`) | Shortcode Class | Canonical `Allowlist` | Match |
 | :--- | :--- | :--- | :--- | :--- |
 | `className` | `""` | *N/A* | Schema: string (maps to `class`) | ⚠️ Block Only |
-| `hide_nav` | *N/A* | `false` | Schema: bool | ⚠️ SC Only |
 | `showThreadPreview` | `false` | *N/A* | Schema: bool (maps to `show_thread_preview`) | ⚠️ Block Only |
 | `show_thread_preview` | *N/A* | `0` | Schema: bool | ⚠️ SC Only |
 

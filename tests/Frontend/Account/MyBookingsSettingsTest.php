@@ -131,9 +131,10 @@ final class MyBookingsSettingsTest extends WP_UnitTestCase
 	/**
 	 * Dates, Status and Amount: header and cells follow their flag on every surface
 	 * (PR D: one table, the Upcoming section's two rows).
-	 * The vehicle image column also needs a page that is not integrated (no
-	 * WooCommerce), so it is proven on the template with the non-WooCommerce
-	 * navigation, the way HideNavHasEffectTest proves hide_nav.
+	 * The vehicle image column needs a page that is not integrated (no
+	 * WooCommerce), so it is checked on the template with a navigation. No
+	 * editor surface offers the setting any more; pages that still carry it
+	 * render as before.
 	 */
 	public function test_columns_follow_flags(): void
 	{
@@ -188,12 +189,12 @@ final class MyBookingsSettingsTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('rvs-account-bookings__thumb', $hidden, 'show_image off hides the thumbnails.');
 		$this->assertStringNotContainsString('rvs-account-bookings__thumb', $this->shortcode(''), 'An integrated page has no thumbnail (unchanged).');
 
-		// Each surface hands show_image over to the renderer.
-		$this->assertFalse($this->received_flag('show_image', fn() => $this->block(array( 'showVehicleImage' => false ))));
-		$this->assertTrue($this->received_flag('show_image', fn() => $this->block(array())));
-		$this->assertFalse($this->received_flag('show_image', fn() => $this->widget(array( 'show_image' => '' ))));
-		$this->assertTrue($this->received_flag('show_image', fn() => $this->widget(array())));
-		$this->assertFalse($this->received_flag('show_image', fn() => $this->shortcode('show_image="0"')));
+		// Old content: a block or widget saved with the retired settings
+		// renders exactly like one without them.
+		$same = static fn (string $html): string => (string) preg_replace('/rvs-acc-\d+/', 'rvs-acc-N', $html);
+		$this->assertSame($same($this->block(array())), $same($this->block(array( 'showVehicleImage' => false, 'hideNav' => true ))));
+		$this->assertSame($same($this->widget(array())), $same($this->widget(array( 'show_image' => '', 'hide_nav' => 'yes' ))));
+		$this->assertSame($same($this->shortcode('')), $same($this->shortcode('show_image="0" hide_nav="1"')));
 	}
 
 	/**
@@ -415,26 +416,6 @@ final class MyBookingsSettingsTest extends WP_UnitTestCase
 	{
 		preg_match_all('#<td class="rvs-account-bookings__no"[^>]*>\#(\d+)</td>#', \MHMRentiva\Tests\Support\CanonicalHtml::of($html), $m);
 		return array_map('intval', $m[1]);
-	}
-
-	/**
-	 * Whether the renderer received $flag as on, read off the shortcode's _html filter.
-	 */
-	private function received_flag(string $flag, callable $render): bool
-	{
-		$seen   = null;
-		$filter = static function ($html, $atts) use (&$seen) {
-			$seen ??= (array) $atts;
-			return $html;
-		};
-		add_filter('mhmrentiva_shortcodes_rentiva_my_bookings_html', $filter, 10, 2);
-		try {
-			$render();
-		} finally {
-			remove_filter('mhmrentiva_shortcodes_rentiva_my_bookings_html', $filter, 10);
-		}
-		$this->assertNotNull($seen, 'The shortcode _html filter never ran.');
-		return ! in_array($seen[ $flag ] ?? '1', array( '0', 0, false, 'false', 'no' ), true);
 	}
 
 	/**

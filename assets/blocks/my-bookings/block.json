@@ -42,10 +42,6 @@
         }
     },
     "attributes": {
-        "showVehicleImage": {
-            "type": "boolean",
-            "default": true
-        },
         "showBookingDates": {
             "type": "boolean",
             "default": true
@@ -86,10 +82,6 @@
         "limit": {
             "type": "string",
             "default": "10"
-        },
-        "hideNav": {
-            "type": "boolean",
-            "default": false
         },
         "className": {
             "type": "string",

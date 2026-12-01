@@ -243,12 +243,10 @@ final class ParityLabels {
 			'image_size'                    => __( 'Image Size', 'mhm-rentiva' ),
 			// my-bookings.
 			'show_image'                    => __( 'Show Image', 'mhm-rentiva' ),
-			'my-bookings:show_image'        => __( 'Show Vehicle Image', 'mhm-rentiva' ),
 			'show_booking_dates'            => __( 'Show Booking Dates', 'mhm-rentiva' ),
 			'show_price'                    => __( 'Show Price', 'mhm-rentiva' ),
 			'show_status_toggle'            => __( 'Show Status', 'mhm-rentiva' ),
 			'show_pagination'               => __( 'Show Pagination', 'mhm-rentiva' ),
-			'hide_nav'                      => __( 'Hide Navigation', 'mhm-rentiva' ),
 			// my-favorites.
 			'layout'                        => __( 'Layout', 'mhm-rentiva' ),
 			'show_availability_status'      => __( 'Show Availability Status', 'mhm-rentiva' ),

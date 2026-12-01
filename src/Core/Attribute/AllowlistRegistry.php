@@ -893,6 +893,34 @@ final class AllowlistRegistry {
     ];
 
     /**
+     * Attributes that are still accepted but no longer offered: older pages,
+     * blocks and shortcodes carry them. They have no effect (the mapper drops
+     * them without noting an unknown attribute), and the pages render as before.
+     */
+    private const IGNORED_LEGACY = [
+        'rentiva_my_bookings'     => [ 'hide_nav', 'show_image' ],
+        'rentiva_payment_history' => [ 'hide_nav' ],
+        'rentiva_messages'        => [ 'hide_nav' ],
+    ];
+
+    /**
+     * Whether $key (any alias) is an attribute the tag still accepts and ignores.
+     *
+     * @param string $tag Shortcode tag.
+     * @param string $key Raw attribute key.
+     */
+    public static function is_ignored_legacy(string $tag, string $key): bool
+    {
+        $legacy = self::IGNORED_LEGACY[ $tag ] ?? [];
+        if ([] === $legacy) {
+            return false;
+        }
+        $canonical = KeyNormalizer::normalize($key, array_intersect_key(self::ALLOWLIST, array_flip($legacy)));
+
+        return in_array($canonical, $legacy, true);
+    }
+
+    /**
      * Per-tag attribute mapping.
      * This defines which shortcode/block supports which attributes from the ALLOWLIST.
      */
@@ -1133,7 +1161,8 @@ final class AllowlistRegistry {
             ],
             'order',
             'show_pagination',
-            'hide_nav',
+            // hide_nav is no longer offered: it only hides Rentiva's own account
+            // navigation, which WooCommerce's account menu replaces on every site.
             // show_invoice_download, show_transaction_id and limit_results were
             // removed.
         ],
@@ -1164,7 +1193,6 @@ final class AllowlistRegistry {
         'rentiva_my_bookings'           => [
             'limit',
             'class',
-            'show_image',
             'show_booking_dates',
             'show_price',
             'show_status_toggle',
@@ -1174,7 +1202,8 @@ final class AllowlistRegistry {
             // show_details_link were removed.
             // Empty: each section's own pickup order (AccountBookingsQuery::segment_ids()).
             'order' => [ 'values' => [ '', 'asc', 'desc', 'ASC', 'DESC' ] ],
-            'hide_nav',
+            // hide_nav and show_image are no longer offered: the navigation is
+            // WooCommerce's, and the image column is off on that page by design.
         ],
         'rentiva_featured_vehicles'     => [
             'ids',

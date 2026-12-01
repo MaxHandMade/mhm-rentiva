@@ -49,21 +49,11 @@ final class SettingHasEffectTest extends WP_UnitTestCase
 	}
 
 	/**
-	 * hide_nav: AccountRenderer::get_navigation() returns [] whenever WooCommerce is
-	 * loaded, so these rows can not render an effect here; HideNavHasEffectTest
-	 * proves it link by link. Pinned by equality (SettingHasEffectGate).
-	 * my-bookings show_image (Task 7a): the Img column needs the same non-integrated
-	 * page; MyBookingsSettingsTest::test_columns_follow_flags proves it on the
-	 * template with that navigation, and that each surface hands the flag over.
+	 * No setting is pinned as unavailable under WooCommerce: the two that were
+	 * (hide_nav on the account lists, my-bookings show_image) are no longer
+	 * offered on any editor surface.
 	 */
-	public const UNAVAILABLE_UNDER_WOOCOMMERCE = array(
-		'block|rentiva_my_bookings|hide_nav',
-		'elementor|rentiva_my_bookings|hide_nav',
-		'block|rentiva_my_bookings|show_image',
-		'elementor|rentiva_my_bookings|show_image',
-		'block|rentiva_payment_history|hide_nav',
-		'elementor|rentiva_payment_history|hide_nav',
-	);
+	public const UNAVAILABLE_UNDER_WOOCOMMERCE = array();
 
 	protected function gate_unavailable(): array
 	{
@@ -125,12 +115,14 @@ final class SettingHasEffectTest extends WP_UnitTestCase
 	 * maxPhotos, minReviewLength) and Elementor -15 (their fifteen parity controls).
 	 * Aşama 2 PR 3: block -1 / Elementor -1 (unified search show_rental_tab -- the
 	 * strip has no tabs; setting-effect-removed.php).
+	 * No-effect account settings: block -3 / Elementor -3 (my-bookings hide_nav and
+	 * show_image, payment-history hide_nav).
 	 */
 	protected function gate_floors(): array
 	{
 		return array(
-			'block'     => 202,
-			'elementor' => 228,
+			'block'     => 199,
+			'elementor' => 225,
 		);
 	}
 
