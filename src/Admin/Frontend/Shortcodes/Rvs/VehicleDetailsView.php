@@ -121,7 +121,7 @@ final class VehicleDetailsView {
 
 	/**
 	 * The requested window, completed with the search strip's defaults
-	 * (tomorrow 10:00 -> + max(3, minimum rental days)).
+	 * (tomorrow 10:00 -> + the default rental days, at least the minimum).
 	 *
 	 * No pickup location: the car is picked up and returned at its own point
 	 * (LocationContext::for_vehicle), so a location in the request -- the URL,
