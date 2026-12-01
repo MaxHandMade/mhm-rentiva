@@ -97,6 +97,22 @@ $mhmrentiva_fav_label   = $mhmrentiva_card['favorite']['active'] ? __('Remove fr
 				<span class="rvs-card__rating"><?php echo wp_kses_post($mhmrentiva_rating); ?></span>
 			<?php endif; ?>
 		</div>
+		<?php
+		/**
+		 * The "who provides this car" line under the title. Lite has no dealer
+		 * data and prints nothing; an add-on fills it. Same contract as the
+		 * vehicle details page's mhmrentiva_vehicle_details_dealer_line, except
+		 * the value is markup (a name with a link or a badge), run through
+		 * wp_kses_post() here, so the callback escapes what it puts in.
+		 *
+		 * @param string $line       Already-escaped markup; empty draws nothing.
+		 * @param int    $vehicle_id The vehicle.
+		 */
+		$mhmrentiva_dealer_line = (string) apply_filters('mhmrentiva_vehicle_card_dealer_line', '', (int) $mhmrentiva_card['id']);
+		if ('' !== $mhmrentiva_dealer_line) :
+			?>
+			<div class="rvs-card__dealer" data-testid="vehicle-card-dealer"><?php echo wp_kses_post($mhmrentiva_dealer_line); ?></div>
+		<?php endif; ?>
 
 		<?php if ('' !== $mhmrentiva_card['status']) : ?>
 			<span class="rvs-tag rvs-card__status <?php echo $mhmrentiva_card['available'] ? 'rvs-tag--info is-available' : 'rvs-tag--alert is-unavailable'; ?>"><?php echo esc_html($mhmrentiva_card['status']); ?></span>

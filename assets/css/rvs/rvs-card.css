@@ -261,6 +261,32 @@
 	flex: none;
 }
 
+/* Who provides the car: one small muted line under the title. Empty unless an
+   add-on fills mhmrentiva_vehicle_card_dealer_line. */
+.rvs-shell .rvs-card__dealer {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	color: var(--rvs-muted);
+	font-size: 13px;
+}
+
+.rvs-shell .rvs-card__dealer .rvs-tag {
+	background: var(--rvs-accent-100);
+	color: var(--rvs-accent-text);
+}
+
+.rvs-shell .rvs-card__dealer a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.rvs-shell .rvs-card__dealer a:hover,
+.rvs-shell .rvs-card__dealer a:focus-visible {
+	text-decoration: underline;
+}
+
 /* Booked on the searched dates: a quieter card -- no price, no booking --
    with the earliest free time and a link to that window. */
 .rvs-shell .rvs-card.is-booked {
