@@ -5,7 +5,7 @@ Requires at least: 7.0
 Tested up to:      7.1
 Requires PHP:      8.1
 Requires Plugins:  woocommerce
-Stable tag:        6.4.1
+Stable tag:        6.5.0
 License:           GPLv2 or later
 License URI:       http://www.gnu.org/licenses/gpl-2.0.html
 Plugin URI:        https://wpalemi.com/rentiva/
@@ -214,6 +214,20 @@ ordinary visitors can also send re-opens the bypass this default closes.
 
 WordPress.org shows at most 5,000 characters of this section, so it lists what a site owner needs for the release since the version in the directory. The complete history, in English and Turkish, ships with the plugin as changelog.json and changelog-tr.json.
 
+= 6.5.0 =
+* Rentiva Pro users: update Pro to 6.7.0 after this release; Pro 6.6.0 keeps working until then. No database step runs on this update.
+* After you update: clear your page cache, so that pages cached by 6.4.x pick up the new booking card and My Account markup.
+* Note for themes: overrides of templates/partials/vehicle-details/booking-card.php, templates/partials/rvs/*.php or templates/account/booking-detail.php keep their old copy without the remaining-payment lines. Update them.
+* New: Settings > Booking > Remaining payment. "At pickup", the default, works as before. With "Online", the customer pays the rest through a payment link before free cancellation ends (from My Account, a reminder e-mail 24 hours before, or a link you send); a booking still unpaid at the deadline is cancelled without a refund. Bookings made before the update are not changed.
+* New: with Online, a deposit is offered only when there is time to pay the rest, and the booking is paid on its own in the cart; coupons cannot be used on it for now.
+* Added: German, French, Italian, Brazilian Portuguese and Spanish translations ship with the plugin, next to Turkish.
+* Security: the customer CSV export escapes formulas after separators and line breaks too (;-separated locales such as Turkish and German). The receipt upload label and the gallery viewer's image address are no longer read as HTML.
+* Changed: a declined card no longer cancels the booking; the customer can pay again until the payment deadline.
+* Changed: the My Account menu is a row of tabs above the content. Admin screens share one look, with notices under the page title.
+* Fixed: a deposit booking could cost one cent more than its total. On stores that enter prices without tax, re-pricing left the remaining amount short by the deposit's tax. An old remaining-payment link could clear a newer debt.
+* Fixed: moving a booking while its deposit payment is in progress keeps its remaining amount. E-mails show their boxes and buttons again. "%10" is no longer cut from saved text. The thank-you page of a cancelled rental no longer asks for payment.
+* Fixed: phone layouts of the admin lists, the dashboard and the booking form's add-ons.
+
 = 6.4.1 =
 * Fixed: a customer whose account WooCommerce creates, at checkout or in My Account, gets one welcome e-mail, WooCommerce's own new-account e-mail, instead of that and Rentiva's welcome. If that WooCommerce e-mail is switched off (WooCommerce > Settings > Emails), Rentiva's welcome is still sent.
 * Fixed: the bookings calendar summary shows the pickup and return times, the total with your shop's currency, formatted as in the bookings list, and dates in your site's date and time format.
@@ -222,24 +236,12 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 * Fixed: a fresh install no longer writes a "Table ... doesn't exist" database error to the log.
 
 = 6.4.0 =
-* Before you update: Rentiva requires WordPress 7.0 or newer (was 6.7); current WooCommerce requires 7.0 as well.
-* After you update: clear your page cache (your host's cache, LiteSpeed Cache, WP Rocket and the like). A page cached by 6.3.x keeps the old booking form and calendar markup, which the new scripts do not drive, until it is cleared.
-* Note for themes: a theme that overrides templates/shortcodes/*, templates/partials/* or templates/account/*.php keeps its old markup, which the new scripts and styles no longer drive. Remove or update those overrides.
-* Rentiva Pro users: update Pro to 6.5.0 after this release; Pro 6.4.x keeps working until then.
-* New: a redesigned search strip, results page and vehicle card. Results have a Category filter, removable filter chips, a comparison bar (up to 3 vehicles) and a filter drawer on phones. With search dates every card shows the total for the rental, required services included.
-* New: My Account follows the new design. The dashboard shows the next rental; the booking page shows progress, payment and when free cancellation ends; My bookings is split into Upcoming, Past and Cancelled; a printable Booking summary (not an invoice).
-* New: an optional rental agreement on the booking form (Settings > Booking > Rental agreement, off by default). The time and the version of the text the customer accepted are stored with the booking.
-* Changed: taxes come only from WooCommerce > Settings > Tax; Rentiva's own tax settings are removed. The tax charged does not change.
-* Fixed: the booking form quotes exactly what is charged. Seasonal pricing reaches the payment and the stored booking total.
-* Fixed: WooCommerce checkout bookings stored their times off by the site's UTC offset (three hours in Istanbul), so a late-evening booking could overlap another. A one-time step on update corrects existing bookings.
-* Fixed: a booking entered by hand and paid outside the site is no longer cancelled after the payment deadline. A failed remaining-balance payment no longer cancels the booking.
-* Fixed: a booking refunded in full before the rental no longer holds the vehicle. Payment Management refunds are no longer refused a day after booking.
-* Changed: the classic cart replaces the Cart block only when the cart holds a rental. The availability calendar shows 2 months by default and partly free days; a calendar whose vehicle no longer exists shows "Vehicle not found." instead of another vehicle.
-* Changed: the customer's upload is called "Upload bank receipt" and is accepted only while a booking awaits payment or confirmation and no money has been received. Payment history shows the amount actually paid.
-* Fixed: with page caching for visitors, one visitor's results are no longer shown to another. Personal data export and erasure include bookings in the trash.
-* Security: the REST nonce is printed only on the pages that need it.
+* Requires WordPress 7.0. A new search strip, results page, vehicle card and My Account design; an optional rental agreement on the booking form; taxes come only from WooCommerce > Settings > Tax, and the booking form quotes exactly what is charged. Coming from 6.3.x: clear your page cache after updating, and update template overrides. The complete list is in changelog.json.
 
 == Upgrade Notice ==
+
+= 6.5.0 =
+Adds an optional online payment of the remaining amount (Settings > Booking > Remaining payment; At pickup stays the default) and five bundled translations, and escapes formulas in the customer CSV. Rentiva Pro: update Pro to 6.7.0 after this.
 
 = 6.4.1 =
 Fixes the bookings calendar summary (times, prices, dates) and dashboard dates, and sends one welcome e-mail when WooCommerce creates the customer's account.
