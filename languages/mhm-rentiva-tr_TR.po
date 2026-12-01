@@ -19810,6 +19810,18 @@ msgstr "Kalanı son tarihe kadar çevrimiçi ödenen bir rezervasyonda kupon kul
 msgid "This booking has a payment in progress, so it cannot be moved between the site's vehicles and vendor vehicles. Wait for the payment or cancel its order, then try again."
 msgstr "Bu rezervasyonun devam eden bir ödemesi var; bu nedenle sitenin araçlarıyla bayi araçları arasında taşınamaz. Ödemenin tamamlanmasını bekleyin ya da siparişini iptal edip yeniden deneyin."
 
+#: src/Admin/Booking/Helpers/CancellationHandler.php:992
+msgid "A booking has been cancelled."
+msgstr "Bir rezervasyon iptal edildi."
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:977
+msgid "Cancelled by:"
+msgstr "İptal eden:"
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1000
+msgid "View Booking"
+msgstr "Rezervasyonu görüntüle"
+
 #~ msgid "A paid booking cannot be moved to a vehicle whose remaining payment is collected differently. Cancel it and create a new booking."
 #~ msgstr "Ödenmiş bir rezervasyon, kalan ödemesi farklı şekilde alınan bir araca taşınamaz. Rezervasyonu iptal edip yeni bir rezervasyon oluşturun."
 

@@ -635,7 +635,7 @@ final class CancellationHandler {
 			// change above already sent it, as the `booking_cancelled`
 			// template (BookingNotifications), and a second one from here was
 			// the customer's second e-mail for one cancellation.
-			self::send_cancellation_email( $booking_id, $reason );
+			self::send_cancellation_email( $booking_id, $reason, $user_id );
 
 			// Process refund if payment was made. $system is deliberately NOT
 			// carried past this point: it is attribution information about
@@ -897,12 +897,15 @@ final class CancellationHandler {
 	 * this handler reached the customer twice, and switching the "Booking
 	 * cancelled" template off left this one going out. The customer's notice
 	 * now comes only from BookingNotifications (template `booking_cancelled`).
+	 * The admin copy has its own body, written for the person running the
+	 * site rather than the customer's greeting.
 	 *
 	 * @param int    $booking_id Booking ID
 	 * @param string $reason Cancellation reason
+	 * @param int    $user_id The user who cancelled; 0 for the system.
 	 * @return bool True if the admin copy was sent, false otherwise
 	 */
-	private static function send_cancellation_email( int $booking_id, string $reason = '' ): bool {
+	private static function send_cancellation_email( int $booking_id, string $reason = '', int $user_id = 0 ): bool {
 		// Check if cancellation emails are enabled
 		if ( ! SettingsCore::get( 'mhmrentiva_booking_send_confirmation_emails', '1' ) ) {
 			return false;
@@ -915,96 +918,86 @@ final class CancellationHandler {
 			return false;
 		}
 
-		// Get booking details
-		$vehicle_id    = (int) get_post_meta( $booking_id, '_mhmrentiva_vehicle_id', true );
-		$vehicle_name  = get_the_title( $vehicle_id );
-		$pickup_date   = get_post_meta( $booking_id, '_mhmrentiva_pickup_date', true );
-		$dropoff_date  = get_post_meta( $booking_id, '_mhmrentiva_dropoff_date', true );
-		$customer_name = get_post_meta( $booking_id, '_mhmrentiva_customer_name', true );
-
-		// Email template
-		$template_path = MHMRENTIVA_PLUGIN_DIR . 'templates/emails/booking-cancelled.html.php';
-
-		// Fallback to simple HTML if template doesn't exist
-		if ( file_exists( $template_path ) ) {
-			ob_start();
-			include $template_path;
-			$message = ob_get_clean();
-		} else {
-			$message = self::get_default_cancellation_email_content(
-				$customer_name,
-				$booking_id,
-				$vehicle_name,
-				$pickup_date,
-				$dropoff_date,
-				$reason
-			);
+		// Send copy to admin if admin notifications are enabled
+		if ( '1' !== SettingsCore::get( 'mhmrentiva_booking_admin_notifications', '1' ) ) {
+			return false;
 		}
 
-		// Email headers
-		$headers = array(
-			'Content-Type: text/html; charset=UTF-8',
+		$vehicle_id = (int) get_post_meta( $booking_id, '_mhmrentiva_vehicle_id', true );
+		$actor      = $user_id > 0 ? get_userdata( $user_id ) : false;
+
+		$message = self::get_admin_cancellation_email_content(
+			$booking_id,
+			(string) get_post_meta( $booking_id, '_mhmrentiva_customer_name', true ),
+			(string) $customer_email,
+			(string) get_the_title( $vehicle_id ),
+			(string) get_post_meta( $booking_id, '_mhmrentiva_pickup_date', true ),
+			(string) get_post_meta( $booking_id, '_mhmrentiva_dropoff_date', true ),
+			$reason,
+			$actor ? (string) $actor->display_name : __( 'System', 'mhm-rentiva' )
 		);
 
-		$sent = false;
+		$admin_email   = \MHMRentiva\Admin\Settings\Groups\EmailSettings::admin_delivery_address( 'booking' );
+		$admin_subject = sprintf(
+			/* translators: %d placeholder. */
+			__( '[ADMIN] Booking Cancelled - #%d', 'mhm-rentiva' ),
+			// The number the customer and every other email show.
+			mhmrentiva_get_display_id( (int) $booking_id )
+		);
 
-		// Send copy to admin if admin notifications are enabled
-		$admin_notifications = SettingsCore::get( 'mhmrentiva_booking_admin_notifications', '1' );
-		if ( '1' === $admin_notifications ) {
-			$admin_email   = \MHMRentiva\Admin\Settings\Groups\EmailSettings::admin_delivery_address( 'booking' );
-			$admin_subject = sprintf(
-				/* translators: %d placeholder. */
-				__( '[ADMIN] Booking Cancelled - #%d', 'mhm-rentiva' ),
-				// The number the customer and every other email show.
-				mhmrentiva_get_display_id( (int) $booking_id )
-			);
-			$sent = wp_mail( $admin_email, $admin_subject, $message, $headers );
-		}
-
-		return $sent;
+		return wp_mail( $admin_email, $admin_subject, $message, array( 'Content-Type: text/html; charset=UTF-8' ) );
 	}
 
 	/**
-	 * Get default cancellation email content
+	 * Body of the admin copy of a cancellation: who cancelled, which booking,
+	 * the customer's contact details and a link to the booking in wp-admin.
 	 *
-	 * @param string $customer_name Customer name
-	 * @param int    $booking_id Booking ID
-	 * @param string $vehicle_name Vehicle name
-	 * @param string $pickup_date Pickup date
-	 * @param string $dropoff_date Dropoff date
-	 * @param string $reason Cancellation reason
+	 * @param int    $booking_id     Booking ID
+	 * @param string $customer_name  Customer name
+	 * @param string $customer_email Customer e-mail
+	 * @param string $vehicle_name   Vehicle name
+	 * @param string $pickup_date    Pickup date
+	 * @param string $dropoff_date   Dropoff date
+	 * @param string $reason         Cancellation reason
+	 * @param string $cancelled_by   Name of whoever cancelled
 	 * @return string Email HTML content
 	 */
-	private static function get_default_cancellation_email_content(
-		string $customer_name,
+	private static function get_admin_cancellation_email_content(
 		int $booking_id,
+		string $customer_name,
+		string $customer_email,
 		string $vehicle_name,
 		string $pickup_date,
 		string $dropoff_date,
-		string $reason
+		string $reason,
+		string $cancelled_by
 	): string {
-		$html  = '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">';
-		$html .= '<div style="max-width: 600px; margin: 0 auto; padding: 20px; background: #f9f9f9;">';
-		$html .= '<h2 style="color: #dc3545;">' . esc_html__( 'Booking Cancelled', 'mhm-rentiva' ) . '</h2>';
-		/* translators: %s placeholder. */
-		$html .= '<p>' . sprintf( esc_html__( 'Hello %s,', 'mhm-rentiva' ), esc_html( $customer_name ) ) . '</p>';
-		$html .= '<p>' . esc_html__( 'Your booking has been cancelled successfully.', 'mhm-rentiva' ) . '</p>';
-
-		$html .= '<div style="background: white; padding: 15px; margin: 20px 0; border-left: 4px solid #dc3545;">';
-		$html .= '<p><strong>' . esc_html__( 'Booking Details:', 'mhm-rentiva' ) . '</strong></p>';
-		$html .= '<p><strong>' . esc_html__( 'Booking ID:', 'mhm-rentiva' ) . '</strong> #' . esc_html( $booking_id ) . '</p>';
-		$html .= '<p><strong>' . esc_html__( 'Vehicle:', 'mhm-rentiva' ) . '</strong> ' . esc_html( $vehicle_name ) . '</p>';
-		$html .= '<p><strong>' . esc_html__( 'Pickup Date:', 'mhm-rentiva' ) . '</strong> ' . esc_html( $pickup_date ) . '</p>';
-		$html .= '<p><strong>' . esc_html__( 'Dropoff Date:', 'mhm-rentiva' ) . '</strong> ' . esc_html( $dropoff_date ) . '</p>';
-
-		if ( ! empty( $reason ) ) {
-			$html .= '<p><strong>' . esc_html__( 'Reason:', 'mhm-rentiva' ) . '</strong> ' . esc_html( $reason ) . '</p>';
+		$rows = array(
+			array( __( 'Booking No:', 'mhm-rentiva' ), '#' . mhmrentiva_get_display_id( $booking_id ) ),
+			array( __( 'Cancelled by:', 'mhm-rentiva' ), $cancelled_by ),
+			array( __( 'Customer:', 'mhm-rentiva' ), $customer_name ),
+			array( __( 'Email:', 'mhm-rentiva' ), $customer_email ),
+			array( __( 'Vehicle:', 'mhm-rentiva' ), $vehicle_name ),
+			array( __( 'Pickup Date:', 'mhm-rentiva' ), $pickup_date ),
+			array( __( 'Dropoff Date:', 'mhm-rentiva' ), $dropoff_date ),
+		);
+		if ( '' !== $reason ) {
+			$rows[] = array( __( 'Reason:', 'mhm-rentiva' ), $reason );
 		}
-		$html .= '</div>';
 
-		$html .= '<p>' . esc_html__( 'If a refund applies to this booking, you will receive a separate refund notice with the amount and how it will reach you.', 'mhm-rentiva' ) . '</p>';
-		$html .= '<p>' . esc_html__( 'Thank you for choosing our service.', 'mhm-rentiva' ) . '</p>';
-		$html .= '<p style="margin-top: 30px; font-size: 12px; color: #666;">' . esc_html( get_bloginfo( 'name' ) ) . '</p>';
+		$link = get_edit_post_link( $booking_id, '' ) ?: admin_url( 'post.php?post=' . $booking_id . '&action=edit' );
+
+		$html  = '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">';
+		$html .= '<div style="max-width: 600px; margin: 0 auto; padding: 20px;">';
+		$html .= '<p>' . esc_html__( 'A booking has been cancelled.', 'mhm-rentiva' ) . '</p>';
+		$html .= '<h2 style="color: #555; border-bottom: 2px solid #eee; padding-bottom: 10px;">' . esc_html__( 'Booking Cancelled', 'mhm-rentiva' ) . '</h2>';
+		$html .= '<table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">';
+		foreach ( $rows as $row ) {
+			$html .= '<tr><td style="padding: 10px 0; border-bottom: 1px solid #eee; color: #777; width: 40%;"><strong>' . esc_html( $row[0] ) . '</strong></td>';
+			$html .= '<td style="padding: 10px 0; border-bottom: 1px solid #eee; text-align: right;">' . esc_html( $row[1] ) . '</td></tr>';
+		}
+		$html .= '</table>';
+		$html .= '<div style="text-align: center; margin-top: 20px;"><a href="' . esc_url( $link ) . '" style="display: inline-block; background: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px;">' . esc_html__( 'View Booking', 'mhm-rentiva' ) . '</a></div>';
 		$html .= '</div></body></html>';
 
 		return $html;

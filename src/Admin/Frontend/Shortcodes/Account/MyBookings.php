@@ -36,9 +36,6 @@ final class MyBookings extends AbstractAccountShortcode {
 			'status'             => '',
 			// Empty: each section's own pickup order. ASC / DESC: by created date.
 			'order'              => '',
-			'hide_nav'           => false,
-			// These gate markup that was unconditional, so on by default.
-			'show_image'         => '1',
 			'show_booking_dates' => '1',
 			'show_status_toggle' => '1',
 			'show_price'         => '1',

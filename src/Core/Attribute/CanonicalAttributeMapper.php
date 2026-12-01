@@ -38,6 +38,11 @@ final class CanonicalAttributeMapper {
         foreach ($attributes as $raw_key => $value) {
             $canonical_key = KeyNormalizer::normalize($raw_key, $schema);
 
+            // Accepted but no longer offered: ignored, not an unknown attribute.
+            if (! isset($schema[ $canonical_key ]) && AllowlistRegistry::is_ignored_legacy($tag, (string) $raw_key)) {
+                continue;
+            }
+
             // Strict mode: Drop unknown
             if ($strict && ! isset($schema[ $canonical_key ])) {
                 self::log_unknown($tag, $raw_key);

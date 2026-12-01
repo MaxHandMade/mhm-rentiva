@@ -24,10 +24,6 @@ return array(
 	array( 'surface' => 'block', 'tag' => 'rentiva_featured_vehicles', 'key' => 'view_all_text', 'fixture' => 'view_all_url', 'reason' => 'the link text renders only next to a view-all link; added by Task 0 (not in the table)' ),
 
 	// rentiva_my_bookings.
-	array( 'surface' => 'block', 'tag' => 'rentiva_my_bookings', 'key' => 'hide_nav', 'fixture' => 'without_woocommerce', 'reason' => 'AccountRenderer::get_navigation() returns [] whenever WooCommerce is active' ),
-	array( 'surface' => 'elementor', 'tag' => 'rentiva_my_bookings', 'key' => 'hide_nav', 'fixture' => 'without_woocommerce', 'reason' => 'AccountRenderer::get_navigation() returns [] whenever WooCommerce is active' ),
-	array( 'surface' => 'block', 'tag' => 'rentiva_my_bookings', 'key' => 'show_image', 'fixture' => 'without_woocommerce', 'reason' => 'the Img column renders only on a page that is not integrated (bookings.php), and get_navigation() returns [] whenever WooCommerce is active; added by Task 7a (table: extend ! $is_integrated with show_image)' ),
-	array( 'surface' => 'elementor', 'tag' => 'rentiva_my_bookings', 'key' => 'show_image', 'fixture' => 'without_woocommerce', 'reason' => 'the Img column renders only on a page that is not integrated (bookings.php), and get_navigation() returns [] whenever WooCommerce is active; added by Task 7a (table: extend ! $is_integrated with show_image)' ),
 	array( 'surface' => 'block', 'tag' => 'rentiva_my_bookings', 'key' => 'show_pagination', 'fixture' => 'one_booking_per_page', 'reason' => 'the pager renders only when there is more than one page; added by Task 7a' ),
 	array( 'surface' => 'elementor', 'tag' => 'rentiva_my_bookings', 'key' => 'show_pagination', 'fixture' => 'one_booking_per_page', 'reason' => 'the pager renders only when there is more than one page; added by Task 7a' ),
 
@@ -40,8 +36,6 @@ return array(
 	array( 'surface' => 'elementor', 'tag' => 'rentiva_my_favorites', 'key' => 'show_features', 'fixture' => 'card_feature_items', 'reason' => 'show_features toggles card items of the feature type, not the default detail fields' ),
 
 	// rentiva_payment_history.
-	array( 'surface' => 'block', 'tag' => 'rentiva_payment_history', 'key' => 'hide_nav', 'fixture' => 'without_woocommerce', 'reason' => 'AccountRenderer::get_navigation() returns [] whenever WooCommerce is active' ),
-	array( 'surface' => 'elementor', 'tag' => 'rentiva_payment_history', 'key' => 'hide_nav', 'fixture' => 'without_woocommerce', 'reason' => 'AccountRenderer::get_navigation() returns [] whenever WooCommerce is active' ),
 	array( 'surface' => 'block', 'tag' => 'rentiva_payment_history', 'key' => 'show_pagination', 'fixture' => 'one_booking_per_page', 'reason' => 'the pager renders only when there is more than one page; added by Task 7b' ),
 	array( 'surface' => 'elementor', 'tag' => 'rentiva_payment_history', 'key' => 'show_pagination', 'fixture' => 'one_booking_per_page', 'reason' => 'the pager renders only when there is more than one page; added by Task 7b' ),
 

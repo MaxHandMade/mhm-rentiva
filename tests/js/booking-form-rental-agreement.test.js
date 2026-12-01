@@ -57,9 +57,23 @@ describe( 'booking form rental agreement', () => {
 		const form = make( true );
 
 		expect( form.validateForm() ).toBe( false );
-		expect( form.showError ).toHaveBeenCalledWith( 'agreement_required' );
+		// The message under the box is the only one: no second copy in the summary.
+		expect( form.showError ).not.toHaveBeenCalled();
 		expect( form.container.find( '[data-rvs-agreement-consent]' ).attr( 'aria-invalid' ) ).toBe( 'true' );
 		expect( form.container.find( '[data-rvs-agreement-error]' ).prop( 'hidden' ) ).toBe( false );
+	} );
+
+	test( 'a refused submission moves focus to the box that explains it', () => {
+		const form = make( true );
+		form.revealMessages = jest.fn();
+		form.submitting = false;
+		form.locked = false;
+
+		form.submitForm();
+
+		const box = form.container.find( '[data-rvs-agreement-consent]' ).get( 0 );
+		expect( document.activeElement ).toBe( box );
+		expect( form.revealMessages ).not.toHaveBeenCalled();
 	} );
 
 	test( 'a ticked agreement validates and is sent', () => {

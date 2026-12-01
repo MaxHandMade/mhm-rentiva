@@ -964,6 +964,9 @@
 
         validateForm() {
             let isValid = true;
+            this.agreementRefused = false;
+            // A message from an earlier attempt must not outlive the fix.
+            this.hideMessages();
 
             this.form.find('input[required], select[required]').each((index, field) => {
                 if (!this.validateField(field)) {
@@ -993,7 +996,10 @@
                 const accepted = $consent.is(':checked');
                 this.markAgreement(accepted);
                 if (!accepted) {
-                    this.showError(this.getMessage('agreement_required'));
+                    // The message sits under the box and is tied to it with
+                    // aria-describedby; repeating it in the summary would
+                    // show the same sentence twice.
+                    this.agreementRefused = true;
                     isValid = false;
                 }
             }
@@ -1026,7 +1032,16 @@
                 return;
             }
             if (!this.validateForm()) {
-                this.revealMessages();
+                if (this.agreementRefused) {
+                    // Keyboard and screen-reader users land on the box whose
+                    // message explains the refusal.
+                    const consent = this.hook('agreement-consent').get(0);
+                    if (consent && typeof consent.focus === 'function') {
+                        consent.focus();
+                    }
+                } else {
+                    this.revealMessages();
+                }
                 return;
             }
 

@@ -36,7 +36,6 @@ final class PaymentHistory extends AbstractAccountShortcode {
 			// '10' is the page size the list always had; the '20' here was
 			// never read.
 			'limit'               => '10',
-			'hide_nav'            => false,
 			'orderby'             => 'date',
 			'order'               => 'desc',
 			'status'              => '',

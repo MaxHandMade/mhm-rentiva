@@ -18595,3 +18595,15 @@ msgstr ""
 msgctxt "block description"
 msgid "Display vehicles in a list layout."
 msgstr ""
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:992
+msgid "A booking has been cancelled."
+msgstr ""
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:977
+msgid "Cancelled by:"
+msgstr ""
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1000
+msgid "View Booking"
+msgstr ""

@@ -16,7 +16,6 @@
             var setAttributes = props.setAttributes;
             var blockProps = useBlockProps();
 
-            var showVehicleImage = attributes.showVehicleImage;
             var showBookingDates = attributes.showBookingDates;
             var showPrice = attributes.showPrice;
             var showStatus = attributes.showStatus;
@@ -79,11 +78,6 @@
 
                     /* PANEL 3: VISIBILITY */
                     el(PanelBody, { title: __('Visibility Controls', 'mhm-rentiva'), initialOpen: false },
-                        el(ToggleControl, {
-                            label: __('Show Vehicle Image', 'mhm-rentiva'),
-                            checked: showVehicleImage,
-                            onChange: function (val) { setAttributes({ showVehicleImage: val }); }
-                        }),
                         el(ToggleControl, {
                             label: __('Show Booking Dates', 'mhm-rentiva'),
                             checked: showBookingDates,

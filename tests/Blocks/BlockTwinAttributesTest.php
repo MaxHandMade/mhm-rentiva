@@ -45,8 +45,10 @@ class BlockTwinAttributesTest extends WP_UnitTestCase
 	 * Aşama 2 PR 3: 203, unified-search show_rental_tab removed (no tabs).
 	 * Aşama 2 PR B: 204, vehicle-details showConditions (the Rental conditions section).
 	 * Aşama 2 PR F: 205, contact showTopicSelector.
+	 * No-effect account settings: 202, my-bookings showVehicleImage and hideNav and
+	 * payment-history hideNav removed.
 	 */
-	private const LITE_ATTRIBUTE_COUNT = 205;
+	private const LITE_ATTRIBUTE_COUNT = 202;
 
 	/** The member each editor control writes (spec Ek-1, "kalır"), Lite rows. */
 	private const CONTROLLED = array(
@@ -66,7 +68,6 @@ class BlockTwinAttributesTest extends WP_UnitTestCase
 		array( 'vehicles-list', 'filterCategories' ),
 		array( 'featured-vehicles', 'filterCategories' ),
 		array( 'featured-vehicles', 'showBookButton' ),
-		array( 'my-bookings', 'showVehicleImage' ),
 		array( 'my-bookings', 'showStatus' ),
 		// Slice 3A Task 7a: showCancelButton and showModifyButton removed (no such
 		// feature on the list).
@@ -114,7 +115,8 @@ class BlockTwinAttributesTest extends WP_UnitTestCase
 		}
 		// 21: vehicle-details showShareButtons was removed (slice 3A Task 4, no share feature).
 		// 19: my-bookings showCancelButton and showModifyButton rows removed (slice 3A Task 7a).
-		$this->assertSame(19, $probed);
+		// 18: my-bookings showVehicleImage row removed (the setting is no longer offered).
+		$this->assertSame(18, $probed);
 	}
 
 	/**

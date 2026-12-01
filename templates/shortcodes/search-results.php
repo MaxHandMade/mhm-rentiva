@@ -309,7 +309,12 @@ $range_group = static function (string $legend, string $min_key, string $max_key
 		</section>
 	</div>
 
-	<?php if (( $atts['show_compare_button'] ?? '1' ) === '1') : ?>
+	<?php
+	// The band shows the visitor's own selection and sticks to the bottom of the
+	// screen; in an editor preview it would carry the editor's selection and
+	// cover the block's filters, so only the live page draws it.
+	?>
+	<?php if (( $atts['show_compare_button'] ?? '1' ) === '1' && ! \MHMRentiva\Frontend\RenderContext::current()->is_preview()) : ?>
 		<div class="rvs-results__band" role="region" aria-label="<?php esc_attr_e('Comparison', 'mhm-rentiva'); ?>" data-rvs-compare-band data-count="<?php echo esc_attr( (string) count($compare['items'])); ?>" data-max="<?php echo esc_attr( (string) $compare['max']); ?>">
 			<div class="rvs-results__band-inner">
 				<span class="rvs-results__band-count" data-rvs-band-count>
