@@ -37,7 +37,7 @@ final class AdminCancellationCopyBodyTest extends WP_UnitTestCase
 	{
 		$vehicle_id = (int) self::factory()->post->create(
 			array(
-				'post_type'  => 'vehicle',
+				'post_type'  => 'mhmrentiva_vehicle',
 				'post_title' => 'Test Roadster',
 			)
 		);
