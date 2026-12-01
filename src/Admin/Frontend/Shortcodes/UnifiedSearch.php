@@ -155,7 +155,15 @@ final class UnifiedSearch extends AbstractShortcode {
 
 		if ($default_dates && '' === $values['pickup_date'] && '' === $values['return_date']) {
 			$tomorrow              = ( new \DateTimeImmutable('now', wp_timezone()) )->modify('+1 day');
-			$days                  = max(3, BookingForm::min_rental_days());
+			// The site's "Default Rental Days" (Settings > Booking), the same
+			// length the booking form and this strip's script use, never below
+			// the minimum rental. It used to be a fixed 3 days here, so the strip
+			// opened on 3 days whatever the site had set.
+			$days                  = max(
+				1,
+				BookingForm::min_rental_days(),
+				(int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_default_rental_days', 1)
+			);
 			$values['pickup_date'] = $tomorrow->format('Y-m-d');
 			$values['return_date'] = $tomorrow->modify('+' . $days . ' days')->format('Y-m-d');
 		}

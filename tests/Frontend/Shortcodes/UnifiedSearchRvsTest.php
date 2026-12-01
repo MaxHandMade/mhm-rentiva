@@ -12,7 +12,7 @@ use WP_UnitTestCase;
 
 /**
  * Aşama 2 PR 3: the search strip on the front-end standard -- in the shell,
- * labelled fields with unique ids, default dates tomorrow → +3 days (or the
+ * labelled fields with unique ids, default dates tomorrow → + the default rental days (or the
  * minimum rental), the request's search prefilled.
  */
 final class UnifiedSearchRvsTest extends WP_UnitTestCase
@@ -60,15 +60,46 @@ final class UnifiedSearchRvsTest extends WP_UnitTestCase
 		$this->assertNotSame($a[1], $b[1]);
 	}
 
-	public function test_default_dates_tomorrow_plus_three(): void
+	public function test_default_dates_tomorrow_plus_the_default_rental_days(): void
 	{
 		$tomorrow = ( new \DateTimeImmutable('now', wp_timezone()) )->modify('+1 day');
 		$values   = UnifiedSearch::values();
+		$days     = max(1, \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::min_rental_days(), (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_default_rental_days', 1));
 
 		$this->assertSame($tomorrow->format('Y-m-d'), $values['pickup_date']);
-		$this->assertSame($tomorrow->modify('+3 days')->format('Y-m-d'), $values['return_date']);
+		$this->assertSame($tomorrow->modify('+' . $days . ' days')->format('Y-m-d'), $values['return_date']);
 		$this->assertSame('10:00', $values['pickup_time']);
 		$this->assertStringContainsString('value="' . $values['pickup_date'] . '"', do_shortcode('[rentiva_unified_search]'));
+	}
+
+	public function test_the_default_rental_days_setting_sets_the_length(): void
+	{
+		$settings                                   = (array) get_option('mhmrentiva_settings', array());
+		$settings['mhmrentiva_default_rental_days'] = 4;
+		update_option('mhmrentiva_settings', $settings);
+		if (4 !== (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_default_rental_days', 1)) {
+			$this->markTestSkipped('The settings store did not take the value in this build.');
+		}
+
+		$values = UnifiedSearch::values();
+		$days   = ( new \DateTimeImmutable($values['pickup_date']) )->diff(new \DateTimeImmutable($values['return_date']))->days;
+
+		$this->assertSame(max(4, \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::min_rental_days()), $days);
+	}
+
+	public function test_a_one_day_default_opens_on_one_day(): void
+	{
+		$settings                                   = (array) get_option('mhmrentiva_settings', array());
+		$settings['mhmrentiva_default_rental_days'] = 1;
+		update_option('mhmrentiva_settings', $settings);
+		if (\MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::min_rental_days() > 1) {
+			$this->markTestSkipped('This build requires more than one rental day.');
+		}
+
+		$values = UnifiedSearch::values();
+		$days   = ( new \DateTimeImmutable($values['pickup_date']) )->diff(new \DateTimeImmutable($values['return_date']))->days;
+
+		$this->assertSame(1, $days);
 	}
 
 	public function test_min_rental_days_widen_the_default(): void
