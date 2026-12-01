@@ -900,25 +900,16 @@ final class AllowlistRegistry {
     private const IGNORED_LEGACY = [
         'rentiva_my_bookings'     => [ 'hide_nav', 'show_image' ],
         'rentiva_payment_history' => [ 'hide_nav' ],
-        'rentiva_messages'        => [ 'hide_nav' ],
     ];
 
     /**
-     * Whether $key (any alias) is an attribute the tag still accepts and ignores.
-     *
-     * @param string $tag Shortcode tag.
-     * @param string $key Raw attribute key.
+     * Spellings of the retired attributes (blocks save camelCase, older shortcodes
+     * used the plural), resolved to the canonical key.
      */
-    public static function is_ignored_legacy(string $tag, string $key): bool
-    {
-        $legacy = self::IGNORED_LEGACY[ $tag ] ?? [];
-        if ([] === $legacy) {
-            return false;
-        }
-        $canonical = KeyNormalizer::normalize($key, array_intersect_key(self::ALLOWLIST, array_flip($legacy)));
-
-        return in_array($canonical, $legacy, true);
-    }
+    private const IGNORED_LEGACY_ALIASES = [
+        'hide_nav'   => [ 'aliases' => [ 'hideNav', 'hideNavigation' ] ],
+        'show_image' => [ 'aliases' => [ 'showImage', 'showImages', 'showVehicleImage', 'show_images' ] ],
+    ];
 
     /**
      * Per-tag attribute mapping.
@@ -1284,5 +1275,28 @@ final class AllowlistRegistry {
     {
         $registry = self::get_registry();
         return $registry[ $tag ] ?? [];
+    }
+
+    /**
+     * Whether $key (any alias) is an attribute the tag still accepts and ignores.
+     *
+     * @param string $tag Shortcode tag.
+     * @param string $key Raw attribute key.
+     */
+    public static function is_ignored_legacy(string $tag, string $key): bool
+    {
+        /**
+         * Pro lists its own tags here.
+         *
+         * @var array<string, list<string>> $map
+         */
+        $map    = apply_filters('mhmrentiva_ignored_legacy_attributes', self::IGNORED_LEGACY);
+        $legacy = $map[ $tag ] ?? [];
+        if ([] === $legacy) {
+            return false;
+        }
+        $canonical = KeyNormalizer::normalize($key, self::IGNORED_LEGACY_ALIASES);
+
+        return in_array($canonical, $legacy, true);
     }
 }
