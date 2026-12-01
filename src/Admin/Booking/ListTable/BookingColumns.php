@@ -545,7 +545,13 @@ final class BookingColumns {
 					// Get remaining amount (already calculated)
 					$remaining_amount = get_post_meta( $post_id, '_mhmrentiva_remaining_amount', true );
 
-					if ( $remaining_amount && $remaining_amount > 0 ) {
+					// A cancelled or refunded booking's leftover balance is no
+					// longer collected: keep the figure, drop the debt styling.
+					$is_void = in_array( Status::get( $post_id ), array( Status::CANCELLED, Status::REFUNDED ), true );
+
+					if ( $remaining_amount && $remaining_amount > 0 && $is_void ) {
+						echo '<span class="remaining-amount is-void">' . esc_html( self::format_price( floatval( $remaining_amount ) ) ) . '</span>';
+					} elseif ( $remaining_amount && $remaining_amount > 0 ) {
 						echo '<span class="remaining-amount">' . esc_html( self::format_price( floatval( $remaining_amount ) ) ) . '</span>';
 					} else {
 						echo '<span class="remaining-amount paid">' . esc_html__( 'Paid', 'mhm-rentiva' ) . '</span>';

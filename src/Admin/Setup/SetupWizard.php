@@ -301,7 +301,7 @@ final class SetupWizard {
 							}
 							?>
 						</td>
-						<td><code><?php echo esc_html($page['recommended_url']); ?></code></td>
+						<td><code><?php echo esc_html(self::page_url_for($page, $page_id ? (int) $page_id : null)); ?></code></td>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>
@@ -899,38 +899,58 @@ final class SetupWizard {
 	{
 		$pages = array(
 			array(
-				'label'           => __('Booking Form', 'mhm-rentiva'),
-				'shortcode'       => 'rentiva_booking_form',
-				'recommended_url' => '/rentiva/booking-form/',
+				'label'     => __('Booking Form', 'mhm-rentiva'),
+				'shortcode' => 'rentiva_booking_form',
 			),
 			array(
-				'label'           => __('Unified Search', 'mhm-rentiva'),
-				'shortcode'       => 'rentiva_unified_search',
-				'recommended_url' => '/rentiva/search/',
+				'label'     => __('Unified Search', 'mhm-rentiva'),
+				'shortcode' => 'rentiva_unified_search',
 			),
 			array(
-				'label'           => __('Search Results', 'mhm-rentiva'),
-				'shortcode'       => 'rentiva_search_results',
-				'recommended_url' => '/rentiva/search-results/',
+				'label'     => __('Search Results', 'mhm-rentiva'),
+				'shortcode' => 'rentiva_search_results',
 			),
 			array(
-				'label'           => __('Vehicle Details', 'mhm-rentiva'),
-				'shortcode'       => 'rentiva_vehicle_details',
-				'recommended_url' => '/rentiva/vehicle/',
+				'label'     => __('Vehicle Details', 'mhm-rentiva'),
+				'shortcode' => 'rentiva_vehicle_details',
 			),
 			array(
-				'label'           => __('Vehicles List', 'mhm-rentiva'),
-				'shortcode'       => 'rentiva_vehicles_list',
-				'recommended_url' => '/rentiva/vehicles/',
+				'label'     => __('Vehicles List', 'mhm-rentiva'),
+				'shortcode' => 'rentiva_vehicles_list',
 			),
 			array(
-				'label'           => __('Contact Form', 'mhm-rentiva'),
-				'shortcode'       => 'rentiva_contact',
-				'recommended_url' => '/rentiva/contact/',
+				'label'     => __('Contact Form', 'mhm-rentiva'),
+				'shortcode' => 'rentiva_contact',
 			),
 		);
 
 		return $pages;
+	}
+
+	/**
+	 * The slug "Create Missing Pages" gives a page: its translated label.
+	 */
+	private static function page_slug(array $page): string
+	{
+		return sanitize_title($page['label']);
+	}
+
+	/**
+	 * The address step 2 shows for a page: the real one when the page exists,
+	 * otherwise the one creating it will produce, uniqueness suffix included,
+	 * so the table never names an address no button makes.
+	 */
+	private static function page_url_for(array $page, ?int $page_id = null): string
+	{
+		if ($page_id) {
+			$permalink = get_permalink($page_id);
+			if (is_string($permalink) && '' !== $permalink) {
+				return wp_make_link_relative($permalink);
+			}
+		}
+
+		$slug = wp_unique_post_slug(self::page_slug($page), 0, 'publish', 'page', 0);
+		return wp_make_link_relative(home_url(user_trailingslashit($slug, 'page')));
 	}
 
 	private static function locate_shortcode_page(string $shortcode)
@@ -944,7 +964,14 @@ final class SetupWizard {
 
 	private static function create_page(array $page): ?int
 	{
-		$content  = '[' . $page['shortcode'] . ']';
+		// The plugin's own block, wide-aligned, rather than a bare [shortcode]:
+		// a shortcode sits in the theme's content width (TT5: 645 px, so the
+		// vehicles list rendered 565 px wide in a 1440 px window), while the block
+		// takes the theme's wide size and stays editable in the block editor.
+		// locate_shortcode_page() recognises the block form, so the page still
+		// reads as present afterwards.
+		$block    = 'mhm-rentiva/' . str_replace('_', '-', substr($page['shortcode'], strlen('rentiva_')));
+		$content  = '<!-- wp:' . $block . ' {"align":"wide"} /-->';
 		$existing = self::locate_shortcode_page($page['shortcode']);
 		if ($existing) {
 			return $existing;
@@ -958,7 +985,7 @@ final class SetupWizard {
 		$post_id = wp_insert_post(
 			array(
 				'post_title'   => $page['label'],
-				'post_name'    => sanitize_title($page['label']),
+				'post_name'    => self::page_slug($page),
 				'post_content' => $content,
 				'post_status'  => 'publish',
 				'post_type'    => 'page',

@@ -109,6 +109,13 @@
 	color: var(--mhm-success);
 }
 
+/* A cancelled/refunded booking's balance: shown, but not as debt. */
+.mhm-booking-list .remaining-amount.is-void {
+	color: #8a8f98;
+	font-weight: normal;
+	text-decoration: line-through;
+}
+
 /* Styles for customer info in title column */
 .mhm-booking-list .column-title strong a {
 	color: var(--mhm-primary);
