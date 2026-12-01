@@ -893,25 +893,6 @@ final class AllowlistRegistry {
     ];
 
     /**
-     * Attributes that are still accepted but no longer offered: older pages,
-     * blocks and shortcodes carry them. They have no effect (the mapper drops
-     * them without noting an unknown attribute), and the pages render as before.
-     */
-    private const IGNORED_LEGACY = [
-        'rentiva_my_bookings'     => [ 'hide_nav', 'show_image' ],
-        'rentiva_payment_history' => [ 'hide_nav' ],
-    ];
-
-    /**
-     * Spellings of the retired attributes (blocks save camelCase, older shortcodes
-     * used the plural), resolved to the canonical key.
-     */
-    private const IGNORED_LEGACY_ALIASES = [
-        'hide_nav'   => [ 'aliases' => [ 'hideNav', 'hideNavigation' ] ],
-        'show_image' => [ 'aliases' => [ 'showImage', 'showImages', 'showVehicleImage', 'show_images' ] ],
-    ];
-
-    /**
      * Per-tag attribute mapping.
      * This defines which shortcode/block supports which attributes from the ALLOWLIST.
      */
@@ -1276,6 +1257,25 @@ final class AllowlistRegistry {
         $registry = self::get_registry();
         return $registry[ $tag ] ?? [];
     }
+
+    /**
+     * Attributes that are still accepted but no longer offered: older pages,
+     * blocks and shortcodes carry them. They have no effect (the mapper drops
+     * them without noting an unknown attribute), and the pages render as before.
+     */
+    private const IGNORED_LEGACY = [
+        'rentiva_my_bookings'     => [ 'hide_nav', 'show_image' ],
+        'rentiva_payment_history' => [ 'hide_nav' ],
+    ];
+
+    /**
+     * Spellings of the retired attributes (blocks save camelCase, older shortcodes
+     * used the plural), resolved to the canonical key.
+     */
+    private const IGNORED_LEGACY_ALIASES = [
+        'hide_nav'   => [ 'aliases' => [ 'hideNav', 'hideNavigation' ] ],
+        'show_image' => [ 'aliases' => [ 'showImage', 'showImages', 'showVehicleImage', 'show_images' ] ],
+    ];
 
     /**
      * Whether $key (any alias) is an attribute the tag still accepts and ignores.
