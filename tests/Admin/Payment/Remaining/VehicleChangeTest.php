@@ -59,6 +59,12 @@ final class VehicleChangeTest extends WP_UnitTestCase
 		BookingEditPriceFloor::reset();
 		wp_set_current_user(self::factory()->user->create(array( 'role' => 'administrator' )));
 
+		// Three days at 1,000 cost the stored 3,000 only without the weekend
+		// surcharge; with it the total follows the weekday the pickup falls on,
+		// so these tests pin it off. The weekend pricing itself is covered by
+		// test_a_move_prices_the_days_in_the_site_zone() and WeekendPricingBreakdownTest.
+		$this->weekend_multiplier('1.0');
+
 		add_filter('mhmrentiva_vehicle_remaining_policy', array( $this, 'policy_of' ), 10, 2);
 		add_filter('mhmrentiva_vehicle_owner_side', array( $this, 'side_of' ), 10, 2);
 
@@ -130,6 +136,47 @@ final class VehicleChangeTest extends WP_UnitTestCase
 		$this->sides[ $vehicle ]    = $side;
 
 		return $vehicle;
+	}
+
+	private function weekend_multiplier(string $value): void
+	{
+		$settings = get_option(\MHMRentiva\Admin\Settings\Core\SettingsCore::OPTION_NAME, array());
+		$settings = is_array($settings) ? $settings : array();
+		$settings['mhmrentiva_vehicle_weekend_multiplier'] = $value;
+		update_option(\MHMRentiva\Admin\Settings\Core\SettingsCore::OPTION_NAME, $settings);
+	}
+
+	/**
+	 * A fixed instant, no clock: Friday 04 Dec 2026 01:00 in Istanbul is still
+	 * Thursday 22:00 UTC. Three days from it are Friday, Saturday and Sunday on
+	 * the site's calendar (1,000 + 1,200 + 1,200), not Thursday to Saturday as
+	 * the UTC calendar would count them (1,000 + 1,000 + 1,200).
+	 */
+	public function test_a_move_prices_the_days_in_the_site_zone(): void
+	{
+		update_option('timezone_string', 'Europe/Istanbul');
+		$this->weekend_multiplier('1.2');
+		$this->pickup = (int) ( new \DateTimeImmutable('2026-12-04 01:00:00', new \DateTimeZone('Europe/Istanbul')) )->getTimestamp();
+		foreach (array(
+			'_mhmrentiva_pickup_date'  => '2026-12-04',
+			'_mhmrentiva_start_time'   => '01:00',
+			'_mhmrentiva_dropoff_date' => '2026-12-07',
+			'_mhmrentiva_end_time'     => '01:00',
+		) as $key => $value) {
+			update_post_meta($this->booking, $key, $value);
+		}
+		update_post_meta($this->booking, '_mhmrentiva_payment_type', 'full');
+		update_post_meta($this->booking, '_mhmrentiva_total_price', '3400');
+		update_post_meta($this->booking, '_mhmrentiva_deposit_amount', '3400');
+		update_post_meta($this->booking, '_mhmrentiva_remaining_amount', '0');
+		$other = $this->vehicle(RemainingPolicy::PICKUP, 'site');
+
+		$this->move_to($other);
+
+		$this->assertSame((string) $other, $this->meta('_mhmrentiva_vehicle_id'));
+		$this->assertSame('3', $this->meta('_mhmrentiva_rental_days'));
+		$this->assertSame('3400.00', $this->meta('_mhmrentiva_total_price'));
+		$this->assertSame('', BookingEditNotice::peek($this->booking));
 	}
 
 	private function move_to(int $vehicle): void
@@ -376,6 +423,8 @@ final class VehicleChangeTest extends WP_UnitTestCase
 		$this->pickup_far();
 		$order  = $this->deposit_order('on-hold');
 		$online = $this->vehicle(RemainingPolicy::ONLINE, 'site');
+		// A dearer car, so the move re-prices the booking whatever the weekday.
+		update_post_meta($online, '_mhmrentiva_price_per_day', '1100');
 		$before = $this->meta('_mhmrentiva_total_price');
 
 		$this->move_to($online);
