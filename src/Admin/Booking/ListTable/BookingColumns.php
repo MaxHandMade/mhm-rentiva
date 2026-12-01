@@ -147,6 +147,7 @@ final class BookingColumns {
 		add_filter( 'manage_mhmrentiva_booking_posts_columns', array( self::class, 'columns' ) );
 		add_action( 'manage_mhmrentiva_booking_posts_custom_column', array( self::class, 'render' ), 10, 2 );
 		add_filter( 'manage_edit-mhmrentiva_booking_sortable_columns', array( self::class, 'sortable' ) );
+		add_filter( 'default_hidden_columns', array( self::class, 'default_hidden_columns' ), 10, 2 );
 		add_action( 'pre_get_posts', array( self::class, 'apply_sorting' ) );
 		add_action( 'restrict_manage_posts', array( self::class, 'status_filter' ) );
 		add_action( 'pre_get_posts', array( self::class, 'apply_status_filter' ) );
@@ -271,8 +272,9 @@ final class BookingColumns {
 		// and carries the row actions — it IS the customer column, the header
 		// now says so. License Plate lives as the sub-line of Vehicle; Days as
 		// the sub-line of Dates (their standalone columns are gone). Every
-		// remaining column is visible by default — user decision 2026-08-10:
-		// first-time users see everything and trim via Screen Options themselves.
+		// remaining column is visible by default except the three listed in
+		// default_hidden_columns() — user decision 2026-12-01, which narrowed
+		// the 2026-08-10 "everything visible" one after measuring 1200 px.
 		$cols['title'] = __( 'Customer', 'mhm-rentiva' );
 
 		$cols['mhmrentiva_booking_id']        = __( 'Booking ID', 'mhm-rentiva' );
@@ -291,6 +293,35 @@ final class BookingColumns {
 		return $cols;
 	}
 
+
+	/**
+	 * Columns a first-time user does not see until Screen Options turns them on.
+	 *
+	 * Measured at a 1200 px window (Turkish, Pro active): the list has 983 px
+	 * and its twelve columns need 1333 px before a word has to split, so
+	 * "Remaining Amount" broke as "Remainin-g" and dates as "30.11.202/6".
+	 * These three give back 379 px (146 + 130 + 103), which fits. WordPress
+	 * consults this only while the user has never saved Screen Options for the
+	 * screen, so anyone who already chose their columns keeps them.
+	 *
+	 * @param string[]   $hidden Hidden column IDs.
+	 * @param \WP_Screen $screen Current screen.
+	 * @return string[]
+	 */
+	public static function default_hidden_columns( array $hidden, $screen ): array {
+		if ( ! $screen instanceof \WP_Screen || 'edit-mhmrentiva_booking' !== $screen->id ) {
+			return $hidden;
+		}
+
+		return array_values(
+			array_unique(
+				array_merge(
+					$hidden,
+					array( 'mhmrentiva_booking_id', 'mhmrentiva_booking_type', 'mhmrentiva_booking_deposit' )
+				)
+			)
+		);
+	}
 
 	public static function enqueue_scripts( string $hook ): void {
 		global $post_type;

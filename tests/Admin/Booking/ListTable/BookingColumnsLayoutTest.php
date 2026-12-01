@@ -37,12 +37,30 @@ final class BookingColumnsLayoutTest extends WP_UnitTestCase
         $this->assertSame('date', end($keys));
     }
 
-    public function test_no_columns_are_hidden_by_default(): void
+    /**
+     * User decision 2026-12-01 (narrowing the 2026-08-10 "every column visible"
+     * one): at 1200 px the twelve columns need 1333 px of a 983 px list, so
+     * three start hidden. Everything else stays visible, other screens are
+     * untouched, and a user who saved Screen Options keeps their own choice.
+     */
+    public function test_three_columns_start_hidden_on_the_bookings_screen_only(): void
     {
-        // User decision 2026-08-10: every column visible by default, trimming
-        // is the user's own Screen Options choice. The class must not hook
-        // default_hidden_columns at all.
-        $this->assertFalse(method_exists(BookingColumns::class, 'default_hidden_columns'));
+        $user = self::factory()->user->create(array('role' => 'administrator'));
+        wp_set_current_user($user);
+        BookingColumns::register();
+
+        $bookings = \WP_Screen::get('edit-mhmrentiva_booking');
+        $hidden   = get_hidden_columns($bookings);
+        sort($hidden);
+        $this->assertSame(
+            array('mhmrentiva_booking_deposit', 'mhmrentiva_booking_id', 'mhmrentiva_booking_type'),
+            $hidden
+        );
+
+        $this->assertNotContains('mhmrentiva_booking_id', get_hidden_columns(\WP_Screen::get('edit-post')));
+
+        update_user_option($user, 'manageedit-mhmrentiva_bookingcolumnshidden', array());
+        $this->assertSame(array(), get_hidden_columns($bookings));
     }
 
     public function test_vehicle_cell_plate_subline_reads_the_populated_meta_key(): void
