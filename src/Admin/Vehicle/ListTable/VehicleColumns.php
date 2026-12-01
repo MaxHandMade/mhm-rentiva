@@ -137,6 +137,7 @@ final class VehicleColumns {
 		add_action('pre_get_posts', array( self::class, 'apply_sorting' ));
 		add_action('restrict_manage_posts', array( self::class, 'availability_filter' ));
 		add_action('pre_get_posts', array( self::class, 'apply_availability_filter' ));
+		add_action('pre_get_posts', array( self::class, 'apply_calendar_order' ), 99);
 
 		// Add custom columns for quick editing
 		add_action('quick_edit_custom_box', array( self::class, 'quick_edit_fields' ), 10, 2);
@@ -448,6 +449,77 @@ final class VehicleColumns {
 			$q->set('meta_key', \MHMRentiva\Admin\Core\MetaKeys::VEHICLE_LOCATION_ID);
 			$q->set('orderby', 'meta_value_num');
 		}
+	}
+
+	/**
+	 * Calendar face: order the whole filtered fleet by nearest departure
+	 * BEFORE the page is cut, so the vehicle leaving first leads page one
+	 * whatever its title. The screen's own filters, search and status chip
+	 * decide WHICH vehicles are in; this decides their order. Other faces keep
+	 * the default ordering.
+	 */
+	public static function apply_calendar_order(\WP_Query $q): void
+	{
+		static $running = false;
+
+		if ($running || ! is_admin() || ! $q->is_main_query()) {
+			return;
+		}
+		if (( $q->get('post_type') ?? '' ) !== 'mhmrentiva_vehicle' || 'calendar' !== self::get_current_view()) {
+			return;
+		}
+
+		[ $month, $year ] = self::calendar_month_year();
+
+		// The same query without its page: which vehicles are in the set.
+		$running = true;
+		$probe   = new \WP_Query(
+			array_merge(
+				$q->query_vars,
+				array(
+					'fields'                 => 'ids',
+					'posts_per_page'         => -1,
+					'paged'                  => 1,
+					'nopaging'               => true,
+					'no_found_rows'          => true,
+					'update_post_meta_cache' => false,
+					'update_post_term_cache' => false,
+				)
+			)
+		);
+		$running = false;
+
+		$ordered = \MHMRentiva\Admin\Core\Utilities\NearestDeparture::order(
+			array_map('intval', $probe->posts),
+			\MHMRentiva\Admin\Core\Utilities\NearestDeparture::reference_for_month($month, $year)
+		);
+
+		$q->set('post__in', array() === $ordered ? array( 0 ) : $ordered);
+		$q->set('orderby', 'post__in');
+		$q->set('order', 'ASC');
+	}
+
+	/**
+	 * The calendar's displayed month and year, bounded as the face renders it.
+	 *
+	 * @return array{0: int, 1: int}
+	 */
+	private static function calendar_month_year(): array
+	{
+		$today      = \MHMRentiva\Admin\Booking\Helpers\SiteTime::today();
+		$this_month = (int) substr($today, 5, 2);
+		$this_year  = (int) substr($today, 0, 4);
+		$month      = self::get_query_int('mhmrentiva_month', $this_month);
+		$year       = self::get_query_int('mhmrentiva_year', $this_year);
+
+		if ($month < 1 || $month > 12) {
+			$month = $this_month;
+		}
+		if ($year < ( $this_year - 10 ) || $year > ( $this_year + 10 )) {
+			$year = $this_year;
+		}
+
+		return array( $month, $year );
 	}
 
 	public static function availability_filter(string $post_type): void

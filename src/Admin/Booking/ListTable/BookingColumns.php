@@ -1517,8 +1517,13 @@ final class BookingColumns {
 			$current_year = $this_year;
 		}
 
-		$row_source        = self::get_calendar_row_source( $current_month, $current_year );
-		$vehicle_ids       = $row_source['vehicle_ids'];
+		$row_source = self::get_calendar_row_source( $current_month, $current_year );
+		// Nearest departure first, decided over the whole set before the cap
+		// below trims it.
+		$vehicle_ids       = \MHMRentiva\Admin\Core\Utilities\NearestDeparture::order(
+			$row_source['vehicle_ids'],
+			\MHMRentiva\Admin\Core\Utilities\NearestDeparture::reference_for_month( $current_month, $current_year )
+		);
 		$vehicleless_count = $row_source['vehicleless_count'];
 
 		/**
@@ -1527,7 +1532,7 @@ final class BookingColumns {
 		 * exercised without seeding 100+ fixture vehicles; production
 		 * default is 100.
 		 *
-		 * @param int $cap Row cap, applied after the title-ASC sort.
+		 * @param int $cap Row cap, applied after the nearest-departure sort.
 		 */
 		$cap = (int) apply_filters( 'mhmrentiva_occupancy_matrix_row_cap', 100 );
 		if ( $cap <= 0 ) {
@@ -1539,8 +1544,7 @@ final class BookingColumns {
 				'post_type'           => 'mhmrentiva_vehicle',
 				'post__in'            => ! empty( $vehicle_ids ) ? $vehicle_ids : array( 0 ),
 				'post_status'         => 'publish',
-				'orderby'             => 'title',
-				'order'               => 'ASC',
+				'orderby'             => 'post__in',
 				'posts_per_page'      => $cap,
 				'no_found_rows'       => false,
 				'ignore_sticky_posts' => true,

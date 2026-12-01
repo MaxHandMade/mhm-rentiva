@@ -186,6 +186,23 @@ if (! $is_available) {
                 <?php endif; ?>
             </div>
 
+            <?php
+            /**
+             * The "who provides this car" line under the title. Lite has no dealer
+             * data and prints nothing; an add-on fills it. Same contract as the
+             * vehicle details page's mhmrentiva_vehicle_details_dealer_line, except
+             * the value is markup (a name with a link or a badge), run through
+             * wp_kses_post() here, so the callback escapes what it puts in.
+             *
+             * @param string $line       Already-escaped markup; empty draws nothing.
+             * @param int    $vehicle_id The vehicle.
+             */
+            $dealer_line = (string) apply_filters('mhmrentiva_vehicle_card_dealer_line', '', (int) $vehicle_id);
+            if ('' !== $dealer_line) :
+                ?>
+                <div class="mhm-card-dealer" data-testid="vehicle-card-dealer"><?php echo wp_kses_post($dealer_line); ?></div>
+            <?php endif; ?>
+
             <?php if ($show_description && ! empty($excerpt)) : ?>
                 <div class="mhm-card-description">
                     <?php echo esc_html($excerpt); ?>
