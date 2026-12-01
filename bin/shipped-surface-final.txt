@@ -447,6 +447,7 @@ src/Admin/Core/Utilities/ElementorPlainTextMigration.php
 src/Admin/Core/Utilities/ElementorStyleIdMigration.php
 src/Admin/Core/Utilities/ErrorHandler.php
 src/Admin/Core/Utilities/MetaQueryHelper.php
+src/Admin/Core/Utilities/NearestDeparture.php
 src/Admin/Core/Utilities/ObjectCache.php
 src/Admin/Core/Utilities/OccupancyMapService.php
 src/Admin/Core/Utilities/PrefixMigrationMap.php

@@ -36,9 +36,10 @@ final class NearestDeparture {
 
 	/**
 	 * Every vehicle in the id list with its nearest open pickup at or after
-	 * the reference, in one statement. `{ids}` stands for the %d list.
+	 * the reference, in one statement. The statement is three parts around the
+	 * two `%d` id lists that prepare() receives (see order()).
 	 */
-	private const SQL = "SELECT v.ID AS vehicle_id, v.post_title AS title, nd.next_ts
+	private const SQL_HEAD = "SELECT v.ID AS vehicle_id, v.post_title AS title, nd.next_ts
 	FROM %i v
 	LEFT JOIN (
 		SELECT vehicle_id, MIN(start_ts) AS next_ts
@@ -59,12 +60,16 @@ final class NearestDeparture {
 			AND p.post_status IN ('publish', 'private')
 			AND pm_status.meta_value IN (%s, %s)
 			AND (pm_status.meta_value != 'pending' OR pm_deadline.meta_value IS NULL OR pm_deadline.meta_value = '' OR pm_deadline.meta_value > %s)
-			AND CAST(pm_vid.meta_value AS UNSIGNED) IN ({ids})
+			AND CAST(pm_vid.meta_value AS UNSIGNED) IN (";
+
+	private const SQL_MID = ')
 		) bookings
 		WHERE start_ts >= %d
 		GROUP BY vehicle_id
 	) nd ON nd.vehicle_id = v.ID
-	WHERE v.ID IN ({ids})";
+	WHERE v.ID IN (';
+
+	private const SQL_TAIL = ')';
 
 	/**
 	 * The moment "upcoming" is measured from.
@@ -138,10 +143,8 @@ final class NearestDeparture {
 			$ids
 		);
 
-		$sql = str_replace('{ids}', $holders, self::SQL);
-
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- SQL is a private constant whose placeholders are bound in order above (the sniff cannot read a constant); the id list is one %d per id; every value goes through prepare(). Read once per calendar render and not cached: a booking change must show at once.
-		$rows = $wpdb->get_results($wpdb->prepare($sql, $args));
+		$rows = $wpdb->get_results($wpdb->prepare(self::SQL_HEAD . $holders . self::SQL_MID . $holders . self::SQL_TAIL, $args));
 
 		$entries = array();
 		foreach ( (array) $rows as $row) {
