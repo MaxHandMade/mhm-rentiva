@@ -1,5 +1,26 @@
 [
   {
+    "version": "6.5.1",
+    "date": "2026-12-02",
+    "type": "patch",
+    "title": "Calendar vehicles ordered by next pickup, the search bar opening on your default rental days, and a round of admin and booking-form fixes",
+    "summary": "6.5.1 lists vehicles on the Vehicles and Bookings calendars by their next pickup, and makes the search bar open on the Default Rental Days setting instead of a fixed 3 days. Vehicle cards with dates show a per-day price that matches the total, the admin copy of a cancellation e-mail has its own text, and the setup wizard, the dashboard and the Bookings list are tidier. No database step runs on update. Rentiva Pro users: update Pro to 6.7.1.",
+    "changes": [
+      "Changed: on the Vehicles and Bookings calendar views, vehicles are listed by their nearest upcoming pickup (pending or confirmed bookings, transfers included), soonest first, across all pages. Vehicles with nothing coming up follow, by name.",
+      "Fixed: the search bar opens on the \"Default Rental Days\" setting (Settings > Booking), never below the minimum rental. It used to open on a fixed 3 days; a site that wants 3 days sets the setting to 3. The vehicle page's booking card follows.",
+      "Fixed: with dates chosen, the per-day price on vehicle cards comes from the same price calculation as the total, so season and weekend rates show in both. It used to show the undated base price, for example \"1 day total 1,755 · 1,950/day\".",
+      "Fixed: the admin copy of the booking cancellation e-mail has its own text (who cancelled, booking, customer, vehicle, dates, reason and a link to the booking) instead of the customer's greeting.",
+      "Fixed: submitting the booking form without accepting the rental agreement shows the message once, under the box, and moves focus to the box.",
+      "Fixed: the setup wizard's recommended page addresses show the real address of each page, or the one \"Create Missing Pages\" will create, also under plain permalinks. Pages the wizard creates use the wide layout.",
+      "Fixed: the dashboard chart's number axis follows the admin language, and a cancelled or refunded booking's remaining amount is shown struck through instead of as money owed.",
+      "Changed: the Bookings list fits a 1200 px window: the ID, Type and Deposit columns are hidden by default. Screen Options brings them back, and users who saved Screen Options keep theirs.",
+      "Fixed: in a cart with a rental and other products, the checkout payment options use the same accent colour as the deposit card.",
+      "Removed: the \"Hide navigation\" setting of My Bookings and Payment history and \"Show vehicle image\" of My Bookings are no longer offered in the editors; they had no effect on any site, and pages that set them render as before. The block editor preview of search results no longer shows the comparison bar over the block.",
+      "Note for developers: new filter mhmrentiva_vehicle_card_dealer_line on rental vehicle cards (Rentiva Pro uses it to show the vendor).",
+      "Note for site owners: no database step runs on this update. Rentiva Pro users: update Pro to 6.7.1."
+    ]
+  },
+  {
     "version": "6.5.0",
     "date": "2026-12-01",
     "type": "minor",
