@@ -381,6 +381,11 @@ final class RvsCardView {
 			$required = self::required_addons();
 			$quote    = RentalPricing::quote($vehicle_id, $window[0], $window[1], array_keys($required));
 			$total    = PriceDisplay::for_shop($quote->full_amount);
+			// The day rate beside a dated total comes from the same quote: the
+			// period's rental divided by its days, so a season or weekend
+			// multiplier shows in both figures. The undated base price read
+			// "1 day total 1,755 · 1,950/day" in a discounted season.
+			$daily    = PriceDisplay::for_shop($quote->rental_amount / max(1, $quote->days));
 
 			return array(
 				'has_price'    => true,
