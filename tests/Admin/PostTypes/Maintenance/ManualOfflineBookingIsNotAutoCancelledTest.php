@@ -72,7 +72,7 @@ final class ManualOfflineBookingIsNotAutoCancelledTest extends WP_UnitTestCase
 		}
 	}
 
-	private function status(int $booking_id): string
+	private function booking_status(int $booking_id): string
 	{
 		wp_cache_delete($booking_id, 'post_meta');
 
@@ -88,9 +88,9 @@ final class ManualOfflineBookingIsNotAutoCancelledTest extends WP_UnitTestCase
 
 		AutoCancel::run();
 
-		$this->assertSame('pending', $this->status($manual_offline), 'No payment is awaited on the site: nothing expires.');
-		$this->assertSame('cancelled', $this->status($manual_online), 'Positive control: a hand-entered booking paid online still expires.');
-		$this->assertSame('cancelled', $this->status($from_the_site), 'Positive control: a booking made on the site still expires.');
+		$this->assertSame('pending', $this->booking_status($manual_offline), 'No payment is awaited on the site: nothing expires.');
+		$this->assertSame('cancelled', $this->booking_status($manual_online), 'Positive control: a hand-entered booking paid online still expires.');
+		$this->assertSame('cancelled', $this->booking_status($from_the_site), 'Positive control: a booking made on the site still expires.');
 	}
 
 	public function test_the_past_pickup_sweep_leaves_a_hand_entered_offline_booking_alone(): void
@@ -100,8 +100,8 @@ final class ManualOfflineBookingIsNotAutoCancelledTest extends WP_UnitTestCase
 
 		$result = AutoCancel::sync_stale_past_bookings();
 
-		$this->assertSame('pending', $this->status($manual_offline), 'A past rental the operator recorded, to be paid by hand, is theirs to close.');
-		$this->assertSame('cancelled', $this->status($from_the_site), 'Positive control.');
+		$this->assertSame('pending', $this->booking_status($manual_offline), 'A past rental the operator recorded, to be paid by hand, is theirs to close.');
+		$this->assertSame('cancelled', $this->booking_status($from_the_site), 'Positive control.');
 		$this->assertSame(1, $result['cancelled']);
 	}
 }

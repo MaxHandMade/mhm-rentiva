@@ -87,6 +87,38 @@ final class UnifiedSearchRvsTest extends WP_UnitTestCase
 		$this->assertSame(max(4, \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::min_rental_days()), $days);
 	}
 
+	public function test_the_default_never_exceeds_the_maximum_rental(): void
+	{
+		$settings                                       = (array) get_option('mhmrentiva_settings', array());
+		$settings['mhmrentiva_default_rental_days']     = 20;
+		$settings['mhmrentiva_vehicle_min_rental_days'] = 1;
+		$settings['mhmrentiva_vehicle_max_rental_days'] = 7;
+		update_option('mhmrentiva_settings', $settings);
+		if (7 !== (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_vehicle_max_rental_days', 30)) {
+			$this->markTestSkipped('The settings store did not take the value in this build.');
+		}
+
+		$values = UnifiedSearch::values();
+		$days   = ( new \DateTimeImmutable($values['pickup_date']) )->diff(new \DateTimeImmutable($values['return_date']))->days;
+
+		$this->assertSame(7, $days);
+		$this->assertSame(7, \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::default_rental_days());
+	}
+
+	public function test_the_minimum_wins_when_it_is_above_the_maximum(): void
+	{
+		$settings                                       = (array) get_option('mhmrentiva_settings', array());
+		$settings['mhmrentiva_default_rental_days']     = 2;
+		$settings['mhmrentiva_vehicle_min_rental_days'] = 5;
+		$settings['mhmrentiva_vehicle_max_rental_days'] = 3;
+		update_option('mhmrentiva_settings', $settings);
+		if (5 !== \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::min_rental_days()) {
+			$this->markTestSkipped('The minimum rental setting key differs in this build.');
+		}
+
+		$this->assertSame(5, \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::default_rental_days());
+	}
+
 	public function test_a_one_day_default_opens_on_one_day(): void
 	{
 		$settings                                   = (array) get_option('mhmrentiva_settings', array());

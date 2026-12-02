@@ -142,9 +142,12 @@ final class RemainingAdminCancel {
 			wp_send_json_error(array( 'message' => $refusal->get_error_message() ));
 		}
 
-		$reason = VerifiedRequest::from($_POST)->textarea('reason'); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by BookingActionGuard::authorize() above.
+		// The reason is the history's record of a cancellation that keeps the
+		// customer's money; the screen requires it and so does this handler,
+		// rather than filling in a stock sentence for a request without one.
+		$reason = trim(VerifiedRequest::from($_POST)->textarea('reason')); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by BookingActionGuard::authorize() above.
 		if ('' === $reason) {
-			$reason = __('The remaining payment was not received by the deadline.', 'mhm-rentiva');
+			wp_send_json_error(array( 'message' => __('Enter the reason for the booking history first.', 'mhm-rentiva') ));
 		}
 
 		$result = self::cancel($booking_id, $reason);

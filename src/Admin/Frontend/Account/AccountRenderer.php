@@ -1008,10 +1008,10 @@ final class AccountRenderer {
 				if (! empty($woocommerce_method_title)) {
 					$method_display = $woocommerce_method_title;
 				} elseif (! empty($payment_method) && $payment_method !== 'manual') {
-					$method_display = ucfirst($payment_method);
+					$method_display = \MHMRentiva\Admin\Payment\Core\PaymentMethodLabel::for_key( (string) $payment_method);
 				} else {
 					// Fallback to gateway name if method is empty
-					$method_display = $payment_gateway === 'woocommerce' ? 'WooCommerce' : ucfirst($payment_gateway);
+					$method_display = \MHMRentiva\Admin\Payment\Core\PaymentMethodLabel::for_key( (string) $payment_gateway);
 				}
 
 				$receipt_attachment_id = (int) get_post_meta($booking->ID, '_mhmrentiva_receipt_attachment_id', true);

@@ -72,13 +72,13 @@ final class RemainingAdminCancelTest extends WP_Ajax_UnitTestCase
 	}
 
 	/** @return array<string, mixed> */
-	private function ask(int $booking_id, ?string $nonce = null, ?int $user_id = null): array
+	private function ask(int $booking_id, ?string $nonce = null, ?int $user_id = null, string $reason = 'Customer stopped answering.'): array
 	{
 		wp_set_current_user($user_id ?? $this->admin_id);
 		$_POST                = array(
 			'nonce'      => $nonce ?? wp_create_nonce('mhmrentiva_deposit_management_action'),
 			'booking_id' => (string) $booking_id,
-			'reason'     => 'Customer stopped answering.',
+			'reason'     => $reason,
 		);
 		$this->_last_response = '';
 		try {
@@ -132,6 +132,26 @@ final class RemainingAdminCancelTest extends WP_Ajax_UnitTestCase
 		// The e-mail the system expiry sends, and no other cancellation e-mail.
 		$customer_mails = array_values(array_intersect($this->mailed(), array( 'remaining_expired_customer', 'booking_cancelled' )));
 		$this->assertSame(array( 'remaining_expired_customer' ), $customer_mails);
+	}
+
+	/**
+	 * The reason is the booking history's record of a cancellation that keeps
+	 * the customer's money: the screen asks for it, and so does the server --
+	 * a request without one is refused, not filled in with a stock sentence.
+	 */
+	public function test_refused_without_a_reason(): void
+	{
+		$booking_id = $this->overdue_hold();
+		$this->assertNull(RemainingAdminCancel::refusal($booking_id), 'PREMISE: allowed.');
+
+		foreach (array( '', "  
+	 " ) as $reason) {
+			$response = $this->ask($booking_id, null, null, $reason);
+
+			$this->assertFalse($response['success'] ?? true, (string) $this->_last_response);
+			$this->assertSame('Enter the reason for the booking history first.', $response['data']['message'] ?? '');
+			$this->assertNotSame('cancelled', $this->status_of($booking_id), 'The booking stays open.');
+		}
 	}
 
 	public function test_a_transfer_still_waiting_after_the_deadline_can_be_cancelled_without_refund(): void

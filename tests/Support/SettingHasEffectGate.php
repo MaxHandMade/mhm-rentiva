@@ -77,8 +77,8 @@ trait SettingHasEffectGate
 	public function test_every_setting_has_an_effect(): void
 	{
 		$m        = $this->measure();
-		$expected = $this->groups($this->expected_dead());
-		$data     = $this->groups($this->data_dependent());
+		$expected = $this->rows_by_group($this->expected_dead());
+		$data     = $this->rows_by_group($this->data_dependent());
 
 		$failing = array();
 		foreach ($m['rows'] as $row) {
@@ -266,7 +266,7 @@ SettingHasEffectTest: data-dependent rows not rendered here (" . count($unavaila
 		// reaches the shortcode through the bridge. It may stay only when the widget
 		// maps it explicitly (it has an effect: the card widget's vehicle_id) or
 		// while it is a listed dead row.
-		$expected = $this->groups($this->expected_dead());
+		$expected = $this->rows_by_group($this->expected_dead());
 		$failing  = array();
 		$explicit = array();
 		foreach ($this->measure()['rows'] as $row) {
@@ -379,7 +379,7 @@ SettingHasEffectTest: unmapped data controls with an explicit widget mapping: " 
 	 * @param list<array<string,string>> $rows List rows.
 	 * @return array<string,true>
 	 */
-	protected function groups(array $rows): array
+	protected function rows_by_group(array $rows): array
 	{
 		$out = array();
 		foreach ($rows as $row) {

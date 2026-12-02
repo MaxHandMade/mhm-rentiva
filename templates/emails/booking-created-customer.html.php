@@ -76,13 +76,7 @@
 				<span class="detail-label" style="font-weight: bold; color: #555;"><?php esc_html_e( 'Payment Method:', 'mhm-rentiva' ); ?></span>
 				<span class="detail-value" style="color: #333;">
 					<?php
-					$payment_methods = array(
-						'credit_card'   => esc_html__( 'Credit Card', 'mhm-rentiva' ),
-						'bank_transfer' => esc_html__( 'Bank Transfer', 'mhm-rentiva' ),
-						'cash'          => esc_html__( 'Cash', 'mhm-rentiva' ),
-						'offline'       => esc_html__( 'Offline Payment', 'mhm-rentiva' ),
-					);
-					echo esc_html( $payment_methods[ $payment_method ] ?? ucfirst( $payment_method ) );
+					echo esc_html( \MHMRentiva\Admin\Payment\Core\PaymentMethodLabel::for_key( (string) $payment_method ) );
 					?>
 				</span>
 			</div>

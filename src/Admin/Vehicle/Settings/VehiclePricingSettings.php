@@ -67,15 +67,6 @@ final class VehiclePricingSettings {
 				'show_deposit_in_detail'  => true,
 				'required_for_booking'    => false,
 			),
-
-			'general_settings'     => array(
-				'min_rental_days'          => 1,
-				'max_rental_days'          => 365,
-				'default_rental_days'      => 3,
-				'price_calculation_method' => 'daily', // daily, weekly, monthly
-				'round_prices'             => true,
-				'decimal_places'           => 2,
-			),
 		);
 	}
 
