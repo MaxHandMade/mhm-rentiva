@@ -72,6 +72,18 @@ final class PaymentDeadlineMatchesTheSweepTest extends WP_UnitTestCase
 		$this->assertNull(AutoCancel::payment_deadline($offline));
 	}
 
+	/**
+	 * A booking parked for a human (refund review, or a terminal refund
+	 * state) is skipped by both sweeps, so it has no deadline to promise.
+	 */
+	public function test_no_deadline_for_a_booking_parked_for_review(): void
+	{
+		$parked = $this->unpaid_booking(5);
+		update_post_meta($parked, \MHMRentiva\Admin\Payment\Core\RefundStatus::META_KEY, \MHMRentiva\Admin\Payment\Core\RefundStatus::NEEDS_REVIEW);
+
+		$this->assertNull(AutoCancel::payment_deadline($parked));
+	}
+
 	public function test_no_deadline_when_the_sweep_is_off(): void
 	{
 		SettingsCore::set('mhmrentiva_booking_auto_cancel_enabled', '0');

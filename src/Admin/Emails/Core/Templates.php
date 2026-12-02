@@ -265,10 +265,15 @@ final class Templates {
 		if ( $override !== null && $override !== '' ) {
 			$html = (string) $override;
 			// If override is only a fragment (no full HTML), wrap with standard layout
+			$notice = self::transfer_deadline_notice( $key, $context );
 			if ( stripos( $html, '<html' ) === false && stripos( $html, '<body' ) === false ) {
-				$html   .= self::transfer_deadline_notice( $key, $context );
+				$html   .= $notice;
 				$subject = self::compile_subject( $key, $context );
 				$html    = self::wrapWithLayout( $context, $subject, $html );
+			} elseif ( '' !== $notice ) {
+				// A full document the operator saved: inside its body, last.
+				$end  = strripos( $html, '</body>' );
+				$html = false === $end ? $html . $notice : substr( $html, 0, $end ) . $notice . substr( $html, $end );
 			}
 			$html = apply_filters( 'mhmrentiva_email_body', $html, $key, $context );
 			$html = apply_filters( 'mhmrentiva_email_body_' . $key, $html, $context );

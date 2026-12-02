@@ -78,6 +78,17 @@ final class ConfirmationNamesTheTransferDeadlineTest extends WP_UnitTestCase
 		delete_option('mhmrentiva_booking_created_body');
 	}
 
+	public function test_a_full_document_body_gets_the_notice_inside_its_body(): void
+	{
+		update_option('mhmrentiva_booking_created_body', '<html><body><p>Full page.</p></body></html>');
+		$id = $this->booking_paid_by('bacs');
+
+		$html = $this->body('booking_created_customer', $id);
+
+		$this->assertMatchesRegularExpression('#<p>Full page\.</p>.*Send your transfer by: .*</body>#s', $html);
+		delete_option('mhmrentiva_booking_created_body');
+	}
+
 	public function test_nothing_for_another_payment_method_or_email(): void
 	{
 		$card = $this->booking_paid_by('stripe');

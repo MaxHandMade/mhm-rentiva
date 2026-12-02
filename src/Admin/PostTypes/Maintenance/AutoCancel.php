@@ -210,7 +210,8 @@ final class AutoCancel {
 	 * When run() cancels this booking if it is still unpaid: the moment it
 	 * was made plus the payment deadline -- the same rule the sweep's query
 	 * applies. Null when the sweep is off or the booking is not one it
-	 * selects (anything but pending / pending, or entered by hand as offline).
+	 * selects (anything but pending / pending, parked for a refund review or
+	 * past it, or entered by hand as offline).
 	 *
 	 * @return int|null Unix timestamp.
 	 */
@@ -226,6 +227,11 @@ final class AutoCancel {
 		$unpaid = array( 'pending', 'pending_payment' );
 		if (! in_array( (string) get_post_meta($booking_id, '_mhmrentiva_status', true), $unpaid, true)
 			|| ! in_array( (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true), $unpaid, true)) {
+			return null;
+		}
+		// not_parked_for_review(): a booking a human owns is never swept.
+		$refund = (string) get_post_meta($booking_id, RefundStatus::META_KEY, true);
+		if ('' !== $refund && in_array($refund, self::parked_refund_statuses(), true)) {
 			return null;
 		}
 		if ('admin_manual' === (string) get_post_meta($booking_id, '_mhmrentiva_created_via', true)
