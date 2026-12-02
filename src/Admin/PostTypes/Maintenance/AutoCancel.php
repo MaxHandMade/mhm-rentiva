@@ -190,20 +190,69 @@ final class AutoCancel {
 		self::schedule_event();
 	}
 
+	/**
+	 * Is the payment-deadline sweep switched on?
+	 */
+	private static function enabled(): bool
+	{
+		return (string) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_booking_auto_cancel_enabled', '0') === '1';
+	}
+
+	/**
+	 * The Booking Management payment deadline, in minutes (at least 5).
+	 */
+	private static function deadline_minutes(): int
+	{
+		return max(5, (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_booking_payment_deadline_minutes', 30));
+	}
+
+	/**
+	 * When run() cancels this booking if it is still unpaid: the moment it
+	 * was made plus the payment deadline -- the same rule the sweep's query
+	 * applies. Null when the sweep is off or the booking is not one it
+	 * selects (anything but pending / pending, parked for a refund review or
+	 * past it, or entered by hand as offline).
+	 *
+	 * @return int|null Unix timestamp.
+	 */
+	public static function payment_deadline(int $booking_id): ?int
+	{
+		if (! self::enabled()) {
+			return null;
+		}
+		$post = get_post($booking_id);
+		if (! $post instanceof \WP_Post || 'mhmrentiva_booking' !== $post->post_type) {
+			return null;
+		}
+		$unpaid = array( 'pending', 'pending_payment' );
+		if (! in_array( (string) get_post_meta($booking_id, '_mhmrentiva_status', true), $unpaid, true)
+			|| ! in_array( (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true), $unpaid, true)) {
+			return null;
+		}
+		// not_parked_for_review(): a booking a human owns is never swept.
+		$refund = (string) get_post_meta($booking_id, RefundStatus::META_KEY, true);
+		if ('' !== $refund && in_array($refund, self::parked_refund_statuses(), true)) {
+			return null;
+		}
+		if ('admin_manual' === (string) get_post_meta($booking_id, '_mhmrentiva_created_via', true)
+			&& 'offline' === (string) get_post_meta($booking_id, '_mhmrentiva_payment_method', true)) {
+			return null;
+		}
+		$made = strtotime($post->post_date_gmt . ' UTC');
+		if (false === $made || $made <= 0) {
+			return null;
+		}
+
+		return $made + self::deadline_minutes() * MINUTE_IN_SECONDS;
+	}
+
 	public static function run(): void
 	{
-		// Read from unified settings array
-		$enabled = (string) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_booking_auto_cancel_enabled', '0') === '1';
-
-		if (! $enabled) {
+		if (! self::enabled()) {
 			return;
 		}
 
-		// Use Booking Management setting: payment deadline minutes
-		$minutes = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_booking_payment_deadline_minutes', 30); // Default 30 min
-		if ($minutes < 5) {
-			$minutes = 5; // Minimum 5 minutes
-		}
+		$minutes = self::deadline_minutes();
 
 		// Reasonable batch limit
 		$limit = 50;

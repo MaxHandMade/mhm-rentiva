@@ -220,15 +220,60 @@ final class Templates {
 		return $sub;
 	}
 
+	/**
+	 * Under the booking confirmation of a bank-transfer rental: the time the
+	 * transfer must be approved by, or the booking is cancelled (the same time
+	 * the thank-you page shows, RentalCheckoutLook::transfer_send_by()). It is
+	 * added after the body, so a body the operator edited keeps it. Empty for
+	 * any other e-mail, payment method, or a booking nothing will cancel.
+	 *
+	 * @param array<string, mixed> $context Template context.
+	 */
+	private static function transfer_deadline_notice( string $key, array $context ): string {
+		if ( 'booking_created_customer' !== $key || ! function_exists( 'wc_get_order' ) ) {
+			return '';
+		}
+		$booking_id = (int) ( $context['booking']['id'] ?? 0 );
+		if ( $booking_id <= 0 ) {
+			return '';
+		}
+		$order = wc_get_order( \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id( $booking_id ) );
+		if ( ! $order instanceof \WC_Order || 'bacs' !== $order->get_payment_method() ) {
+			return '';
+		}
+		$by = \MHMRentiva\Admin\Payment\WooCommerce\RentalCheckoutLook::transfer_send_by( $order, true );
+		if ( '' === $by ) {
+			return '';
+		}
+
+		return '
+<div style="background: #fff8e1; padding: 15px; border-radius: 6px; border-left: 4px solid #f9a825; margin: 20px 0;">
+    <p style="margin: 0; font-weight: bold;">' . esc_html(
+			sprintf(
+				/* translators: %s: date and time the bank transfer must be approved by. */
+				__( 'Send your transfer by: %s', 'mhm-rentiva' ),
+				$by
+			)
+		) . '</p>
+    <p style="margin: 5px 0 0 0; font-size: 13px;">' . esc_html__( 'If the payment is not approved by then, the booking is cancelled automatically.', 'mhm-rentiva' ) . '</p>
+</div>';
+	}
+
 	public static function render_body( string $key, array $context ): string {
 		// Body override from settings if available (HTML)
 		$override = self::getBodyOverride( $key, $context );
 		if ( $override !== null && $override !== '' ) {
 			$html = (string) $override;
 			// If override is only a fragment (no full HTML), wrap with standard layout
+			$notice = self::transfer_deadline_notice( $key, $context );
 			if ( stripos( $html, '<html' ) === false && stripos( $html, '<body' ) === false ) {
+				$html   .= $notice;
 				$subject = self::compile_subject( $key, $context );
 				$html    = self::wrapWithLayout( $context, $subject, $html );
+			} elseif ( '' !== $notice ) {
+				// A full document the operator saved: inside its body, last.
+				$end  = strripos( $html, '</body>' );
+				$html = false === $end ? $html . $notice : substr( $html, 0, $end ) . $notice . substr( $html, $end );
 			}
 			$html = apply_filters( 'mhmrentiva_email_body', $html, $key, $context );
 			$html = apply_filters( 'mhmrentiva_email_body_' . $key, $html, $context );
@@ -283,14 +328,17 @@ final class Templates {
 	 * send_body() wraps it the way render_body() would for the same branch.
 	 */
 	public static function editable_body( string $key, array $context ): string {
+		// The transfer deadline is part of the fragment the operator edits, as
+		// render_body() adds it to the automatic send: kept unless they take it out.
+		$notice   = self::transfer_deadline_notice( $key, $context );
 		$override = self::getBodyOverride( $key, $context );
 		if ( $override !== null && $override !== '' ) {
-			return self::inner_html( (string) $override );
+			return self::inner_html( (string) $override ) . $notice;
 		}
 
 		$ctx = self::filtered_context( $key, $context );
 
-		return self::inner_html( (string) apply_filters( 'mhmrentiva_email_body', self::file_body( $key, $ctx ), $key, $ctx ) );
+		return self::inner_html( (string) apply_filters( 'mhmrentiva_email_body', self::file_body( $key, $ctx ), $key, $ctx ) ) . $notice;
 	}
 
 	/**

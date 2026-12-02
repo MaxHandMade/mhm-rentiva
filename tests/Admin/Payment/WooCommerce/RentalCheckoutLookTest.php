@@ -60,6 +60,7 @@ final class RentalCheckoutLookTest extends WP_UnitTestCase
 		update_option('woocommerce_calc_taxes', 'no');
 		update_option('woocommerce_prices_include_tax', 'no');
 		update_option('woocommerce_tax_display_cart', 'incl');
+		delete_option('mhmrentiva_settings');
 		wp_set_current_user(0);
 		parent::tearDown();
 	}
@@ -424,6 +425,112 @@ final class RentalCheckoutLookTest extends WP_UnitTestCase
 		$waiting->set_status('on-hold');
 		$waiting->save();
 		$this->assertStringContainsString('Deposit to send (', $this->capture(static fn() => RentalCheckoutLook::render_bank_transfer($waiting->get_id())), 'Still waiting: the card stays.');
+	}
+
+	/**
+	 * A bank transfer has until the payment deadline: the sweep cancels an
+	 * unpaid booking that long after it was made. The customer is told the
+	 * time on the page that hands them the bank details.
+	 */
+	private function bank_order_with_booking(array $order_meta = array()): \WC_Order
+	{
+		$booking = (int) self::factory()->post->create(array(
+			'post_type'   => 'mhmrentiva_booking',
+			'post_status' => 'publish',
+		));
+		update_post_meta($booking, '_mhmrentiva_status', 'pending');
+		update_post_meta($booking, '_mhmrentiva_payment_status', 'pending');
+
+		$order = $this->order($this->rental_data());
+		$order->update_meta_data('_mhmrentiva_booking_id', $booking);
+		foreach ($order_meta as $key => $value) {
+			$order->update_meta_data($key, $value);
+		}
+		$order->save();
+
+		return $order;
+	}
+
+	private function deadline_settings(string $enabled, int $minutes = 30): void
+	{
+		\MHMRentiva\Admin\Settings\Core\SettingsCore::set('mhmrentiva_booking_auto_cancel_enabled', $enabled);
+		\MHMRentiva\Admin\Settings\Core\SettingsCore::set('mhmrentiva_booking_payment_deadline_minutes', $minutes);
+	}
+
+	public function test_a_bank_transfer_names_the_time_its_booking_is_held_until(): void
+	{
+		$this->deadline_settings('1', 45);
+		$order = $this->bank_order_with_booking();
+		$post  = get_post(\MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney::booking_id_of($order));
+		$until = strtotime($post->post_date_gmt . ' UTC') + 45 * MINUTE_IN_SECONDS;
+
+		$html = $this->capture(static fn() => RentalCheckoutLook::render_bank_transfer($order->get_id()));
+
+		$this->assertStringContainsString('Send by', $html);
+		$this->assertStringContainsString(wp_date( (string) get_option('time_format'), $until), $html);
+		$this->assertStringContainsString('If the payment is not approved by then, the booking is cancelled automatically.', $html);
+	}
+
+	/**
+	 * An order of two rentals names one booking in its own meta (the last
+	 * one written). When that one is confirmed, the other is still swept:
+	 * the card names the earliest deadline among the order's bookings.
+	 */
+	public function test_an_order_of_two_rentals_names_the_deadline_of_the_unpaid_one(): void
+	{
+		$this->deadline_settings('1', 30);
+		$order   = $this->bank_order_with_booking();
+		$pending = \MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney::booking_id_of($order);
+		foreach ($order->get_items() as $item) {
+			$item->update_meta_data('_mhmrentiva_booking_id', $pending);
+			$item->save();
+		}
+		$confirmed = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
+		update_post_meta($confirmed, '_mhmrentiva_status', 'confirmed');
+		update_post_meta($confirmed, '_mhmrentiva_payment_status', 'paid');
+		$order->update_meta_data('_mhmrentiva_booking_id', $confirmed);
+		$order->save();
+
+		$html = $this->capture(static fn() => RentalCheckoutLook::render_bank_transfer($order->get_id()));
+
+		$this->assertStringContainsString('Send by', $html);
+	}
+
+	public function test_no_deadline_when_the_site_does_not_cancel_unpaid_bookings(): void
+	{
+		$this->deadline_settings('0');
+		$order = $this->bank_order_with_booking();
+
+		$html = $this->capture(static fn() => RentalCheckoutLook::render_bank_transfer($order->get_id()));
+
+		$this->assertStringContainsString('Deposit to send (', $html, 'Precondition: the card renders.');
+		$this->assertStringNotContainsString('Send by', $html);
+	}
+
+	public function test_no_deadline_for_a_remainder_transfer(): void
+	{
+		$this->deadline_settings('1');
+		$order = $this->bank_order_with_booking(array( '_mhmrentiva_is_remaining_payment' => '1' ));
+
+		$html = $this->capture(static fn() => RentalCheckoutLook::render_bank_transfer($order->get_id()));
+
+		$this->assertStringNotContainsString('Send by', $html, 'A remainder transfer is never cancelled by the sweep.');
+	}
+
+	public function test_no_deadline_once_it_has_passed(): void
+	{
+		$this->deadline_settings('1', 30);
+		$order   = $this->bank_order_with_booking();
+		$booking = \MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney::booking_id_of($order);
+		wp_update_post(array(
+			'ID'            => $booking,
+			'post_date'     => get_date_from_gmt(gmdate('Y-m-d H:i:s', time() - 2 * HOUR_IN_SECONDS)),
+			'post_date_gmt' => gmdate('Y-m-d H:i:s', time() - 2 * HOUR_IN_SECONDS),
+		));
+
+		$html = $this->capture(static fn() => RentalCheckoutLook::render_bank_transfer($order->get_id()));
+
+		$this->assertStringNotContainsString('Send by', $html);
 	}
 
 	public function test_the_owner_of_a_bank_order_uploads_the_receipt_in_my_account(): void

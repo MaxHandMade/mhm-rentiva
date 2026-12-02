@@ -353,6 +353,7 @@ final class RentalCheckoutLook {
 					'on_pickup'   => null !== $breakdown ? $breakdown['on_pickup'] : null,
 					'upload_url'  => $upload_url,
 					'store_email' => self::store_email(),
+					'send_by'     => self::transfer_send_by($order),
 				),
 			)
 		);
@@ -361,6 +362,42 @@ final class RentalCheckoutLook {
 	/**
 	 * The address the shop's emails come from, else the site's admin address.
 	 */
+	/**
+	 * The time an unpaid rental's transfer must be approved by, in site time:
+	 * the earliest payment deadline among the order's bookings
+	 * (AutoCancel::payment_deadline()), the time the sweep cancels on.
+	 * Empty when nothing will be cancelled -- the sweep is off, the booking is
+	 * not one it selects, the order pays a remainder (never swept), or the
+	 * time has already passed. Another day than today carries its date, and
+	 * so does every time when $with_date is set (an e-mail is read later).
+	 */
+	public static function transfer_send_by(\WC_Order $order, bool $with_date = false): string
+	{
+		if ('1' === (string) $order->get_meta('_mhmrentiva_is_remaining_payment', true)) {
+			return '';
+		}
+		// Every booking of the order: its own meta names only the last one
+		// written, and an order of several rentals keeps each on its line.
+		$ids = array( CheckoutJourney::booking_id_of($order) );
+		foreach ($order->get_items() as $item) {
+			$ids[] = (int) $item->get_meta('_mhmrentiva_booking_id', true);
+		}
+		$until = null;
+		foreach (array_unique(array_filter($ids)) as $booking_id) {
+			$deadline = \MHMRentiva\Admin\PostTypes\Maintenance\AutoCancel::payment_deadline( (int) $booking_id);
+			if (null !== $deadline && $deadline > time() && ( null === $until || $deadline < $until )) {
+				$until = $deadline;
+			}
+		}
+		if (null === $until) {
+			return '';
+		}
+		$time   = (string) get_option('time_format');
+		$format = ! $with_date && wp_date('Y-m-d', $until) === wp_date('Y-m-d') ? $time : get_option('date_format') . ' ' . $time;
+
+		return (string) wp_date($format, $until);
+	}
+
 	private static function store_email(): string
 	{
 		$email = sanitize_email( (string) get_option('woocommerce_email_from_address', ''));
