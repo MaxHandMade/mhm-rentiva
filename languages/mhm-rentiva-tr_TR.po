@@ -20435,3 +20435,9 @@ msgstr "Son gönderim"
 #: templates/partials/rvs/checkout-bank-transfer.php:54
 msgid "If the payment is not approved by then, the booking is cancelled automatically."
 msgstr "Ödeme bu saate kadar onaylanmazsa rezervasyon otomatik olarak iptal edilir."
+
+#. translators: %s: date and time the bank transfer must be approved by.
+#: src/Admin/Emails/Core/Templates.php:254
+#, php-format
+msgid "Send your transfer by: %s"
+msgstr "Havale için son gönderim: %s"

@@ -16354,3 +16354,9 @@ msgstr "À envoyer avant"
 #: templates/partials/rvs/checkout-bank-transfer.php:54
 msgid "If the payment is not approved by then, the booking is cancelled automatically."
 msgstr "Si le paiement n’est pas validé d’ici là, la réservation est annulée automatiquement."
+
+#. translators: %s: date and time the bank transfer must be approved by.
+#: src/Admin/Emails/Core/Templates.php:254
+#, php-format
+msgid "Send your transfer by: %s"
+msgstr "Envoyez votre virement avant : %s"

@@ -16354,3 +16354,9 @@ msgstr "Invia entro"
 #: templates/partials/rvs/checkout-bank-transfer.php:54
 msgid "If the payment is not approved by then, the booking is cancelled automatically."
 msgstr "Se il pagamento non viene approvato entro quell’ora, la prenotazione viene annullata automaticamente."
+
+#. translators: %s: date and time the bank transfer must be approved by.
+#: src/Admin/Emails/Core/Templates.php:254
+#, php-format
+msgid "Send your transfer by: %s"
+msgstr "Invia il bonifico entro: %s"

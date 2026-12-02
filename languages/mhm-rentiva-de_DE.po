@@ -16354,3 +16354,9 @@ msgstr "Senden bis"
 #: templates/partials/rvs/checkout-bank-transfer.php:54
 msgid "If the payment is not approved by then, the booking is cancelled automatically."
 msgstr "Wird die Zahlung bis dahin nicht bestätigt, wird die Buchung automatisch storniert."
+
+#. translators: %s: date and time the bank transfer must be approved by.
+#: src/Admin/Emails/Core/Templates.php:254
+#, php-format
+msgid "Send your transfer by: %s"
+msgstr "Überweisung senden bis: %s"

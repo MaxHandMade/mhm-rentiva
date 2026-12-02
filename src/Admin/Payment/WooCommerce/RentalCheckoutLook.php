@@ -353,7 +353,7 @@ final class RentalCheckoutLook {
 					'on_pickup'   => null !== $breakdown ? $breakdown['on_pickup'] : null,
 					'upload_url'  => $upload_url,
 					'store_email' => self::store_email(),
-					'send_by'     => self::send_by($order),
+					'send_by'     => self::transfer_send_by($order),
 				),
 			)
 		);
@@ -367,9 +367,10 @@ final class RentalCheckoutLook {
 	 * the payment deadline the sweep cancels on (AutoCancel::payment_deadline()).
 	 * Empty when nothing will be cancelled -- the sweep is off, the booking is
 	 * not one it selects, the order pays a remainder (never swept), or the
-	 * time has already passed. Another day than today carries its date.
+	 * time has already passed. Another day than today carries its date, and
+	 * so does every time when $with_date is set (an e-mail is read later).
 	 */
-	private static function send_by(\WC_Order $order): string
+	public static function transfer_send_by(\WC_Order $order, bool $with_date = false): string
 	{
 		if ('1' === (string) $order->get_meta('_mhmrentiva_is_remaining_payment', true)) {
 			return '';
@@ -383,7 +384,7 @@ final class RentalCheckoutLook {
 			return '';
 		}
 		$time   = (string) get_option('time_format');
-		$format = wp_date('Y-m-d', $until) === wp_date('Y-m-d') ? $time : get_option('date_format') . ' ' . $time;
+		$format = ! $with_date && wp_date('Y-m-d', $until) === wp_date('Y-m-d') ? $time : get_option('date_format') . ' ' . $time;
 
 		return (string) wp_date($format, $until);
 	}
