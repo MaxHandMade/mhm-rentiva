@@ -93,6 +93,8 @@ final class RemainingPaymentLinkTest extends WP_Ajax_UnitTestCase {
 		$customer_id = self::factory()->user->create( array( 'role' => 'customer' ) );
 		update_post_meta( $this->booking_id, '_mhmrentiva_customer_user_id', $customer_id );
 		wp_set_current_user( $customer_id );
+		// The customer pays the remainder of a booking whose deposit is in.
+		$this->create_paid_order_for_booking( $this->booking_id, '200' );
 
 		$_POST['action']     = 'mhmrentiva_pay_remaining';
 		$_POST['nonce']      = wp_create_nonce( 'mhmrentiva_pay_remaining_' . $this->booking_id );

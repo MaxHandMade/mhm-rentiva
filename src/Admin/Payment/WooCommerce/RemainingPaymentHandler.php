@@ -59,6 +59,13 @@ final class RemainingPaymentHandler {
 			wp_send_json_error(array( 'message' => __('Access denied.', 'mhm-rentiva') ));
 		}
 
+		if (! $is_admin) {
+			$refusal = self::customer_refusal($booking_id);
+			if (null !== $refusal) {
+				wp_send_json_error(array( 'message' => $refusal->get_error_message() ));
+			}
+		}
+
 		$order = self::get_or_create_remaining_order($booking_id);
 
 		if (is_wp_error($order)) {
@@ -67,6 +74,34 @@ final class RemainingPaymentHandler {
 		}
 
 		wp_send_json_success(array( 'payment_url' => $order->get_checkout_payment_url() ));
+	}
+
+	/**
+	 * Why the customer may not pay the remainder of this booking themselves;
+	 * null when they may (or when another rule answers, as the online
+	 * policy's link refusal and the hybrid guard do).
+	 *
+	 * A booking whose remainder is due at pickup and whose deposit has not
+	 * been received -- no proven payment, no paid WooCommerce order -- has no
+	 * remainder to pay yet: an order for the remainder alone would leave the
+	 * deposit never asked for. The administrator's payment link
+	 * (DepositManagementAjax) stays the way to collect it.
+	 */
+	public static function customer_refusal(int $booking_id): ?\WP_Error
+	{
+		if (\MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id)) {
+			return null;
+		}
+
+		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id);
+		if ($state->paid() > 0 || array() !== $state->orders()) {
+			return null;
+		}
+
+		return new \WP_Error(
+			'mhmrentiva_deposit_not_received',
+			__('Your deposit has not been received yet. We will contact you about the payment.', 'mhm-rentiva')
+		);
 	}
 
 	/**

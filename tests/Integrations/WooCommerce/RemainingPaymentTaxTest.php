@@ -107,6 +107,9 @@ final class RemainingPaymentTaxTest extends WP_Ajax_UnitTestCase
      */
     public function test_remaining_order_total_is_not_double_taxed(): void
     {
+        // The customer pays the remainder of a booking whose deposit is in.
+        $this->create_paid_order_for_booking($this->booking_id, '1060.50');
+
         $_POST['action']     = 'mhmrentiva_pay_remaining';
         $_POST['booking_id'] = $this->booking_id;
         $_POST['nonce']      = wp_create_nonce('mhmrentiva_pay_remaining_' . $this->booking_id);

@@ -16341,3 +16341,8 @@ msgstr "Annullata da:"
 #: src/Admin/Booking/Helpers/CancellationHandler.php:1000
 msgid "View Booking"
 msgstr "Vedi prenotazione"
+
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:104
+#: templates/partials/rvs/account-booking-detail.php:163
+msgid "Your deposit has not been received yet. We will contact you about the payment."
+msgstr "Il tuo acconto non è ancora stato ricevuto. Ti contatteremo per il pagamento."

@@ -159,6 +159,8 @@ do_action( 'mhmrentiva_booking_detail_rows', $mhmrentiva_bd_id );
 		<?php if (! empty($pay)) : ?>
 			<?php if (! empty($pay['hybrid'])) : ?>
 				<p class="rvs-help rv-pay-remaining-note"><?php esc_html_e('Your deposit was paid outside our website, so we will contact you directly to collect the remaining balance.', 'mhm-rentiva'); ?></p>
+			<?php elseif (! empty($pay['unpaid'])) : ?>
+				<p class="rvs-help rv-pay-remaining-note"><?php esc_html_e('Your deposit has not been received yet. We will contact you about the payment.', 'mhm-rentiva'); ?></p>
 			<?php else : ?>
 				<button
 					type="button"

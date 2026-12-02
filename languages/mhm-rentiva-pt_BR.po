@@ -16341,3 +16341,8 @@ msgstr "Cancelada por:"
 #: src/Admin/Booking/Helpers/CancellationHandler.php:1000
 msgid "View Booking"
 msgstr "Ver reserva"
+
+#: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:104
+#: templates/partials/rvs/account-booking-detail.php:163
+msgid "Your deposit has not been received yet. We will contact you about the payment."
+msgstr "Seu sinal ainda não foi recebido. Entraremos em contato sobre o pagamento."

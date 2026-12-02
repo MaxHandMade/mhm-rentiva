@@ -116,12 +116,17 @@ $has_debt    = $online_debt
 	: ( 'deposit' === $payment_type && $deposit_amount > 0 && $remaining_amount > 0 );
 if ($has_debt && ! ( $wc_order_id && ! $money_received ) && in_array($booking_status, array( 'pending', 'confirmed' ), true)
 ) {
-	$pay_remaining = \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::is_hybrid_booking($booking_id)
-		? array( 'hybrid' => true )
-		: array(
+	if (\MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::is_hybrid_booking($booking_id)) {
+		$pay_remaining = array( 'hybrid' => true );
+	} elseif (null !== \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::customer_refusal($booking_id)) {
+		// The deposit is not in yet: nothing to pay here, the site gets in touch.
+		$pay_remaining = array( 'unpaid' => true );
+	} else {
+		$pay_remaining = array(
 			'hybrid' => false,
 			'nonce'  => wp_create_nonce('mhmrentiva_pay_remaining_' . $booking_id),
 		);
+	}
 }
 
 // Bank receipt: upload only while no money arrived; a stored receipt's
