@@ -18612,3 +18612,11 @@ msgstr ""
 #: templates/partials/rvs/account-booking-detail.php:163
 msgid "Your deposit has not been received yet. We will contact you about the payment."
 msgstr ""
+
+#: templates/partials/rvs/checkout-bank-transfer.php:51
+msgid "Send by"
+msgstr ""
+
+#: templates/partials/rvs/checkout-bank-transfer.php:54
+msgid "If the payment is not approved by then, the booking is cancelled automatically."
+msgstr ""

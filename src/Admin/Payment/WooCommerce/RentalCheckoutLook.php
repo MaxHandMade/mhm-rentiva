@@ -353,6 +353,7 @@ final class RentalCheckoutLook {
 					'on_pickup'   => null !== $breakdown ? $breakdown['on_pickup'] : null,
 					'upload_url'  => $upload_url,
 					'store_email' => self::store_email(),
+					'send_by'     => self::send_by($order),
 				),
 			)
 		);
@@ -361,6 +362,32 @@ final class RentalCheckoutLook {
 	/**
 	 * The address the shop's emails come from, else the site's admin address.
 	 */
+	/**
+	 * The time an unpaid rental's transfer must be approved by, in site time:
+	 * the payment deadline the sweep cancels on (AutoCancel::payment_deadline()).
+	 * Empty when nothing will be cancelled -- the sweep is off, the booking is
+	 * not one it selects, the order pays a remainder (never swept), or the
+	 * time has already passed. Another day than today carries its date.
+	 */
+	private static function send_by(\WC_Order $order): string
+	{
+		if ('1' === (string) $order->get_meta('_mhmrentiva_is_remaining_payment', true)) {
+			return '';
+		}
+		$booking_id = CheckoutJourney::booking_id_of($order);
+		if ($booking_id <= 0) {
+			return '';
+		}
+		$until = \MHMRentiva\Admin\PostTypes\Maintenance\AutoCancel::payment_deadline($booking_id);
+		if (null === $until || $until <= time()) {
+			return '';
+		}
+		$time   = (string) get_option('time_format');
+		$format = wp_date('Y-m-d', $until) === wp_date('Y-m-d') ? $time : get_option('date_format') . ' ' . $time;
+
+		return (string) wp_date($format, $until);
+	}
+
 	private static function store_email(): string
 	{
 		$email = sanitize_email( (string) get_option('woocommerce_email_from_address', ''));

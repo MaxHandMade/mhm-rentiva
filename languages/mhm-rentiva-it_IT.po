@@ -16346,3 +16346,11 @@ msgstr "Vedi prenotazione"
 #: templates/partials/rvs/account-booking-detail.php:163
 msgid "Your deposit has not been received yet. We will contact you about the payment."
 msgstr "Il tuo acconto non è ancora stato ricevuto. Ti contatteremo per il pagamento."
+
+#: templates/partials/rvs/checkout-bank-transfer.php:51
+msgid "Send by"
+msgstr "Invia entro"
+
+#: templates/partials/rvs/checkout-bank-transfer.php:54
+msgid "If the payment is not approved by then, the booking is cancelled automatically."
+msgstr "Se il pagamento non viene approvato entro quell’ora, la prenotazione viene annullata automaticamente."

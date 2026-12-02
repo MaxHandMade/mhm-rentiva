@@ -4,7 +4,7 @@
  * what is left for pickup, and where the receipt goes
  * (RentalCheckoutLook::render_bank_transfer()).
  *
- * @var array<string, mixed> $transfer reference, to_send {label, html}, on_pickup {html}|null, upload_url, store_email.
+ * @var array<string, mixed> $transfer reference, to_send {label, html}, on_pickup {html}|null, upload_url, store_email, send_by ('' when nothing is cancelled).
  *
  * @package MHMRentiva
  */
@@ -23,6 +23,7 @@ $mhmrentiva_bt_pickup = is_array($mhmrentiva_bt['on_pickup'] ?? null) ? $mhmrent
 $mhmrentiva_bt_upload = (string) ( $mhmrentiva_bt['upload_url'] ?? '' );
 $mhmrentiva_bt_email  = (string) ( $mhmrentiva_bt['store_email'] ?? '' );
 $mhmrentiva_bt_ref    = (string) ( $mhmrentiva_bt['reference'] ?? '' );
+$mhmrentiva_bt_by     = (string) ( $mhmrentiva_bt['send_by'] ?? '' );
 $mhmrentiva_bt_html   = PriceDisplay::allowed_html();
 ?>
 <div class="rvs-shell rvs-bank-transfer">
@@ -44,6 +45,13 @@ $mhmrentiva_bt_html   = PriceDisplay::allowed_html();
 			<?php if (isset($mhmrentiva_bt_pickup['loss'])) : ?>
 				<p class="rvs-help"><?php echo esc_html( (string) $mhmrentiva_bt_pickup['loss']); ?></p>
 			<?php endif; ?>
+		<?php endif; ?>
+		<?php if ('' !== $mhmrentiva_bt_by) : ?>
+			<div class="rvs-bank-transfer__row rvs-bank-transfer__row--by">
+				<span><?php esc_html_e('Send by', 'mhm-rentiva'); ?></span>
+				<strong><?php echo esc_html($mhmrentiva_bt_by); ?></strong>
+			</div>
+			<p class="rvs-help"><?php esc_html_e('If the payment is not approved by then, the booking is cancelled automatically.', 'mhm-rentiva'); ?></p>
 		<?php endif; ?>
 	</section>
 	<section class="rvs-bank-transfer__receipt" aria-labelledby="rvs-bank-transfer-receipt">
