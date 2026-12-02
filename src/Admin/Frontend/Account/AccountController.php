@@ -745,6 +745,27 @@ final class AccountController {
 		return ! ( $state->paid() > 0 || array() !== $state->orders() || $state->isMixedCurrency() );
 	}
 
+	/** A bank receipt is a photo or a PDF: 5 MB, as a contact form attachment. */
+	public const MAX_RECEIPT_BYTES = 5242880;
+
+	/**
+	 * The largest receipt accepted: MAX_RECEIPT_BYTES (filter
+	 * `mhmrentiva_receipt_max_bytes`), never above what WordPress itself
+	 * accepts -- the same rule as ContactForm::max_attachment_bytes().
+	 */
+	public static function max_receipt_bytes(): int
+	{
+		$cap = min(
+			(int) apply_filters('mhmrentiva_receipt_max_bytes', self::MAX_RECEIPT_BYTES),
+			(int) wp_max_upload_size()
+		);
+		if (is_multisite() && ! get_site_option('upload_space_check_disabled')) {
+			$cap = min($cap, KB_IN_BYTES * (int) get_site_option('fileupload_maxk', 1500));
+		}
+
+		return max(1, $cap);
+	}
+
 	/**
 	 * AJAX: Upload payment receipt (deposit slip)
 	 */
@@ -817,18 +838,36 @@ final class AccountController {
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 		require_once ABSPATH . 'wp-admin/includes/media.php';
 
-		$attach_id = media_handle_upload(
-			'receipt',
-			0,
-			array(),
-			array(
-				'test_form'                => false,
-				'mimes'                    => $allowed_mimes,
-				// Financial data in a publicly served directory: the stored name
-				// must not be derivable from what the customer uploaded.
-				'unique_filename_callback' => array( self::class, 'randomize_receipt_filename' ),
-			)
-		);
+		// The size limit, on core's own prefilter (it runs before the file is
+		// moved), for this one upload only.
+		$limit   = self::max_receipt_bytes();
+		$too_big = static function (array $file) use ($limit): array {
+			if (empty($file['error']) && (int) ( $file['size'] ?? 0 ) > $limit) {
+				$file['error'] = sprintf(
+					/* translators: %s: largest receipt size, e.g. "5 MB". */
+					__('The receipt is too large. The maximum size is %s.', 'mhm-rentiva'),
+					size_format($limit)
+				);
+			}
+			return $file;
+		};
+		add_filter('wp_handle_upload_prefilter', $too_big);
+		try {
+			$attach_id = media_handle_upload(
+				'receipt',
+				0,
+				array(),
+				array(
+					'test_form'                => false,
+					'mimes'                    => $allowed_mimes,
+					// Financial data in a publicly served directory: the stored name
+					// must not be derivable from what the customer uploaded.
+					'unique_filename_callback' => array( self::class, 'randomize_receipt_filename' ),
+				)
+			);
+		} finally {
+			remove_filter('wp_handle_upload_prefilter', $too_big);
+		}
 		if (is_wp_error($attach_id)) {
 			wp_send_json_error(array( 'message' => $attach_id->get_error_message() ), 400);
 		}

@@ -20441,3 +20441,9 @@ msgstr "Ödeme bu saate kadar onaylanmazsa rezervasyon otomatik olarak iptal edi
 #, php-format
 msgid "Send your transfer by: %s"
 msgstr "Havale için son gönderim: %s"
+
+#. translators: %s: largest receipt size, e.g. "5 MB".
+#: src/Admin/Frontend/Account/AccountController.php:848
+#, php-format
+msgid "The receipt is too large. The maximum size is %s."
+msgstr "Dekont çok büyük. En fazla %s yükleyebilirsiniz."
