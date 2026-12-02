@@ -96,6 +96,25 @@ final class PickupLocationCityGroupsTest extends WP_UnitTestCase
 		$this->assertSame('Ankara', $groups[0]['city']);
 	}
 
+	/**
+	 * The filter's city is the search's city: LocationContext::normalize_city()
+	 * folds the dotted capital I and inner spacing, so "İstanbul" and
+	 * "istanbul" and "Afyon  Karahisar" and "Afyon Karahisar" are one each.
+	 */
+	public function test_cities_fold_the_way_the_search_folds_them(): void
+	{
+		$groups = SearchResults::pickup_location_groups($this->rows(array(
+			array( 1, 'Havalimanı', 'İstanbul' ),
+			array( 2, 'Ofis', 'istanbul' ),
+			array( 3, 'Merkez', 'Afyon  Karahisar' ),
+			array( 4, 'Otogar', 'Afyon Karahisar' ),
+		)));
+
+		$this->assertCount(2, $groups);
+		$this->assertSame(array( 'Afyon Karahisar', 'İstanbul' ), array_column($groups, 'city'));
+		$this->assertCount(2, $groups[1]['options']);
+	}
+
 	public function test_several_cities_render_one_collapsed_heading_each(): void
 	{
 		$this->locations($this->demo_rows());

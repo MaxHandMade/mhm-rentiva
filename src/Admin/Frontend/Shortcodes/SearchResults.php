@@ -1684,8 +1684,9 @@ final class SearchResults extends AbstractShortcode {
 	/**
 	 * Pickup locations under their city, for the filter's accordion: cities in
 	 * the site language's alphabetical order, locations by name inside each,
-	 * locations without a city under "Other", last. City names that differ
-	 * only in spacing or case are one city, named as first written.
+	 * locations without a city under "Other", last. Cities are told apart the
+	 * way the search tells them apart (LocationContext::normalize_city()),
+	 * named as first written.
 	 *
 	 * @param iterable<object> $locations Rows with id, name and city.
 	 * @return list<array{city: string, options: array<string, string>}>
@@ -1700,12 +1701,14 @@ final class SearchResults extends AbstractShortcode {
 			if ('' === $id || '' === $name) {
 				continue;
 			}
-			$city = trim( (string) ( $loc->city ?? '' ));
+			$city = trim( (string) preg_replace('/\s+/u', ' ', (string) ( $loc->city ?? '' )));
 			if ('' === $city) {
 				$other[ $id ] = $name;
 				continue;
 			}
-			$key = function_exists('mb_strtolower') ? mb_strtolower($city, 'UTF-8') : strtolower($city);
+			// The search's own city identity, so the filter and the nearby
+			// section agree on what one city is.
+			$key = LocationContext::normalize_city($city);
 			if (! isset($by_city[ $key ])) {
 				$by_city[ $key ] = array(
 					'city'    => $city,
