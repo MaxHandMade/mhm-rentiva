@@ -89,6 +89,21 @@ final class ConfirmationNamesTheTransferDeadlineTest extends WP_UnitTestCase
 		delete_option('mhmrentiva_booking_created_body');
 	}
 
+	/**
+	 * The booking screen's "send e-mail" panel starts from editable_body():
+	 * the operator sees the notice there and the fragment they send keeps it.
+	 */
+	public function test_the_manual_send_panel_starts_with_the_notice(): void
+	{
+		$id      = $this->booking_paid_by('bacs');
+		$context = array( 'booking' => array( 'id' => $id ) );
+
+		$fragment = Templates::editable_body('booking_created_customer', $context);
+
+		$this->assertStringContainsString('Send your transfer by: ', $fragment);
+		$this->assertSame(1, substr_count(Templates::send_body('booking_created_customer', $context, $fragment), 'Send your transfer by: '), 'Sent once, not added again.');
+	}
+
 	public function test_nothing_for_another_payment_method_or_email(): void
 	{
 		$card = $this->booking_paid_by('stripe');

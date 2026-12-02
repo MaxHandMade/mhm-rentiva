@@ -364,7 +364,8 @@ final class RentalCheckoutLook {
 	 */
 	/**
 	 * The time an unpaid rental's transfer must be approved by, in site time:
-	 * the payment deadline the sweep cancels on (AutoCancel::payment_deadline()).
+	 * the earliest payment deadline among the order's bookings
+	 * (AutoCancel::payment_deadline()), the time the sweep cancels on.
 	 * Empty when nothing will be cancelled -- the sweep is off, the booking is
 	 * not one it selects, the order pays a remainder (never swept), or the
 	 * time has already passed. Another day than today carries its date, and
@@ -375,12 +376,20 @@ final class RentalCheckoutLook {
 		if ('1' === (string) $order->get_meta('_mhmrentiva_is_remaining_payment', true)) {
 			return '';
 		}
-		$booking_id = CheckoutJourney::booking_id_of($order);
-		if ($booking_id <= 0) {
-			return '';
+		// Every booking of the order: its own meta names only the last one
+		// written, and an order of several rentals keeps each on its line.
+		$ids = array( CheckoutJourney::booking_id_of($order) );
+		foreach ($order->get_items() as $item) {
+			$ids[] = (int) $item->get_meta('_mhmrentiva_booking_id', true);
 		}
-		$until = \MHMRentiva\Admin\PostTypes\Maintenance\AutoCancel::payment_deadline($booking_id);
-		if (null === $until || $until <= time()) {
+		$until = null;
+		foreach (array_unique(array_filter($ids)) as $booking_id) {
+			$deadline = \MHMRentiva\Admin\PostTypes\Maintenance\AutoCancel::payment_deadline( (int) $booking_id);
+			if (null !== $deadline && $deadline > time() && ( null === $until || $deadline < $until )) {
+				$until = $deadline;
+			}
+		}
+		if (null === $until) {
 			return '';
 		}
 		$time   = (string) get_option('time_format');

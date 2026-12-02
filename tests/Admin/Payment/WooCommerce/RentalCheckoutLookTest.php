@@ -471,6 +471,31 @@ final class RentalCheckoutLookTest extends WP_UnitTestCase
 		$this->assertStringContainsString('If the payment is not approved by then, the booking is cancelled automatically.', $html);
 	}
 
+	/**
+	 * An order of two rentals names one booking in its own meta (the last
+	 * one written). When that one is confirmed, the other is still swept:
+	 * the card names the earliest deadline among the order's bookings.
+	 */
+	public function test_an_order_of_two_rentals_names_the_deadline_of_the_unpaid_one(): void
+	{
+		$this->deadline_settings('1', 30);
+		$order   = $this->bank_order_with_booking();
+		$pending = \MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney::booking_id_of($order);
+		foreach ($order->get_items() as $item) {
+			$item->update_meta_data('_mhmrentiva_booking_id', $pending);
+			$item->save();
+		}
+		$confirmed = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
+		update_post_meta($confirmed, '_mhmrentiva_status', 'confirmed');
+		update_post_meta($confirmed, '_mhmrentiva_payment_status', 'paid');
+		$order->update_meta_data('_mhmrentiva_booking_id', $confirmed);
+		$order->save();
+
+		$html = $this->capture(static fn() => RentalCheckoutLook::render_bank_transfer($order->get_id()));
+
+		$this->assertStringContainsString('Send by', $html);
+	}
+
 	public function test_no_deadline_when_the_site_does_not_cancel_unpaid_bookings(): void
 	{
 		$this->deadline_settings('0');

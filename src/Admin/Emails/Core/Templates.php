@@ -328,14 +328,17 @@ final class Templates {
 	 * send_body() wraps it the way render_body() would for the same branch.
 	 */
 	public static function editable_body( string $key, array $context ): string {
+		// The transfer deadline is part of the fragment the operator edits, as
+		// render_body() adds it to the automatic send: kept unless they take it out.
+		$notice   = self::transfer_deadline_notice( $key, $context );
 		$override = self::getBodyOverride( $key, $context );
 		if ( $override !== null && $override !== '' ) {
-			return self::inner_html( (string) $override );
+			return self::inner_html( (string) $override ) . $notice;
 		}
 
 		$ctx = self::filtered_context( $key, $context );
 
-		return self::inner_html( (string) apply_filters( 'mhmrentiva_email_body', self::file_body( $key, $ctx ), $key, $ctx ) );
+		return self::inner_html( (string) apply_filters( 'mhmrentiva_email_body', self::file_body( $key, $ctx ), $key, $ctx ) ) . $notice;
 	}
 
 	/**
