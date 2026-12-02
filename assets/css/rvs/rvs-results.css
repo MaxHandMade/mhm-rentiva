@@ -121,7 +121,7 @@
 }
 
 .rvs-shell .rvs-results__city-head:focus-visible {
-	outline: 2px solid var(--rvs-accent-strong);
+	outline: 2px solid var(--rvs-accent-text);
 	outline-offset: 2px;
 }
 
