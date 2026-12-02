@@ -78,6 +78,64 @@
 	padding: 0;
 }
 
+/* Pickup locations under their city: one closed heading per city. */
+.rvs-shell .rvs-results__city {
+	border-bottom: 1px solid var(--rvs-line);
+}
+
+.rvs-shell .rvs-results__city:first-of-type {
+	border-top: 1px solid var(--rvs-line);
+}
+
+.rvs-shell .rvs-results__city-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	font-size: 15px;
+	cursor: pointer;
+	list-style: none;
+}
+
+.rvs-shell .rvs-results__city-head::-webkit-details-marker {
+	display: none;
+}
+
+.rvs-shell .rvs-results__city-head::after {
+	content: "";
+	width: 8px;
+	height: 8px;
+	margin-inline-start: auto;
+	margin-inline-end: 4px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: translateY(-2px) rotate(45deg);
+}
+
+.rvs-shell .rvs-results__city[open] > .rvs-results__city-head::after {
+	transform: translateY(2px) rotate(-135deg);
+}
+
+.rvs-shell .rvs-results__city-head:focus:not(:focus-visible) {
+	outline: none;
+}
+
+.rvs-shell .rvs-results__city-head:focus-visible {
+	outline: 2px solid var(--rvs-accent-text);
+	outline-offset: 2px;
+}
+
+.rvs-shell .rvs-results__city-count {
+	color: var(--rvs-muted);
+}
+
+.rvs-shell .rvs-results__city-list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 0 0 8px 4px;
+}
+
 .rvs-shell .rvs-results__range {
 	display: flex;
 	align-items: center;
