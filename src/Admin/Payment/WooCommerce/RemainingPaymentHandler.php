@@ -63,7 +63,6 @@ final class RemainingPaymentHandler {
 			$refusal = self::customer_refusal($booking_id);
 			if (null !== $refusal) {
 				wp_send_json_error(array( 'message' => $refusal->get_error_message() ));
-				return;
 			}
 		}
 
