@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MHMRentiva\Tests\Frontend\Shortcodes;
+
+use MHMRentiva\Admin\Frontend\Shortcodes\SearchResults;
+use WP_UnitTestCase;
+
+/**
+ * The search results filter lists pickup locations under their city: one
+ * collapsed heading per city ("Ankara (2)"), the locations inside it; the
+ * city of a selected location opens; a site with a single city keeps the
+ * flat list; a location without a city goes under "Other", last.
+ */
+final class PickupLocationCityGroupsTest extends WP_UnitTestCase
+{
+	public function setUp(): void
+	{
+		parent::setUp();
+		SearchResults::register();
+	}
+
+	public function tearDown(): void
+	{
+		set_query_var(SearchResults::query_var('pickup_location'), '');
+		remove_all_filters('mhmrentiva_locations');
+		\MHMRentiva\Admin\Core\LocationContext::flush();
+		parent::tearDown();
+	}
+
+	/**
+	 * @param list<array{0:int,1:string,2:string}> $rows id, name, city.
+	 * @return list<object>
+	 */
+	private function rows(array $rows): array
+	{
+		return array_map(
+			static fn(array $r): object => (object) array(
+				'id'   => (string) $r[0],
+				'name' => $r[1],
+				'city' => $r[2],
+			),
+			$rows
+		);
+	}
+
+	/**
+	 * @param list<array{0:int,1:string,2:string}> $rows id, name, city.
+	 */
+	private function locations(array $rows): void
+	{
+		$out = $this->rows($rows);
+		remove_all_filters('mhmrentiva_locations');
+		\MHMRentiva\Admin\Core\LocationContext::flush();
+		add_filter(
+			'mhmrentiva_locations',
+			static function ($locations, $type) use ($out) {
+				return 'rental' === $type ? $out : $locations;
+			},
+			10,
+			2
+		);
+	}
+
+	private function demo_rows(): array
+	{
+		return array(
+			array( 1, 'Esenboğa Havalimanı', 'Ankara' ),
+			array( 2, 'Kızılay Ofis', 'Ankara' ),
+			array( 3, 'Sabiha Gökçen', 'İstanbul' ),
+			array( 4, 'Antalya Havalimanı', 'Antalya' ),
+			array( 5, 'Konyaaltı', 'Antalya' ),
+			array( 6, 'Merkez', '' ),
+			array( 7, 'Çeşme Marina', 'İzmir' ),
+		);
+	}
+
+	public function test_locations_are_grouped_by_city_in_alphabetical_order_other_last(): void
+	{
+		$groups = SearchResults::pickup_location_groups($this->rows($this->demo_rows()));
+
+		$this->assertSame(array( 'Ankara', 'Antalya', 'İstanbul', 'İzmir', 'Other' ), array_column($groups, 'city'));
+		$this->assertSame(array( '1' => 'Esenboğa Havalimanı', '2' => 'Kızılay Ofis' ), $groups[0]['options']);
+		$this->assertSame(array( '6' => 'Merkez' ), $groups[4]['options']);
+	}
+
+	public function test_city_names_that_differ_only_in_spacing_or_case_are_one_city(): void
+	{
+		$groups = SearchResults::pickup_location_groups($this->rows(array(
+			array( 1, 'Havalimanı', 'Ankara' ),
+			array( 2, 'Ofis', ' ankara ' ),
+		)));
+
+		$this->assertCount(1, $groups);
+		$this->assertSame('Ankara', $groups[0]['city']);
+	}
+
+	public function test_several_cities_render_one_collapsed_heading_each(): void
+	{
+		$this->locations($this->demo_rows());
+
+		$html = (string) do_shortcode('[rentiva_search_results]');
+
+		$this->assertSame(5, substr_count($html, '<details class="rvs-results__city"'), $html);
+		$this->assertStringNotContainsString('<details class="rvs-results__city" open', $html, 'Nothing selected: every city is closed.');
+		$this->assertMatchesRegularExpression('#<summary[^>]*>\s*<span[^>]*>Ankara</span>\s*<span[^>]*>\(2\)</span>#', $html);
+		$this->assertStringContainsString('value="1"', $html);
+		$this->assertStringNotContainsString('Esenboğa Havalimanı · Ankara', $html, 'Inside its city a location is named alone.');
+	}
+
+	public function test_the_city_of_a_selected_location_opens(): void
+	{
+		$this->locations($this->demo_rows());
+		set_query_var(SearchResults::query_var('pickup_location'), array( '5' ));
+
+		$html = (string) do_shortcode('[rentiva_search_results]');
+
+		$this->assertSame(1, substr_count($html, '<details class="rvs-results__city" open'), $html);
+		$this->assertMatchesRegularExpression('#<details class="rvs-results__city" open>\s*<summary[^>]*>\s*<span[^>]*>Antalya</span>#', $html);
+	}
+
+	public function test_a_single_city_keeps_the_flat_list(): void
+	{
+		$this->locations(array(
+			array( 1, 'Esenboğa Havalimanı', 'Ankara' ),
+			array( 2, 'Kızılay Ofis', 'Ankara' ),
+		));
+
+		$html = (string) do_shortcode('[rentiva_search_results]');
+
+		$this->assertStringNotContainsString('rvs-results__city', $html);
+		$this->assertStringContainsString('Esenboğa Havalimanı · Ankara', $html, 'The flat list is today\'s.');
+	}
+}

@@ -81,6 +81,40 @@ $check_group = static function (string $key, string $legend, array $options) use
 	<?php
 };
 
+/**
+ * The pickup locations under their city: a closed <details> per city, named
+ * "City (n)"; the city of a selected location opens. No script: the form
+ * sends the checkboxes whether a city is open or not.
+ *
+ * @param list<array{city: string, options: array<string, string>}> $groups SearchResults::pickup_location_groups().
+ */
+$location_group = static function (array $groups) use ($mhmrentiva_qv, $selected): void {
+	$picked = $selected('pickup_location');
+	$name   = $mhmrentiva_qv('pickup_location') . '[]';
+	?>
+	<fieldset class="rvs-results__group rvs-results__group--cities">
+		<legend class="rvs-kicker"><?php esc_html_e('Pickup location', 'mhm-rentiva'); ?></legend>
+		<?php foreach ($groups as $group) : ?>
+			<?php $open = array() !== array_intersect(array_map('strval', array_keys($group['options'])), $picked); ?>
+			<details class="rvs-results__city"<?php echo $open ? ' open' : ''; ?>>
+				<summary class="rvs-results__city-head">
+					<span class="rvs-results__city-name"><?php echo esc_html($group['city']); ?></span>
+					<span class="rvs-results__city-count">(<?php echo esc_html(number_format_i18n(count($group['options']))); ?>)</span>
+				</summary>
+				<div class="rvs-results__city-list">
+					<?php foreach ($group['options'] as $value => $label) : ?>
+						<label class="rvs-check">
+							<input type="checkbox" name="<?php echo esc_attr($name); ?>" value="<?php echo esc_attr( (string) $value); ?>"<?php checked(in_array( (string) $value, $picked, true)); ?>>
+							<span><?php echo esc_html( (string) $label); ?></span>
+						</label>
+					<?php endforeach; ?>
+				</div>
+			</details>
+		<?php endforeach; ?>
+	</fieldset>
+	<?php
+};
+
 $range_group = static function (string $legend, string $min_key, string $max_key, array $bounds, string $step = '1') use ($mhmrentiva_qv, $search_params, $rv_instance): void {
 	$min_id = $rv_instance . '-' . $min_key;
 	$max_id = $rv_instance . '-' . $max_key;
@@ -189,13 +223,20 @@ $range_group = static function (string $legend, string $min_key, string $max_key
 					$check_group('category', __('Category', 'mhm-rentiva'), $category_options);
 
 					if (! empty($filter_options['locations'])) {
-						$location_options = array();
-						foreach ($filter_options['locations'] as $loc) {
-							$city                                  = isset($loc->city) && '' !== (string) $loc->city ? (string) $loc->city : '';
-							$location_options[ (string) $loc->id ] = '' !== $city ? $loc->name . ' · ' . $city : (string) $loc->name;
+						$location_groups = SearchResults::pickup_location_groups( (array) $filter_options['locations']);
+						if (count($location_groups) > 1) {
+							// Several cities: one collapsed heading per city, the
+							// city of a selected location open.
+							$location_group($location_groups);
+						} else {
+							$location_options = array();
+							foreach ($filter_options['locations'] as $loc) {
+								$city                                  = isset($loc->city) && '' !== (string) $loc->city ? (string) $loc->city : '';
+								$location_options[ (string) $loc->id ] = '' !== $city ? $loc->name . ' · ' . $city : (string) $loc->name;
+							}
+							asort($location_options, SORT_NATURAL | SORT_FLAG_CASE);
+							$check_group('pickup_location', __('Pickup location', 'mhm-rentiva'), $location_options);
 						}
-						asort($location_options, SORT_NATURAL | SORT_FLAG_CASE);
-						$check_group('pickup_location', __('Pickup location', 'mhm-rentiva'), $location_options);
 					}
 
 					$check_group('transmission', __('Transmission', 'mhm-rentiva'), (array) ( $filter_options['transmissions'] ?? array() ));

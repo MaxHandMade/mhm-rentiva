@@ -1682,6 +1682,62 @@ final class SearchResults extends AbstractShortcode {
 	}
 
 	/**
+	 * Pickup locations under their city, for the filter's accordion: cities in
+	 * the site language's alphabetical order, locations by name inside each,
+	 * locations without a city under "Other", last. City names that differ
+	 * only in spacing or case are one city, named as first written.
+	 *
+	 * @param iterable<object> $locations Rows with id, name and city.
+	 * @return list<array{city: string, options: array<string, string>}>
+	 */
+	public static function pickup_location_groups(iterable $locations): array
+	{
+		$by_city = array();
+		$other   = array();
+		foreach ($locations as $loc) {
+			$id   = (string) ( $loc->id ?? '' );
+			$name = trim( (string) ( $loc->name ?? '' ));
+			if ('' === $id || '' === $name) {
+				continue;
+			}
+			$city = trim( (string) ( $loc->city ?? '' ));
+			if ('' === $city) {
+				$other[ $id ] = $name;
+				continue;
+			}
+			$key = function_exists('mb_strtolower') ? mb_strtolower($city, 'UTF-8') : strtolower($city);
+			if (! isset($by_city[ $key ])) {
+				$by_city[ $key ] = array(
+					'city'    => $city,
+					'options' => array(),
+				);
+			}
+			$by_city[ $key ]['options'][ $id ] = $name;
+		}
+
+		$collator = class_exists('Collator') ? new \Collator(determine_locale()) : null;
+		$compare  = static function (string $a, string $b) use ($collator): int {
+			$result = $collator ? $collator->compare($a, $b) : false;
+			return is_int($result) ? $result : strnatcasecmp($a, $b);
+		};
+
+		$groups = array_values($by_city);
+		usort($groups, static fn(array $a, array $b): int => $compare($a['city'], $b['city']));
+		if (array() !== $other) {
+			$groups[] = array(
+				'city'    => __('Other', 'mhm-rentiva'),
+				'options' => $other,
+			);
+		}
+		foreach ($groups as &$group) {
+			uasort($group['options'], $compare);
+		}
+		unset($group);
+
+		return $groups;
+	}
+
+	/**
 	 * One chip per active filter value: the field it clears and its label.
 	 *
 	 * @param array<string, mixed> $params         Search params (logical keys).
