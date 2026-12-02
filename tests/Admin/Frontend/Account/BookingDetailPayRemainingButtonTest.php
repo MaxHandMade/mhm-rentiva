@@ -89,20 +89,46 @@ final class BookingDetailPayRemainingButtonTest extends WP_UnitTestCase
     }
 
     /**
-     * An ordinary manual booking with no proven offline payment yet is the
-     * ordinary "send a payment link" flow and must keep offering the button --
-     * this is the negative control, so the fix does not over-hide it.
+     * A booking whose deposit has not been received (no proven payment, no
+     * WooCommerce order) offers no "Pay Remaining Amount": the button would
+     * order the remainder alone, and the deposit would never be asked for.
+     * The administrator's payment link (DepositManagementAjax) is the way to
+     * collect it; the customer reads that the site will be in touch.
      */
-    public function test_ordinary_unpaid_booking_still_shows_the_button(): void
+    public function test_a_booking_whose_deposit_is_not_received_offers_no_button(): void
     {
         $booking_id = $this->createBooking( 'pending' );
 
         $html = AccountRenderer::render_booking_detail( $booking_id, true );
 
-        $this->assertStringContainsString(
-            'rv-pay-remaining-btn',
-            $html,
-            'A booking with no proven offline payment must keep the working button.'
-        );
+        $this->assertStringNotContainsString( 'rv-pay-remaining-btn', $html, 'No button that orders the remainder before the deposit.' );
+        $this->assertStringContainsString( 'Your deposit has not been received yet. We will contact you about the payment.', $html );
+    }
+
+    /**
+     * The server asks the same question: a customer request for the
+     * remainder of such a booking is refused and no order is made.
+     */
+    public function test_the_customer_request_is_refused_and_no_order_is_made(): void
+    {
+        $booking_id = $this->createBooking( 'pending' );
+
+        $refusal = \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::customer_refusal( $booking_id );
+
+        $this->assertInstanceOf( \WP_Error::class, $refusal );
+        $this->assertSame( 'Your deposit has not been received yet. We will contact you about the payment.', $refusal->get_error_message() );
+        $this->assertSame( '', (string) get_post_meta( $booking_id, '_mhmrentiva_remaining_order_id', true ) );
+    }
+
+    /**
+     * Negative control: once the deposit is in (here: paid outside the site),
+     * the customer request is not refused by this rule -- the hybrid guard
+     * answers it, as before.
+     */
+    public function test_a_received_deposit_is_not_refused_by_this_rule(): void
+    {
+        $booking_id = $this->createBooking( 'paid' );
+
+        $this->assertNull( \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::customer_refusal( $booking_id ) );
     }
 }
