@@ -16360,3 +16360,9 @@ msgstr "Si el pago no se aprueba antes de esa hora, la reserva se cancela autom�
 #, php-format
 msgid "Send your transfer by: %s"
 msgstr "Envía tu transferencia antes de: %s"
+
+#. translators: %s: largest receipt size, e.g. "5 MB".
+#: src/Admin/Frontend/Account/AccountController.php:848
+#, php-format
+msgid "The receipt is too large. The maximum size is %s."
+msgstr "El comprobante es demasiado grande. El tamaño máximo es %s."
