@@ -123,6 +123,10 @@ final class AnswerLinkFallback {
 			return;
 		}
 
+		// As nocache_headers() does: a Last-Modified set earlier in the request
+		// would contradict the no-cache set.
+		header_remove('Last-Modified');
+
 		foreach (self::headers() as $line) {
 			header($line);
 		}

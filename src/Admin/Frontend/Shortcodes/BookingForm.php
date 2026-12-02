@@ -397,6 +397,23 @@ final class BookingForm extends AbstractShortcode {
 		return (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_vehicle_max_rental_days', 30);
 	}
 
+	/**
+	 * The "Default Rental Days" setting as a length the site accepts: never
+	 * below the minimum rental, never above the maximum. When the two limits
+	 * disagree (minimum above maximum) the minimum wins, as the booking
+	 * validation does.
+	 */
+	public static function default_rental_days(): int
+	{
+		$min     = max(1, self::min_rental_days());
+		$max     = self::max_rental_days();
+		$default = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_default_rental_days', 1);
+		if ($max > 0) {
+			$default = min($default, $max);
+		}
+		return max($min, $default);
+	}
+
 	protected static function get_js_config(): array
 	{
 		return array(
@@ -462,9 +479,12 @@ final class BookingForm extends AbstractShortcode {
 		$iso_start = self::iso_date( (string) ( $atts['start_date'] ?? '' ));
 		$iso_end   = self::iso_date( (string) ( $atts['end_date'] ?? '' ));
 
-		// Formatted dates for the fields (the datepicker's format is the site's), as
-		// before: an ISO value is reformatted as is, any other one through date_i18n().
+		// Formatted dates for the fields, in the site's format and language: the
+		// datepicker reads the field back with the site's month and day names
+		// (DatepickerAssets), so an English month name would not parse on a
+		// translated site. The timestamp is a UTC midnight, formatted in UTC.
 		$wp_date_format = (string) get_option('date_format', 'd/m/Y');
+		$utc            = new \DateTimeZone('UTC');
 		foreach (array(
 			'start_date' => $iso_start,
 			'end_date'   => $iso_end,
@@ -472,9 +492,7 @@ final class BookingForm extends AbstractShortcode {
 			if ('' === $iso) {
 				continue;
 			}
-			$atts[ $key ] = 1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', trim( (string) $atts[ $key ]))
-				? gmdate($wp_date_format, (int) strtotime($iso . ' 00:00:00 UTC'))
-				: date_i18n($wp_date_format, (int) strtotime($iso . ' 00:00:00 UTC'));
+			$atts[ $key ] = (string) wp_date($wp_date_format, (int) strtotime($iso . ' 00:00:00 UTC'), $utc);
 		}
 
 		$user_data         = self::prepare_user_data();

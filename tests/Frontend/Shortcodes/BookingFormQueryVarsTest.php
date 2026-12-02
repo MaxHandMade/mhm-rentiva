@@ -166,6 +166,33 @@ class BookingFormQueryVarsTest extends WP_UnitTestCase
     }
 
     /**
+     * A date that arrives from the URL is shown in the site's language: with a
+     * date format that names the month, the month comes from the site locale,
+     * not from PHP's English names.
+     */
+    public function test_url_dates_name_the_month_in_the_site_locale(): void
+    {
+        global $wp_locale;
+        $saved_month = $wp_locale->month['12'];
+        $wp_locale->month['12'] = 'Aralık';
+        update_option('date_format', 'j F Y');
+
+        try {
+            $this->go_to(
+                '/?mhmrentiva_vehicle_id=' . $this->vehicle_id
+                . '&mhmrentiva_pickup_date=2026-12-03&mhmrentiva_return_date=2026-12-04'
+            );
+            $data = BookingForm::get_data(array());
+
+            $this->assertSame('3 Aralık 2026', $data['atts']['start_date']);
+            $this->assertSame('4 Aralık 2026', $data['atts']['end_date']);
+        } finally {
+            $wp_locale->month['12'] = $saved_month;
+            delete_option('date_format');
+        }
+    }
+
+    /**
      * Critical 2 (template forwarding): vehicle-card-base.php reads
      * pickup_location/pickup_date/pickup_time/return_date/return_time via
      * get_query_var() and forwards them into the rendered "Book Now" link.
