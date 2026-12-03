@@ -372,6 +372,50 @@ final class VehicleChangeTest extends WP_UnitTestCase
 		$this->assertSame(RemainingPolicy::PICKUP, RemainingPolicy::of_booking($this->booking));
 	}
 
+	public function test_an_extension_can_refuse_a_paid_same_side_move(): void
+	{
+		$this->paid_offline();
+		$stored = $this->meta('_mhmrentiva_vehicle_id');
+		$other  = $this->vehicle(RemainingPolicy::PICKUP, 'site');
+		$seen   = array();
+		add_filter(
+			'mhmrentiva_booking_vehicle_move_refusal',
+			static function ($refusal, $booking, $from, $to) use (&$seen) {
+				$seen = array( $booking, $from, $to );
+
+				return 'Refused by the extension.';
+			},
+			10,
+			4
+		);
+
+		$this->move_to($other);
+
+		$this->assertSame($stored, $this->meta('_mhmrentiva_vehicle_id'), 'the stored vehicle stays');
+		$this->assertSame('Note from this Update', $this->meta('_mhmrentiva_special_notes'), 'the rest of the Update is saved');
+		$this->assertStringContainsString('Refused by the extension.', BookingEditNotice::peek($this->booking));
+		$this->assertSame(array( $this->booking, (int) $stored, $other ), $seen, 'the filter is told the booking and both vehicles');
+	}
+
+	public function test_an_unpaid_move_does_not_ask_the_extension(): void
+	{
+		$other = $this->vehicle(RemainingPolicy::PICKUP, 'site');
+		$asked = false;
+		add_filter(
+			'mhmrentiva_booking_vehicle_move_refusal',
+			static function ($refusal) use (&$asked) {
+				$asked = true;
+
+				return 'Refused by the extension.';
+			}
+		);
+
+		$this->move_to($other);
+
+		$this->assertFalse($asked, 'nothing is committed: the move is taken as a new booking');
+		$this->assertSame((string) $other, $this->meta('_mhmrentiva_vehicle_id'));
+	}
+
 	public function test_paid_online_booking_keeps_its_frozen_terms_on_a_same_side_move(): void
 	{
 		$this->require_woocommerce();
