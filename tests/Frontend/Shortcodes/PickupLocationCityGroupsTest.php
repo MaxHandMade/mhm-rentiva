@@ -85,6 +85,27 @@ final class PickupLocationCityGroupsTest extends WP_UnitTestCase
 		$this->assertSame(array( '6' => 'Merkez' ), $groups[4]['options']);
 	}
 
+	/**
+	 * Inside a city the locations read in natural order, as the single-city
+	 * flat list does: "Şube 2" before "Şube 10", whatever order the provider
+	 * returned them in. "Other" too.
+	 */
+	public function test_the_locations_of_a_city_are_in_natural_order(): void
+	{
+		$groups = SearchResults::pickup_location_groups($this->rows(array(
+			array( 1, 'Şube 1', 'İzmir' ),
+			array( 2, 'Şube 10', 'İzmir' ),
+			array( 3, 'Şube 2', 'İzmir' ),
+			array( 4, 'Alsancak Garı', 'İzmir' ),
+			array( 5, 'Ofis 10', '' ),
+			array( 6, 'Ofis 9', '' ),
+		)));
+
+		$this->assertSame(array( 'Alsancak Garı', 'Şube 1', 'Şube 2', 'Şube 10' ), array_values($groups[0]['options']));
+		$this->assertSame(array( '4', '1', '3', '2' ), array_map('strval', array_keys($groups[0]['options'])), 'the ids follow their names');
+		$this->assertSame(array( 'Ofis 9', 'Ofis 10' ), array_values($groups[1]['options']));
+	}
+
 	public function test_city_names_that_differ_only_in_spacing_or_case_are_one_city(): void
 	{
 		$groups = SearchResults::pickup_location_groups($this->rows(array(

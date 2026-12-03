@@ -101,8 +101,15 @@
 	display: none;
 }
 
+/* A long city name wraps inside the column; the count and the chevron keep their size. */
+.rvs-shell .rvs-results__city-name {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
 .rvs-shell .rvs-results__city-head::after {
 	content: "";
+	flex-shrink: 0;
 	width: 8px;
 	height: 8px;
 	margin-inline-start: auto;
@@ -126,6 +133,7 @@
 }
 
 .rvs-shell .rvs-results__city-count {
+	flex-shrink: 0;
 	color: var(--rvs-muted);
 }
 

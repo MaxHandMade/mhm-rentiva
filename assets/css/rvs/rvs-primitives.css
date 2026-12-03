@@ -159,6 +159,7 @@
 }
 
 .rvs-shell .rvs-check input {
+	flex-shrink: 0; /* a long label must not squeeze the box */
 	width: 18px;
 	height: 18px;
 	margin: 0;
