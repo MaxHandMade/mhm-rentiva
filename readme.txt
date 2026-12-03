@@ -78,7 +78,7 @@ Booking records themselves do not store an IP address: no code path in this vers
 
 If you keep a privacy policy, these are the parts of the plugin it should describe.
 
-The plugin registers no personal-data exporter or eraser. Contact-form submissions are not covered by Tools → Export/Erase Personal Data: search for them by e-mail address under MHM Rentiva → Contact Messages and delete them there.
+The plugin registers personal-data exporters and erasers with Tools → Export/Erase Personal Data: bookings, contact messages, the e-mail log and account details are exported; the same four and the application log are erased. A closed booking is anonymised; an active booking is kept, so the rental can still be carried out, and the erasure report names it.
 
 = A paid version exists =
 
