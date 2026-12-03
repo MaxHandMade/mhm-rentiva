@@ -60,6 +60,26 @@ final class BookingEditVehicleMove {
 			return true;
 		}
 
+		/**
+		 * Filters whether a booking with money committed may move to another
+		 * vehicle on the same side. Return a message to refuse the move: the
+		 * stored vehicle stays, the rest of the Update is saved and the message
+		 * is shown to the administrator. Only asked when money is committed
+		 * (collected, or an order on its way); an unpaid booking is taken as
+		 * made on the new vehicle.
+		 *
+		 * @param string $refusal    '' to allow the move.
+		 * @param int    $post_id    The booking.
+		 * @param int    $stored     The vehicle on the booking now.
+		 * @param int    $vehicle_id The vehicle the Update asks for.
+		 */
+		$refusal = apply_filters( 'mhmrentiva_booking_vehicle_move_refusal', '', $post_id, $stored, $vehicle_id );
+		if ( is_string( $refusal ) && '' !== $refusal ) {
+			self::notify( $post_id, $refusal );
+
+			return true;
+		}
+
 		// Same side: allowed whichever way the new vehicle's remainder is
 		// collected today -- a site that changed its setting after payment
 		// still gives a customer a replacement car. The booking keeps the
