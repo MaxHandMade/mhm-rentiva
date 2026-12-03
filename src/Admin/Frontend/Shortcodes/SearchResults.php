@@ -1719,7 +1719,12 @@ final class SearchResults extends AbstractShortcode {
 		}
 
 		$collator = class_exists('Collator') ? new \Collator(determine_locale()) : null;
-		$compare  = static function (string $a, string $b) use ($collator): int {
+		if ($collator) {
+			// Numbers as numbers: "Şube 2" before "Şube 10", as strnatcasecmp()
+			// below and the single-city flat list (SORT_NATURAL) order them.
+			$collator->setAttribute(\Collator::NUMERIC_COLLATION, \Collator::ON);
+		}
+		$compare = static function (string $a, string $b) use ($collator): int {
 			$result = $collator ? $collator->compare($a, $b) : false;
 			return is_int($result) ? $result : strnatcasecmp($a, $b);
 		};
