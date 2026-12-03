@@ -5,7 +5,7 @@ Requires at least: 7.0
 Tested up to:      7.1
 Requires PHP:      8.1
 Requires Plugins:  woocommerce
-Stable tag:        6.5.1
+Stable tag:        6.5.2
 License:           GPLv2 or later
 License URI:       http://www.gnu.org/licenses/gpl-2.0.html
 Plugin URI:        https://wpalemi.com/rentiva/
@@ -214,16 +214,19 @@ ordinary visitors can also send re-opens the bypass this default closes.
 
 WordPress.org shows at most 5,000 characters of this section, so it lists what a site owner needs for the release since the version in the directory. The complete history, in English and Turkish, ships with the plugin as changelog.json and changelog-tr.json.
 
+= 6.5.2 =
+* Rentiva Pro users: update Pro to 6.7.2 together with this release (Pro 6.7.2 needs Lite 6.5.2). No database step runs on this update.
+* Security: values that placeholders put into an e-mail body (a customer's name, a vehicle title, a message) are printed as text, so a link or markup typed into a name no longer reaches the e-mail as a link.
+* New: with automatic cancellation on, a bank-transfer customer sees the time to send the transfer by on the thank-you page and at the end of the booking e-mail.
+* New: on the search results page, the pickup location filter lists locations under their city ("Ankara (2)"); the city of a selected location opens. A site with one city keeps the flat list.
+* Fixed: a booking whose deposit has not been taken yet no longer offers "Pay remaining amount"; the customer is told the site will contact them.
+* Fixed: a bank-transfer receipt upload is limited to 5 MB (or the server's lower limit), with a clear message.
+* Fixed: Payment history and booking e-mails show "Offline Payment" instead of the raw method key. The search bar's default rental days stay within the minimum and maximum. "Cancel without refund" needs a reason on the server too.
+* Fixed: in the pickup location filter, a long location name no longer squeezes its checkbox, numbered locations read in natural order and long city names wrap.
+* Developer: new filter mhmrentiva_booking_vehicle_move_refusal lets an extension refuse moving a booking with money committed to another vehicle; new filter mhmrentiva_receipt_max_bytes.
+
 = 6.5.1 =
-* Rentiva Pro users: update Pro to 6.7.1 after this release. No database step runs on this update.
-* Changed: on the Vehicles and Bookings calendar views, vehicles are listed by their nearest upcoming pickup, soonest first, across all pages; vehicles with nothing coming up follow, by name.
-* Fixed: the search bar opens on Settings > Booking > Default Rental Days (never below the minimum rental) instead of a fixed 3 days. The vehicle page's booking card follows.
-* Fixed: with dates chosen, the per-day price on vehicle cards comes from the same calculation as the total, so season and weekend rates show in both.
-* Fixed: the admin copy of the booking cancellation e-mail has its own text instead of the customer's greeting. Submitting the booking form without accepting the rental agreement shows the message once and moves focus to the box.
-* Fixed: the setup wizard shows each page's real address, also under plain permalinks, and the pages it creates use the wide layout. The dashboard chart's number axis follows the admin language; a cancelled booking's remaining amount is struck through instead of shown as owed.
-* Changed: the Bookings list fits a 1200 px window; the ID, Type and Deposit columns are hidden by default (Screen Options brings them back). In a cart with a rental and other products, the checkout payment options use the deposit card's accent colour.
-* Removed from the editors: "Hide navigation" of My Bookings and Payment history and "Show vehicle image" of My Bookings, which had no effect; pages that set them render as before.
-* Developer: new filter mhmrentiva_vehicle_card_dealer_line on rental vehicle cards.
+* Orders the Vehicles and Bookings calendars by next pickup, opens the search bar on Settings > Booking > Default Rental Days, matches vehicle cards' per-day price to the total and fixes several admin and booking-form details. The complete list is in changelog.json.
 
 = 6.5.0 =
 * Adds an optional online payment of the remaining amount (Settings > Booking > Remaining payment; At pickup stays the default), five bundled translations (German, French, Italian, Brazilian Portuguese, Spanish) and formula escaping in the customer CSV. Clear your page cache after updating from 6.4.x, and update template overrides of the booking card and account booking pages. The complete list is in changelog.json.
@@ -239,6 +242,9 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 * Requires WordPress 7.0. A new search strip, results page, vehicle card and My Account design; an optional rental agreement on the booking form; taxes come only from WooCommerce > Settings > Tax, and the booking form quotes exactly what is charged. Coming from 6.3.x: clear your page cache after updating, and update template overrides. The complete list is in changelog.json.
 
 == Upgrade Notice ==
+
+= 6.5.2 =
+Prints e-mail placeholder values as text (security), shows bank-transfer customers the time to pay by, groups the pickup location filter by city and fixes several booking and account details. Rentiva Pro: update Pro to 6.7.2 together with this.
 
 = 6.5.1 =
 Orders calendar vehicles by next pickup, opens the search bar on your Default Rental Days setting and fixes several admin and booking-form details. Rentiva Pro: update Pro to 6.7.1 after this.
