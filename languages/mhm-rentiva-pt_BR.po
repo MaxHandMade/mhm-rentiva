@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Rentiva 6.5.1\n"
+"Project-Id-Version: MHM Rentiva 6.5.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mhm-rentiva\n"
 "POT-Creation-Date: 2026-11-24T18:36:41+00:00\n"
 "PO-Revision-Date: 2026-11-21 01:21+0000\n"
@@ -1174,10 +1174,6 @@ msgstr "Olá, %s,"
 #: src/Admin/Booking/Helpers/CancellationHandler.php:682 src/Admin/Frontend/Account/AccountController.php:323
 msgid "Your booking has been cancelled successfully."
 msgstr "Sua reserva foi cancelada com sucesso."
-
-#: src/Admin/Booking/Helpers/CancellationHandler.php:685
-msgid "Booking Details:"
-msgstr "Detalhes da reserva:"
 
 #: src/Admin/Booking/Helpers/CancellationHandler.php:686 src/Admin/Frontend/Shortcodes/ContactForm.php:1056 src/Admin/Settings/Groups/EmailSettings.php:174 src/Admin/Settings/Groups/EmailSettings.php:236 templates/emails/booking-cancelled.html.php:59
 msgid "Booking ID:"
@@ -7714,10 +7710,6 @@ msgstr "Tamanho da imagem"
 msgid "Show Image"
 msgstr "Mostrar imagem"
 
-#: src/Admin/Frontend/Widgets/Base/ParityLabels.php:246 assets/blocks/my-bookings/index.js:83
-msgid "Show Vehicle Image"
-msgstr "Mostrar imagem do veículo"
-
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:247 assets/blocks/my-bookings/index.js:88
 msgid "Show Booking Dates"
 msgstr "Mostrar datas da reserva"
@@ -7733,10 +7725,6 @@ msgstr "Mostrar status"
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:250 src/Admin/Frontend/Widgets/Elementor/SearchResultsWidget.php:123 assets/blocks/my-bookings/index.js:74 assets/blocks/payment-history/index.js:80 assets/blocks/search-results/index.js:76
 msgid "Show Pagination"
 msgstr "Mostrar paginação"
-
-#: src/Admin/Frontend/Widgets/Base/ParityLabels.php:251
-msgid "Hide Navigation"
-msgstr "Ocultar navegação"
 
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:254 assets/blocks/my-favorites/index.js:92
 msgid "Show Availability Status"

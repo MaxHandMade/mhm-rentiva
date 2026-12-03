@@ -1,5 +1,23 @@
 [
   {
+    "version": "6.5.2",
+    "date": "2026-12-03",
+    "type": "patch",
+    "title": "E-posta yer tutucu değerleri düz metin, havale için son gönderim saati, teslim alma yerleri il bazında ve rezervasyon/hesap düzeltmeleri",
+    "summary": "6.5.2, yer tutucuların e-posta gövdesine koyduğu değerleri düz metin olarak basar, havale müşterisine son gönderim saatini gösterir, arama sonuçlarındaki teslim alma yeri filtresini illere göre gruplar ve birkaç rezervasyon ve hesap ayrıntısını düzeltir. Güncellemede veritabanı adımı çalışmaz. Rentiva Pro kullanıcıları: Pro'yu bu sürümle birlikte 6.7.2'ye güncelleyin; Pro 6.7.2, Lite 6.5.2 gerektirir.",
+    "changes": [
+      "Güvenlik: yer tutucuların e-posta gövdesine koyduğu değerler ({customer_name}, {{vehicle.title}}, bir mesaj vb.) düz metin olarak basılır. Müşteri adına yazılan bir bağlantı ya da başka işaretleme e-postaya çalışan bir bağlantı olarak ulaşıyordu; tam HTML belgesi olarak kaydedilmiş gövde hiç süzülmüyordu. Adı \"url\" ile biten yer tutucular bağlantı adresi olarak süzülür. Konu satırları değişmedi.",
+      "Yeni: otomatik iptal açıkken havale müşterisi teşekkür sayfasında saatiyle \"Son gönderim\" satırını, \"Rezervasyon alındı\" e-postasının sonunda da aynı bilgiyi tarihiyle görür (e-posta gövdesi değiştirilmiş olsa da, rezervasyon ekranından elle gönderilse de). Saat, rezervasyon anı + ödeme süresidir.",
+      "Yeni: arama sonuçları sayfasında teslim alma yeri filtresi konumları illerinin altında listeler (\"Ankara (2)\"); ile tıklayınca konumları açılır, seçili konumun ili kendiliğinden açık gelir. İli girilmemiş konumlar en sonda \"Diğer\" altında. Tek ilde liste düz kalır.",
+      "Düzeltildi: kalanı teslimde ödenen ve kaporası henüz alınmamış rezervasyonda \"Kalan tutarı öde\" düğmesi görünmez (düğme yalnız kalanın siparişini açıyor, kaporayı hiç istemiyordu). Müşteri, sitenin kendisiyle iletişime geçeceğini görür; yönetici ödeme bağlantısını kapora kutusundan göndermeye devam eder.",
+      "Düzeltildi: havale dekontu yüklemesi (jpg, png, pdf) 5 MB ile sınırlıdır (sunucunun yükleme sınırı daha düşükse o sınır geçerlidir); büyük dosyada \"Dekont çok büyük\" iletisi görünür.",
+      "Düzeltildi: WooCommerce siparişi olmayan rezervasyonda Ödeme geçmişi ve rezervasyon e-postaları ham yöntem anahtarı yerine \"Çevrim dışı ödeme\" gösterir. Adresten okunan ay adlı tarih site dilini izler. Arama çubuğunun varsayılan kiralama günü en az ve en çok kiralama günü arasında kalır. Nedensiz gönderilen \"İadesiz iptal\" isteğini sunucu da reddeder.",
+      "Düzeltildi: teslim alma yeri filtresinde uzun konum adı onay kutusunu küçültmez (tüm filtre satırları), bir ilin numaralı konumları doğal sıradadır (\"2\", \"10\"dan önce) ve uzun il adı kenar çubuğundan taşmak yerine satır kırar.",
+      "Kaldırıldı: genel ayarlar grubunun hiçbir yerden okunmayan varsayılan değerleri.",
+      "Geliştirici: yönetici para işlenmiş bir rezervasyonu aynı taraftaki başka bir araca taşırken yeni mhmrentiva_booking_vehicle_move_refusal( string $refusal, int $booking_id, int $from_vehicle, int $to_vehicle ) filtresi sorulur; boş olmayan ileti taşımayı reddeder. Yeni filtre mhmrentiva_receipt_max_bytes. Templates::replace_placeholders() üçüncü argüman $for_html alır."
+    ]
+  },
+  {
     "version": "6.5.1",
     "date": "2026-12-02",
     "type": "patch",

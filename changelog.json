@@ -1,5 +1,23 @@
 [
   {
+    "version": "6.5.2",
+    "date": "2026-12-03",
+    "type": "patch",
+    "title": "E-mail placeholder values printed as text, the time to send a bank transfer by, pickup locations grouped by city, and booking and account fixes",
+    "summary": "6.5.2 prints the values that placeholders put into an e-mail body as text, shows bank-transfer customers the time to send the transfer by, groups the search results' pickup location filter by city and fixes several booking and account details. No database step runs on update. Rentiva Pro users: update Pro to 6.7.2 together with this release; Pro 6.7.2 needs Lite 6.5.2.",
+    "changes": [
+      "Security: the values that placeholders put into an e-mail body ({customer_name}, {{vehicle.title}}, a message and so on) are printed as text. A link or other markup typed into a customer's name used to reach the e-mail as a working link; a saved body that is a full HTML document was not filtered at all. Placeholders whose name ends in \"url\" are filtered as a link address. Subjects are unchanged.",
+      "New: with automatic cancellation on, a bank-transfer customer sees \"Send your transfer by\" with the time on the thank-you page, and the same line with the date at the end of the \"Booking received\" e-mail (also when the e-mail body was edited, and when it is sent by hand from the booking screen). The time is the booking time plus the payment window.",
+      "New: on the search results page, the pickup location filter lists locations under their city (\"Ankara (2)\"); clicking a city opens its locations, and the city of a selected location opens by itself. Locations without a city are listed last, under \"Other\". A site with one city keeps the flat list.",
+      "Fixed: a booking whose remainder is paid at pickup and whose deposit has not been taken yet no longer shows \"Pay remaining amount\" (the button opened an order for the remainder only and never asked for the deposit). The customer sees that the site will contact them; the administrator still sends the payment link from the deposit box.",
+      "Fixed: a bank-transfer receipt upload (jpg, png, pdf) is limited to 5 MB, or the server's upload limit when that is lower, with the message \"The receipt is too large\".",
+      "Fixed: Payment history and the booking e-mails show \"Offline Payment\" instead of the raw method key for a booking without a WooCommerce order. A date read from the address with a month name follows the site language. The search bar's default rental days stay between the minimum and maximum rental days. \"Cancel without refund\" sent without a reason is refused by the server too.",
+      "Fixed: in the pickup location filter, a long location name no longer squeezes its checkbox (any filter row), numbered locations of a city read in natural order (\"2\" before \"10\") and a long city name wraps instead of running out of the sidebar.",
+      "Removed: unused default values of the general settings group that nothing read.",
+      "Developer: new filter mhmrentiva_booking_vehicle_move_refusal( string $refusal, int $booking_id, int $from_vehicle, int $to_vehicle ) is asked when an administrator moves a booking with money committed to another vehicle on the same side; a non-empty message refuses the move. New filter mhmrentiva_receipt_max_bytes. Templates::replace_placeholders() takes a third argument, $for_html."
+    ]
+  },
+  {
     "version": "6.5.1",
     "date": "2026-12-02",
     "type": "patch",
