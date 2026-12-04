@@ -49,6 +49,7 @@ final class PrepaymentNoticeStoreApiTest extends WP_UnitTestCase
 
 	public function test_the_tick_is_registered_with_the_checkout_schema(): void
 	{
+		$this->enable_notice();
 		// Without the registration the Store API drops extensions.mhmrentiva
 		// from the request before the order hook runs, and every ticked
 		// request is refused (measured 12-04 on dev).
@@ -65,6 +66,14 @@ final class PrepaymentNoticeStoreApiTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('"readonly":true', $json, 'A read-only property would be ignored on input.');
 	}
 
+	public function test_the_schema_is_not_registered_while_the_notice_is_off(): void
+	{
+		$this->assertFalse(PrepaymentNotice::register_store_api_data(), 'Off: nothing is added to the Store API.');
+
+		$this->enable_notice();
+		$this->assertTrue(PrepaymentNotice::register_store_api_data());
+	}
+
 	public function test_the_tick_is_read_from_the_request_extensions_param(): void
 	{
 		// What the Store API leaves on the request after validating it.
@@ -76,6 +85,20 @@ final class PrepaymentNoticeStoreApiTest extends WP_UnitTestCase
 		PrepaymentNotice::store_api_update_order($order, $request);
 
 		$this->assertTrue($order->get_meta(PrepaymentNotice::META)['accepted']);
+	}
+
+	public function test_a_put_request_is_neither_held_nor_recorded(): void
+	{
+		// WooCommerce runs the same hook for PUT/PATCH form updates of a draft
+		// order after a failed payment; only the POST that places the order counts.
+		$this->enable_notice('checkbox');
+		$order   = $this->rental_order();
+		$request = $this->request(array());
+		$request->set_method('PUT');
+
+		PrepaymentNotice::store_api_update_order($order, $request);
+
+		$this->assertSame('', $order->get_meta(PrepaymentNotice::META));
 	}
 
 	public function test_store_api_checkbox_enforced(): void

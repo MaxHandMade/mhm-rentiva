@@ -158,6 +158,7 @@ final class PrepaymentNoticeTest extends WP_UnitTestCase
 		$this->enable_notice('checkbox');
 		$this->add_rental_to_cart();
 		add_filter('wp_doing_ajax', '__return_true');
+		$_GET['wc-ajax'] = 'update_order_review';
 		$_POST = array( 'post_data' => 'billing_first_name=Ay%C5%9Fe&mhmrentiva_prepayment_accepted=1&payment_method=bacs' );
 
 		$ticked = $this->checkout_html();
@@ -166,8 +167,42 @@ final class PrepaymentNoticeTest extends WP_UnitTestCase
 		$unticked = $this->checkout_html();
 		remove_filter('wp_doing_ajax', '__return_true');
 
+		unset($_GET['wc-ajax']);
 		$this->assertMatchesRegularExpression('/name="mhmrentiva_prepayment_accepted" value="1"\s+checked/', $ticked);
 		$this->assertDoesNotMatchRegularExpression('/name="mhmrentiva_prepayment_accepted" value="1"\s+checked/', $unticked);
+	}
+
+	public function test_another_ajax_action_does_not_pre_tick_the_box(): void
+	{
+		$this->enable_notice('checkbox');
+		$this->add_rental_to_cart();
+		add_filter('wp_doing_ajax', '__return_true');
+		$_GET['wc-ajax'] = 'some_other_action';
+		$_POST           = array( 'post_data' => 'mhmrentiva_prepayment_accepted=1' );
+
+		$html = $this->checkout_html();
+		remove_filter('wp_doing_ajax', '__return_true');
+		unset($_GET['wc-ajax']);
+
+		$this->assertDoesNotMatchRegularExpression('/value="1"\s+checked/', $html);
+	}
+
+	public function test_two_confirmations_in_the_same_second_are_both_kept(): void
+	{
+		$this->enable_notice();
+		$this->add_rental_to_cart();
+		$_POST   = $this->posted_fields($this->checkout_html());
+		$booking = $this->booking();
+		$order   = $this->rental_order(200.0, $booking);
+		$this->pay_page($order);
+		$_POST = $this->posted_fields($this->order_pay_html());
+
+		PrepaymentNotice::before_pay($order);
+		PrepaymentNotice::before_pay($order);
+
+		$rows = $this->rows($booking);
+		$this->assertCount(2, $rows);
+		$this->assertNotSame($rows[0]['id'], $rows[1]['id']);
 	}
 
 	public function test_a_fresh_checkout_page_starts_unticked(): void

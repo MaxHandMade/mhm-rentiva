@@ -38,6 +38,8 @@ final class PrepaymentNotice {
 	private const FIELD_VERSION  = 'mhmrentiva_prepayment_notice_version';
 	private const FIELD_AT       = 'mhmrentiva_prepayment_notice_at';
 	private const FIELD_STAMP    = 'mhmrentiva_prepayment_notice_stamp';
+	private const FIELD_AMOUNT   = 'mhmrentiva_prepayment_notice_amount';
+	private const FIELD_TEXT     = 'mhmrentiva_prepayment_notice_texthash';
 	private const FIELD_ACCEPTED = 'mhmrentiva_prepayment_accepted';
 
 	/**
@@ -60,11 +62,14 @@ final class PrepaymentNotice {
 	/**
 	 * Declares extensions.mhmrentiva.prepayment_accepted on the Store API
 	 * checkout. Without it the Store API drops the data from the request
-	 * before the order hook runs.
+	 * before the order hook runs. Only while the notice is on: off, the
+	 * Store API is left as it is.
+	 *
+	 * @return bool Whether it was registered.
 	 */
-	public static function register_store_api_data(): void {
-		if ( ! function_exists( 'woocommerce_store_api_register_endpoint_data' ) || ! class_exists( '\Automattic\WooCommerce\StoreApi\Schemas\V1\CheckoutSchema' ) ) {
-			return;
+	public static function register_store_api_data(): bool {
+		if ( ! self::enabled() || ! function_exists( 'woocommerce_store_api_register_endpoint_data' ) || ! class_exists( '\Automattic\WooCommerce\StoreApi\Schemas\V1\CheckoutSchema' ) ) {
+			return false;
 		}
 
 		woocommerce_store_api_register_endpoint_data(
@@ -82,6 +87,8 @@ final class PrepaymentNotice {
 				'schema_type'     => ARRAY_A,
 			)
 		);
+
+		return true;
 	}
 
 	public static function enabled(): bool {
@@ -149,12 +156,25 @@ final class PrepaymentNotice {
 
 	/**
 	 * The signature of a printed notice: where it was printed, which text,
-	 * when.
+	 * when, and the amount and currency it named. A page that named another
+	 * amount than the order placed does not verify.
 	 *
-	 * @param string $context 'checkout', or the order id on order-pay.
+	 * @param string $context      'checkout', or the order id on order-pay.
+	 * @param int    $amount_minor The amount named, in minor units at the store's precision.
+	 * @param string $text_hash    text_hash() of the sentence shown.
 	 */
-	public static function stamp( string $context, string $version, int $at ): string {
-		return hash_hmac( 'sha256', $context . '|' . $version . '|' . $at, wp_salt( 'nonce' ) );
+	public static function stamp( string $context, string $version, int $at, int $amount_minor, string $currency, string $text_hash ): string {
+		return hash_hmac( 'sha256', $context . '|' . $version . '|' . $at . '|' . $amount_minor . '|' . $currency . '|' . $text_hash, wp_salt( 'nonce' ) );
+	}
+
+	/**
+	 * A short fingerprint of the sentence shown, filters applied: sixteen hex
+	 * characters.
+	 *
+	 * @param array{surface: string, amount: float, currency: string, order_id?: int} $context
+	 */
+	public static function text_hash( array $context ): string {
+		return substr( hash( 'sha256', self::text( $context ) ), 0, 16 );
 	}
 
 	// ------------------------------------------------------------------ display
@@ -220,7 +240,11 @@ final class PrepaymentNotice {
 		}
 		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::FIELD_VERSION ), esc_attr( $version ) );
 		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::FIELD_AT ), esc_attr( (string) $at ) );
-		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::FIELD_STAMP ), esc_attr( self::stamp( $stamp_context, $version, $at ) ) );
+		$amount    = self::amount_minor( (float) $context['amount'], wc_get_price_decimals() );
+		$text_hash = self::text_hash( $context );
+		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::FIELD_AMOUNT ), esc_attr( (string) $amount ) );
+		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::FIELD_TEXT ), esc_attr( $text_hash ) );
+		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::FIELD_STAMP ), esc_attr( self::stamp( $stamp_context, $version, $at, $amount, (string) $context['currency'], $text_hash ) ) );
 		echo '</div>';
 	}
 
@@ -231,8 +255,10 @@ final class PrepaymentNotice {
 	 * A full page load always starts unticked.
 	 */
 	private static function ticked_before_redraw(): bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the endpoint name only; WC_AJAX::update_order_review() checks its own nonce.
+		$action = isset( $_GET['wc-ajax'] ) && is_string( $_GET['wc-ajax'] ) ? sanitize_key( wp_unslash( $_GET['wc-ajax'] ) ) : '';
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WC_AJAX::update_order_review() checked its nonce.
-		if ( ! wp_doing_ajax() || ! isset( $_POST['post_data'] ) || ! is_string( $_POST['post_data'] ) ) {
+		if ( ! wp_doing_ajax() || 'update_order_review' !== $action || ! isset( $_POST['post_data'] ) || ! is_string( $_POST['post_data'] ) ) {
 			return false;
 		}
 		$form = array();
@@ -274,7 +300,7 @@ final class PrepaymentNotice {
 		// WooCommerce checked the checkout nonce before creating the order.
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$accepted = 'text' === self::mode() || ! empty( $_POST[ self::FIELD_ACCEPTED ] );
-		$order->update_meta_data( self::META, self::row( $order, 'checkout', self::verify_posted( 'checkout' ), $accepted ) );
+		$order->update_meta_data( self::META, self::row( $order, 'checkout', self::verify_posted( 'checkout', $order ), $accepted ) );
 	}
 
 	// --------------------------------------------------------------- order-pay
@@ -283,6 +309,12 @@ final class PrepaymentNotice {
 	 * Order-pay: refuses an unticked box (WooCommerce does not call the
 	 * gateway with an error notice), and records the notice on the order's
 	 * bookings.
+	 *
+	 * The row records the customer's confirmation, not the payment's outcome:
+	 * a later check (the terms box, the gateway's own fields, a declined card)
+	 * may still stop the payment, and the next attempt adds its own row. An
+	 * order with nothing to pay is completed by WooCommerce whatever this
+	 * hook says; a rental order always has an amount due.
 	 *
 	 * @param \WC_Order $order
 	 */
@@ -303,7 +335,7 @@ final class PrepaymentNotice {
 			return;
 		}
 
-		$row = self::row( $order, 'order_pay', self::verify_posted( (string) $order->get_id() ), true );
+		$row = self::row( $order, 'order_pay', self::verify_posted( (string) $order->get_id(), $order ), true );
 		$order->update_meta_data( self::META, $row );
 		$order->save();
 
@@ -328,6 +360,12 @@ final class PrepaymentNotice {
 		if ( ! $order instanceof \WC_Order || ! $request instanceof \WP_REST_Request || ! self::enabled() || ! self::applies_to_order( $order ) ) {
 			return;
 		}
+		// The same hook runs for PUT/PATCH form updates of a draft order after
+		// a failed payment; only the POST that places the order is held and
+		// recorded.
+		if ( 'POST' !== strtoupper( $request->get_method() ) ) {
+			return;
+		}
 
 		// The Store API validated extensions against the registered schema
 		// (register_store_api_data()) and left the result on the request.
@@ -335,11 +373,9 @@ final class PrepaymentNotice {
 		$accepted   = is_array( $extensions ) && true === ( $extensions['mhmrentiva']['prepayment_accepted'] ?? null );
 
 		if ( 'checkbox' === self::mode() && ! $accepted ) {
-			throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException(
-				'mhmrentiva_prepayment_not_accepted',
-				esc_html( self::refusal_message() ),
-				400
-			);
+			// A JSON message, read as text by the client: not HTML-escaped.
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+			throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'mhmrentiva_prepayment_not_accepted', self::refusal_message(), 400 );
 		}
 
 		$order->update_meta_data(
@@ -350,6 +386,7 @@ final class PrepaymentNotice {
 				array(
 					'shown'            => 'unverified',
 					'version_mismatch' => false,
+					'amount_mismatch'  => false,
 				),
 				true
 			)
@@ -368,7 +405,7 @@ final class PrepaymentNotice {
 			return;
 		}
 		$row = $order->get_meta( self::META, true );
-		if ( ! is_array( $row ) || ! isset( $row['surface'], $row['at'] ) ) {
+		if ( ! is_array( $row ) || ! isset( $row['id'], $row['surface'], $row['at'] ) ) {
 			return;
 		}
 		$row['order_id'] = $order_id;
@@ -380,11 +417,10 @@ final class PrepaymentNotice {
 	 * @param array<string, mixed> $row
 	 */
 	private static function add_row( int $booking_id, array $row ): void {
+		// The same confirmation copied again (an order processed twice) is not
+		// a second row.
 		foreach ( (array) get_post_meta( $booking_id, self::META, false ) as $existing ) {
-			if ( is_array( $existing )
-				&& ( $existing['surface'] ?? null ) === $row['surface']
-				&& ( $existing['at'] ?? null ) === $row['at']
-				&& ( $existing['order_id'] ?? null ) === $row['order_id'] ) {
+			if ( is_array( $existing ) && isset( $existing['id'], $row['id'] ) && $existing['id'] === $row['id'] ) {
 				return;
 			}
 		}
@@ -393,13 +429,15 @@ final class PrepaymentNotice {
 	}
 
 	/**
-	 * @param array{shown: true|string, version_mismatch: bool} $verdict
+	 * @param array{shown: true|string, version_mismatch: bool, amount_mismatch: bool} $verdict
 	 * @return array<string, mixed>
 	 */
 	private static function row( \WC_Order $order, string $surface, array $verdict, bool $accepted ): array {
 		$decimals = wc_get_price_decimals();
 
 		return array(
+			// One id per confirmation: two in the same second stay two rows.
+			'id'               => wp_generate_uuid4(),
 			'surface'          => $surface,
 			'order_id'         => $order->get_id() > 0 ? $order->get_id() : null,
 			'at'               => time(),
@@ -408,6 +446,7 @@ final class PrepaymentNotice {
 			'decimals'         => $decimals,
 			'currency'         => $order->get_currency(),
 			'version_mismatch' => $verdict['version_mismatch'],
+			'amount_mismatch'  => $verdict['amount_mismatch'],
 			'mode'             => self::mode(),
 			'accepted'         => $accepted,
 			'shown'            => $verdict['shown'],
@@ -417,40 +456,57 @@ final class PrepaymentNotice {
 
 	/**
 	 * Whether the posted fields are the ones the notice printed for this
-	 * page, recently, for the text in force.
+	 * page, recently, for the text in force and for the amount of the order
+	 * placed.
 	 *
 	 * @param string $context 'checkout', or the order id on order-pay.
-	 * @return array{shown: true|string, version_mismatch: bool}
+	 * @return array{shown: true|string, version_mismatch: bool, amount_mismatch: bool}
 	 */
-	private static function verify_posted( string $context ): array {
+	private static function verify_posted( string $context, \WC_Order $order ): array {
 		// The caller's hook ran after WooCommerce's nonce check.
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
 		$version = isset( $_POST[ self::FIELD_VERSION ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ self::FIELD_VERSION ] ) ) : '';
 		$at      = isset( $_POST[ self::FIELD_AT ] ) ? (int) $_POST[ self::FIELD_AT ] : 0;
+		$amount  = isset( $_POST[ self::FIELD_AMOUNT ] ) ? (int) $_POST[ self::FIELD_AMOUNT ] : -1;
+		$text    = isset( $_POST[ self::FIELD_TEXT ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ self::FIELD_TEXT ] ) ) : '';
 		$stamp   = isset( $_POST[ self::FIELD_STAMP ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ self::FIELD_STAMP ] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
-		$unverified = array(
+		$verdict = array(
 			'shown'            => 'unverified',
 			'version_mismatch' => false,
+			'amount_mismatch'  => false,
 		);
-		if ( '' === $version || $at <= 0 || '' === $stamp ) {
-			return $unverified;
+		if ( '' === $version || $at <= 0 || $amount < 0 || '' === $text || '' === $stamp ) {
+			return $verdict;
 		}
-		if ( ! hash_equals( self::stamp( $context, $version, $at ), $stamp ) || time() - $at > self::STAMP_TTL || $at > time() + MINUTE_IN_SECONDS ) {
-			return $unverified;
+		// Signed by this site, for this page, recently: the posted version,
+		// amount and sentence fingerprint are the ones printed.
+		if ( ! hash_equals( self::stamp( $context, $version, $at, $amount, $order->get_currency(), $text ), $stamp ) || time() - $at > self::STAMP_TTL || $at > time() + MINUTE_IN_SECONDS ) {
+			return $verdict;
 		}
-		if ( ! hash_equals( self::version(), $version ) ) {
-			return array(
-				'shown'            => 'unverified',
-				'version_mismatch' => true,
-			);
+		// The page named another amount than the order placed (the cart
+		// changed in another tab, say): the customer was not shown this one.
+		if ( self::amount_minor( (float) $order->get_total(), wc_get_price_decimals() ) !== $amount ) {
+			$verdict['amount_mismatch'] = true;
+			return $verdict;
+		}
+		// The text in force (settings or a filter) is not the one shown.
+		$shown_now = array(
+			'surface'  => 'checkout' === $context ? 'checkout' : 'order_pay',
+			'amount'   => (float) $order->get_total(),
+			'currency' => $order->get_currency(),
+		);
+		if ( 'checkout' !== $context ) {
+			$shown_now['order_id'] = $order->get_id();
+		}
+		if ( ! hash_equals( self::version(), $version ) || ! hash_equals( self::text_hash( $shown_now ), $text ) ) {
+			$verdict['version_mismatch'] = true;
+			return $verdict;
 		}
 
-		return array(
-			'shown'            => true,
-			'version_mismatch' => false,
-		);
+		$verdict['shown'] = true;
+		return $verdict;
 	}
 
 	/**
