@@ -202,6 +202,7 @@ final class SettingsSanitizer {
 			'mhmrentiva_booking_security_deposit_note',
 			'mhmrentiva_booking_fuel_policy_note',
 			'mhmrentiva_rental_agreement_text',
+			'mhmrentiva_business_address',
 			'mhmrentiva_text_login_required',
 			'mhmrentiva_transfer_custom_types',
 		);
@@ -638,7 +639,32 @@ final class SettingsSanitizer {
 			// Rental agreement on the booking form; an empty text uses the template.
 			'mhmrentiva_rental_agreement_enabled'         => self::get_bool( $input, 'mhmrentiva_rental_agreement_enabled' ),
 			'mhmrentiva_rental_agreement_text'            => \MHMRentiva\Admin\Core\Helpers\Sanitizer::lines( $input['mhmrentiva_rental_agreement_text'] ?? '' ),
+			// Business details for booking documents.
+			'mhmrentiva_business_legal_name'              => self::safe_text( $input['mhmrentiva_business_legal_name'] ?? '' ),
+			'mhmrentiva_business_address'                 => \MHMRentiva\Admin\Core\Helpers\Sanitizer::lines( $input['mhmrentiva_business_address'] ?? '' ),
+			'mhmrentiva_business_tax_id'                  => self::safe_text( $input['mhmrentiva_business_tax_id'] ?? '' ),
+			'mhmrentiva_business_registry_id'             => self::safe_text( $input['mhmrentiva_business_registry_id'] ?? '' ),
+			'mhmrentiva_business_phone'                   => self::safe_text( $input['mhmrentiva_business_phone'] ?? '' ),
+			'mhmrentiva_business_email'                   => \sanitize_email( (string) ( \is_scalar( $input['mhmrentiva_business_email'] ?? null ) ? $input['mhmrentiva_business_email'] : '' ) ),
+			'mhmrentiva_business_incident_contact'        => self::safe_text( $input['mhmrentiva_business_incident_contact'] ?? '' ),
+			'mhmrentiva_legal_retention_years'            => self::get_int( $input, 'mhmrentiva_legal_retention_years', 0, 0, 10 ),
+			'mhmrentiva_country_profile'                  => self::country_profile( $input ),
 		);
+	}
+
+	/**
+	 * The chosen country profile: kept only when an add-on registers it. When
+	 * the selector is not on the form (no profile add-on active) the stored
+	 * choice is kept, so it is there again when the add-on comes back.
+	 */
+	private static function country_profile( array $input ): string {
+		$key = \MHMRentiva\Admin\CountryProfile\Profiles::OPTION;
+		if ( ! \array_key_exists( $key, $input ) ) {
+			return (string) SettingsCore::get( $key, '' );
+		}
+
+		$id = \is_scalar( $input[ $key ] ) ? \sanitize_key( (string) $input[ $key ] ) : '';
+		return '' !== $id && \array_key_exists( $id, \MHMRentiva\Admin\CountryProfile\Profiles::registered() ) ? $id : '';
 	}
 
 	/**

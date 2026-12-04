@@ -16358,3 +16358,63 @@ msgstr "Envie sua transferência até: %s"
 #, php-format
 msgid "The receipt is too large. The maximum size is %s."
 msgstr "O comprovante é muito grande. O tamanho máximo é %s."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:321
+msgid "Business details and booking records"
+msgstr "Dados da empresa e registros de reservas"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:322
+msgid "The rental business as booking documents name it, and how long those documents are kept."
+msgstr "A empresa de locação como os documentos de reserva a nomeiam, e por quanto tempo esses documentos são guardados."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:326
+msgid "Legal business name"
+msgstr "Razão social"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:326
+msgid "The registered name of the business that rents the vehicles out."
+msgstr "O nome registrado da empresa que aluga os veículos."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:331
+msgid "Business address"
+msgstr "Endereço da empresa"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:337
+msgid "Tax number"
+msgstr "Número fiscal"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:338
+msgid "Trade registry number"
+msgstr "Número de registro comercial"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:339
+msgid "Business phone"
+msgstr "Telefone da empresa"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:340
+msgid "Business e-mail"
+msgstr "E-mail da empresa"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:341
+msgid "Breakdown and accident contact"
+msgstr "Contato para panes e acidentes"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:341
+msgid "Who the renter calls after a breakdown or an accident, e.g. a phone number reachable at all hours."
+msgstr "Quem o locatário chama após uma pane ou um acidente, por exemplo um telefone disponível a qualquer hora."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:346
+msgid "Keep booking documents (years)"
+msgstr "Guardar documentos de reserva (anos)"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:349
+msgid "Bookings that carry documents cannot be deleted or anonymised for this many years. 0 = lock off. Lowering the number does not shorten the date already set for existing documents."
+msgstr "Reservas com documentos não podem ser excluídas nem anonimizadas por este número de anos. 0 = bloqueio desligado. Reduzir o número não encurta a data já definida para documentos existentes."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:358
+msgid "Country profile"
+msgstr "Perfil de país"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:360
+msgid "Adds the document fields of a country and shows the settings it suggests. Nothing changes until you apply them."
+msgstr "Adiciona os campos de documento de um país e mostra as configurações que ele sugere. Nada muda até que sejam aplicadas."

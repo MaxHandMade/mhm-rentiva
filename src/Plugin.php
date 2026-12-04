@@ -118,6 +118,9 @@ final class Plugin {
 		// Register currency helper filter hooks
 		\MHMRentiva\Admin\Core\CurrencyHelper::register_hooks();
 
+		// The chosen country profile hooks its filters (none by default).
+		\MHMRentiva\Admin\CountryProfile\Profiles::boot();
+
 		if (is_admin()) {
 			$this->initialize_admin_services();
 		}
