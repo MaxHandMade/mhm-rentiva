@@ -288,6 +288,41 @@ final class PrepaymentNoticeTest extends WP_UnitTestCase
 		$this->assertTrue($row['accepted']);
 	}
 
+	public function test_a_captured_checkout_does_not_carry_over_to_another_order(): void
+	{
+		// Checkout A is captured (ticked) and fails before its order exists;
+		// order B is then recorded in the same process without a capture of
+		// its own, with another form's nonce that does not verify.
+		$this->enable_notice('checkbox');
+		wp_set_current_user(0);
+		$this->add_rental_to_cart();
+		$_POST = $this->posted_fields($this->checkout_html()) + array( 'mhmrentiva_prepayment_accepted' => '1' );
+		PrepaymentNotice::capture_checkout_request();
+
+		$_POST = array( 'woocommerce-process-checkout-nonce' => 'another-form' );
+		$order = $this->rental_order();
+		PrepaymentNotice::record_checkout($order);
+
+		$row = $order->get_meta(PrepaymentNotice::META);
+		$this->assertFalse($row['accepted']);
+		$this->assertSame('unverified', $row['shown']);
+	}
+
+	public function test_a_redraw_does_not_tick_the_box_for_another_value_than_one(): void
+	{
+		$this->enable_notice('checkbox');
+		$this->add_rental_to_cart();
+		add_filter('wp_doing_ajax', '__return_true');
+		$_GET['wc-ajax'] = 'update_order_review';
+		$_POST           = array( 'security' => wp_create_nonce('update-order-review'), 'post_data' => 'mhmrentiva_prepayment_accepted=2' );
+
+		$html = $this->checkout_html();
+		remove_filter('wp_doing_ajax', '__return_true');
+		unset($_GET['wc-ajax']);
+
+		$this->assertDoesNotMatchRegularExpression('/value="1"\s+checked/', $html);
+	}
+
 	public function test_a_zero_in_the_box_field_is_not_a_tick(): void
 	{
 		$this->enable_notice('checkbox');

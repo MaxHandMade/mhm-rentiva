@@ -287,8 +287,13 @@ final class PrepaymentNotice {
 		$form = array();
 		wp_parse_str( $posted, $form );
 
-		return ! empty( $form[ self::FIELD_ACCEPTED ] );
+		return '1' === ( $form[ self::FIELD_ACCEPTED ] ?? '' );
 	}
+
+	/**
+	 * The checkout nonce the last checkout_request() read (verified or not).
+	 */
+	private static string $checkout_nonce = '';
 
 	/**
 	 * The checkout's posted fields, once the checkout nonce WooCommerce
@@ -300,8 +305,28 @@ final class PrepaymentNotice {
 		if ( '' === $nonce && isset( $_POST['_wpnonce'] ) && is_string( $_POST['_wpnonce'] ) ) {
 			$nonce = sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) );
 		}
+		self::$checkout_nonce = $nonce;
 
 		return wp_verify_nonce( $nonce, 'woocommerce-process_checkout' ) ? VerifiedRequest::from( $_POST ) : VerifiedRequest::none();
+	}
+
+	/**
+	 * The checkout's verified fields for the request in progress: the form's
+	 * nonce verified now, or -- when WooCommerce has since logged a new
+	 * customer in -- the fields captured for this same form (same nonce) on
+	 * woocommerce_checkout_process. Fields captured for another form are
+	 * never used.
+	 */
+	private static function current_checkout(): VerifiedRequest {
+		$request = self::checkout_request();
+		if ( array() !== $request->keys() ) {
+			return $request;
+		}
+		if ( null !== self::$checkout_fields && '' !== self::$checkout_nonce && hash_equals( self::$checkout_fields['nonce'], self::$checkout_nonce ) ) {
+			return self::$checkout_fields['request'];
+		}
+
+		return VerifiedRequest::none();
 	}
 
 	/**
@@ -333,14 +358,19 @@ final class PrepaymentNotice {
 	 * between that hook and woocommerce_checkout_create_order, and the form's
 	 * nonce, made for the guest, no longer verifies for the new user.
 	 */
-	private static ?VerifiedRequest $checkout_fields = null;
+	/** @var array{nonce: string, request: VerifiedRequest}|null */
+	private static ?array $checkout_fields = null;
 
 	/**
 	 * Takes the checkout's fields while the nonce still verifies (first on
-	 * woocommerce_checkout_process).
+	 * woocommerce_checkout_process), tied to that form's nonce.
 	 */
 	public static function capture_checkout_request(): void {
-		self::$checkout_fields = self::checkout_request();
+		$request               = self::checkout_request();
+		self::$checkout_fields = array(
+			'nonce'   => self::$checkout_nonce,
+			'request' => $request,
+		);
 	}
 
 	/**
@@ -348,6 +378,7 @@ final class PrepaymentNotice {
 	 */
 	public static function reset_for_tests(): void {
 		self::$checkout_fields = null;
+		self::$checkout_nonce  = '';
 	}
 
 	/**
@@ -357,7 +388,7 @@ final class PrepaymentNotice {
 		if ( ! self::enabled() || 'checkbox' !== self::mode() || ! WooCommerceBridge::cart_has_booking() ) {
 			return;
 		}
-		if ( ! self::ticked( self::$checkout_fields ?? self::checkout_request() ) ) {
+		if ( ! self::ticked( self::current_checkout() ) ) {
 			wc_add_notice( self::refusal_message(), 'error' );
 		}
 	}
@@ -375,7 +406,7 @@ final class PrepaymentNotice {
 			return;
 		}
 
-		$request               = self::$checkout_fields ?? self::checkout_request();
+		$request               = self::current_checkout();
 		self::$checkout_fields = null;
 		$accepted              = 'text' === self::mode() || self::ticked( $request );
 		$order->update_meta_data( self::META, self::row( $order, 'checkout', self::verify_posted( $request, 'checkout', $order ), $accepted ) );
