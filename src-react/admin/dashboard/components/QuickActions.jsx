@@ -16,7 +16,7 @@ export default function QuickActions( { adminUrl, extra = [] } ) {
 		{ label: __( 'All Vehicles', 'mhm-rentiva' ),     href: `${ adminUrl }edit.php?post_type=mhmrentiva_vehicle`,             icon: 'dashicons-car' },
 		{ label: __( 'Settings', 'mhm-rentiva' ),         href: `${ adminUrl }admin.php?page=mhm-rentiva-settings`,    icon: 'dashicons-admin-settings' },
 		{ label: __( 'Customers', 'mhm-rentiva' ),        href: `${ adminUrl }admin.php?page=mhm-rentiva-customers`,   icon: 'dashicons-groups' },
-		{ label: __( 'Additional Services', 'mhm-rentiva' ), href: `${ adminUrl }edit.php?post_type=mhmrentiva_addon`,       icon: 'dashicons-admin-plugins' },
+		{ label: __( 'Additional Services', 'mhm-rentiva' ), href: `${ adminUrl }admin.php?page=mhm-rentiva-addons`,         icon: 'dashicons-admin-plugins' },
 	];
 
 	const allActions = [ ...actions, ...( Array.isArray( extra ) ? extra : [] ) ];
