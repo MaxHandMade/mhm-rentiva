@@ -209,7 +209,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Core/Financial/CommissionHold::(file scope)'                         => array( self::ORDER, 1 ), // PAID_STATUSES: an order that reached a paid status.
 		'Integrations/WooCommerce/CommissionBridge::boot'                     => array( self::ORDER, 1 ), // Commission on the completed order's own lines.
 		'Integrations/WooCommerce/CommissionBridge::has_payment_evidence'      => array( self::ORDER, 2 ), // Cash on delivery counts as paid only once the order is completed.
-		'Integrations/WooCommerce/CommissionBridge::on_order_status_changed'   => array( self::ORDER, 1 ), // A paid order leaving a paid status: its commission is held.
+		'Integrations/WooCommerce/CommissionBridge::on_order_status_changed'   => array( self::ORDER, 2 ), // A paid order leaving a paid status: its commission is held; completed back to processing reopens a cash-on-delivery order whose credit was booked at completed.
 		'Pro/Extensions/DashboardExtensions::get_transfer_summary'            => array( self::BOOKED, 1 ),
 	);
 

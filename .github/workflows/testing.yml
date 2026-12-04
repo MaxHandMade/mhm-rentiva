@@ -688,7 +688,7 @@ jobs:
           WP_TESTS_DIR: /tmp/wordpress-tests-lib
         run: composer test:multisite:full
 
-      # Codex #223 P2: yarıda kalmış bir SVN indirmesi doğrulamayı geçebilir (data dizini boş değil);
+      # Yarıda kalmış bir SVN indirmesi doğrulamayı geçebilir (data dizini boş değil);
       # testler geçmeden kaydedilirse eksik ağaç önbellekten tekrar tekrar gelirdi. Doğrulanmış TEMİZ
       # ağaç yukarıda tar'a alındı; burada yalnız bu işin tüm adımları başarılıysa kaydedilir.
       - name: Save the WordPress test tree (only after the job succeeded)
