@@ -16012,12 +16012,13 @@ msgstr "Bu görsel sitede gösterilmiyor ve galeri kaydedildiğinde kaldırılac
 msgid "Add images for vehicle gallery"
 msgstr "Araç galerisi için görsel ekle"
 
-#: src/Admin/Vehicle/Templates/vehicle-gallery.php:103
-msgid ""
-"You can add up to 10 images. You can drag and drop images to reorder them."
-msgstr ""
-"En fazla 10 görsel ekleyebilirsiniz. Görselleri sürükleyip bırakarak yeniden "
-"sıralayabilirsiniz."
+#. translators: %d: how many images one vehicle's gallery may hold.
+#: src/Admin/Vehicle/Templates/vehicle-gallery.php:108
+#, php-format
+msgid "You can add up to %d image. You can drag and drop images to reorder them."
+msgid_plural "You can add up to %d images. You can drag and drop images to reorder them."
+msgstr[0] "En fazla %d görsel ekleyebilirsiniz. Görselleri sürükleyip bırakarak yeniden sıralayabilirsiniz."
+msgstr[1] "En fazla %d görsel ekleyebilirsiniz. Görselleri sürükleyip bırakarak yeniden sıralayabilirsiniz."
 
 #: src/Admin/Vehicle/Templates/vehicle-meta.php:29
 msgid "VEHICLE DETAILS"

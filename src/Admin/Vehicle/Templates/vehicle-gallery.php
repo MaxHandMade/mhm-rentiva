@@ -8,6 +8,7 @@ declare(strict_types=1);
  * @package MHMRentiva
  *
  * @var \WP_Post $post
+ * @var int $max_gallery_images How many images the gallery may hold.
  * @var array<int, array{id:int,url:string,alt:string,title:string,shown:bool}> $gallery_images Normalised entries; `shown` false = the site does not show it.
  */
 
@@ -100,7 +101,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<div class="mhm-gallery-info">
 		<p class="description">
 			<span class="dashicons dashicons-info"></span>
-			<?php esc_html_e( 'You can add up to 10 images. You can drag and drop images to reorder them.', 'mhm-rentiva' ); ?>
+			<?php
+			echo esc_html(
+				sprintf(
+					/* translators: %d: how many images one vehicle's gallery may hold. */
+					_n(
+						'You can add up to %d image. You can drag and drop images to reorder them.',
+						'You can add up to %d images. You can drag and drop images to reorder them.',
+						$max_gallery_images,
+						'mhm-rentiva'
+					),
+					$max_gallery_images
+				)
+			);
+			?>
 		</p>
 	</div>
 

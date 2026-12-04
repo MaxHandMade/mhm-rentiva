@@ -13370,9 +13370,13 @@ msgstr "Questa immagine non è mostrata sul sito e verrà rimossa al salvataggio
 msgid "Add images for vehicle gallery"
 msgstr "Aggiungi immagini alla galleria del veicolo"
 
-#: src/Admin/Vehicle/Templates/vehicle-gallery.php:103
-msgid "You can add up to 10 images. You can drag and drop images to reorder them."
-msgstr "Puoi aggiungere fino a 10 immagini. Puoi trascinare e rilasciare le immagini per riordinarle."
+#. translators: %d: how many images one vehicle's gallery may hold.
+#: src/Admin/Vehicle/Templates/vehicle-gallery.php:108
+#, php-format
+msgid "You can add up to %d image. You can drag and drop images to reorder them."
+msgid_plural "You can add up to %d images. You can drag and drop images to reorder them."
+msgstr[0] "Puoi aggiungere fino a %d immagine. Puoi trascinare e rilasciare le immagini per riordinarle."
+msgstr[1] "Puoi aggiungere fino a %d immagini. Puoi trascinare e rilasciare le immagini per riordinarle."
 
 #: src/Admin/Vehicle/Templates/vehicle-meta.php:29
 msgid "VEHICLE DETAILS"

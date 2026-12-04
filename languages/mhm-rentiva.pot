@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-03T08:54:03+00:00\n"
+"POT-Creation-Date: 2026-12-04T11:45:05+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -3869,7 +3869,7 @@ msgstr ""
 #: src/Admin/Frontend/Shortcodes/VehicleDetails.php:329
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:430
 #: src/Admin/Settings/View/Tabs/CronMonitorRenderer.php:98
-#: src/Admin/Vehicle/Templates/vehicle-gallery.php:96
+#: src/Admin/Vehicle/Templates/vehicle-gallery.php:97
 msgid "Loading..."
 msgstr ""
 
@@ -4244,7 +4244,7 @@ msgstr ""
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:550
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:602
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:654
-#: src/Admin/Vehicle/Templates/vehicle-gallery.php:41
+#: src/Admin/Vehicle/Templates/vehicle-gallery.php:42
 msgid "Select All"
 msgstr ""
 
@@ -6745,7 +6745,7 @@ msgid "Success!"
 msgstr ""
 
 #: src/Admin/Frontend/Account/AccountController.php:459
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:138
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:134
 msgid "Uploading..."
 msgstr ""
 
@@ -7290,9 +7290,9 @@ msgstr ""
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:273
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:341
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:428
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:773
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:849
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:900
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:783
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:859
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:910
 msgid "Vehicle not found."
 msgstr ""
 
@@ -14898,99 +14898,99 @@ msgstr ""
 
 #: src/Admin/Vehicle/Meta/VehicleGallery.php:43
 #: src/Admin/Vehicle/Meta/VehicleGallery.php:49
-#: src/Admin/Vehicle/Templates/vehicle-gallery.php:29
+#: src/Admin/Vehicle/Templates/vehicle-gallery.php:30
 msgid "Vehicle Gallery"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:130
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:126
 msgid "Select Images"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:131
-#: src/Admin/Vehicle/Templates/vehicle-gallery.php:33
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:127
+#: src/Admin/Vehicle/Templates/vehicle-gallery.php:34
 msgid "Add Image"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:132
-#: src/Admin/Vehicle/Templates/vehicle-gallery.php:72
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:128
+#: src/Admin/Vehicle/Templates/vehicle-gallery.php:73
 msgid "Remove Image"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:133
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:129
 msgid "Set as Featured Image"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:134
-#: src/Admin/Vehicle/Templates/vehicle-gallery.php:88
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:130
+#: src/Admin/Vehicle/Templates/vehicle-gallery.php:89
 msgid "No images added yet"
 msgstr ""
 
 #. translators: %d: maximum number of images
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:136
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:132
 #, php-format
 msgid "You can add maximum %d images"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:137
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:133
 msgid "Are you sure you want to remove this image?"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:139
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:135
 msgid "Error occurred while uploading image"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:140
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:136
 msgid "Error occurred while adding image"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:141
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:137
 msgid "Error occurred while removing image"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:513
-#: src/Admin/Vehicle/Templates/vehicle-gallery.php:63
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:523
+#: src/Admin/Vehicle/Templates/vehicle-gallery.php:64
 msgid "Not shown on the site"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:514
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:524
 msgid "This featured image is not shown on the site and will be removed when the vehicle is saved."
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:666
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:676
 msgid "You are not allowed to attach media to this vehicle."
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:756
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:834
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:885
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:766
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:844
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:895
 msgid "Security error"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:766
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:842
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:893
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:776
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:852
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:903
 msgid "Permission error"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:779
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:855
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:906
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:789
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:865
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:916
 msgid "Invalid data"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:820
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:830
 msgid "Some images could not be added: only images you uploaded or images attached to this vehicle can be used."
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:821
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:831
 msgid "Images successfully added"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:873
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:883
 msgid "Image successfully removed"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:926
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:936
 msgid "Images successfully reordered"
 msgstr ""
 
@@ -15520,22 +15520,26 @@ msgstr ""
 msgid "Invalid post"
 msgstr ""
 
-#: src/Admin/Vehicle/Templates/vehicle-gallery.php:44
+#: src/Admin/Vehicle/Templates/vehicle-gallery.php:45
 #: src-react/admin/customers/CustomersPage.jsx:133
 msgid "Delete Selected"
 msgstr ""
 
-#: src/Admin/Vehicle/Templates/vehicle-gallery.php:64
+#: src/Admin/Vehicle/Templates/vehicle-gallery.php:65
 msgid "This image is not shown on the site and will be removed when the gallery is saved."
 msgstr ""
 
-#: src/Admin/Vehicle/Templates/vehicle-gallery.php:89
+#: src/Admin/Vehicle/Templates/vehicle-gallery.php:90
 msgid "Add images for vehicle gallery"
 msgstr ""
 
-#: src/Admin/Vehicle/Templates/vehicle-gallery.php:103
-msgid "You can add up to 10 images. You can drag and drop images to reorder them."
-msgstr ""
+#. translators: %d: how many images one vehicle's gallery may hold.
+#: src/Admin/Vehicle/Templates/vehicle-gallery.php:108
+#, php-format
+msgid "You can add up to %d image. You can drag and drop images to reorder them."
+msgid_plural "You can add up to %d images. You can drag and drop images to reorder them."
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/Admin/Vehicle/Templates/vehicle-meta.php:29
 msgid "VEHICLE DETAILS"
