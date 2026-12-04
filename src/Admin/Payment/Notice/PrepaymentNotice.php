@@ -52,6 +52,8 @@ final class PrepaymentNotice {
 	public static function register(): void {
 		add_action( 'woocommerce_review_order_before_submit', array( self::class, 'render_checkout' ) );
 		add_action( 'woocommerce_pay_order_before_submit', array( self::class, 'render_order_pay' ) );
+		// First on the hook: before WooCommerce logs a new customer in.
+		add_action( 'woocommerce_checkout_process', array( self::class, 'capture_checkout_request' ), 1 );
 		add_action( 'woocommerce_checkout_process', array( self::class, 'validate_checkout' ) );
 		add_action( 'woocommerce_checkout_create_order', array( self::class, 'record_checkout' ), 10, 2 );
 		// After the plugin's own order-pay checks (5 and 10): a payment they
@@ -276,6 +278,8 @@ final class PrepaymentNotice {
 			return false;
 		}
 		$action = isset( $_GET['wc-ajax'] ) && is_string( $_GET['wc-ajax'] ) ? sanitize_key( wp_unslash( $_GET['wc-ajax'] ) ) : '';
+		// Sanitized before parsing: that drops %-encoded octets from other
+		// fields of this throwaway copy, but the one flag read is plain ASCII.
 		$posted = isset( $_POST['post_data'] ) && is_string( $_POST['post_data'] ) ? sanitize_text_field( wp_unslash( $_POST['post_data'] ) ) : '';
 		if ( 'update_order_review' !== $action || '' === $posted ) {
 			return false;
@@ -314,7 +318,37 @@ final class PrepaymentNotice {
 		return wp_verify_nonce( $nonce, 'woocommerce-pay' ) ? VerifiedRequest::from( $_POST ) : VerifiedRequest::none();
 	}
 
+	/**
+	 * Whether the box was ticked: the value the form sends, '1'.
+	 */
+	private static function ticked( VerifiedRequest $request ): bool {
+		return '1' === $request->text( self::FIELD_ACCEPTED );
+	}
+
 	// --------------------------------------------------------------- the checkout
+
+	/**
+	 * The checkout's verified fields, taken on woocommerce_checkout_process.
+	 * WooCommerce logs a guest who creates an account in (process_customer())
+	 * between that hook and woocommerce_checkout_create_order, and the form's
+	 * nonce, made for the guest, no longer verifies for the new user.
+	 */
+	private static ?VerifiedRequest $checkout_fields = null;
+
+	/**
+	 * Takes the checkout's fields while the nonce still verifies (first on
+	 * woocommerce_checkout_process).
+	 */
+	public static function capture_checkout_request(): void {
+		self::$checkout_fields = self::checkout_request();
+	}
+
+	/**
+	 * Forgets the captured checkout fields. Tests only.
+	 */
+	public static function reset_for_tests(): void {
+		self::$checkout_fields = null;
+	}
 
 	/**
 	 * With the tick box, a booking cart is not placed unticked.
@@ -323,7 +357,7 @@ final class PrepaymentNotice {
 		if ( ! self::enabled() || 'checkbox' !== self::mode() || ! WooCommerceBridge::cart_has_booking() ) {
 			return;
 		}
-		if ( '' === self::checkout_request()->text( self::FIELD_ACCEPTED ) ) {
+		if ( ! self::ticked( self::$checkout_fields ?? self::checkout_request() ) ) {
 			wc_add_notice( self::refusal_message(), 'error' );
 		}
 	}
@@ -341,8 +375,9 @@ final class PrepaymentNotice {
 			return;
 		}
 
-		$request  = self::checkout_request();
-		$accepted = 'text' === self::mode() || '' !== $request->text( self::FIELD_ACCEPTED );
+		$request               = self::$checkout_fields ?? self::checkout_request();
+		self::$checkout_fields = null;
+		$accepted              = 'text' === self::mode() || self::ticked( $request );
 		$order->update_meta_data( self::META, self::row( $order, 'checkout', self::verify_posted( $request, 'checkout', $order ), $accepted ) );
 	}
 
@@ -367,7 +402,7 @@ final class PrepaymentNotice {
 		}
 
 		$request = self::pay_request();
-		if ( 'checkbox' === self::mode() && '' === $request->text( self::FIELD_ACCEPTED ) ) {
+		if ( 'checkbox' === self::mode() && ! self::ticked( $request ) ) {
 			wc_add_notice( self::refusal_message(), 'error' );
 			return;
 		}

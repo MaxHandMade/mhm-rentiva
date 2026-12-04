@@ -264,6 +264,41 @@ final class PrepaymentNoticeTest extends WP_UnitTestCase
 		$this->assertFalse($order->get_meta(PrepaymentNotice::META)['accepted']);
 	}
 
+	public function test_a_guest_who_creates_an_account_at_checkout_is_recorded_as_shown(): void
+	{
+		// WooCommerce checks the nonce (made for user 0), runs
+		// woocommerce_checkout_process, then logs the new customer in
+		// (process_customer) before it creates the order: the nonce no longer
+		// verifies for the user in force when the order is recorded.
+		$this->enable_notice('checkbox');
+		wp_set_current_user(0);
+		$this->add_rental_to_cart();
+		$_POST = $this->posted_fields($this->checkout_html()) + array( 'mhmrentiva_prepayment_accepted' => '1' );
+
+		PrepaymentNotice::capture_checkout_request();
+		PrepaymentNotice::validate_checkout();
+		$this->assertSame(0, wc_notice_count('error'));
+
+		wp_set_current_user(self::factory()->user->create(array( 'role' => 'customer' )));
+		$order = $this->rental_order((float) WC()->cart->get_total('edit'));
+		PrepaymentNotice::record_checkout($order);
+
+		$row = $order->get_meta(PrepaymentNotice::META);
+		$this->assertTrue($row['shown']);
+		$this->assertTrue($row['accepted']);
+	}
+
+	public function test_a_zero_in_the_box_field_is_not_a_tick(): void
+	{
+		$this->enable_notice('checkbox');
+		$this->add_rental_to_cart();
+		$_POST = $this->posted_fields($this->checkout_html()) + array( 'mhmrentiva_prepayment_accepted' => '0' );
+
+		PrepaymentNotice::validate_checkout();
+
+		$this->assertSame(1, wc_notice_count('error'));
+	}
+
 	public function test_a_shop_cart_is_not_held_by_the_checkbox(): void
 	{
 		$this->enable_notice('checkbox');

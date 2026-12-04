@@ -26,6 +26,7 @@ trait PrepaymentNoticeFixtures
 
 	protected function tear_down_notice(): void
 	{
+		PrepaymentNotice::reset_for_tests();
 		delete_option('mhmrentiva_settings');
 		remove_all_filters('mhmrentiva_prepayment_notice_text');
 		remove_all_filters('woocommerce_is_checkout');
