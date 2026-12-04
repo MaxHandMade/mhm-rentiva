@@ -16358,3 +16358,69 @@ msgstr "Überweisung senden bis: %s"
 #, php-format
 msgid "The receipt is too large. The maximum size is %s."
 msgstr "Der Beleg ist zu groß. Die maximale Größe beträgt %s."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:321
+msgid "Business details and booking records"
+msgstr "Unternehmensangaben und Buchungsunterlagen"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:322
+msgid "The rental business as booking documents name it, and how long those documents are kept."
+msgstr "Das Vermietunternehmen, wie Buchungsdokumente es nennen, und wie lange diese Dokumente aufbewahrt werden."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:326
+msgid "Legal business name"
+msgstr "Offizieller Firmenname"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:326
+msgid "The registered name of the business that rents the vehicles out."
+msgstr "Der eingetragene Name des Unternehmens, das die Fahrzeuge vermietet."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:331
+msgid "Business address"
+msgstr "Geschäftsadresse"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:337
+msgid "Tax number"
+msgstr "Steuernummer"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:338
+msgid "Trade registry number"
+msgstr "Handelsregisternummer"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:339
+msgid "Business phone"
+msgstr "Telefon des Unternehmens"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:340
+msgid "Business e-mail"
+msgstr "E-Mail des Unternehmens"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:341
+msgid "Breakdown and accident contact"
+msgstr "Kontakt bei Panne und Unfall"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:341
+msgid "Who the renter calls after a breakdown or an accident, e.g. a phone number reachable at all hours."
+msgstr "Wen der Mieter nach einer Panne oder einem Unfall anruft, z. B. eine rund um die Uhr erreichbare Telefonnummer."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:346
+msgid "Keep booking documents (years)"
+msgstr "Buchungsdokumente aufbewahren (Jahre)"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:349
+msgid "Bookings that carry documents cannot be deleted or anonymised for this many years. 0 = lock off. Lowering the number does not shorten the date already set for existing documents."
+msgstr "Buchungen mit Dokumenten können so viele Jahre lang weder gelöscht noch anonymisiert werden. 0 = Sperre aus. Eine kleinere Zahl verkürzt das für bestehende Dokumente bereits gesetzte Datum nicht."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:358
+msgid "Country profile"
+msgstr "Länderprofil"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:360
+msgid "Adds the document fields of a country and shows the settings it suggests. Nothing changes until you apply them."
+msgstr "Fügt die Dokumentfelder eines Landes hinzu und zeigt die empfohlenen Einstellungen. Nichts ändert sich, bis du sie anwendest."
+
+#. translators: %s: the identifier of a country profile whose plugin is not active.
+#: src/Admin/Settings/Groups/BookingSettings.php:360
+#, php-format
+msgid "%s (plugin not active)"
+msgstr "%s (Plugin nicht aktiv)"
