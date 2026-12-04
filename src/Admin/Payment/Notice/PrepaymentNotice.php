@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Payment\Notice;
 
+use MHMRentiva\Admin\Core\Security\VerifiedRequest;
 use MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
@@ -265,17 +266,52 @@ final class PrepaymentNotice {
 	 * A full page load always starts unticked.
 	 */
 	private static function ticked_before_redraw(): bool {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the endpoint name only; WC_AJAX::update_order_review() checks its own nonce.
+		if ( ! wp_doing_ajax() ) {
+			return false;
+		}
+		// The nonce WC_AJAX::update_order_review() checks, checked here again so
+		// the reads below stand on their own.
+		$nonce = isset( $_POST['security'] ) && is_string( $_POST['security'] ) ? sanitize_text_field( wp_unslash( $_POST['security'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, 'update-order-review' ) ) {
+			return false;
+		}
 		$action = isset( $_GET['wc-ajax'] ) && is_string( $_GET['wc-ajax'] ) ? sanitize_key( wp_unslash( $_GET['wc-ajax'] ) ) : '';
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WC_AJAX::update_order_review() checked its nonce.
-		if ( ! wp_doing_ajax() || 'update_order_review' !== $action || ! isset( $_POST['post_data'] ) || ! is_string( $_POST['post_data'] ) ) {
+		$posted = isset( $_POST['post_data'] ) && is_string( $_POST['post_data'] ) ? sanitize_text_field( wp_unslash( $_POST['post_data'] ) ) : '';
+		if ( 'update_order_review' !== $action || '' === $posted ) {
 			return false;
 		}
 		$form = array();
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- parsed, then only one flag is read.
-		wp_parse_str( wp_unslash( $_POST['post_data'] ), $form );
+		wp_parse_str( $posted, $form );
 
 		return ! empty( $form[ self::FIELD_ACCEPTED ] );
+	}
+
+	/**
+	 * The checkout's posted fields, once the checkout nonce WooCommerce
+	 * checked is checked here again (it accepts either field name,
+	 * class-wc-checkout.php). Empty when it does not verify.
+	 */
+	private static function checkout_request(): VerifiedRequest {
+		$nonce = isset( $_POST['woocommerce-process-checkout-nonce'] ) && is_string( $_POST['woocommerce-process-checkout-nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['woocommerce-process-checkout-nonce'] ) ) : '';
+		if ( '' === $nonce && isset( $_POST['_wpnonce'] ) && is_string( $_POST['_wpnonce'] ) ) {
+			$nonce = sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) );
+		}
+
+		return wp_verify_nonce( $nonce, 'woocommerce-process_checkout' ) ? VerifiedRequest::from( $_POST ) : VerifiedRequest::none();
+	}
+
+	/**
+	 * The order-pay form's posted fields, once the pay nonce
+	 * WC_Form_Handler::pay_action() checked is checked here again. Empty when
+	 * it does not verify.
+	 */
+	private static function pay_request(): VerifiedRequest {
+		$nonce = isset( $_POST['woocommerce-pay-nonce'] ) && is_string( $_POST['woocommerce-pay-nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['woocommerce-pay-nonce'] ) ) : '';
+		if ( '' === $nonce && isset( $_POST['_wpnonce'] ) && is_string( $_POST['_wpnonce'] ) ) {
+			$nonce = sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) );
+		}
+
+		return wp_verify_nonce( $nonce, 'woocommerce-pay' ) ? VerifiedRequest::from( $_POST ) : VerifiedRequest::none();
 	}
 
 	// --------------------------------------------------------------- the checkout
@@ -287,9 +323,7 @@ final class PrepaymentNotice {
 		if ( ! self::enabled() || 'checkbox' !== self::mode() || ! WooCommerceBridge::cart_has_booking() ) {
 			return;
 		}
-		// WooCommerce checked the checkout nonce before this hook.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
-		if ( empty( $_POST[ self::FIELD_ACCEPTED ] ) ) {
+		if ( '' === self::checkout_request()->text( self::FIELD_ACCEPTED ) ) {
 			wc_add_notice( self::refusal_message(), 'error' );
 		}
 	}
@@ -307,10 +341,9 @@ final class PrepaymentNotice {
 			return;
 		}
 
-		// WooCommerce checked the checkout nonce before creating the order.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$accepted = 'text' === self::mode() || ! empty( $_POST[ self::FIELD_ACCEPTED ] );
-		$order->update_meta_data( self::META, self::row( $order, 'checkout', self::verify_posted( 'checkout', $order ), $accepted ) );
+		$request  = self::checkout_request();
+		$accepted = 'text' === self::mode() || '' !== $request->text( self::FIELD_ACCEPTED );
+		$order->update_meta_data( self::META, self::row( $order, 'checkout', self::verify_posted( $request, 'checkout', $order ), $accepted ) );
 	}
 
 	// --------------------------------------------------------------- order-pay
@@ -333,10 +366,8 @@ final class PrepaymentNotice {
 			return;
 		}
 
-		// WooCommerce checked the pay nonce before this hook.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$ticked = ! empty( $_POST[ self::FIELD_ACCEPTED ] );
-		if ( 'checkbox' === self::mode() && ! $ticked ) {
+		$request = self::pay_request();
+		if ( 'checkbox' === self::mode() && '' === $request->text( self::FIELD_ACCEPTED ) ) {
 			wc_add_notice( self::refusal_message(), 'error' );
 			return;
 		}
@@ -345,7 +376,7 @@ final class PrepaymentNotice {
 			return;
 		}
 
-		$row = self::row( $order, 'order_pay', self::verify_posted( (string) $order->get_id(), $order ), true );
+		$row = self::row( $order, 'order_pay', self::verify_posted( $request, (string) $order->get_id(), $order ), true );
 		$order->update_meta_data( self::META, $row );
 		$order->save();
 
@@ -383,9 +414,10 @@ final class PrepaymentNotice {
 		$accepted   = is_array( $extensions ) && true === ( $extensions['mhmrentiva']['prepayment_accepted'] ?? null );
 
 		if ( 'checkbox' === self::mode() && ! $accepted ) {
-			// A JSON message, read as text by the client: not HTML-escaped.
-			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-			throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'mhmrentiva_prepayment_not_accepted', self::refusal_message(), 400 );
+			// Escaped like every other message the plugin throws. The sentence has
+			// no apostrophe or ampersand in any bundled locale, so the JSON text
+			// reads the same as the unescaped one.
+			throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'mhmrentiva_prepayment_not_accepted', esc_html( self::refusal_message() ), 400 );
 		}
 
 		$order->update_meta_data(
@@ -472,17 +504,13 @@ final class PrepaymentNotice {
 	 * @param string $context 'checkout', or the order id on order-pay.
 	 * @return array{shown: true|string, version_mismatch: bool, amount_mismatch: bool}
 	 */
-	private static function verify_posted( string $context, \WC_Order $order ): array {
-		// The caller's hook ran after WooCommerce's nonce check.
-		// phpcs:disable WordPress.Security.NonceVerification.Missing
+	private static function verify_posted( VerifiedRequest $request, string $context, \WC_Order $order ): array {
 		// A field that is not a plain value (an array, built by hand) reads as empty.
-		$field   = static fn( string $name ): string => isset( $_POST[ $name ] ) && is_scalar( $_POST[ $name ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ $name ] ) ) : '';
-		$version = $field( self::FIELD_VERSION );
-		$at      = (int) $field( self::FIELD_AT );
-		$amount  = '' === $field( self::FIELD_AMOUNT ) ? -1 : (int) $field( self::FIELD_AMOUNT );
-		$text    = $field( self::FIELD_TEXT );
-		$stamp   = $field( self::FIELD_STAMP );
-		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		$version = $request->text( self::FIELD_VERSION );
+		$at      = (int) $request->text( self::FIELD_AT );
+		$amount  = '' === $request->text( self::FIELD_AMOUNT ) ? -1 : (int) $request->text( self::FIELD_AMOUNT );
+		$text    = $request->text( self::FIELD_TEXT );
+		$stamp   = $request->text( self::FIELD_STAMP );
 
 		$verdict = array(
 			'shown'            => 'unverified',

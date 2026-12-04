@@ -38,7 +38,7 @@ final class PrepaymentNoticeStampTest extends WP_UnitTestCase
 	 */
 	private function record(array $post): array
 	{
-		$_POST = $post;
+		$_POST = $post + $this->nonces();
 		$order = $this->rental_order();
 		PrepaymentNotice::record_checkout($order);
 		$row = $order->get_meta(PrepaymentNotice::META);

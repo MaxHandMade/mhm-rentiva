@@ -159,11 +159,11 @@ final class PrepaymentNoticeTest extends WP_UnitTestCase
 		$this->add_rental_to_cart();
 		add_filter('wp_doing_ajax', '__return_true');
 		$_GET['wc-ajax'] = 'update_order_review';
-		$_POST = array( 'post_data' => 'billing_first_name=Ay%C5%9Fe&mhmrentiva_prepayment_accepted=1&payment_method=bacs' );
+		$_POST = array( 'security' => wp_create_nonce('update-order-review'), 'post_data' => 'billing_first_name=Ay%C5%9Fe&mhmrentiva_prepayment_accepted=1&payment_method=bacs' );
 
 		$ticked = $this->checkout_html();
 
-		$_POST    = array( 'post_data' => 'billing_first_name=Ay%C5%9Fe&payment_method=bacs' );
+		$_POST    = array( 'security' => wp_create_nonce('update-order-review'), 'post_data' => 'billing_first_name=Ay%C5%9Fe&payment_method=bacs' );
 		$unticked = $this->checkout_html();
 		remove_filter('wp_doing_ajax', '__return_true');
 
@@ -178,7 +178,7 @@ final class PrepaymentNoticeTest extends WP_UnitTestCase
 		$this->add_rental_to_cart();
 		add_filter('wp_doing_ajax', '__return_true');
 		$_GET['wc-ajax'] = 'some_other_action';
-		$_POST           = array( 'post_data' => 'mhmrentiva_prepayment_accepted=1' );
+		$_POST           = array( 'security' => wp_create_nonce('update-order-review'), 'post_data' => 'mhmrentiva_prepayment_accepted=1' );
 
 		$html = $this->checkout_html();
 		remove_filter('wp_doing_ajax', '__return_true');
@@ -245,6 +245,23 @@ final class PrepaymentNoticeTest extends WP_UnitTestCase
 		PrepaymentNotice::record_checkout($order);
 
 		$this->assertSame('unverified', $order->get_meta(PrepaymentNotice::META)['shown']);
+	}
+
+	public function test_without_the_checkout_nonce_no_field_is_read(): void
+	{
+		$this->enable_notice('checkbox');
+		$this->add_rental_to_cart();
+		$_POST = $this->posted_fields($this->checkout_html()) + array( 'mhmrentiva_prepayment_accepted' => '1' );
+		$_POST['woocommerce-process-checkout-nonce'] = 'not-a-nonce';
+		unset($_POST['woocommerce-pay-nonce']);
+
+		PrepaymentNotice::validate_checkout();
+		$this->assertSame(1, wc_notice_count('error'), 'An unverified request is not a tick.');
+
+		$order = $this->rental_order();
+		PrepaymentNotice::record_checkout($order);
+		$this->assertSame('unverified', $order->get_meta(PrepaymentNotice::META)['shown']);
+		$this->assertFalse($order->get_meta(PrepaymentNotice::META)['accepted']);
 	}
 
 	public function test_a_shop_cart_is_not_held_by_the_checkbox(): void

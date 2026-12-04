@@ -139,7 +139,17 @@ trait PrepaymentNoticeFixtures
 		foreach ($m as $field) {
 			$fields[ $field[1] ] = html_entity_decode($field[2], ENT_QUOTES);
 		}
-		return $fields;
+		// The nonces WooCommerce posts with the checkout and the pay form;
+		// the notice checks them again before reading a field.
+		return $fields + $this->nonces();
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	protected function nonces(): array
+	{
+		return array( 'woocommerce-process-checkout-nonce' => wp_create_nonce('woocommerce-process_checkout'), 'woocommerce-pay-nonce' => wp_create_nonce('woocommerce-pay') );
 	}
 
 	protected function checkout_html(): string
