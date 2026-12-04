@@ -388,6 +388,7 @@ src/Admin/Booking/Helpers/Locker.php
 src/Admin/Booking/Helpers/NextFreeWindow.php
 src/Admin/Booking/Helpers/SiteTime.php
 src/Admin/Booking/Helpers/Util.php
+src/Admin/Booking/Legal/BusinessIdentity.php
 src/Admin/Booking/ListTable/BookingColumns.php
 src/Admin/Booking/Meta/BookingDepositMetaBox.php
 src/Admin/Booking/Meta/BookingEditCancellation.php
@@ -461,6 +462,8 @@ src/Admin/Core/Utilities/Templates.php
 src/Admin/Core/Utilities/TypeValidator.php
 src/Admin/Core/Utilities/UXHelper.php
 src/Admin/Core/Utilities/WordPressOptimizer.php
+src/Admin/CountryProfile/CountryProfile.php
+src/Admin/CountryProfile/Profiles.php
 src/Admin/Customers/AddCustomerPage.php
 src/Admin/Customers/CustomerBadges.php
 src/Admin/Customers/CustomerContact.php
