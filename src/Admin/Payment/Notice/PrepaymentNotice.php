@@ -18,9 +18,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Off by default. When on, each confirmation is recorded with the booking:
  * where it was shown, the text version, the amount and whether the page that
  * was submitted really carried the notice. "Shown" is written only for hidden
- * fields the notice printed itself (signed with the site's salt, under two
- * hours old, for the text in force); anything else is "unverified" -- a theme
- * that removed the hook, an old page, a request built by hand.
+ * fields the notice printed itself: signed with the site's salt, under two
+ * hours old, for the text in force, and for the amount and the very sentence
+ * the page showed. Anything else is "unverified" -- a theme that removed the
+ * hook, an old page, a cart changed in another tab, a request built by hand.
  *
  * The remaining-amount order pays the balance of a booking already
  * confirmed: it gets no notice and no record.
@@ -174,7 +175,14 @@ final class PrepaymentNotice {
 	 * @param array{surface: string, amount: float, currency: string, order_id?: int} $context
 	 */
 	public static function text_hash( array $context ): string {
-		return substr( hash( 'sha256', self::text( $context ) ), 0, 16 );
+		return self::fingerprint( self::text( $context ) );
+	}
+
+	/**
+	 * The fingerprint of a sentence already built: sixteen hex characters.
+	 */
+	private static function fingerprint( string $text ): string {
+		return substr( hash( 'sha256', $text ), 0, 16 );
 	}
 
 	// ------------------------------------------------------------------ display
@@ -227,9 +235,11 @@ final class PrepaymentNotice {
 	private static function render( array $context, string $stamp_context ): void {
 		$version = self::version();
 		$at      = time();
+		// Built once: the sentence printed is the sentence signed.
+		$text = self::text( $context );
 
 		echo '<div class="mhm-prepayment-notice" data-mhm-prepayment-notice>';
-		echo '<p class="mhm-prepayment-notice__text">' . esc_html( self::text( $context ) ) . '</p>';
+		echo '<p class="mhm-prepayment-notice__text">' . esc_html( $text ) . '</p>';
 		if ( 'checkbox' === self::mode() ) {
 			echo '<p class="form-row validate-required mhm-prepayment-notice__consent">';
 			echo '<label class="woocommerce-form__label woocommerce-form__label-for-checkbox checkbox">';
@@ -241,7 +251,7 @@ final class PrepaymentNotice {
 		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::FIELD_VERSION ), esc_attr( $version ) );
 		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::FIELD_AT ), esc_attr( (string) $at ) );
 		$amount    = self::amount_minor( (float) $context['amount'], wc_get_price_decimals() );
-		$text_hash = self::text_hash( $context );
+		$text_hash = self::fingerprint( $text );
 		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::FIELD_AMOUNT ), esc_attr( (string) $amount ) );
 		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::FIELD_TEXT ), esc_attr( $text_hash ) );
 		printf( '<input type="hidden" name="%s" value="%s">', esc_attr( self::FIELD_STAMP ), esc_attr( self::stamp( $stamp_context, $version, $at, $amount, (string) $context['currency'], $text_hash ) ) );
@@ -465,11 +475,13 @@ final class PrepaymentNotice {
 	private static function verify_posted( string $context, \WC_Order $order ): array {
 		// The caller's hook ran after WooCommerce's nonce check.
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
-		$version = isset( $_POST[ self::FIELD_VERSION ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ self::FIELD_VERSION ] ) ) : '';
-		$at      = isset( $_POST[ self::FIELD_AT ] ) ? (int) $_POST[ self::FIELD_AT ] : 0;
-		$amount  = isset( $_POST[ self::FIELD_AMOUNT ] ) ? (int) $_POST[ self::FIELD_AMOUNT ] : -1;
-		$text    = isset( $_POST[ self::FIELD_TEXT ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ self::FIELD_TEXT ] ) ) : '';
-		$stamp   = isset( $_POST[ self::FIELD_STAMP ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ self::FIELD_STAMP ] ) ) : '';
+		// A field that is not a plain value (an array, built by hand) reads as empty.
+		$field   = static fn( string $name ): string => isset( $_POST[ $name ] ) && is_scalar( $_POST[ $name ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ $name ] ) ) : '';
+		$version = $field( self::FIELD_VERSION );
+		$at      = (int) $field( self::FIELD_AT );
+		$amount  = '' === $field( self::FIELD_AMOUNT ) ? -1 : (int) $field( self::FIELD_AMOUNT );
+		$text    = $field( self::FIELD_TEXT );
+		$stamp   = $field( self::FIELD_STAMP );
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		$verdict = array(

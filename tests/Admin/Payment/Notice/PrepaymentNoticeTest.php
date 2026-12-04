@@ -214,6 +214,39 @@ final class PrepaymentNoticeTest extends WP_UnitTestCase
 		$this->assertDoesNotMatchRegularExpression('/value="1"\s+checked/', $this->checkout_html());
 	}
 
+	public function test_the_fingerprint_signed_is_the_one_of_the_sentence_printed(): void
+	{
+		// A filter whose output changes on every call: the page must sign
+		// what it printed, not a second rendering.
+		$this->enable_notice();
+		$this->add_rental_to_cart();
+		$calls = 0;
+		add_filter('mhmrentiva_prepayment_notice_text', static function (string $t) use (&$calls): string {
+			++$calls;
+			return $t . ' #' . $calls;
+		});
+
+		$html = $this->checkout_html();
+		preg_match('/<p class="mhm-prepayment-notice__text">(.*?)<\/p>/s', $html, $m);
+		$printed = html_entity_decode($m[1], ENT_QUOTES, 'UTF-8');
+
+		$this->assertSame(1, $calls, 'The sentence is built once per page.');
+		$this->assertSame(substr(hash('sha256', $printed), 0, 16), $this->posted_fields($html)['mhmrentiva_prepayment_notice_texthash']);
+	}
+
+	public function test_an_array_in_a_hidden_field_is_unverified_without_a_warning(): void
+	{
+		$this->enable_notice();
+		$this->add_rental_to_cart();
+		$_POST = $this->posted_fields($this->checkout_html());
+		$_POST['mhmrentiva_prepayment_notice_stamp'] = array( 'x' );
+
+		$order = $this->rental_order();
+		PrepaymentNotice::record_checkout($order);
+
+		$this->assertSame('unverified', $order->get_meta(PrepaymentNotice::META)['shown']);
+	}
+
 	public function test_a_shop_cart_is_not_held_by_the_checkbox(): void
 	{
 		$this->enable_notice('checkbox');
