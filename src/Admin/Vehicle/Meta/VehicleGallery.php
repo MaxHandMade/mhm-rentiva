@@ -113,11 +113,7 @@ final class VehicleGallery extends AbstractMetaBox {
 			MHMRENTIVA_VERSION
 		);
 
-		// Get max gallery images from settings (default: 50)
-		$max_gallery_images = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get(
-			'mhmrentiva_vehicle_max_gallery_images',
-			50 // Default: 50 images
-		);
+		$max_gallery_images = self::max_images();
 
 		wp_localize_script(
 			'mhm-rentiva-vehicle-gallery',
@@ -151,6 +147,18 @@ final class VehicleGallery extends AbstractMetaBox {
 	 * is_displayable_image()) is marked and listed without its image -- it may be
 	 * another user's file -- so the drop on the next save is announced, not silent.
 	 */
+	/**
+	 * How many images one vehicle's gallery may hold.
+	 *
+	 * The one reader of the setting: the script, the save path and the box's
+	 * own text all state the same number.
+	 *
+	 * @return int Limit, 50 unless the site set another.
+	 */
+	public static function max_images(): int {
+		return (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_vehicle_max_gallery_images', 50 );
+	}
+
 	public static function render_gallery_meta_box( \WP_Post $post ): void {
 		$gallery_images = array();
 		foreach ( self::get_gallery_images( $post->ID ) as $entry ) {
@@ -170,6 +178,8 @@ final class VehicleGallery extends AbstractMetaBox {
 				'shown' => $shown,
 			);
 		}
+
+		$max_gallery_images = self::max_images();
 
 		include MHMRENTIVA_PLUGIN_PATH . 'src/Admin/Vehicle/Templates/vehicle-gallery.php';
 	}
@@ -786,7 +796,7 @@ final class VehicleGallery extends AbstractMetaBox {
 		$existing_ids = array_column( $gallery_images, 'id' );
 
 		// Determine limit
-		$limit = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_vehicle_max_gallery_images', 50 );
+		$limit = self::max_images();
 
 		// Picked images the rule refuses are counted, so the response can say so.
 		$rejected = 0;
