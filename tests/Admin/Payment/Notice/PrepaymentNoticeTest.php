@@ -1,0 +1,206 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MHMRentiva\Tests\Admin\Payment\Notice;
+
+use MHMRentiva\Admin\Payment\Notice\PrepaymentNotice;
+use MHMRentiva\Tests\Support\PrepaymentNoticeFixtures;
+use WP_UnitTestCase;
+
+/**
+ * The prepayment notice on the checkout: off by default, shown above the
+ * Place order button when on, recorded with the order and copied to the
+ * booking the order makes.
+ *
+ * @covers \MHMRentiva\Admin\Payment\Notice\PrepaymentNotice
+ */
+final class PrepaymentNoticeTest extends WP_UnitTestCase
+{
+	use PrepaymentNoticeFixtures;
+
+	public function setUp(): void
+	{
+		parent::setUp();
+		$this->set_up_notice();
+	}
+
+	public function tearDown(): void
+	{
+		$this->tear_down_notice();
+		parent::tearDown();
+	}
+
+	public function test_disabled_changes_nothing(): void
+	{
+		$this->add_rental_to_cart();
+		$_POST = array( 'mhmrentiva_prepayment_notice_version' => 'x' );
+
+		$this->assertSame('', $this->checkout_html());
+
+		PrepaymentNotice::validate_checkout();
+		$this->assertSame(0, wc_notice_count('error'));
+
+		$order = $this->rental_order();
+		PrepaymentNotice::record_checkout($order);
+		$this->assertSame('', $order->get_meta(PrepaymentNotice::META));
+
+		$booking = $this->booking();
+		PrepaymentNotice::copy_order_rows_to_booking($order->get_id(), $booking);
+		$this->assertSame(array(), $this->rows($booking));
+	}
+
+	public function test_a_shop_cart_gets_no_notice(): void
+	{
+		$this->enable_notice();
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price('25');
+		$product->save();
+		WC()->cart->add_to_cart($product->get_id(), 1);
+
+		$this->assertSame('', $this->checkout_html());
+	}
+
+	public function test_the_default_text_names_the_amount_due_now(): void
+	{
+		$this->enable_notice();
+		$this->add_rental_to_cart();
+
+		$html = $this->checkout_html();
+
+		$this->assertStringContainsString('When you confirm the booking you agree to make a prepayment of', $html);
+		$plain = static fn (string $h): string => html_entity_decode(wp_strip_all_tags($h), ENT_QUOTES, 'UTF-8');
+		$this->assertStringContainsString($plain(wc_price((float) WC()->cart->get_total('edit'))), $plain($html));
+		$this->assertStringNotContainsString('{prepayment_amount}', $html);
+		$this->assertStringNotContainsString('type="checkbox"', $html, 'Text mode asks for no tick.');
+	}
+
+	public function test_text_mode_records_shown_with_version(): void
+	{
+		$this->enable_notice();
+		$this->add_rental_to_cart();
+		$_POST = $this->posted_fields($this->checkout_html());
+		$this->assertArrayHasKey('mhmrentiva_prepayment_notice_version', $_POST);
+
+		$order = $this->rental_order(200.0);
+		PrepaymentNotice::record_checkout($order);
+		$order->save();
+		$booking = $this->booking();
+		PrepaymentNotice::copy_order_rows_to_booking($order->get_id(), $booking);
+
+		$rows = $this->rows($booking);
+		$this->assertCount(1, $rows);
+		$row = $rows[0];
+		$this->assertSame('checkout', $row['surface']);
+		$this->assertSame($order->get_id(), $row['order_id']);
+		$this->assertTrue($row['shown']);
+		$this->assertFalse($row['version_mismatch']);
+		$this->assertSame(PrepaymentNotice::version(), $row['notice_version']);
+		$this->assertSame(12, strlen($row['notice_version']));
+		$this->assertSame(20000, $row['amount_minor']);
+		$this->assertSame(2, $row['decimals']);
+		$this->assertSame($order->get_currency(), $row['currency']);
+		$this->assertSame('text', $row['mode']);
+		$this->assertTrue($row['accepted']);
+		$this->assertSame('first', $row['order_kind']);
+		$this->assertIsInt($row['at']);
+	}
+
+	public function test_copying_twice_keeps_one_row(): void
+	{
+		$this->enable_notice();
+		$this->add_rental_to_cart();
+		$_POST = $this->posted_fields($this->checkout_html());
+		$order = $this->rental_order();
+		PrepaymentNotice::record_checkout($order);
+		$order->save();
+		$booking = $this->booking();
+
+		PrepaymentNotice::copy_order_rows_to_booking($order->get_id(), $booking);
+		PrepaymentNotice::copy_order_rows_to_booking($order->get_id(), $booking);
+
+		$this->assertCount(1, $this->rows($booking));
+	}
+
+	public function test_checkbox_mode_blocks_unchecked(): void
+	{
+		$this->enable_notice('checkbox');
+		$this->add_rental_to_cart();
+		$html = $this->checkout_html();
+		$this->assertStringContainsString('name="mhmrentiva_prepayment_accepted"', $html);
+		$_POST = $this->posted_fields($html);
+
+		PrepaymentNotice::validate_checkout();
+
+		$this->assertSame(1, wc_notice_count('error'));
+	}
+
+	public function test_checkbox_mode_ticked_passes_and_records_accepted(): void
+	{
+		$this->enable_notice('checkbox');
+		$this->add_rental_to_cart();
+		$_POST = $this->posted_fields($this->checkout_html()) + array( 'mhmrentiva_prepayment_accepted' => '1' );
+
+		PrepaymentNotice::validate_checkout();
+		$this->assertSame(0, wc_notice_count('error'));
+
+		$order = $this->rental_order();
+		PrepaymentNotice::record_checkout($order);
+		$row = $order->get_meta(PrepaymentNotice::META);
+		$this->assertTrue($row['accepted']);
+		$this->assertSame('checkbox', $row['mode']);
+	}
+
+	public function test_a_ticked_box_stays_ticked_when_the_checkout_redraws(): void
+	{
+		// The customer ticks, then changes the payment type: WooCommerce redraws
+		// the payment block through update_order_review with the form in post_data.
+		$this->enable_notice('checkbox');
+		$this->add_rental_to_cart();
+		add_filter('wp_doing_ajax', '__return_true');
+		$_POST = array( 'post_data' => 'billing_first_name=Ay%C5%9Fe&mhmrentiva_prepayment_accepted=1&payment_method=bacs' );
+
+		$ticked = $this->checkout_html();
+
+		$_POST    = array( 'post_data' => 'billing_first_name=Ay%C5%9Fe&payment_method=bacs' );
+		$unticked = $this->checkout_html();
+		remove_filter('wp_doing_ajax', '__return_true');
+
+		$this->assertMatchesRegularExpression('/name="mhmrentiva_prepayment_accepted" value="1"\s+checked/', $ticked);
+		$this->assertDoesNotMatchRegularExpression('/name="mhmrentiva_prepayment_accepted" value="1"\s+checked/', $unticked);
+	}
+
+	public function test_a_fresh_checkout_page_starts_unticked(): void
+	{
+		$this->enable_notice('checkbox');
+		$this->add_rental_to_cart();
+		$_POST = array( 'mhmrentiva_prepayment_accepted' => '1' ); // Not a redraw: no post_data.
+
+		$this->assertDoesNotMatchRegularExpression('/value="1"\s+checked/', $this->checkout_html());
+	}
+
+	public function test_a_shop_cart_is_not_held_by_the_checkbox(): void
+	{
+		$this->enable_notice('checkbox');
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price('25');
+		$product->save();
+		WC()->cart->add_to_cart($product->get_id(), 1);
+
+		PrepaymentNotice::validate_checkout();
+
+		$this->assertSame(0, wc_notice_count('error'));
+	}
+
+	public function test_the_text_passes_its_filter_and_is_escaped(): void
+	{
+		$this->enable_notice('text', 'Pay {prepayment_amount} now <script>x</script>');
+		$this->add_rental_to_cart();
+		add_filter('mhmrentiva_prepayment_notice_text', static fn (string $t, array $c): string => $t . ' [' . $c['surface'] . ']', 10, 2);
+
+		$html = $this->checkout_html();
+
+		$this->assertStringContainsString('[checkout]', $html);
+		$this->assertStringNotContainsString('<script>', $html);
+	}
+}

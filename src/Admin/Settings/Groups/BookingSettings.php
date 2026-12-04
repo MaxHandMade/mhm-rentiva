@@ -29,6 +29,7 @@ final class BookingSettings {
 	public const SECTION_NOTIFICATION = 'mhmrentiva_booking_notification_section';
 	public const SECTION_AGREEMENT    = 'mhmrentiva_booking_agreement_section';
 	public const SECTION_BUSINESS     = 'mhmrentiva_booking_business_section';
+	public const SECTION_PREPAYMENT   = 'mhmrentiva_booking_prepayment_section';
 
 	/**
 	 * Get default settings, fully materialised.
@@ -75,6 +76,10 @@ final class BookingSettings {
 			'mhmrentiva_legal_retention_years'            => 0,
 			// No country profile: the plugin behaves as without one.
 			'mhmrentiva_country_profile'                  => '',
+			// Prepayment notice at the checkout: off; an empty text uses the built-in sentence.
+			'mhmrentiva_prepayment_notice_enabled'        => '0',
+			'mhmrentiva_prepayment_notice_mode'           => 'text',
+			'mhmrentiva_prepayment_notice_text'           => '',
 		);
 	}
 
@@ -137,6 +142,7 @@ final class BookingSettings {
 			\MHMRentiva\Admin\Settings\View\SettingsViewHelper::render_section_cleanly( self::SECTION_TIME );
 			\MHMRentiva\Admin\Settings\View\SettingsViewHelper::render_section_cleanly( self::SECTION_NOTIFICATION );
 			\MHMRentiva\Admin\Settings\View\SettingsViewHelper::render_section_cleanly( self::SECTION_AGREEMENT );
+			\MHMRentiva\Admin\Settings\View\SettingsViewHelper::render_section_cleanly( self::SECTION_PREPAYMENT );
 			\MHMRentiva\Admin\Settings\View\SettingsViewHelper::render_section_cleanly( self::SECTION_BUSINESS );
 		}
 	}
@@ -307,11 +313,59 @@ final class BookingSettings {
 			self::SECTION_AGREEMENT
 		);
 
+		self::register_prepayment_section( $page_slug );
 		self::register_business_section( $page_slug );
 	}
 
 	/**
-	 * 5. Business details and booking records: who the booking documents
+	 * 5. Prepayment notice: a sentence above the Place order button of a
+	 * booking naming the amount the customer prepays, optionally as a tick
+	 * box.
+	 */
+	private static function register_prepayment_section( string $page_slug ): void {
+		add_settings_section(
+			self::SECTION_PREPAYMENT,
+			__( 'Prepayment notice', 'mhm-rentiva' ),
+			fn() => print( '<p class="description">' . esc_html__( 'Tells the customer, before they place a booking, the amount they agree to prepay. Each confirmation is saved with the booking.', 'mhm-rentiva' ) . '</p>' ),
+			$page_slug
+		);
+
+		SettingsHelper::checkbox_field(
+			$page_slug,
+			'mhmrentiva_prepayment_notice_enabled',
+			__( 'Show the prepayment notice', 'mhm-rentiva' ),
+			__( 'Shown above the button that confirms the booking at checkout, and on the payment page when a booking is paid later. Not shown when the remaining amount is paid.', 'mhm-rentiva' ),
+			self::SECTION_PREPAYMENT
+		);
+
+		SettingsHelper::select_field(
+			$page_slug,
+			'mhmrentiva_prepayment_notice_mode',
+			__( 'How it is confirmed', 'mhm-rentiva' ),
+			array(
+				'text'     => __( 'Shown as text', 'mhm-rentiva' ),
+				'checkbox' => __( 'The customer ticks a box', 'mhm-rentiva' ),
+			),
+			__( 'With the box, a booking cannot be placed until it is ticked.', 'mhm-rentiva' ),
+			self::SECTION_PREPAYMENT
+		);
+
+		SettingsHelper::textarea_field(
+			$page_slug,
+			'mhmrentiva_prepayment_notice_text',
+			__( 'Notice text', 'mhm-rentiva' ),
+			2,
+			sprintf(
+				/* translators: %s: the built-in notice sentence. */
+				__( 'Leave empty to use: "%s" {prepayment_amount} is replaced with the amount due when the booking is placed.', 'mhm-rentiva' ),
+				\MHMRentiva\Admin\Payment\Notice\PrepaymentNotice::default_text()
+			),
+			self::SECTION_PREPAYMENT
+		);
+	}
+
+	/**
+	 * 6. Business details and booking records: who the booking documents
 	 * name as the rental business, how long they are kept, and the country
 	 * profile when an add-on provides one.
 	 */

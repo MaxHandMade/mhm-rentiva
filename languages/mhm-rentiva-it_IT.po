@@ -16424,3 +16424,62 @@ msgstr "Aggiunge i campi documento di un paese e mostra le impostazioni che sugg
 #, php-format
 msgid "%s (plugin not active)"
 msgstr "%s (plugin non attivo)"
+
+#. translators: {prepayment_amount} is replaced with the amount, keep it as it is.
+#: src/Admin/Payment/Notice/PrepaymentNotice.php:81
+msgid "When you confirm the booking you agree to make a prepayment of {prepayment_amount}."
+msgstr "Confermando la prenotazione accetti di effettuare un pagamento anticipato di {prepayment_amount}."
+
+#: src/Admin/Payment/Notice/PrepaymentNotice.php:189
+msgid "I agree to make this prepayment."
+msgstr "Accetto di effettuare questo pagamento anticipato."
+
+#: src/Admin/Payment/Notice/PrepaymentNotice.php:190
+msgid "required"
+msgstr "obbligatorio"
+
+#: src/Admin/Payment/Notice/PrepaymentNotice.php:443
+msgid "To place your booking, please confirm the prepayment."
+msgstr "Per completare la prenotazione, conferma il pagamento anticipato."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:328
+msgid "Prepayment notice"
+msgstr "Avviso di pagamento anticipato"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:329
+msgid "Tells the customer, before they place a booking, the amount they agree to prepay. Each confirmation is saved with the booking."
+msgstr "Indica al cliente, prima di completare la prenotazione, l'importo che accetta di pagare in anticipo. Ogni conferma viene salvata con la prenotazione."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:336
+msgid "Show the prepayment notice"
+msgstr "Mostra l'avviso di pagamento anticipato"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:337
+msgid "Shown above the button that confirms the booking at checkout, and on the payment page when a booking is paid later. Not shown when the remaining amount is paid."
+msgstr "Mostrato sopra il pulsante che conferma la prenotazione al checkout e nella pagina di pagamento quando una prenotazione viene pagata in seguito. Non viene mostrato quando si paga l'importo restante."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:344
+msgid "How it is confirmed"
+msgstr "Come viene confermato"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:346
+msgid "Shown as text"
+msgstr "Mostrato come testo"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:347
+msgid "The customer ticks a box"
+msgstr "Il cliente spunta una casella"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:349
+msgid "With the box, a booking cannot be placed until it is ticked."
+msgstr "Con la casella, la prenotazione non può essere completata finché non viene spuntata."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:356
+msgid "Notice text"
+msgstr "Testo dell'avviso"
+
+#. translators: %s: the built-in notice sentence.
+#: src/Admin/Settings/Groups/BookingSettings.php:360
+#, php-format
+msgid "Leave empty to use: \"%s\" {prepayment_amount} is replaced with the amount due when the booking is placed."
+msgstr "Lascia vuoto per usare: \"%s\" {prepayment_amount} viene sostituito con l'importo dovuto al completamento della prenotazione."

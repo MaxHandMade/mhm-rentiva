@@ -566,6 +566,7 @@ src/Admin/Payment/Core/PaymentMethodLabel.php
 src/Admin/Payment/Core/PaymentState.php
 src/Admin/Payment/Core/RefundLock.php
 src/Admin/Payment/Core/RefundStatus.php
+src/Admin/Payment/Notice/PrepaymentNotice.php
 src/Admin/Payment/Refunds/RefundValidator.php
 src/Admin/Payment/Remaining/RemainingCartRule.php
 src/Admin/Payment/Remaining/RemainingCopy.php
