@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T17:15:18+00:00\n"
+"POT-Creation-Date: 2026-12-04T17:49:33+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -2414,7 +2414,7 @@ msgid "Both"
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:621
-#: src/Admin/Settings/Groups/BookingSettings.php:359
+#: src/Admin/Settings/Groups/BookingSettings.php:366
 msgid "None"
 msgstr ""
 
@@ -11806,19 +11806,19 @@ msgstr ""
 msgid "Select image"
 msgstr ""
 
-#: src/Admin/Settings/Core/SettingsSanitizer.php:682
+#: src/Admin/Settings/Core/SettingsSanitizer.php:689
 msgid "Remaining payments are now collected online: you can no longer mark a remainder as paid in cash for your own vehicles; it is paid through a payment link."
 msgstr ""
 
-#: src/Admin/Settings/Core/SettingsSanitizer.php:683
+#: src/Admin/Settings/Core/SettingsSanitizer.php:690
 msgid "Manual bookings on these vehicles are created in full, with a payment link instead of an offline payment."
 msgstr ""
 
-#: src/Admin/Settings/Core/SettingsSanitizer.php:684
+#: src/Admin/Settings/Core/SettingsSanitizer.php:691
 msgid "When pickup is less than the cancellation period plus 24 hours away, the deposit option is not offered."
 msgstr ""
 
-#: src/Admin/Settings/Core/SettingsSanitizer.php:827
+#: src/Admin/Settings/Core/SettingsSanitizer.php:834
 #: src/Admin/Setup/SetupWizard.php:130
 msgid "No custom color was chosen, so the accent color stays Automatic."
 msgstr ""
@@ -12160,11 +12160,17 @@ msgstr ""
 msgid "Bookings that carry documents cannot be deleted or anonymised for this many years. 0 = lock off. Lowering the number does not shorten the date already set for existing documents."
 msgstr ""
 
-#: src/Admin/Settings/Groups/BookingSettings.php:358
+#. translators: %s: the identifier of a country profile whose plugin is not active.
+#: src/Admin/Settings/Groups/BookingSettings.php:360
+#, php-format
+msgid "%s (plugin not active)"
+msgstr ""
+
+#: src/Admin/Settings/Groups/BookingSettings.php:365
 msgid "Country profile"
 msgstr ""
 
-#: src/Admin/Settings/Groups/BookingSettings.php:360
+#: src/Admin/Settings/Groups/BookingSettings.php:367
 msgid "Adds the document fields of a country and shows the settings it suggests. Nothing changes until you apply them."
 msgstr ""
 

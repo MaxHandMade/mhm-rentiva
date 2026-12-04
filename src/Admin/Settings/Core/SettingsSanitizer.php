@@ -653,9 +653,10 @@ final class SettingsSanitizer {
 	}
 
 	/**
-	 * The chosen country profile: kept only when an add-on registers it. When
-	 * the selector is not on the form (no profile add-on active) the stored
-	 * choice is kept, so it is there again when the add-on comes back.
+	 * The chosen country profile: a profile an add-on registers, or the stored
+	 * choice whose add-on is off (the selector lists it), so it is there again
+	 * when the add-on comes back. Without the selector on the form (no profile
+	 * add-on active) the stored choice is kept as well.
 	 */
 	private static function country_profile( array $input ): string {
 		$key = \MHMRentiva\Admin\CountryProfile\Profiles::OPTION;
@@ -664,7 +665,13 @@ final class SettingsSanitizer {
 		}
 
 		$id = \is_scalar( $input[ $key ] ) ? \sanitize_key( (string) $input[ $key ] ) : '';
-		return '' !== $id && \array_key_exists( $id, \MHMRentiva\Admin\CountryProfile\Profiles::registered() ) ? $id : '';
+		if ( '' === $id ) {
+			return '';
+		}
+
+		// A registered profile, or the stored one kept while its add-on is off.
+		$stored = (string) SettingsCore::get( $key, '' );
+		return \array_key_exists( $id, \MHMRentiva\Admin\CountryProfile\Profiles::registered() ) || $id === $stored ? $id : '';
 	}
 
 	/**

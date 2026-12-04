@@ -33,6 +33,9 @@ final class BusinessIdentitySettingsTest extends WP_UnitTestCase
         delete_option('mhmrentiva_settings');
         remove_all_filters('mhmrentiva_country_profiles');
         remove_all_filters('mhmrentiva_business_identity');
+        // add_settings_field() writes to globals: one test's selector must not
+        // show up in the next test's render.
+        unset($GLOBALS['wp_settings_fields'], $GLOBALS['wp_settings_sections']);
         parent::tearDown();
     }
 
@@ -115,6 +118,43 @@ final class BusinessIdentitySettingsTest extends WP_UnitTestCase
         $out = SettingsSanitizer::sanitize(array('current_active_tab' => 'booking'));
 
         $this->assertSame('tr', $out['mhmrentiva_country_profile']);
+    }
+
+    public function test_a_stored_profile_whose_add_on_is_off_stays_selected_beside_other_profiles(): void
+    {
+        // "tr" is stored, its add-on is off, another add-on registers "de": the
+        // selector is on the form and must still carry "tr", selected, so a
+        // save of the tab does not replace it with None.
+        update_option('mhmrentiva_settings', array('mhmrentiva_country_profile' => 'tr'));
+        add_filter('mhmrentiva_country_profiles', static fn (array $p): array => $p + array('de' => new FakeCountryProfile('de')));
+        set_current_screen('dashboard');
+        BookingSettings::register();
+
+        ob_start();
+        BookingSettings::render_settings_section();
+        $html = (string) ob_get_clean();
+
+        $this->assertMatchesRegularExpression('/<option value="tr"\s+selected=(["\'])selected\1>/', $html);
+        $this->assertStringContainsString('plugin not active', $html);
+
+        $kept = SettingsSanitizer::sanitize(array('current_active_tab' => 'booking', 'mhmrentiva_country_profile' => 'tr'));
+        $this->assertSame('tr', $kept['mhmrentiva_country_profile']);
+
+        $switched = SettingsSanitizer::sanitize(array('current_active_tab' => 'booking', 'mhmrentiva_country_profile' => 'de'));
+        $this->assertSame('de', $switched['mhmrentiva_country_profile']);
+
+        $cleared = SettingsSanitizer::sanitize(array('current_active_tab' => 'booking', 'mhmrentiva_country_profile' => ''));
+        $this->assertSame('', $cleared['mhmrentiva_country_profile']);
+    }
+
+    public function test_an_unregistered_id_other_than_the_stored_one_is_refused(): void
+    {
+        update_option('mhmrentiva_settings', array('mhmrentiva_country_profile' => 'tr'));
+        add_filter('mhmrentiva_country_profiles', static fn (array $p): array => $p + array('de' => new FakeCountryProfile('de')));
+
+        $out = SettingsSanitizer::sanitize(array('current_active_tab' => 'booking', 'mhmrentiva_country_profile' => 'xx'));
+
+        $this->assertSame('', $out['mhmrentiva_country_profile']);
     }
 
     public function test_the_booking_tab_renders_the_fields_and_hides_the_profile_selector_without_profiles(): void

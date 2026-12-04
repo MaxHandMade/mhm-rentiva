@@ -352,6 +352,13 @@ final class BookingSettings {
 
 		$profiles = \MHMRentiva\Admin\CountryProfile\Profiles::labels();
 		if ( array() !== $profiles ) {
+			// A stored choice whose add-on is off stays in the list, selected,
+			// so saving the tab does not quietly replace it with None.
+			$stored = (string) SettingsCore::get( 'mhmrentiva_country_profile', '' );
+			if ( '' !== $stored && ! isset( $profiles[ $stored ] ) ) {
+				/* translators: %s: the identifier of a country profile whose plugin is not active. */
+				$profiles[ $stored ] = sprintf( __( '%s (plugin not active)', 'mhm-rentiva' ), $stored );
+			}
 			SettingsHelper::select_field(
 				$page_slug,
 				'mhmrentiva_country_profile',

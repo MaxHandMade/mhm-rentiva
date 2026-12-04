@@ -16418,3 +16418,9 @@ msgstr "Perfil de país"
 #: src/Admin/Settings/Groups/BookingSettings.php:360
 msgid "Adds the document fields of a country and shows the settings it suggests. Nothing changes until you apply them."
 msgstr "Añade los campos de documento de un país y muestra los ajustes que sugiere. Nada cambia hasta que los apliques."
+
+#. translators: %s: the identifier of a country profile whose plugin is not active.
+#: src/Admin/Settings/Groups/BookingSettings.php:360
+#, php-format
+msgid "%s (plugin not active)"
+msgstr "%s (plugin no activo)"
