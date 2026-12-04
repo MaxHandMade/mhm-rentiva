@@ -10,9 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * WordPress admin/frontend asset housekeeping.
  *
- * Scope is deliberately narrow: only dequeues this plugin's own unused
- * admin script/style bundles and trims admin notices on this plugin's own
- * screens. It does not alter site-wide WordPress behaviour (XML-RPC,
+ * Scope is deliberately narrow: only dequeues optional script/style helpers
+ * on this plugin's own admin screens. It does not alter site-wide WordPress behaviour (XML-RPC,
  * pingbacks, feeds, oEmbed, etc.) -- a car-rental plugin has no functional
  * need to touch any of that.
  */
@@ -20,7 +19,6 @@ final class WordPressOptimizer {
 
 	public static function register(): void {
 		add_action( 'admin_enqueue_scripts', array( self::class, 'remove_unnecessary_admin_scripts' ), 999 );
-		add_action( 'admin_notices', array( self::class, 'limit_admin_notices' ), 1 );
 	}
 
 	/*
@@ -69,21 +67,15 @@ final class WordPressOptimizer {
 		wp_dequeue_style( 'wp-pointer' );
 	}
 
-	/**
-	 * Limit admin notices
+	/*
+	 * CORE NOTICES ARE LEFT ALONE, DELIBERATELY.
+	 *
+	 * This class used to remove core's update, maintenance and PHP-version
+	 * notices on the plugin's own screens. Those notices belong to WordPress:
+	 * a site owner working in one of the plugin's screens must still see that core needs
+	 * an update or that the server's PHP is outdated. The removal is gone and
+	 * nothing replaces it.
 	 */
-	public static function limit_admin_notices(): void {
-		if ( ! self::is_plugin_admin_screen() ) {
-			return;
-		}
-
-		// Remove unnecessary WordPress admin notices
-		remove_action( 'admin_notices', 'update_nag', 3 );
-		remove_action( 'admin_notices', 'maintenance_nag', 10 );
-		remove_action( 'admin_notices', 'wp_php_version_notice', 10 );
-		remove_action( 'admin_notices', 'wp_update_php_notice', 10 );
-		remove_action( 'admin_notices', 'wp_update_php_annotation', 10 );
-	}
 	private static function is_plugin_admin_screen(): bool {
 		if ( ! is_admin() || ! function_exists( 'get_current_screen' ) ) {
 			return false;
