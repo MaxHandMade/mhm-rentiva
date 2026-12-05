@@ -16555,10 +16555,6 @@ msgstr "No se encontró en esta reserva el documento que se debe corregir."
 msgid "The document was not found on this booking."
 msgstr "No se encontró el documento en esta reserva."
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:79
-msgid "The link has expired. Reload the booking and try again."
-msgstr "El enlace ha caducado. Vuelva a cargar la reserva e inténtelo de nuevo."
-
 #: src/Admin/Booking/Legal/LegalRecord.php:74
 msgid "This booking is being changed in another window. Try again in a moment."
 msgstr "Esta reserva se está modificando en otra ventana. Inténtelo de nuevo en unos instantes."

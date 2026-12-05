@@ -20632,10 +20632,6 @@ msgstr "Düzeltilecek belge bu rezervasyonda bulunamadı."
 msgid "The document was not found on this booking."
 msgstr "Belge bu rezervasyonda bulunamadı."
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:79
-msgid "The link has expired. Reload the booking and try again."
-msgstr "Bağlantının süresi doldu. Rezervasyonu yeniden yükleyip tekrar deneyin."
-
 #: src/Admin/Booking/Legal/LegalRecord.php:74
 msgid "This booking is being changed in another window. Try again in a moment."
 msgstr "Bu rezervasyon başka bir pencerede değiştiriliyor. Birazdan tekrar deneyin."

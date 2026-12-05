@@ -31,6 +31,8 @@ final class LegalPrintEndpointTest extends WP_UnitTestCase
 	public function tearDown(): void
 	{
 		remove_all_filters('mhmrentiva_legal_doc_render');
+		$_GET = array();
+		$_REQUEST = array();
 		parent::tearDown();
 	}
 
@@ -39,23 +41,54 @@ final class LegalPrintEndpointTest extends WP_UnitTestCase
 		wp_set_current_user(self::factory()->user->create(array( 'role' => 'administrator' )));
 	}
 
+	private function page(): string
+	{
+		ob_start();
+		LegalPrintEndpoint::render_page($this->booking, $this->doc);
+
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Run the handler; the status it stopped with.
+	 */
+	private function handle(int $booking, string $doc_id, string $nonce): int
+	{
+		$_GET     = array(
+			'booking'  => (string) $booking,
+			'doc'      => $doc_id,
+			'_wpnonce' => $nonce,
+		);
+		$_REQUEST = $_GET;
+
+		try {
+			LegalPrintEndpoint::handle();
+		} catch (\WPDieException $e) {
+			return (int) $e->getCode();
+		}
+		$this->fail('The handler did not stop.');
+	}
+
 	public function test_requires_nonce_and_edit_post(): void
 	{
+		$this->as_admin();
+		$this->assertSame(403, $this->handle($this->booking, $this->doc['doc_id'], 'wrong'), 'A bad nonce is refused.');
+		$other_nonce = wp_create_nonce(LegalPrintEndpoint::nonce_action($this->booking + 1));
+		$this->assertSame(403, $this->handle($this->booking, $this->doc['doc_id'], $other_nonce), 'Another booking\'s nonce is refused.');
+
 		wp_set_current_user(self::factory()->user->create(array( 'role' => 'subscriber' )));
 		$nonce = wp_create_nonce(LegalPrintEndpoint::nonce_action($this->booking));
-		$this->assertSame(403, LegalPrintEndpoint::response($this->booking, $this->doc['doc_id'], $nonce)['status'], 'A subscriber with a valid nonce is refused.');
+		$this->assertSame(403, $this->handle($this->booking, $this->doc['doc_id'], $nonce), 'A subscriber with a valid nonce is refused.');
 
 		$this->as_admin();
-		$this->assertSame(403, LegalPrintEndpoint::response($this->booking, $this->doc['doc_id'], 'wrong')['status'], 'A bad nonce is refused.');
-		$other_nonce = wp_create_nonce(LegalPrintEndpoint::nonce_action($this->booking + 1));
-		$this->assertSame(403, LegalPrintEndpoint::response($this->booking, $this->doc['doc_id'], $other_nonce)['status'], 'Another booking\'s nonce is refused.');
+		$this->assertSame($this->doc, LegalPrintEndpoint::resolve($this->booking, $this->doc['doc_id']));
 
-		$response = LegalPrintEndpoint::response($this->booking, $this->doc['doc_id'], wp_create_nonce(LegalPrintEndpoint::nonce_action($this->booking)));
-		$this->assertSame(200, $response['status']);
-		$this->assertStringContainsString($this->doc['hash'], $response['body'], 'The printed copy carries the full hash.');
-		$this->assertStringContainsString('Received by (signature)', $response['body']);
-		$this->assertStringNotContainsString('<script>alert(1)</script>', $response['body']);
-		$this->assertStringContainsString('&lt;script&gt;', $response['body'], 'Payload values are escaped.');
+		$page = $this->page();
+		$this->assertStringContainsString($this->doc['hash'], $page, 'The printed copy carries the full hash.');
+		$this->assertStringContainsString('Received by (signature)', $page);
+		$this->assertStringContainsString('Handed over by (signature)', $page);
+		$this->assertStringNotContainsString('<script>alert(1)</script>', $page);
+		$this->assertStringContainsString('&lt;script&gt;', $page, 'Payload values are escaped.');
 	}
 
 	public function test_doc_of_another_booking_is_404(): void
@@ -64,40 +97,22 @@ final class LegalPrintEndpointTest extends WP_UnitTestCase
 		$foreign = LegalRecord::seal($other, 'handover_pickup', array( 'note' => 'başka' ), 'req-o');
 		$this->as_admin();
 
-		$response = LegalPrintEndpoint::response($this->booking, $foreign['doc_id'], wp_create_nonce(LegalPrintEndpoint::nonce_action($this->booking)));
+		$result = LegalPrintEndpoint::resolve($this->booking, $foreign['doc_id']);
+		$this->assertWPError($result);
+		$this->assertSame(404, $result->get_error_data()['status']);
 
-		$this->assertSame(404, $response['status']);
-		$this->assertStringNotContainsString('başka', $response['body']);
-	}
-
-	public function test_handler_dies_with_the_status(): void
-	{
-		$this->as_admin();
-		$_GET = array(
-			'booking'  => (string) $this->booking,
-			'doc'      => $this->doc['doc_id'],
-			'_wpnonce' => 'wrong',
-		);
-
-		try {
-			LegalPrintEndpoint::handle();
-			$this->fail('The handler did not stop.');
-		} catch (\WPDieException $e) {
-			$this->assertSame(403, $e->getCode());
-		} finally {
-			$_GET = array();
-		}
+		$nonce = wp_create_nonce(LegalPrintEndpoint::nonce_action($this->booking));
+		$this->assertSame(404, $this->handle($this->booking, $foreign['doc_id'], $nonce), 'Through the handler, with this booking\'s valid nonce.');
 	}
 
 	public function test_render_filter_output_is_kses_filtered(): void
 	{
 		add_filter('mhmrentiva_legal_doc_render', static fn (string $html): string => $html . '<script>bad()</script><p>extra</p>');
-		$this->as_admin();
 
-		$response = LegalPrintEndpoint::response($this->booking, $this->doc['doc_id'], wp_create_nonce(LegalPrintEndpoint::nonce_action($this->booking)));
+		$page = $this->page();
 
-		$this->assertStringNotContainsString('<script>bad()', $response['body']);
-		$this->assertStringContainsString('<p>extra</p>', $response['body']);
+		$this->assertStringNotContainsString('<script>bad()', $page);
+		$this->assertStringContainsString('<p>extra</p>', $page);
 	}
 
 	public function test_url_points_at_the_handler(): void

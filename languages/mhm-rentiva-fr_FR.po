@@ -16555,10 +16555,6 @@ msgstr "Le document à corriger est introuvable pour cette réservation."
 msgid "The document was not found on this booking."
 msgstr "Le document est introuvable pour cette réservation."
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:79
-msgid "The link has expired. Reload the booking and try again."
-msgstr "Le lien a expiré. Rechargez la réservation et réessayez."
-
 #: src/Admin/Booking/Legal/LegalRecord.php:74
 msgid "This booking is being changed in another window. Try again in a moment."
 msgstr "Cette réservation est en cours de modification dans une autre fenêtre. Réessayez dans un instant."

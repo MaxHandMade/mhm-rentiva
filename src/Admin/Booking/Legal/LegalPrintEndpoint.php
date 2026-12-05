@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Booking\Legal;
 
+use WP_Error;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -50,69 +52,50 @@ final class LegalPrintEndpoint {
 	 * The admin-post handler.
 	 */
 	public static function handle(): void {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- The nonce is checked in response().
 		$booking_id = isset( $_GET['booking'] ) ? absint( wp_unslash( $_GET['booking'] ) ) : 0;
-		$doc_id     = isset( $_GET['doc'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['doc'] ) ) : '';
-		$nonce      = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['_wpnonce'] ) ) : '';
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		check_admin_referer( self::nonce_action( $booking_id ) );
+		$doc_id = isset( $_GET['doc'] ) ? sanitize_key( wp_unslash( $_GET['doc'] ) ) : '';
 
-		$response = self::response( $booking_id, $doc_id, $nonce );
-		if ( 200 !== $response['status'] ) {
-			wp_die( esc_html( $response['body'] ), '', array( 'response' => (int) $response['status'] ) );
+		$doc = self::resolve( $booking_id, $doc_id );
+		if ( is_wp_error( $doc ) ) {
+			$data = $doc->get_error_data();
+			wp_die( esc_html( $doc->get_error_message() ), '', array( 'response' => (int) ( $data['status'] ?? 403 ) ) );
 		}
 
 		nocache_headers();
-		header( 'Content-Type: text/html; charset=UTF-8' );
-		echo $response['body']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built by page(): the document is escaped field by field and passed through wp_kses_post().
+		self::render_page( $booking_id, $doc );
 		exit;
 	}
 
 	/**
-	 * What the request gets: a status and, for 200, the page; otherwise the message.
+	 * The document a request may print, once its nonce was checked: the
+	 * booking must exist, the user must be able to edit it, and the document
+	 * must be one of this booking's.
 	 *
-	 * @return array{status:int, body:string}
+	 * @return array|WP_Error The envelope, or an error carrying the HTTP status.
 	 */
-	public static function response( int $booking_id, string $doc_id, string $nonce ): array {
-		if ( $booking_id <= 0 || ! wp_verify_nonce( $nonce, self::nonce_action( $booking_id ) ) ) {
-			return array(
-				'status' => 403,
-				'body'   => __( 'The link has expired. Reload the booking and try again.', 'mhm-rentiva' ),
-			);
-		}
-
-		$post = get_post( $booking_id );
+	public static function resolve( int $booking_id, string $doc_id ): array|WP_Error {
+		$post = $booking_id > 0 ? get_post( $booking_id ) : null;
 		if ( ! $post || 'mhmrentiva_booking' !== $post->post_type ) {
-			return array(
-				'status' => 404,
-				'body'   => __( 'Booking not found.', 'mhm-rentiva' ),
-			);
+			return new WP_Error( 'mhmrentiva_legal_no_booking', __( 'Booking not found.', 'mhm-rentiva' ), array( 'status' => 404 ) );
 		}
 
 		if ( ! current_user_can( 'edit_post', $booking_id ) ) {
-			return array(
-				'status' => 403,
-				'body'   => __( 'You do not have permission for this action.', 'mhm-rentiva' ),
-			);
+			return new WP_Error( 'mhmrentiva_legal_forbidden', __( 'You do not have permission for this action.', 'mhm-rentiva' ), array( 'status' => 403 ) );
 		}
 
 		$doc = '' !== $doc_id ? LegalRecord::find( $booking_id, $doc_id ) : null;
 		if ( null === $doc ) {
-			return array(
-				'status' => 404,
-				'body'   => __( 'The document was not found on this booking.', 'mhm-rentiva' ),
-			);
+			return new WP_Error( 'mhmrentiva_legal_unknown_doc', __( 'The document was not found on this booking.', 'mhm-rentiva' ), array( 'status' => 404 ) );
 		}
 
-		return array(
-			'status' => 200,
-			'body'   => self::page( $booking_id, $doc ),
-		);
+		return $doc;
 	}
 
 	/**
-	 * A whole page around the printed document.
+	 * Print a whole page around the document.
 	 */
-	private static function page( int $booking_id, array $doc ): string {
+	public static function render_page( int $booking_id, array $doc ): void {
 		$title = sprintf(
 			/* translators: 1: document name, 2: booking number */
 			__( '%1$s — booking #%2$d', 'mhm-rentiva' ),
@@ -120,18 +103,20 @@ final class LegalPrintEndpoint {
 			$booking_id
 		);
 
-		$css = 'body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1d2327;max-width:800px;margin:24px auto;padding:0 16px}'
+		$css = 'body{font:14px/1.5 system-ui,sans-serif;color:#1d2327;max-width:800px;margin:24px auto;padding:0 16px}'
 			. 'table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #c3c4c7;padding:6px 8px;text-align:left;vertical-align:top}'
 			. 'th{width:35%;font-weight:600;background:#f6f7f7}.mhm-legal-doc__hash{word-break:break-all;font-family:monospace;font-size:12px}'
 			. '.mhm-legal-doc__signatures td{height:80px;width:50%;border-width:0 0 1px;vertical-align:bottom}.mhm-legal-print__bar{margin-bottom:16px}'
 			. '@media print{.mhm-legal-print__bar{display:none}body{margin:0}}';
 
-		return '<!DOCTYPE html><html ' . get_language_attributes() . '><head><meta charset="UTF-8">'
-			. '<meta name="viewport" content="width=device-width, initial-scale=1">'
-			. '<title>' . esc_html( $title ) . '</title><style>' . $css . '</style></head><body>'
-			. '<p class="mhm-legal-print__bar"><button type="button" onclick="window.print()">' . esc_html__( 'Print', 'mhm-rentiva' ) . '</button></p>'
-			. '<p>' . esc_html( get_bloginfo( 'name' ) ) . ' · ' . esc_html( $title ) . '</p>'
-			. LegalDocRenderer::html( $doc, 'print' )
-			. '</body></html>';
+		echo '<!DOCTYPE html><html ';
+		language_attributes();
+		echo '><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
+		echo '<title>' . esc_html( $title ) . '</title>';
+		echo '<style>' . esc_html( $css ) . '</style></head><body>';
+		echo '<p class="mhm-legal-print__bar"><button type="button" onclick="window.print()">' . esc_html__( 'Print', 'mhm-rentiva' ) . '</button></p>';
+		echo '<p>' . esc_html( get_bloginfo( 'name' ) ) . ' · ' . esc_html( $title ) . '</p>';
+		echo wp_kses_post( LegalDocRenderer::html( $doc, 'print' ) );
+		echo '</body></html>';
 	}
 }

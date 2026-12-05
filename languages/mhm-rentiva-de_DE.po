@@ -16555,10 +16555,6 @@ msgstr "Das zu korrigierende Dokument wurde bei dieser Buchung nicht gefunden."
 msgid "The document was not found on this booking."
 msgstr "Das Dokument wurde bei dieser Buchung nicht gefunden."
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:79
-msgid "The link has expired. Reload the booking and try again."
-msgstr "Der Link ist abgelaufen. Laden Sie die Buchung neu und versuchen Sie es erneut."
-
 #: src/Admin/Booking/Legal/LegalRecord.php:74
 msgid "This booking is being changed in another window. Try again in a moment."
 msgstr "Diese Buchung wird gerade in einem anderen Fenster geändert. Versuchen Sie es gleich noch einmal."

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-05T07:17:50+00:00\n"
+"POT-Creation-Date: 2026-12-05T07:30:32+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -724,7 +724,7 @@ msgstr ""
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:595
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:745
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:863
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:94
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:84
 #: src/Admin/Payment/Remaining/LatePayment.php:615
 #: src/Admin/Payment/Remaining/LatePayment.php:620
 #: src/Admin/Payment/Remaining/LatePayment.php:638
@@ -1104,7 +1104,7 @@ msgstr ""
 
 #: src/Admin/Booking/Actions/BookingActionGuard.php:88
 #: src/Admin/Booking/Actions/BookingApproveAjax.php:76
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:87
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:80
 #: src/Admin/Booking/Legal/LegalRecord.php:58
 #: src/Admin/Booking/Meta/BookingMeta.php:1823
 #: src/Admin/Booking/Meta/BookingMeta.php:1881
@@ -1771,7 +1771,7 @@ msgid "This vehicle is already booked for the selected dates. Please choose diff
 msgstr ""
 
 #: src/Admin/Booking/Legal/LegalDelivery.php:45
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:102
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:89
 msgid "The document was not found on this booking."
 msgstr ""
 
@@ -1876,17 +1876,13 @@ msgstr ""
 msgid "No"
 msgstr ""
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:79
-msgid "The link has expired. Reload the booking and try again."
-msgstr ""
-
 #. translators: 1: document name, 2: booking number
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:118
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:101
 #, php-format
 msgid "%1$s — booking #%2$d"
 msgstr ""
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:132
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:117
 msgid "Print"
 msgstr ""
 
