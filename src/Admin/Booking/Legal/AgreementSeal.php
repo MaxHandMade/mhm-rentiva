@@ -72,38 +72,57 @@ final class AgreementSeal {
 		}
 
 		if ( is_wp_error( $doc ) ) {
-			AdvancedLogger::error(
-				'The accepted rental agreement could not be sealed',
-				array(
-					'booking_id' => $booking_id,
-					'code'       => $doc->get_error_code(),
-				),
-				AdvancedLogger::CATEGORY_BOOKING
-			);
-			update_post_meta(
-				$booking_id,
-				self::FAILED_META,
-				array(
-					'at'   => time(),
-					'code' => (string) $doc->get_error_code(),
-				)
-			);
+			self::report( $booking_id, 'The accepted rental agreement could not be sealed', (string) $doc->get_error_code(), true );
 			return null;
 		}
 
 		delete_post_meta( $booking_id, self::FAILED_META );
 
-		/**
-		 * Fires after the agreement the renter accepted was sealed on a booking.
-		 *
-		 * @since 6.6.0
-		 *
-		 * @param int   $booking_id Booking ID.
-		 * @param array $doc        The sealed `rental_agreement` envelope.
-		 */
-		do_action( 'mhmrentiva_agreement_frozen', $booking_id, $doc );
+		try {
+			/**
+			 * Fires after the agreement the renter accepted was sealed on a booking.
+			 *
+			 * @since 6.6.0
+			 *
+			 * @param int   $booking_id Booking ID.
+			 * @param array $doc        The sealed `rental_agreement` envelope.
+			 */
+			do_action( 'mhmrentiva_agreement_frozen', $booking_id, $doc );
+		} catch ( \Throwable $e ) {
+			// The document is sealed; a listener's failure stays out of the checkout.
+			self::report( $booking_id, 'A listener of the sealed rental agreement failed', 'mhmrentiva_agreement_listener_exception', false );
+		}
 
 		return $doc;
+	}
+
+	/**
+	 * Log a failure (booking ID and code only) and, when the seal itself
+	 * failed, mark it on the booking. Nothing here may reach the checkout.
+	 */
+	private static function report( int $booking_id, string $message, string $code, bool $mark ): void {
+		try {
+			AdvancedLogger::error(
+				$message,
+				array(
+					'booking_id' => $booking_id,
+					'code'       => $code,
+				),
+				AdvancedLogger::CATEGORY_BOOKING
+			);
+			if ( $mark ) {
+				update_post_meta(
+					$booking_id,
+					self::FAILED_META,
+					array(
+						'at'   => time(),
+						'code' => $code,
+					)
+				);
+			}
+		} catch ( \Throwable $e ) {
+			unset( $e );
+		}
 	}
 
 	/**

@@ -56,7 +56,8 @@ final class AgreementCopy {
 	/**
 	 * What changed on the booking since the sealed agreement: vehicle,
 	 * pickup, dropoff and total. Each change holds `then` and `now` as the
-	 * renter reads them; the vehicle also holds `then_id` and `now_id`.
+	 * renter reads them, and `then_raw` and `now_raw`: the vehicle ID, the
+	 * timestamp, or the amount with two decimals.
 	 *
 	 * @param array $agreement_doc A sealed `rental_agreement` envelope.
 	 * @return array<string, array<string, int|string>>
@@ -69,10 +70,10 @@ final class AgreementCopy {
 		$now_vehicle  = (int) get_post_meta( $booking_id, '_mhmrentiva_vehicle_id', true );
 		if ( $then_vehicle !== $now_vehicle ) {
 			$changes['vehicle'] = array(
-				'then'    => self::vehicle_label( is_array( $payload['vehicle'] ?? null ) ? $payload['vehicle'] : array() ),
-				'now'     => self::vehicle_label( AgreementSeal::vehicle( $now_vehicle ) ),
-				'then_id' => $then_vehicle,
-				'now_id'  => $now_vehicle,
+				'then'     => self::vehicle_label( is_array( $payload['vehicle'] ?? null ) ? $payload['vehicle'] : array() ),
+				'now'      => self::vehicle_label( AgreementSeal::vehicle( $now_vehicle ) ),
+				'then_raw' => $then_vehicle,
+				'now_raw'  => $now_vehicle,
 			);
 		}
 
@@ -84,8 +85,10 @@ final class AgreementCopy {
 			$now  = (int) get_post_meta( $booking_id, $keys[1], true );
 			if ( $then !== $now ) {
 				$changes[ $field ] = array(
-					'then' => self::when( $then ),
-					'now'  => self::when( $now ),
+					'then'     => self::when( $then ),
+					'now'      => self::when( $now ),
+					'then_raw' => $then,
+					'now_raw'  => $now,
 				);
 			}
 		}
@@ -94,8 +97,10 @@ final class AgreementCopy {
 		$now_total  = (float) get_post_meta( $booking_id, '_mhmrentiva_total_price', true );
 		if ( abs( $then_total - $now_total ) >= 0.005 ) {
 			$changes['total'] = array(
-				'then' => CurrencyHelper::format_price( $then_total, 2 ),
-				'now'  => CurrencyHelper::format_price( $now_total, 2 ),
+				'then'     => CurrencyHelper::format_price( $then_total, 2 ),
+				'now'      => CurrencyHelper::format_price( $now_total, 2 ),
+				'then_raw' => number_format( $then_total, 2, '.', '' ),
+				'now_raw'  => number_format( $now_total, 2, '.', '' ),
 			);
 		}
 
@@ -125,18 +130,26 @@ final class AgreementCopy {
 			return new WP_Error( 'mhmrentiva_agreement_no_email', __( 'This booking has no e-mail address. Give a printed copy.', 'mhm-rentiva' ), array( 'status' => 409 ) );
 		}
 
+		// A repeated request finds what the first one did, and seals nothing.
+		$done = LegalDelivery::for_request( $booking_id, $request_key );
+		if ( array() !== $done ) {
+			$ids = array_column( $done, 'doc_id' );
+			$was = null;
+			foreach ( self::addenda_of( $booking_id, $agreement ) as $doc ) {
+				if ( in_array( $doc['doc_id'], $ids, true ) ) {
+					$was = $doc;
+				}
+			}
+			return array(
+				'agreement'  => $agreement,
+				'addendum'   => $was,
+				'deliveries' => array_values( array_filter( $done, static fn ( array $row ): bool => $row['doc_id'] === $agreement['doc_id'] ) ),
+			);
+		}
+
 		$addendum = self::addendum( $booking_id, $agreement );
 		if ( is_wp_error( $addendum ) ) {
 			return $addendum;
-		}
-
-		$done = LegalDelivery::for_request( $booking_id, $request_key );
-		if ( array() !== $done ) {
-			return array(
-				'agreement'  => $agreement,
-				'addendum'   => $addendum,
-				'deliveries' => $done,
-			);
 		}
 
 		$docs       = null === $addendum ? array( $agreement ) : array( $agreement, $addendum );
@@ -287,15 +300,15 @@ final class AgreementCopy {
 	}
 
 	/**
-	 * A fingerprint of what changed, from the values themselves, not their
-	 * wording (the wording follows the site's language and date format).
+	 * A fingerprint of what changed, from the raw values, not their wording
+	 * (the wording follows the language and the date and price formats).
 	 *
 	 * @param array<string, array> $changes
 	 */
 	private static function signature( array $changes ): string {
 		$raw = array();
 		foreach ( $changes as $field => $change ) {
-			$raw[ $field ] = 'vehicle' === $field ? array( $change['then_id'], $change['now_id'] ) : array( $change['then'], $change['now'] );
+			$raw[ $field ] = array( (string) ( $change['then_raw'] ?? '' ), (string) ( $change['now_raw'] ?? '' ) );
 		}
 		ksort( $raw );
 

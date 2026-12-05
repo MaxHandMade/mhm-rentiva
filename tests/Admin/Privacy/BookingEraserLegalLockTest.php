@@ -56,6 +56,27 @@ final class BookingEraserLegalLockTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * A check that could not read the table is not "nothing left".
+	 */
+	public function test_a_failed_read_counts_as_rows_left(): void
+	{
+		global $wpdb;
+		$id    = $this->booking();
+		$break = static function (string $query): string {
+			return str_starts_with($query, 'SELECT meta_id, meta_value FROM') && str_contains($query, LegalRecord::META) ? 'SELECT meta_id FROM no_such_table_x' : $query;
+		};
+		$suppress = $wpdb->suppress_errors(true);
+		add_filter('query', $break);
+
+		$left = BookingAnonymizer::anonymize($id, 0, 'guest@example.test');
+
+		remove_filter('query', $break);
+		$wpdb->suppress_errors($suppress);
+		$this->assertSame(array( 'legal_docs' ), $left);
+		$this->assertTrue(BookingMatcher::matches($id, 'guest@example.test'));
+	}
+
+	/**
 	 * verify() reads the table, not the meta API (whose cache may say the
 	 * rows are gone when the table still holds them).
 	 */

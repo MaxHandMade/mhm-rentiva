@@ -684,9 +684,12 @@ final class BookingAnonymizer {
 			$left[] = 'post_author';
 		}
 
-		// From the table: a meta cache filled before the delete would hide rows left.
+		// From the table: a meta cache filled before the delete would hide rows
+		// left. A read that failed is not "nothing left".
+		global $wpdb;
 		foreach ( self::LEGAL_KEYS as $key ) {
-			if ( array() !== self::rows( 'post', $booking_id, $key ) ) {
+			$found = self::rows( 'post', $booking_id, $key );
+			if ( array() !== $found || '' !== (string) $wpdb->last_error ) {
 				$left[] = 'legal_docs';
 				break;
 			}

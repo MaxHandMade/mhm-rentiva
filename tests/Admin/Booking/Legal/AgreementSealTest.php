@@ -142,6 +142,19 @@ final class AgreementSealTest extends WP_UnitTestCase
 		$this->assertSame('', get_post_meta($id, AgreementSeal::FAILED_META, true), 'The failure mark is cleared.');
 	}
 
+	public function test_a_throwing_listener_does_not_reach_the_checkout(): void
+	{
+		$id = $this->accepted_booking();
+		add_action('mhmrentiva_agreement_frozen', static function (): void {
+			throw new \RuntimeException('listener failed');
+		}, 20);
+
+		$doc = AgreementSeal::seal_online($id);
+
+		$this->assertIsArray($doc, 'The document is sealed; the listener\'s failure is only logged.');
+		$this->assertSame('', get_post_meta($id, AgreementSeal::FAILED_META, true));
+	}
+
 	/**
 	 * Classic checkout, the Store API and the thank-you fallback all make
 	 * their bookings through the same writer; each booking gets its seal.

@@ -63,7 +63,7 @@ final class AgreementAddendumTest extends WP_UnitTestCase
 		$agreement = LegalRecord::latest($this->booking, 'rental_agreement');
 		$changes   = AgreementCopy::diff_since_acceptance($this->booking, $agreement);
 		$this->assertSame(array( 'vehicle', 'total' ), array_keys($changes));
-		$this->assertSame(array( $this->vehicle, $other ), array( $changes['vehicle']['then_id'], $changes['vehicle']['now_id'] ));
+		$this->assertSame(array( $this->vehicle, $other ), array( $changes['vehicle']['then_raw'], $changes['vehicle']['now_raw'] ));
 
 		$result = AgreementCopy::issue($this->booking, array( 'printed' ), 'copy-1');
 
@@ -80,6 +80,39 @@ final class AgreementAddendumTest extends WP_UnitTestCase
 		$this->assertSame($result['addendum']['doc_id'], $later['addendum']['doc_id'], 'The same changes are one addendum.');
 		$this->assertCount(1, LegalRecord::all($this->booking, 'agreement_addendum'));
 		$this->assertCount(4, get_post_meta($this->booking, LegalDelivery::META, false), 'copy-1 recorded once, copy-2 once more.');
+	}
+
+	/**
+	 * The same change is one addendum whatever the date format the second
+	 * request renders it in: the addendum is found by the values, not their wording.
+	 */
+	public function test_same_change_in_another_date_format_is_the_same_addendum(): void
+	{
+		update_option('date_format', 'd.m.Y');
+		update_post_meta($this->booking, '_mhmrentiva_end_ts', 1799031600);
+		$first = AgreementCopy::issue($this->booking, array( 'printed' ), 'copy-1');
+
+		update_option('date_format', 'F j, Y');
+		$second = AgreementCopy::issue($this->booking, array( 'printed' ), 'copy-2');
+
+		$this->assertSame($first['addendum']['doc_id'], $second['addendum']['doc_id']);
+		$this->assertCount(1, LegalRecord::all($this->booking, 'agreement_addendum'));
+		$this->assertSame(1799031600, $first['addendum']['payload']['changes']['dropoff']['now_raw']);
+	}
+
+	/**
+	 * A repeated request finds what the first one did and seals nothing new,
+	 * even when the booking changed in between.
+	 */
+	public function test_repeated_request_seals_no_new_addendum(): void
+	{
+		AgreementCopy::issue($this->booking, array( 'printed' ), 'copy-1');
+		update_post_meta($this->booking, '_mhmrentiva_total_price', '2600.00');
+
+		$again = AgreementCopy::issue($this->booking, array( 'printed' ), 'copy-1');
+
+		$this->assertNull($again['addendum']);
+		$this->assertSame(array(), LegalRecord::all($this->booking, 'agreement_addendum'));
 	}
 
 	public function test_print_view_carries_the_addendum(): void
