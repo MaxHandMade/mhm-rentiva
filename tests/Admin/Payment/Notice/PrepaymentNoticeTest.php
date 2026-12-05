@@ -326,6 +326,32 @@ final class PrepaymentNoticeTest extends WP_UnitTestCase
 		$this->assertFalse($order->get_meta(PrepaymentNotice::META)['accepted']);
 	}
 
+	public function test_a_form_too_deep_for_json_still_gets_its_own_fingerprint(): void
+	{
+		// wp_json_encode() answers false past its depth limit; two such forms
+		// must not share one fingerprint.
+		$deep = static function (string $leaf): array {
+			$value = $leaf;
+			for ($i = 0; $i < 600; $i++) {
+				$value = array( $value );
+			}
+			return $value;
+		};
+		$this->enable_notice('checkbox');
+		wp_set_current_user(0);
+		$this->add_rental_to_cart();
+		$fields = $this->posted_fields($this->checkout_html());
+		$_POST  = $fields + array( 'mhmrentiva_prepayment_accepted' => '1', 'deep' => $deep('a') );
+		PrepaymentNotice::capture_checkout_request();
+
+		wp_set_current_user(self::factory()->user->create(array( 'role' => 'customer' )));
+		$_POST = $fields + array( 'deep' => $deep('b') ); // Same nonce, no tick.
+		$order = $this->rental_order();
+		PrepaymentNotice::record_checkout($order);
+
+		$this->assertFalse($order->get_meta(PrepaymentNotice::META)['accepted']);
+	}
+
 	public function test_a_redraw_does_not_tick_the_box_for_another_value_than_one(): void
 	{
 		$this->enable_notice('checkbox');

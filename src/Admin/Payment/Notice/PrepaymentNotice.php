@@ -308,8 +308,11 @@ final class PrepaymentNotice {
 		}
 		$verified = wp_verify_nonce( $nonce, 'woocommerce-process_checkout' );
 		// Every posted field, the nonce among them: two submissions share it only
-		// when they are the same form with the same answers.
-		self::$checkout_fingerprint = '' === $nonce ? '' : hash( 'sha256', (string) wp_json_encode( map_deep( wp_unslash( $_POST ), 'sanitize_text_field' ) ) );
+		// when they are the same form with the same answers. A form JSON cannot
+		// encode (past its depth limit) gets no fingerprint, so its captured
+		// fields are never reused -- otherwise every such form would share one.
+		$form                       = wp_json_encode( map_deep( wp_unslash( $_POST ), 'sanitize_text_field' ) );
+		self::$checkout_fingerprint = '' === $nonce || ! is_string( $form ) ? '' : hash( 'sha256', $form );
 
 		return $verified ? VerifiedRequest::from( $_POST ) : VerifiedRequest::none();
 	}
@@ -319,7 +322,10 @@ final class PrepaymentNotice {
 	 * nonce verified now, or -- when WooCommerce has since logged a new
 	 * customer in -- the fields captured on woocommerce_checkout_process for
 	 * this very submission (same fingerprint). Fields captured for another
-	 * submission, even with the same nonce, are never used.
+	 * submission, even with the same nonce, are never used. Known limit: a
+	 * plugin that changes $_POST between the two hooks for a guest creating an
+	 * account makes the fingerprint differ, and that order is recorded as
+	 * unverified, not accepted -- the safe side.
 	 */
 	private static function current_checkout(): VerifiedRequest {
 		$request = self::checkout_request();
