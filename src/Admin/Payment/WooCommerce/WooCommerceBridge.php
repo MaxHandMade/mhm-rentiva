@@ -140,6 +140,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		// Journey step bar and Rentiva summary on the checkout and thank-you pages.
 		CheckoutJourney::register();
+
+		// The optional prepayment notice before a booking is placed (off by default).
+		\MHMRentiva\Admin\Payment\Notice\PrepaymentNotice::register();
 	}
 
 	/**
@@ -1519,6 +1522,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				self::take_back_bookings($order, $created);
 				self::halt_checkout($refusal, (int) $order_id);
 			}
+		}
+
+		// The prepayment notice the customer confirmed on this order, onto each
+		// booking it holds (a retried order's bookings get no second row).
+		foreach (array_merge(array_column($created, 'booking_id'), $existing) as $booking_id) {
+			\MHMRentiva\Admin\Payment\Notice\PrepaymentNotice::copy_order_rows_to_booking( (int) $order_id, (int) $booking_id);
 		}
 
 		foreach ($created as $booking) {

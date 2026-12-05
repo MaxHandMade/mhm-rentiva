@@ -649,6 +649,10 @@ final class SettingsSanitizer {
 			'mhmrentiva_business_incident_contact'        => self::safe_text( $input['mhmrentiva_business_incident_contact'] ?? '' ),
 			'mhmrentiva_legal_retention_years'            => self::get_int( $input, 'mhmrentiva_legal_retention_years', 0, 0, 10 ),
 			'mhmrentiva_country_profile'                  => self::country_profile( $input ),
+			// Prepayment notice at the checkout.
+			'mhmrentiva_prepayment_notice_enabled'        => self::get_bool( $input, 'mhmrentiva_prepayment_notice_enabled' ),
+			'mhmrentiva_prepayment_notice_mode'           => self::validate_enum( (string) ( \is_scalar( $input['mhmrentiva_prepayment_notice_mode'] ?? null ) ? $input['mhmrentiva_prepayment_notice_mode'] : '' ), array( 'text', 'checkbox' ), 'text' ),
+			'mhmrentiva_prepayment_notice_text'           => self::safe_text( $input['mhmrentiva_prepayment_notice_text'] ?? '' ),
 		);
 	}
 

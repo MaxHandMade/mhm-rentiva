@@ -377,6 +377,8 @@ final class DatabaseCleaner {
 			'_mhmrentiva_pickup_date',
 			'_mhmrentiva_pickup_location_id',
 			'_mhmrentiva_pickup_time',
+			// Prepayment notice records on bookings (and, until the booking exists, on its order).
+			'_mhmrentiva_prepayment_notice',
 			'_mhmrentiva_price_per_day',
 			'_mhmrentiva_privacy_erase_failed',
 			'_mhmrentiva_privacy_subject',

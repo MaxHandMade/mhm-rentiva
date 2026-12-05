@@ -20501,3 +20501,62 @@ msgstr "Bir ülkenin belge alanlarını ekler ve önerdiği ayarları gösterir.
 #, php-format
 msgid "%s (plugin not active)"
 msgstr "%s (eklentisi etkin değil)"
+
+#. translators: {prepayment_amount} is replaced with the amount, keep it as it is.
+#: src/Admin/Payment/Notice/PrepaymentNotice.php:81
+msgid "When you confirm the booking you agree to make a prepayment of {prepayment_amount}."
+msgstr "Rezervasyonu onayladığınızda {prepayment_amount} tutarında ön ödeme yapmayı kabul etmiş olursunuz."
+
+#: src/Admin/Payment/Notice/PrepaymentNotice.php:189
+msgid "I agree to make this prepayment."
+msgstr "Bu ön ödemeyi yapmayı kabul ediyorum."
+
+#: src/Admin/Payment/Notice/PrepaymentNotice.php:190
+msgid "required"
+msgstr "gerekli"
+
+#: src/Admin/Payment/Notice/PrepaymentNotice.php:443
+msgid "To place your booking, please confirm the prepayment."
+msgstr "Rezervasyonunuzu tamamlamak için lütfen ön ödemeyi onaylayın."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:328
+msgid "Prepayment notice"
+msgstr "Ön ödeme (kapora) bildirimi"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:329
+msgid "Tells the customer, before they place a booking, the amount they agree to prepay. Each confirmation is saved with the booking."
+msgstr "Müşteriye, rezervasyonu tamamlamadan önce ön ödeme olarak kabul ettiği tutarı bildirir. Her onay rezervasyonla birlikte kaydedilir."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:336
+msgid "Show the prepayment notice"
+msgstr "Ön ödeme bildirimini göster"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:337
+msgid "Shown above the button that confirms the booking at checkout, and on the payment page when a booking is paid later. Not shown when the remaining amount is paid."
+msgstr "Ödeme sayfasında rezervasyonu onaylayan düğmenin üstünde ve sonradan ödenen rezervasyonun ödeme sayfasında gösterilir. Kalan tutar ödenirken gösterilmez."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:344
+msgid "How it is confirmed"
+msgstr "Nasıl onaylanır"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:346
+msgid "Shown as text"
+msgstr "Metin olarak gösterilir"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:347
+msgid "The customer ticks a box"
+msgstr "Müşteri bir kutuyu işaretler"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:349
+msgid "With the box, a booking cannot be placed until it is ticked."
+msgstr "Kutu seçildiğinde, işaretlenmeden rezervasyon tamamlanamaz."
+
+#: src/Admin/Settings/Groups/BookingSettings.php:356
+msgid "Notice text"
+msgstr "Bildirim metni"
+
+#. translators: %s: the built-in notice sentence.
+#: src/Admin/Settings/Groups/BookingSettings.php:360
+#, php-format
+msgid "Leave empty to use: \"%s\" {prepayment_amount} is replaced with the amount due when the booking is placed."
+msgstr "Boş bırakırsanız şu metin kullanılır: \"%s\" {prepayment_amount}, rezervasyon tamamlanırken ödenecek tutarla değiştirilir."
