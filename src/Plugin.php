@@ -341,6 +341,10 @@ final class Plugin {
 		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Meta\BookingEditNotice')) {
 			\MHMRentiva\Admin\Booking\Meta\BookingEditNotice::register();
 		}
+		// Printable copy of a booking's sealed legal documents (admin-post.php).
+		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Legal\LegalPrintEndpoint')) {
+			\MHMRentiva\Admin\Booking\Legal\LegalPrintEndpoint::register();
+		}
 		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Meta\BookingDepositMetaBox')) {
 			\MHMRentiva\Admin\Booking\Meta\BookingDepositMetaBox::register();
 		}
