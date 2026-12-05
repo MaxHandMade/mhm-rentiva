@@ -308,6 +308,24 @@ final class PrepaymentNoticeTest extends WP_UnitTestCase
 		$this->assertSame('unverified', $row['shown']);
 	}
 
+	public function test_a_captured_checkout_does_not_carry_over_to_an_unticked_form_with_the_same_nonce(): void
+	{
+		// Same user, same session, same form nonce -- but B did not tick.
+		$this->enable_notice('checkbox');
+		wp_set_current_user(0);
+		$this->add_rental_to_cart();
+		$fields = $this->posted_fields($this->checkout_html());
+		$_POST  = $fields + array( 'mhmrentiva_prepayment_accepted' => '1' );
+		PrepaymentNotice::capture_checkout_request();
+
+		wp_set_current_user(self::factory()->user->create(array( 'role' => 'customer' )));
+		$_POST = $fields; // The same nonce, no tick.
+		$order = $this->rental_order();
+		PrepaymentNotice::record_checkout($order);
+
+		$this->assertFalse($order->get_meta(PrepaymentNotice::META)['accepted']);
+	}
+
 	public function test_a_redraw_does_not_tick_the_box_for_another_value_than_one(): void
 	{
 		$this->enable_notice('checkbox');
