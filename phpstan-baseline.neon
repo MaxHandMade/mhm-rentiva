@@ -88,6 +88,12 @@ parameters:
 			path: src/Admin/Booking/Actions/DepositManagementAjax.php
 
 		-
+			message: '#^Constant MHMRENTIVA_PLUGIN_URL not found\.$#'
+			identifier: constant.notFound
+			count: 1
+			path: src/Admin/Booking/Legal/DocumentsMetaBox.php
+
+		-
 			message: '#^Comparison operation "\>" between int\<1, max\> and 0 is always true\.$#'
 			identifier: greater.alwaysTrue
 			count: 1

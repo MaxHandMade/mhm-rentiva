@@ -66,6 +66,16 @@ final class BookingAnonymizer {
 		'_mhmrentiva_receipt_note',
 	);
 
+	/**
+	 * The booking's sealed documents and their delivery rows. They name the
+	 * renter, so an erasure removes them before the booking stops matching
+	 * its person.
+	 */
+	private const LEGAL_KEYS = array(
+		\MHMRentiva\Admin\Booking\Legal\LegalRecord::META,
+		\MHMRentiva\Admin\Booking\Legal\LegalDelivery::META,
+	);
+
 	private const CANCELLATION_DROP = array( 'cancellation_reason', 'cancelled_by', 'cancelled_by_roles' );
 
 	private const LOG_DATA_KEEP = array( 'order_id', 'refund_id', 'amount', 'refund_amount', 'currency', 'old_status', 'new_status', 'emailed' );
@@ -88,7 +98,7 @@ final class BookingAnonymizer {
 		foreach ( self::NAME_KEYS as $key ) {
 			self::set_every_row( $booking_id, $key, $text );
 		}
-		foreach ( array_merge( self::PHONE_KEYS, self::FREE_TEXT_KEYS ) as $key ) {
+		foreach ( array_merge( self::PHONE_KEYS, self::FREE_TEXT_KEYS, self::LEGAL_KEYS ) as $key ) {
 			delete_post_meta( $booking_id, $key );
 		}
 		self::write_post_fields( $booking_id, $customer_id, $subject_user_id );
@@ -672,6 +682,17 @@ final class BookingAnonymizer {
 		}
 		if ( $post instanceof \WP_Post && self::author_is_the_person( (int) $post->post_author, $customer_id, $subject_user_id ) ) {
 			$left[] = 'post_author';
+		}
+
+		// From the table: a meta cache filled before the delete would hide rows
+		// left. A read that failed is not "nothing left".
+		global $wpdb;
+		foreach ( self::LEGAL_KEYS as $key ) {
+			$found = self::rows( 'post', $booking_id, $key );
+			if ( array() !== $found || '' !== (string) $wpdb->last_error ) {
+				$left[] = 'legal_docs';
+				break;
+			}
 		}
 
 		if ( self::some_row_left( 'post', $booking_id, '_mhmrentiva_cancellation_data', array( self::class, 'anonymous_cancellation' ) ) ) {

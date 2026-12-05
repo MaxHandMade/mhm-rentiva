@@ -55,6 +55,23 @@ final class RentalAgreementRowTest extends WP_UnitTestCase
         $this->assertStringContainsString('18.11.2026 14:32 · version 3f9a1c2e', $html, 'Site time, short version.');
     }
 
+    public function test_the_line_says_whether_the_text_was_kept(): void
+    {
+        $text = 'Agreement text.';
+        $kept = $this->booking(array(
+            '_mhmrentiva_terms_accepted_at' => '2026-11-18 11:32:00',
+            '_mhmrentiva_terms_version'     => hash('sha256', $text),
+            '_mhmrentiva_terms_text'        => $text,
+        ));
+        $old  = $this->booking(array(
+            '_mhmrentiva_terms_accepted_at' => '2026-11-18 11:32:00',
+            '_mhmrentiva_terms_version'     => self::VERSION,
+        ));
+
+        $this->assertStringContainsString('Text copy: kept', $this->box($kept));
+        $this->assertStringContainsString('Text copy: none (older booking)', $this->box($old));
+    }
+
     public function test_an_admin_booking_says_nothing_was_accepted(): void
     {
         $id = $this->booking(array( '_mhmrentiva_booking_type' => 'manual' ));

@@ -117,6 +117,16 @@ final class LegalPrintEndpoint {
 		echo '<p class="mhm-legal-print__bar"><button type="button" onclick="window.print()">' . esc_html__( 'Print', 'mhm-rentiva' ) . '</button></p>';
 		echo '<p>' . esc_html( get_bloginfo( 'name' ) ) . ' · ' . esc_html( $title ) . '</p>';
 		echo wp_kses_post( LegalDocRenderer::html( $doc, 'print' ) );
+		// The agreement's copy carries what changed since the renter accepted
+		// it, as the booking stands now: the addendum for the current changes
+		// is sealed here if it is not yet (no delivery is recorded; staff
+		// confirm the handover separately).
+		if ( AgreementSeal::DOC_TYPE === $doc['doc_type'] ) {
+			$addendum = AgreementCopy::addendum( $booking_id, $doc );
+			if ( is_array( $addendum ) ) {
+				echo wp_kses_post( LegalDocRenderer::html( $addendum, 'print' ) );
+			}
+		}
 		echo '</body></html>';
 	}
 }

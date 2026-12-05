@@ -246,6 +246,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_addon_pricing_type',
 			'_mhmrentiva_addon_quantities',
 			'_mhmrentiva_addon_total',
+			'_mhmrentiva_agreement_seal_failed',
 			'_mhmrentiva_attachments',
 			'_mhmrentiva_auto_cancelled',
 			'_mhmrentiva_auto_cancelled_reason',

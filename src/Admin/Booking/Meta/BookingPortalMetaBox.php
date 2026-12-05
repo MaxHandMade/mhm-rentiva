@@ -136,6 +136,11 @@ final class BookingPortalMetaBox {
 		echo esc_html( $status );
 		if ( '' !== $line ) {
 			echo '<br><span class="description">' . esc_html( $line ) . '</span>';
+			echo '<br><span class="description" data-mhm-agreement-copy>' . esc_html(
+				\MHMRentiva\Admin\Booking\Legal\AgreementSeal::COPY_KEPT === \MHMRentiva\Admin\Booking\Legal\AgreementSeal::text_copy( $booking_id )
+					? __( 'Text copy: kept', 'mhm-rentiva' )
+					: __( 'Text copy: none (older booking)', 'mhm-rentiva' )
+			) . '</span>';
 		}
 		echo '</p>';
 	}
