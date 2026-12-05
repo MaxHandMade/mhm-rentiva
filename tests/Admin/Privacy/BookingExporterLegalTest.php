@@ -48,7 +48,7 @@ final class BookingExporterLegalTest extends WP_UnitTestCase
 			'vehicle'       => array( 'plate' => '07 ABC 123' ),
 			'business'      => array( 'legal_name' => 'Örnek Oto Kiralama Ltd. Şti.' ),
 			'driver_checks' => array(
-				array( 'name' => 'Ayşe Kiracı', 'role' => 'renter', 'licence_seen' => true ),
+				array( 'name' => 'Ayşe Kiracı', 'role' => 'renter', 'licence_seen' => true, 'staff_name' => 'Kontrol Eden Veli', 'handed_by' => 9 ),
 				array( 'name' => 'Mehmet Eksürücü', 'role' => 'additional', 'licence_seen' => true ),
 			),
 			'staff_name'    => 'Personel Ali',
@@ -85,6 +85,8 @@ final class BookingExporterLegalTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('Mehmet Eksürücü', $value);
 		$this->assertStringNotContainsString('created_by', $value);
 		$this->assertStringNotContainsString('Personel Yönetici', $value);
+		$this->assertStringNotContainsString('Kontrol Eden Veli', $value, 'Staff keys go at any depth, inside the renter\'s own check too.');
+		$this->assertStringNotContainsString('handed_by', $value);
 		$this->assertStringContainsString('driver_checks.0.name: Ayşe Kiracı', $value, 'The renter\'s own check stays.');
 	}
 

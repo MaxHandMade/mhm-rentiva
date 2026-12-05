@@ -206,12 +206,11 @@ final class BookingExporter {
 				continue;
 			}
 			if ( 'driver_checks' === $key && is_array( $value ) ) {
-				$payload[ $key ] = array_values(
-					array_filter(
-						$value,
-						static fn ( $driver ): bool => is_array( $driver ) && 'renter' === ( $driver['role'] ?? '' )
-					)
+				$renter          = array_filter(
+					$value,
+					static fn ( $driver ): bool => is_array( $driver ) && 'renter' === ( $driver['role'] ?? '' )
 				);
+				$payload[ $key ] = self::legal_payload( array_values( $renter ) );
 				continue;
 			}
 			if ( is_array( $value ) ) {
