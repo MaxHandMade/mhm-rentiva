@@ -16483,3 +16483,100 @@ msgstr "Texto do aviso"
 #, php-format
 msgid "Leave empty to use: \"%s\" {prepayment_amount} is replaced with the amount due when the booking is placed."
 msgstr "Deixe vazio para usar: \"%s\" {prepayment_amount} é substituído pelo valor devido ao concluir a reserva."
+
+#. translators: 1: document name, 2: booking number
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:118
+#, php-format
+msgid "%1$s — booking #%2$d"
+msgstr "%1$s — reserva nº %2$d"
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:82
+msgid "Changes after acceptance"
+msgstr "Alterações após a aceitação"
+
+#. translators: 1: hash algorithm name, 2: document hash (in full or its first characters)
+#. translators: 1: hash algorithm name, 2: document hash
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:47
+#: src/Admin/Privacy/BookingExporter.php:179
+#, php-format
+msgid "Document fingerprint (%1$s): %2$s"
+msgstr "Impressão digital do documento (%1$s): %2$s"
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:56
+msgid "Handed over by (signature)"
+msgstr "Entregue por (assinatura)"
+
+#. translators: %s: date
+#: src/Admin/Privacy/BookingExporter.php:176
+#, php-format
+msgid "Kept until: %s"
+msgstr "Mantido até: %s"
+
+#. translators: 1: document name, 2: version number
+#: src/Admin/Privacy/BookingExporter.php:185
+#, php-format
+msgid "Booking document: %1$s (version %2$d)"
+msgstr "Documento da reserva: %1$s (versão %2$d)"
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:132
+msgid "Print"
+msgstr "Imprimir"
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:55
+msgid "Received by (signature)"
+msgstr "Recebido por (assinatura)"
+
+#. translators: %s: date and time
+#: src/Admin/Privacy/BookingExporter.php:172
+#, php-format
+msgid "Sealed: %s"
+msgstr "Selado: %s"
+
+#: src/Admin/Booking/Legal/LegalDelivery.php:69
+msgid "The delivery could not be recorded."
+msgstr "Não foi possível registrar a entrega."
+
+#: src/Admin/Booking/Legal/LegalRecord.php:160
+#: src/Admin/Booking/Legal/LegalRecord.php:209
+#: src/Admin/Booking/Legal/LegalRecord.php:217
+msgid "The document could not be stored."
+msgstr "Não foi possível armazenar o documento."
+
+#: src/Admin/Booking/Legal/LegalRecord.php:64
+msgid "The document request is incomplete."
+msgstr "A solicitação do documento está incompleta."
+
+#: src/Admin/Booking/Legal/LegalRecord.php:187
+msgid "The document to correct was not found on this booking."
+msgstr "O documento a ser corrigido não foi encontrado nesta reserva."
+
+#: src/Admin/Booking/Legal/LegalDelivery.php:45
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:102
+msgid "The document was not found on this booking."
+msgstr "O documento não foi encontrado nesta reserva."
+
+#: src/Admin/Booking/Legal/LegalRecord.php:74
+msgid "This booking is being changed in another window. Try again in a moment."
+msgstr "Esta reserva está sendo alterada em outra janela. Tente novamente em instantes."
+
+#: src/Admin/Booking/Legal/LegalRecord.php:176
+msgid "This request was already used for another document."
+msgstr "Esta solicitação já foi usada para outro documento."
+
+#: src/Admin/Booking/Legal/LegalDelivery.php:50
+msgid "Unknown delivery method."
+msgstr "Método de entrega desconhecido."
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:83
+msgid "Vehicle handover record"
+msgstr "Termo de entrega do veículo"
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:84
+msgid "Vehicle return record"
+msgstr "Termo de devolução do veículo"
+
+#. translators: 1: document version number, 2: date and time the document was sealed
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:36
+#, php-format
+msgid "Version %1$d · sealed %2$s"
+msgstr "Versão %1$d · selado %2$s"

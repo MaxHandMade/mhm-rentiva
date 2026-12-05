@@ -11,6 +11,8 @@ namespace MHMRentiva\Admin\Privacy;
 
 use MHMRentiva\Admin\Booking\Core\PaymentView;
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Legal\LegalDocRenderer;
+use MHMRentiva\Admin\Booking\Legal\LegalRecord;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,6 +27,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * (the box itself tells staff so). Left out: who
  * cancelled and with which roles (the operator's data), the internal action
  * log, internal IDs.
+ *
+ * The booking's sealed legal documents go out one entry each: type, version,
+ * when sealed, until when kept, fingerprint and what the document says --
+ * without the staff who sealed or handed it over and without additional
+ * drivers, whose details are not the requester's.
  */
 final class BookingExporter {
 
@@ -130,7 +137,111 @@ final class BookingExporter {
 			}
 		}
 
+		return array_merge( $out, self::legal_documents( $id ) );
+	}
+
+	/**
+	 * Payload keys that name staff, at any depth.
+	 */
+	private const LEGAL_STAFF_KEYS = array( 'staff_name', 'created_by', 'handed_by' );
+
+	/**
+	 * One name/value pair per sealed legal document of the booking.
+	 *
+	 * @param int $id Booking ID.
+	 * @return array<int, array{name: string, value: string}>
+	 */
+	private static function legal_documents( int $id ): array {
+		$format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+		$out    = array();
+		foreach ( LegalRecord::all( $id ) as $doc ) {
+			$payload = self::legal_payload( $doc['payload'] );
+
+			/**
+			 * Filters what a legal document puts in the personal data export.
+			 *
+			 * @since 6.6.0
+			 *
+			 * @param array $payload The document's payload without staff and additional drivers.
+			 * @param array $doc     The sealed envelope.
+			 */
+			$payload = (array) apply_filters( 'mhmrentiva_legal_doc_export_payload', $payload, $doc );
+
+			$lines = array(
+				/* translators: %s: date and time */
+				sprintf( __( 'Sealed: %s', 'mhm-rentiva' ), (string) wp_date( $format, (int) ( $doc['created_at'] ?? 0 ) ) ),
+			);
+			if ( ! empty( $doc['retain_until'] ) ) {
+				/* translators: %s: date */
+				$lines[] = sprintf( __( 'Kept until: %s', 'mhm-rentiva' ), (string) $doc['retain_until'] );
+			}
+			/* translators: 1: hash algorithm name, 2: document hash */
+			$lines[] = sprintf( __( 'Document fingerprint (%1$s): %2$s', 'mhm-rentiva' ), (string) ( $doc['hash_alg'] ?? '' ), (string) ( $doc['hash'] ?? '' ) );
+			$lines   = array_merge( $lines, self::flatten( $payload, '' ) );
+
+			$out[] = array(
+				'name'  => sprintf(
+					/* translators: 1: document name, 2: version number */
+					__( 'Booking document: %1$s (version %2$d)', 'mhm-rentiva' ),
+					LegalDocRenderer::type_label( (string) $doc['doc_type'] ),
+					(int) $doc['version']
+				),
+				'value' => implode( "\n", $lines ),
+			);
+		}
+
 		return $out;
+	}
+
+	/**
+	 * A payload without staff keys and without the additional drivers'
+	 * entries of `driver_checks` (the renter's own entry stays).
+	 *
+	 * @param array $payload Document payload.
+	 */
+	private static function legal_payload( array $payload ): array {
+		foreach ( $payload as $key => $value ) {
+			if ( is_string( $key ) && in_array( $key, self::LEGAL_STAFF_KEYS, true ) ) {
+				unset( $payload[ $key ] );
+				continue;
+			}
+			if ( 'driver_checks' === $key && is_array( $value ) ) {
+				$renter          = array_filter(
+					$value,
+					static fn ( $driver ): bool => is_array( $driver ) && 'renter' === ( $driver['role'] ?? '' )
+				);
+				$payload[ $key ] = self::legal_payload( array_values( $renter ) );
+				continue;
+			}
+			if ( is_array( $value ) ) {
+				$payload[ $key ] = self::legal_payload( $value );
+			}
+		}
+
+		return $payload;
+	}
+
+	/**
+	 * "path: value" lines of a nested array.
+	 *
+	 * @param array  $data   Data.
+	 * @param string $prefix Path so far.
+	 * @return string[]
+	 */
+	private static function flatten( array $data, string $prefix ): array {
+		$lines = array();
+		foreach ( $data as $key => $value ) {
+			$path = '' === $prefix ? (string) $key : $prefix . '.' . $key;
+			if ( is_array( $value ) ) {
+				$lines = array_merge( $lines, self::flatten( $value, $path ) );
+			} elseif ( is_bool( $value ) ) {
+				$lines[] = $path . ': ' . ( $value ? __( 'Yes', 'mhm-rentiva' ) : __( 'No', 'mhm-rentiva' ) );
+			} elseif ( null !== $value && '' !== (string) $value ) {
+				$lines[] = $path . ': ' . (string) $value;
+			}
+		}
+
+		return $lines;
 	}
 
 	/**

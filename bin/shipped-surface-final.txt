@@ -389,6 +389,10 @@ src/Admin/Booking/Helpers/NextFreeWindow.php
 src/Admin/Booking/Helpers/SiteTime.php
 src/Admin/Booking/Helpers/Util.php
 src/Admin/Booking/Legal/BusinessIdentity.php
+src/Admin/Booking/Legal/LegalDelivery.php
+src/Admin/Booking/Legal/LegalDocRenderer.php
+src/Admin/Booking/Legal/LegalPrintEndpoint.php
+src/Admin/Booking/Legal/LegalRecord.php
 src/Admin/Booking/ListTable/BookingColumns.php
 src/Admin/Booking/Meta/BookingDepositMetaBox.php
 src/Admin/Booking/Meta/BookingEditCancellation.php

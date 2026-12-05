@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T19:18:54+00:00\n"
+"POT-Creation-Date: 2026-12-05T07:30:32+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -247,7 +247,7 @@ msgstr ""
 
 #: src/Admin/About/Tabs/GeneralTab.php:267
 #: src/Admin/Frontend/Widgets/Elementor/MyFavoritesWidget.php:95
-#: src/Admin/Privacy/BookingExporter.php:104
+#: src/Admin/Privacy/BookingExporter.php:111
 #: src/Admin/Privacy/ContactPersonalData.php:188
 #: templates/admin/partials/booking-popup.php:56
 #: assets/blocks/my-favorites/index.js:49
@@ -724,6 +724,7 @@ msgstr ""
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:595
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:745
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:863
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:84
 #: src/Admin/Payment/Remaining/LatePayment.php:615
 #: src/Admin/Payment/Remaining/LatePayment.php:620
 #: src/Admin/Payment/Remaining/LatePayment.php:638
@@ -1103,6 +1104,8 @@ msgstr ""
 
 #: src/Admin/Booking/Actions/BookingActionGuard.php:88
 #: src/Admin/Booking/Actions/BookingApproveAjax.php:76
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:80
+#: src/Admin/Booking/Legal/LegalRecord.php:58
 #: src/Admin/Booking/Meta/BookingMeta.php:1823
 #: src/Admin/Booking/Meta/BookingMeta.php:1881
 #: src/Admin/Booking/Meta/BookingMeta.php:2004
@@ -1767,6 +1770,144 @@ msgstr ""
 msgid "This vehicle is already booked for the selected dates. Please choose different dates or select another vehicle."
 msgstr ""
 
+#: src/Admin/Booking/Legal/LegalDelivery.php:45
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:89
+msgid "The document was not found on this booking."
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalDelivery.php:50
+msgid "Unknown delivery method."
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalDelivery.php:69
+msgid "The delivery could not be recorded."
+msgstr ""
+
+#. translators: 1: document version number, 2: date and time the document was sealed
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:36
+#, php-format
+msgid "Version %1$d · sealed %2$s"
+msgstr ""
+
+#. translators: 1: hash algorithm name, 2: document hash (in full or its first characters)
+#. translators: 1: hash algorithm name, 2: document hash
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:47
+#: src/Admin/Privacy/BookingExporter.php:179
+#, php-format
+msgid "Document fingerprint (%1$s): %2$s"
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:55
+msgid "Received by (signature)"
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:56
+msgid "Handed over by (signature)"
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:81
+#: src/Admin/Booking/Meta/BookingPortalMetaBox.php:135
+#: src/Admin/Settings/Groups/BookingSettings.php:294
+#: templates/shortcodes/booking-form.php:197
+msgid "Rental agreement"
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:82
+msgid "Changes after acceptance"
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:83
+msgid "Vehicle handover record"
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:84
+msgid "Vehicle return record"
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:113
+#: src/Admin/Core/AssetManager.php:1131
+#: src/Admin/Core/AssetManager.php:1646
+#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:460
+#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:127
+#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:139
+#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:151
+#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:198
+#: src/Admin/Frontend/Widgets/Elementor/FeaturedVehiclesWidget.php:201
+#: src/Admin/Frontend/Widgets/Elementor/TestimonialsWidget.php:199
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:312
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:338
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:355
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:367
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:388
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:400
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:412
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:424
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:451
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:463
+#: src/Admin/Privacy/BookingExporter.php:239
+#: src/Admin/Vehicle/ListTable/VehicleColumns.php:403
+#: src-react/admin/about/components/InfoCard.jsx:13
+#: src-react/admin/about/components/SystemTab.jsx:14
+msgid "Yes"
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:113
+#: src/Admin/Core/AssetManager.php:1647
+#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:128
+#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:140
+#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:152
+#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:199
+#: src/Admin/Frontend/Widgets/Elementor/FeaturedVehiclesWidget.php:202
+#: src/Admin/Frontend/Widgets/Elementor/TestimonialsWidget.php:200
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:313
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:339
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:356
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:368
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:389
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:401
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:413
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:425
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:452
+#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:464
+#: src/Admin/Privacy/BookingExporter.php:239
+#: src/Admin/Vehicle/ListTable/VehicleColumns.php:405
+#: src-react/admin/about/components/InfoCard.jsx:14
+#: src-react/admin/about/components/SystemTab.jsx:15
+msgid "No"
+msgstr ""
+
+#. translators: 1: document name, 2: booking number
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:101
+#, php-format
+msgid "%1$s — booking #%2$d"
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:117
+msgid "Print"
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalRecord.php:64
+msgid "The document request is incomplete."
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalRecord.php:74
+msgid "This booking is being changed in another window. Try again in a moment."
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalRecord.php:160
+#: src/Admin/Booking/Legal/LegalRecord.php:209
+#: src/Admin/Booking/Legal/LegalRecord.php:217
+msgid "The document could not be stored."
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalRecord.php:176
+msgid "This request was already used for another document."
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalRecord.php:187
+msgid "The document to correct was not found on this booking."
+msgstr ""
+
 #: src/Admin/Booking/ListTable/BookingColumns.php:259
 #: src/Admin/Booking/ListTable/BookingColumns.php:447
 msgid "Approve"
@@ -1776,7 +1917,7 @@ msgstr ""
 #: src/Admin/Booking/ListTable/BookingColumns.php:417
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:533
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:783
-#: src/Plugin.php:1185
+#: src/Plugin.php:1189
 #: templates/account/booking-summary.php:59
 #: templates/admin/partials/booking-popup.php:52
 #: src-react/admin/customers/components/CustomerTable.jsx:9
@@ -1798,7 +1939,7 @@ msgstr ""
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:752
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:809
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1340
-#: src/Admin/Privacy/BookingExporter.php:101
+#: src/Admin/Privacy/BookingExporter.php:108
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:212
 #: src/Admin/Vehicle/PostType/Vehicle.php:26
 #: templates/account/booking-summary.php:64
@@ -1815,7 +1956,7 @@ msgstr ""
 #: src/Admin/Booking/ListTable/BookingColumns.php:283
 #: src/Admin/Booking/ListTable/BookingColumns.php:420
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:298
-#: src/Admin/Privacy/BookingExporter.php:110
+#: src/Admin/Privacy/BookingExporter.php:117
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:786
 #: templates/partials/rvs/breakdown.php:47
 #: src-react/admin/contact-messages/components/ContactStats.jsx:11
@@ -1849,7 +1990,7 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:314
 #: src/Admin/Booking/Meta/BookingMeta.php:382
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:725
-#: src/Admin/Privacy/BookingExporter.php:100
+#: src/Admin/Privacy/BookingExporter.php:107
 #: src/Admin/Setup/SetupWizard.php:235
 #: src/Admin/Setup/SetupWizard.php:277
 #: src/Admin/Setup/SetupWizard.php:546
@@ -2442,7 +2583,7 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:95
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:464
 #: src/Admin/Booking/PostType/Booking.php:27
-#: src/Admin/Privacy/BookingExporter.php:50
+#: src/Admin/Privacy/BookingExporter.php:57
 #: src/Admin/Privacy/PolicyText.php:45
 #: src/Admin/Utilities/Menu/Menu.php:91
 #: src/Admin/Utilities/Menu/Menu.php:92
@@ -2921,7 +3062,7 @@ msgid "Rentiva writes the status, payment and system rows itself."
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingMeta.php:909
-#: src/Admin/Privacy/BookingExporter.php:120
+#: src/Admin/Privacy/BookingExporter.php:127
 msgid "History"
 msgstr ""
 
@@ -3066,12 +3207,6 @@ msgstr ""
 
 #: src/Admin/Booking/Meta/BookingPortalMetaBox.php:129
 msgid "No acceptance (admin booking)"
-msgstr ""
-
-#: src/Admin/Booking/Meta/BookingPortalMetaBox.php:135
-#: src/Admin/Settings/Groups/BookingSettings.php:294
-#: templates/shortcodes/booking-form.php:197
-msgid "Rental agreement"
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingPortalMetaBox.php:149
@@ -3342,7 +3477,7 @@ msgstr ""
 #: src/Admin/Frontend/Shortcodes/ContactForm.php:912
 #: src/Admin/Frontend/Shortcodes/ContactFormView.php:214
 #: src/Admin/Privacy/AccountPersonalData.php:72
-#: src/Admin/Privacy/BookingExporter.php:106
+#: src/Admin/Privacy/BookingExporter.php:113
 #: src/Admin/Privacy/ContactPersonalData.php:190
 #: src/Admin/Settings/Groups/FrontendSettings.php:365
 #: templates/admin/partials/booking-popup.php:64
@@ -3830,31 +3965,6 @@ msgstr ""
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:1832
 #: src/Admin/Vehicle/Templates/vehicle-meta.php:40
 msgid "Maintenance"
-msgstr ""
-
-#: src/Admin/Core/AssetManager.php:1131
-#: src/Admin/Core/AssetManager.php:1646
-#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:460
-#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:127
-#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:139
-#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:151
-#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:198
-#: src/Admin/Frontend/Widgets/Elementor/FeaturedVehiclesWidget.php:201
-#: src/Admin/Frontend/Widgets/Elementor/TestimonialsWidget.php:199
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:312
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:338
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:355
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:367
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:388
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:400
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:412
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:424
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:451
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:463
-#: src/Admin/Vehicle/ListTable/VehicleColumns.php:403
-#: src-react/admin/about/components/InfoCard.jsx:13
-#: src-react/admin/about/components/SystemTab.jsx:14
-msgid "Yes"
 msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1206
@@ -4459,29 +4569,6 @@ msgstr ""
 #: src/Admin/Core/AssetManager.php:1645
 #: src/Admin/Settings/Groups/LogsSettings.php:68
 msgid "Info"
-msgstr ""
-
-#: src/Admin/Core/AssetManager.php:1647
-#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:128
-#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:140
-#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:152
-#: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:199
-#: src/Admin/Frontend/Widgets/Elementor/FeaturedVehiclesWidget.php:202
-#: src/Admin/Frontend/Widgets/Elementor/TestimonialsWidget.php:200
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:313
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:339
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:356
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:368
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:389
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:401
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:413
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:425
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:452
-#: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:464
-#: src/Admin/Vehicle/ListTable/VehicleColumns.php:405
-#: src-react/admin/about/components/InfoCard.jsx:14
-#: src-react/admin/about/components/SystemTab.jsx:15
-msgid "No"
 msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1649
@@ -5305,209 +5392,209 @@ msgstr ""
 msgid "Select a city..."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1114
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1118
 msgid "Cleanup cancelled: the backup table could not be created or filled. Nothing was deleted."
 msgstr ""
 
 #. translators: 1: current table-prefix length in characters. 2: maximum supported length in characters.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1297
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1301
 #, php-format
 msgid "This site's table prefix (%1$d characters) is too long for the invalid-meta cleanup to name a backup table within MySQL's 64-character identifier limit (maximum supported: %2$d characters). The cleanup was not run."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1816
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1820
 msgid "Database Cleanup Report"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1821
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1825
 #: templates/shortcodes/search-results.php:223
 msgid "Category"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1822
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1826
 msgid "Count"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1823
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1827
 msgid "Size"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1824
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1828
 #: src/Admin/Utilities/ListTable/LogColumns.php:75
 #: templates/partials/rvs/account-bookings.php:59
 msgid "Action"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1829
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1833
 msgid "Orphaned Post Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1835
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1850
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1880
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1907
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1839
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1854
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1884
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1911
 msgid "Cleanup Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1838
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1853
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1883
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1910
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1842
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1857
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1887
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1914
 msgid "Clean"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1844
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1848
 msgid "Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1859
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1863
 msgid "Autoload Options"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1865
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1869
 msgid "Optimization Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1868
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1872
 msgid "Optimized"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1874
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1878
 msgid "Invalid Meta Keys"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1887
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1891
 msgid "All Valid"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1893
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1897
 msgid "Log Records (>30 days)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1917
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1921
 msgid "Custom Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1921
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1925
 #: src/Admin/Frontend/Widgets/Elementor/VehicleComparisonWidget.php:82
 msgid "Table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1922
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1926
 msgid "Exists"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1923
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1927
 msgid "Rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1924
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1928
 msgid "Size (MB)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1937
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1941
 msgid "Repair/Create"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1965
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1969
 msgid "Analyze Database"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1970
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1974
 msgid "Clean Orphaned Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1975
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1979
 msgid "Clean Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1980
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1984
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:125
 msgid "Optimize Autoload"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1985
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1989
 msgid "Optimize Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1990
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1994
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:134
 msgid "Purge Old Logs"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2153
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2157
 msgid "Backup table not found"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2171
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2175
 msgid "This backup holds discarded meta from two different tables and cannot be restored in place. Export it and reapply the rows you need."
 msgstr ""
 
 #. translators: 1: %d; 2: %s.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2217
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2221
 #, php-format
 msgid "Restored %1$d records to %2$s"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2235
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2239
 msgid "Not a backup table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2244
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2657
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2248
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2661
 msgid "Backup deleted successfully"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2244
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2248
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:450
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:597
 msgid "Failed to delete backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2261
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2265
 msgid "Failed to initialize filesystem."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2302
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2306
 msgid "No tables found to backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2352
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2356
 msgid "Failed to write backup file"
 msgstr ""
 
 #. translators: 1: %d; 2: %d.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2403
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2407
 #, php-format
 msgid "Full backup created successfully: %1$d tables, %2$d rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2627
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2631
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:531
 msgid "Invalid backup file path"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2658
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2662
 msgid "Backup deletion completed with some warnings"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2712
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2716
 msgid "Filesystem initialization failed"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2722
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2726
 msgid "Backup directory does not exist"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2729
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2733
 msgid ".htaccess file missing - directory is not protected from web access"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2733
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2737
 msgid ".htaccess file exists but does not deny access properly"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2740
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2744
 msgid "index.php file missing - directory listing is possible"
 msgstr ""
 
@@ -10374,19 +10461,19 @@ msgid "Hand transfer confirmed"
 msgstr ""
 
 #. translators: {prepayment_amount} is replaced with the amount, keep it as it is.
-#: src/Admin/Payment/Notice/PrepaymentNotice.php:109
+#: src/Admin/Payment/Notice/PrepaymentNotice.php:120
 msgid "When you confirm the booking you agree to make a prepayment of {prepayment_amount}."
 msgstr ""
 
-#: src/Admin/Payment/Notice/PrepaymentNotice.php:217
+#: src/Admin/Payment/Notice/PrepaymentNotice.php:250
 msgid "I agree to make this prepayment."
 msgstr ""
 
-#: src/Admin/Payment/Notice/PrepaymentNotice.php:218
+#: src/Admin/Payment/Notice/PrepaymentNotice.php:251
 msgid "required"
 msgstr ""
 
-#: src/Admin/Payment/Notice/PrepaymentNotice.php:491
+#: src/Admin/Payment/Notice/PrepaymentNotice.php:663
 msgid "To place your booking, please confirm the prepayment."
 msgstr ""
 
@@ -11554,70 +11641,88 @@ msgstr ""
 msgid "The user account was not deleted; delete it from the Users screen if needed."
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:99
+#: src/Admin/Privacy/BookingExporter.php:106
 msgid "Booking number"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:102
+#: src/Admin/Privacy/BookingExporter.php:109
 msgid "Pick-up date"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:103
+#: src/Admin/Privacy/BookingExporter.php:110
 msgid "Return date"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:105
+#: src/Admin/Privacy/BookingExporter.php:112
 #: src/Admin/Privacy/ContactPersonalData.php:189
 #: src-react/admin/contact-messages/components/SenderWidget.jsx:58
 msgid "E-mail"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:107
+#: src/Admin/Privacy/BookingExporter.php:114
 msgid "Guests"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:108
+#: src/Admin/Privacy/BookingExporter.php:115
 msgid "Special notes"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:109
+#: src/Admin/Privacy/BookingExporter.php:116
 msgid "Booking note"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:111
+#: src/Admin/Privacy/BookingExporter.php:118
 msgid "Payment status"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:112
+#: src/Admin/Privacy/BookingExporter.php:119
 msgid "Cancellation reason"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:113
+#: src/Admin/Privacy/BookingExporter.php:120
 msgid "Cancelled via"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:114
+#: src/Admin/Privacy/BookingExporter.php:121
 msgid "Refund reason"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:115
+#: src/Admin/Privacy/BookingExporter.php:122
 msgid "Refund reference"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:116
+#: src/Admin/Privacy/BookingExporter.php:123
 msgid "Refund review reason"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:117
+#: src/Admin/Privacy/BookingExporter.php:124
 msgid "Payment receipt"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:118
+#: src/Admin/Privacy/BookingExporter.php:125
 msgid "Payment receipt note"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:119
+#: src/Admin/Privacy/BookingExporter.php:126
 msgid "Rental agreement accepted"
+msgstr ""
+
+#. translators: %s: date and time
+#: src/Admin/Privacy/BookingExporter.php:172
+#, php-format
+msgid "Sealed: %s"
+msgstr ""
+
+#. translators: %s: date
+#: src/Admin/Privacy/BookingExporter.php:176
+#, php-format
+msgid "Kept until: %s"
+msgstr ""
+
+#. translators: 1: document name, 2: version number
+#: src/Admin/Privacy/BookingExporter.php:185
+#, php-format
+msgid "Booking document: %1$s (version %2$d)"
 msgstr ""
 
 #: src/Admin/Privacy/ContactPersonalData.php:48
@@ -16096,7 +16201,7 @@ msgstr ""
 msgid "Rollback wrote nothing for this page: the previous manifest no longer resolves to it."
 msgstr ""
 
-#: src/Plugin.php:1199
+#: src/Plugin.php:1203
 msgid "Failed to create the customer role."
 msgstr ""
 

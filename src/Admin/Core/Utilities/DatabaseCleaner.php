@@ -318,6 +318,10 @@ final class DatabaseCleaner {
 			'_mhmrentiva_layout_version_timestamp_previous',
 			'_mhmrentiva_legacy_status',
 			'_mhmrentiva_legacy_thread_uuid',
+			// Sealed legal documents on bookings, their delivery rows and the retention date.
+			'_mhmrentiva_legal_delivery',
+			'_mhmrentiva_legal_doc',
+			'_mhmrentiva_legal_retain_until',
 			'_mhmrentiva_listing_action',
 			'_mhmrentiva_listing_applied_at',
 			'_mhmrentiva_listing_vehicle_id',
