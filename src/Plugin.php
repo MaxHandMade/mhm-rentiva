@@ -378,6 +378,9 @@ final class Plugin {
 		}
 
 		// Booking admin metaboxes/actions
+		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Legal\DocumentsMetaBox')) {
+			\MHMRentiva\Admin\Booking\Legal\DocumentsMetaBox::register();
+		}
 		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Meta\BookingPortalMetaBox')) {
 			\MHMRentiva\Admin\Booking\Meta\BookingPortalMetaBox::register();
 		}

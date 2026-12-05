@@ -1535,6 +1535,14 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// Note: AddonManager::save_booking_addons expects 2 parameters: booking_id and booking_data
 			do_action('mhmrentiva_booking_created', $booking['booking_id'], $booking['data']);
 		}
+
+		// The agreement the customer accepted, sealed on each new booking once
+		// its add-on lines are stored (the hook above writes them). Never
+		// stops the checkout: a seal that fails is marked on the booking for
+		// staff to redo.
+		foreach ($created as $booking) {
+			\MHMRentiva\Admin\Booking\Legal\AgreementSeal::seal_online( (int) $booking['booking_id']);
+		}
 	}
 
 	/**

@@ -19,7 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * what was sealed or its hash.
  *
  * A row is canonical JSON of {doc_id, method ('email'|'printed'), at, to,
- * delivered_to_renter, test_mode, mail_ok, handed_by}. A printed row is
+ * delivered_to_renter, test_mode, mail_ok, handed_by, request_key}; the
+ * request key (null when the caller sent none) lets a repeated request find
+ * the deliveries it already made. A printed row is
  * written when staff confirm the printed copy was handed to the renter, so
  * it counts as delivered; an e-mail counts only when it went to the renter's
  * own address (not in test mode, where it goes to the test address).
@@ -37,7 +39,7 @@ final class LegalDelivery {
 	 *
 	 * @param int    $booking_id Booking ID.
 	 * @param string $doc_id     A document of this booking.
-	 * @param array  $row        method, at, to, delivered_to_renter, test_mode, mail_ok, handed_by.
+	 * @param array  $row        method, at, to, delivered_to_renter, test_mode, mail_ok, handed_by, request_key.
 	 * @return true|WP_Error
 	 */
 	public static function record( int $booking_id, string $doc_id, array $row ): bool|WP_Error {
@@ -53,6 +55,7 @@ final class LegalDelivery {
 		$to       = isset( $row['to'] ) && is_string( $row['to'] ) && '' !== $row['to'] ? sanitize_email( $row['to'] ) : null;
 		$mail_ok  = isset( $row['mail_ok'] ) ? (bool) $row['mail_ok'] : null;
 		$handed   = isset( $row['handed_by'] ) ? absint( $row['handed_by'] ) : null;
+		$key      = isset( $row['request_key'] ) && is_string( $row['request_key'] ) ? substr( trim( $row['request_key'] ), 0, 191 ) : '';
 		$delivery = array(
 			'doc_id'              => $doc_id,
 			'method'              => $method,
@@ -62,6 +65,7 @@ final class LegalDelivery {
 			'test_mode'           => (bool) ( $row['test_mode'] ?? false ),
 			'mail_ok'             => $mail_ok,
 			'handed_by'           => $handed > 0 ? $handed : null,
+			'request_key'         => '' === $key ? null : $key,
 		);
 
 		$json = LegalRecord::canonical_json( $delivery );
@@ -78,10 +82,40 @@ final class LegalDelivery {
 	 * @return array<int, array>
 	 */
 	public static function for_doc( int $booking_id, string $doc_id ): array {
+		return array_values(
+			array_filter(
+				self::all( $booking_id ),
+				static fn ( array $delivery ): bool => $delivery['doc_id'] === $doc_id
+			)
+		);
+	}
+
+	/**
+	 * The deliveries one request made, oldest first.
+	 *
+	 * @return array<int, array>
+	 */
+	public static function for_request( int $booking_id, string $request_key ): array {
+		$out = array();
+		foreach ( self::all( $booking_id ) as $delivery ) {
+			if ( '' !== $request_key && ( $delivery['request_key'] ?? null ) === $request_key ) {
+				$out[] = $delivery;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Every delivery row of a booking, oldest first.
+	 *
+	 * @return array<int, array>
+	 */
+	public static function all( int $booking_id ): array {
 		$out = array();
 		foreach ( get_post_meta( $booking_id, self::META, false ) as $row ) {
 			$delivery = is_string( $row ) ? json_decode( $row, true ) : null;
-			if ( is_array( $delivery ) && ( $delivery['doc_id'] ?? null ) === $doc_id ) {
+			if ( is_array( $delivery ) && isset( $delivery['doc_id'] ) ) {
 				$out[] = $delivery;
 			}
 		}
@@ -116,9 +150,12 @@ final class LegalDelivery {
 	 * @param int    $booking_id   Booking ID.
 	 * @param array  $doc          A sealed envelope of this booking.
 	 * @param string $template_key A key of the e-mail template registry.
+	 * @param array  $attached     Further sealed envelopes the same e-mail carries
+	 *                             (an agreement's addendum); the caller records
+	 *                             the returned row for each of them too.
 	 * @return array{method:string,at:int,to:?string,delivered_to_renter:bool,test_mode:bool,mail_ok:bool,handed_by:null}
 	 */
-	public static function send_email( int $booking_id, array $doc, string $template_key ): array {
+	public static function send_email( int $booking_id, array $doc, string $template_key, array $attached = array() ): array {
 		$test_mode = EmailSettings::is_test_mode();
 		$row       = array(
 			'method'              => 'email',
@@ -144,8 +181,12 @@ final class LegalDelivery {
 		);
 
 		list( $subject, $body ) = SiteLocaleString::in_site_locale(
-			static function () use ( $template_key, $context, $doc ): array {
-				$context['legal_document']['html'] = LegalDocRenderer::html( $doc, 'email' );
+			static function () use ( $template_key, $context, $doc, $attached ): array {
+				$context['legal_document']['html']             = LegalDocRenderer::html( $doc, 'email' );
+				$context['legal_document']['attachments_html'] = implode(
+					'',
+					array_map( static fn ( array $more ): string => LegalDocRenderer::html( $more, 'email' ), $attached )
+				);
 				return Mailer::render_in_site_locale( $template_key, $context );
 			}
 		);

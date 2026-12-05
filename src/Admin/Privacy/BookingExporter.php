@@ -143,7 +143,7 @@ final class BookingExporter {
 	/**
 	 * Payload keys that name staff, at any depth.
 	 */
-	private const LEGAL_STAFF_KEYS = array( 'staff_name', 'created_by', 'handed_by' );
+	private const LEGAL_STAFF_KEYS = array( 'staff_name', 'created_by', 'handed_by', 'staff_user_id' );
 
 	/**
 	 * One name/value pair per sealed legal document of the booking.

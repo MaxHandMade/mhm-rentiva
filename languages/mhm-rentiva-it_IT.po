@@ -16580,3 +16580,230 @@ msgstr "Verbale di riconsegna del veicolo"
 #, php-format
 msgid "Version %1$d · sealed %2$s"
 msgstr "Versione %1$d · sigillato %2$s"
+
+#: src/Admin/Booking/Legal/AgreementCopy.php:48
+msgid "The accepted text was not kept on this booking (it was made before the text was stored), so there is no copy to give."
+msgstr "Il testo accettato non è stato conservato in questa prenotazione (è stata fatta prima che il testo venisse salvato), quindi non c'è una copia da consegnare."
+
+#: src/Admin/Booking/Legal/AgreementCopy.php:50
+msgid "The accepted agreement text is not sealed yet. Seal it first."
+msgstr "Il testo del contratto accettato non è ancora sigillato. Sigillalo prima."
+
+#: src/Admin/Booking/Legal/AgreementCopy.php:52
+msgid "This booking has no agreement acceptance record (the agreement was switched off, or the booking was entered by staff)."
+msgstr "Questa prenotazione non ha una registrazione dell'accettazione del contratto (il contratto era disattivato o la prenotazione è stata inserita dal personale)."
+
+#: src/Admin/Booking/Legal/AgreementCopy.php:125
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:225
+msgid "This booking has no e-mail address. Give a printed copy."
+msgstr "Questa prenotazione non ha un indirizzo e-mail. Consegna una copia stampata."
+
+#: src/Admin/Booking/Legal/AgreementCopy.php:189
+msgid "Give a reason to continue without it."
+msgstr "Indica un motivo per continuare senza."
+
+#: src/Admin/Booking/Legal/AgreementCopy.php:209
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:114
+msgid "The e-mail could not be sent. Hand over a printed copy or try again."
+msgstr "Non è stato possibile inviare l'e-mail. Consegna una copia stampata o riprova."
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:39
+msgid "Documents"
+msgstr "Documenti"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:72
+msgid "The request failed. Please try again."
+msgstr "La richiesta non è riuscita. Riprova."
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:112
+msgid "Recorded: the printed copy was handed to the renter."
+msgstr "Registrato: la copia stampata è stata consegnata al locatario."
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:116
+msgid "Sent in test mode — it did not reach the renter."
+msgstr "Inviato in modalità test: non è arrivato al locatario."
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:118
+msgid "The copy was sent by e-mail."
+msgstr "La copia è stata inviata via e-mail."
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:136
+msgid "The agreement text could not be sealed. Please try again."
+msgstr "Non è stato possibile sigillare il testo del contratto. Riprova."
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:142
+msgid "The accepted agreement text was sealed."
+msgstr "Il testo del contratto accettato è stato sigillato."
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:157
+msgid "Shown on the payment page"
+msgstr "Mostrato nella pagina di pagamento"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:158
+msgid "Confirmed; showing it on the page was not verified"
+msgstr "Confermato; la visualizzazione nella pagina non è stata verificata"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:181
+msgid "The agreement text could not be sealed when the booking was made. The accepted text is on the booking; seal it now."
+msgstr "Non è stato possibile sigillare il testo del contratto al momento della prenotazione. Il testo accettato è nella prenotazione; sigillalo ora."
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:183
+msgid "Seal"
+msgstr "Sigilla"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:185
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:219
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:220
+msgid "Give copy"
+msgstr "Consegna copia"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:192
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:119
+msgid "Signed on paper"
+msgstr "Firmato su carta"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:192
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:120
+msgid "Accepted online"
+msgstr "Accettato online"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:202
+msgid "The vehicle, dates or total changed after acceptance. The copy carries the changes as an addendum."
+msgstr "Il veicolo, le date o il totale sono cambiati dopo l'accettazione. La copia riporta le modifiche come allegato."
+
+#. translators: 1: version number, 2: short fingerprint
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:208
+#, php-format
+msgid "Changes after acceptance: version %1$d · fingerprint %2$s"
+msgstr "Modifiche successive all'accettazione: versione %1$d · impronta %2$s"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:219
+msgid "Send again"
+msgstr "Invia di nuovo"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:222
+msgid "Mark as handed over"
+msgstr "Segna come consegnata"
+
+#. translators: %d: document version number
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:231
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:252
+#, php-format
+msgid "version %d"
+msgstr "versione %d"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:243
+msgid "Not yet."
+msgstr "Non ancora."
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:263
+msgid "Copy not given"
+msgstr "Copia non consegnata"
+
+#. translators: 1: date and time, 2: staff member's name
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:268
+#, php-format
+msgid "Handed over on paper %1$s (%2$s)"
+msgstr "Consegnata su carta %1$s (%2$s)"
+
+#. translators: %s: date and time
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:270
+#, php-format
+msgid "Handed over on paper %s"
+msgstr "Consegnata su carta %s"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:272
+msgid "Sent in test mode — it did not reach the renter"
+msgstr "Inviato in modalità test: non è arrivato al locatario"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:274
+msgid "The e-mail could not be sent — hand over a printed copy or try again"
+msgstr "Impossibile inviare l'e-mail: consegna una copia stampata o riprova"
+
+#. translators: 1: date and time, 2: masked e-mail address
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:277
+#, php-format
+msgid "Sent by e-mail %1$s → %2$s"
+msgstr "Inviata via e-mail %1$s → %2$s"
+
+#. translators: %s: short document fingerprint
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:286
+#, php-format
+msgid "Fingerprint %s"
+msgstr "Impronta %s"
+
+#. translators: %s: date until which the document is kept
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:293
+#, php-format
+msgid "kept until %s"
+msgstr "conservato fino al %s"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:310
+msgid "This vehicle belongs to a vendor. The business details on its documents are the site's own."
+msgstr "Questo veicolo appartiene a un fornitore. I dati aziendali dei suoi documenti sono quelli del sito."
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:323
+msgid "No record."
+msgstr "Nessuna registrazione."
+
+#. translators: 1: how the agreement was accepted ("Accepted online"), 2: date and time, 3: short version code of the text
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:125
+#, php-format
+msgid "%1$s · %2$s · text version %3$s"
+msgstr "%1$s · %2$s · versione del testo %3$s"
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:139
+msgid "Business"
+msgstr "Azienda"
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:140
+msgid "Renter"
+msgstr "Locatario"
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:144
+msgid "Services"
+msgstr "Servizi aggiuntivi"
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:146
+msgid "Prepayment"
+msgstr "Pagamento anticipato"
+
+#. translators: %d: version number of the rental agreement the changes refer to
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:171
+#, php-format
+msgid "These details of rental agreement version %d changed after the renter accepted it:"
+msgstr "Questi dati della versione %d del contratto di noleggio sono cambiati dopo che il locatario l'ha accettato:"
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:175
+msgid "At acceptance"
+msgstr "All'accettazione"
+
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:175
+msgid "Now"
+msgstr "Ora"
+
+#: src/Admin/Booking/Meta/BookingPortalMetaBox.php:141
+msgid "Text copy: kept"
+msgstr "Copia del testo: conservata"
+
+#: src/Admin/Booking/Meta/BookingPortalMetaBox.php:142
+msgid "Text copy: none (older booking)"
+msgstr "Copia del testo: nessuna (prenotazione precedente)"
+
+#: src/Admin/Emails/Core/Templates.php:115
+msgid "Your copy of the rental agreement — booking #{{booking.order_id}}"
+msgstr "La tua copia del contratto di noleggio — prenotazione #{{booking.order_id}}"
+
+#: src/Admin/Emails/Core/Templates.php:152
+msgid "Rental Agreement Copy (Customer)"
+msgstr "Copia del contratto di noleggio (Cliente)"
+
+#. translators: %s: booking number.
+#: templates/emails/rental-agreement-copy-customer.html.php:28
+#, php-format
+msgid "Here is your copy of the rental agreement for booking #%s, as you accepted it. Please keep it."
+msgstr "Ecco la tua copia del contratto di noleggio per la prenotazione #%s, così come l'hai accettato. Conservala."
+
+#: templates/emails/rental-agreement-copy-customer.html.php:37
+msgid "Some details of your booking changed after you accepted the agreement. The changes are listed below."
+msgstr "Alcuni dati della tua prenotazione sono cambiati dopo che hai accettato il contratto. Le modifiche sono elencate qui sotto."

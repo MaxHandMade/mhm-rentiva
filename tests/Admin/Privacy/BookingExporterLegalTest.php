@@ -90,6 +90,19 @@ final class BookingExporterLegalTest extends WP_UnitTestCase
 		$this->assertStringContainsString('driver_checks.0.name: Ayşe Kiracı', $value, 'The renter\'s own check stays.');
 	}
 
+	public function test_export_omits_the_staff_member_of_a_wet_signature(): void
+	{
+		LegalRecord::seal($this->booking, 'rental_agreement', array(
+			'acceptance' => array( 'method' => 'wet_signature', 'at' => 1798772400, 'terms_version' => 'abc', 'staff_user_id' => 9 ),
+			'renter'     => array( 'name' => 'Ayşe Kiracı' ),
+		), 'req-2');
+
+		$value = $this->exported()['Booking document: Rental agreement (version 1)'];
+
+		$this->assertStringNotContainsString('staff_user_id', $value);
+		$this->assertStringContainsString('acceptance.method: wet_signature', $value);
+	}
+
 	public function test_booking_without_documents_exports_none(): void
 	{
 		foreach (array_keys($this->exported()) as $name) {

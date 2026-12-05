@@ -109,6 +109,12 @@ final class Templates {
 				'subject' => __( 'Refund Alert: Booking #{{booking.order_id}}', 'mhm-rentiva' ),
 				'file'    => 'refund-admin',
 			),
+
+			// Legal documents, sent by staff from the booking screen.
+			'rental_agreement_copy_customer'  => array(
+				'subject' => __( 'Your copy of the rental agreement — booking #{{booking.order_id}}', 'mhm-rentiva' ),
+				'file'    => 'rental-agreement-copy-customer',
+			),
 		);
 
 		return apply_filters( 'mhmrentiva_email_registry', $registry );
@@ -143,6 +149,7 @@ final class Templates {
 			'remaining_expired_customer'      => __( 'Cancelled: Remaining Payment Not Received (Customer)', 'mhm-rentiva' ),
 			'remaining_hold_customer'         => __( 'Booking Changed: Remaining Payment (Customer)', 'mhm-rentiva' ),
 			'remaining_late_payment_customer' => __( 'Payment Received After Cancellation (Customer)', 'mhm-rentiva' ),
+			'rental_agreement_copy_customer'  => __( 'Rental Agreement Copy (Customer)', 'mhm-rentiva' ),
 		);
 
 		/**
