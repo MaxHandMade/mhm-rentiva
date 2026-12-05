@@ -76,7 +76,7 @@ final class DocumentsMetaBox {
 
 	public static function render( \WP_Post $post ): void {
 		echo '<div class="mhm-legal-docs" data-mhm-legal-docs data-booking="' . esc_attr( (string) $post->ID ) . '">';
-		echo self::render_html( (int) $post->ID ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts in render_html().
+		echo wp_kses_post( self::render_html( (int) $post->ID ) );
 		echo '</div>';
 	}
 
@@ -95,12 +95,19 @@ final class DocumentsMetaBox {
 	}
 
 	public static function ajax_copy(): void {
+		// The guard below verifies the nonce and responds; this line keeps the
+		// check readable here. $die = false so the guard owns the failure.
+		if ( false === check_ajax_referer( self::NONCE, 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'mhm-rentiva' ) ) );
+		}
+		// Authorizes: nonce + post type + current_user_can( 'edit_post', $id ) on the requested booking.
 		$booking_id = BookingActionGuard::authorize( self::NONCE );
-		if ( $booking_id <= 0 ) {
+		if ( $booking_id <= 0 || ! current_user_can( 'edit_post', $booking_id ) ) {
 			return;
 		}
-		$method = isset( $_POST['method'] ) ? sanitize_key( wp_unslash( (string) $_POST['method'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified in BookingActionGuard::authorize().
-		$key    = isset( $_POST['request_key'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['request_key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified in BookingActionGuard::authorize().
+		$request = \MHMRentiva\Admin\Core\Security\VerifiedRequest::from( $_POST );
+		$method  = sanitize_key( $request->text( 'method' ) );
+		$key     = $request->text( 'request_key' );
 
 		$result = AgreementCopy::issue( $booking_id, array( $method ), 'box:' . $key );
 		if ( is_wp_error( $result ) ) {
@@ -127,8 +134,12 @@ final class DocumentsMetaBox {
 	}
 
 	public static function ajax_seal(): void {
+		if ( false === check_ajax_referer( self::NONCE, 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => __( 'Security check failed.', 'mhm-rentiva' ) ) );
+		}
+		// Authorizes: nonce + post type + current_user_can( 'edit_post', $id ) on the requested booking.
 		$booking_id = BookingActionGuard::authorize( self::NONCE );
-		if ( $booking_id <= 0 ) {
+		if ( $booking_id <= 0 || ! current_user_can( 'edit_post', $booking_id ) ) {
 			return;
 		}
 
@@ -182,7 +193,7 @@ final class DocumentsMetaBox {
 				}
 				$body .= '<p class="mhm-legal-docs__actions"><button type="button" class="button" data-mhm-legal-seal>' . esc_html__( 'Seal', 'mhm-rentiva' ) . '</button></p>';
 			}
-			$body .= '<p class="mhm-legal-docs__actions"><button type="button" class="button" data-mhm-legal-copy data-method="email" disabled aria-disabled="true">' . esc_html__( 'Give copy', 'mhm-rentiva' ) . '</button></p>';
+			$body .= '<p class="mhm-legal-docs__actions"><button type="button" class="button" data-mhm-legal-copy data-method="email" disabled>' . esc_html__( 'Give copy', 'mhm-rentiva' ) . '</button></p>';
 
 			return self::row( __( 'Rental agreement', 'mhm-rentiva' ), '', $body );
 		}
@@ -217,7 +228,7 @@ final class DocumentsMetaBox {
 		$actions  = '<p class="mhm-legal-docs__actions">';
 		$actions .= is_email( $email )
 			? '<button type="button" class="button" data-mhm-legal-copy data-method="email">' . esc_html( $emailed ? __( 'Send again', 'mhm-rentiva' ) : __( 'Give copy', 'mhm-rentiva' ) ) . '</button>'
-			: '<button type="button" class="button" data-mhm-legal-copy data-method="email" disabled aria-disabled="true">' . esc_html__( 'Give copy', 'mhm-rentiva' ) . '</button>';
+			: '<button type="button" class="button" data-mhm-legal-copy data-method="email" disabled>' . esc_html__( 'Give copy', 'mhm-rentiva' ) . '</button>';
 		$actions .= ' <a class="button" href="' . esc_url( LegalPrintEndpoint::url( $booking_id, (string) $doc['doc_id'] ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Print', 'mhm-rentiva' ) . '</a>';
 		$actions .= ' <button type="button" class="button-link" data-mhm-legal-copy data-method="printed">' . esc_html__( 'Mark as handed over', 'mhm-rentiva' ) . '</button>';
 		$actions .= '</p>';
