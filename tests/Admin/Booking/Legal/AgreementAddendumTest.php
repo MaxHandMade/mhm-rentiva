@@ -115,6 +115,35 @@ final class AgreementAddendumTest extends WP_UnitTestCase
 		$this->assertSame(array(), LegalRecord::all($this->booking, 'agreement_addendum'));
 	}
 
+	/**
+	 * Print before any copy was given: the paper carries the current changes,
+	 * and a later change prints the later addendum, not the earlier one.
+	 */
+	public function test_print_prepares_the_current_addendum(): void
+	{
+		$agreement = LegalRecord::latest($this->booking, 'rental_agreement');
+		update_post_meta($this->booking, '_mhmrentiva_end_ts', 1799031600);
+
+		ob_start();
+		LegalPrintEndpoint::render_page($this->booking, $agreement);
+		$first = (string) ob_get_clean();
+
+		$addenda = LegalRecord::all($this->booking, 'agreement_addendum');
+		$this->assertCount(1, $addenda);
+		$this->assertStringContainsString($addenda[0]['hash'], $first);
+		$this->assertSame(array(), get_post_meta($this->booking, LegalDelivery::META, false), 'Printing records no delivery.');
+
+		update_post_meta($this->booking, '_mhmrentiva_total_price', '2600.00');
+		ob_start();
+		LegalPrintEndpoint::render_page($this->booking, $agreement);
+		$second = (string) ob_get_clean();
+
+		$latest = LegalRecord::latest($this->booking, 'agreement_addendum');
+		$this->assertSame(2, (int) $latest['version']);
+		$this->assertStringContainsString($latest['hash'], $second);
+		$this->assertStringNotContainsString($addenda[0]['hash'], $second);
+	}
+
 	public function test_print_view_carries_the_addendum(): void
 	{
 		update_post_meta($this->booking, '_mhmrentiva_end_ts', 1799031600);
