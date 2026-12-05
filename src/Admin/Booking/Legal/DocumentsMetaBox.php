@@ -35,7 +35,7 @@ final class DocumentsMetaBox {
 
 	public static function add(): void {
 		add_meta_box(
-			'mhm_rentiva_legal_documents',
+			'mhmrentiva_legal_documents',
 			__( 'Documents', 'mhm-rentiva' ),
 			array( self::class, 'render' ),
 			'mhmrentiva_booking',
