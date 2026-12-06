@@ -62,7 +62,7 @@
 .mhm-handover__badge {
 	display: inline-flex;
 	padding: 1px 8px;
-	border-radius: 999px;
+	border-radius: 10px;
 	background: var(--mhmui-neutral-soft, #f6f7f7);
 	border: 1px solid var(--mhmui-border-light, #dcdcde);
 	color: var(--mhmui-text-secondary, #3c3f44);
@@ -148,7 +148,13 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
-	margin: 0 0 6px;
+	margin: 0;
+	padding: 6px 0;
+	border-bottom: 1px solid var(--mhmui-border-light, #dcdcde);
+}
+
+.mhm-handover__row:last-child {
+	border-bottom: 0;
 }
 
 .mhm-handover__row input[type="text"] {
@@ -167,6 +173,28 @@
 
 .mhm-handover__checks li {
 	margin: 0;
+}
+
+.mhm-handover__ways {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 24px;
+	margin: 0 0 8px;
+	padding: 0;
+	list-style: none;
+}
+
+.mhm-handover__ways li {
+	margin: 0;
+	min-width: 0;
+}
+
+.mhm-handover__ways label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 32px;
+	overflow-wrap: anywhere;
 }
 
 .mhm-handover__checks label,

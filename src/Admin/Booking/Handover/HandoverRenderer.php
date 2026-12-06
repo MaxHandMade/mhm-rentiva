@@ -76,7 +76,7 @@ final class HandoverRenderer {
 			$rows[ __( 'Handed over at', 'mhm-rentiva' ) ] = self::join( array( self::when( (int) ( $p['at'] ?? 0 ) ), $p['place'] ?? '' ) );
 		}
 		$rows[ __( 'Odometer', 'mhm-rentiva' ) ] = isset( $p['odometer_km'] ) ? number_format_i18n( (int) $p['odometer_km'] ) . ' km' : '';
-		$rows[ $label ]                          = isset( $p['energy']['level_pct'] ) ? (int) $p['energy']['level_pct'] . ' %' : '';
+		$rows[ $label ]                          = isset( $p['energy']['level_pct'] ) ? HandoverMetaBox::percent( (int) $p['energy']['level_pct'] ) : '';
 		$html                                   .= self::table( $rows );
 
 		$html .= '<h3>' . esc_html__( 'Damage', 'mhm-rentiva' ) . '</h3>' . self::damages( is_array( $p['damages'] ?? null ) ? $p['damages'] : array(), $return );
@@ -145,14 +145,14 @@ final class HandoverRenderer {
 				continue;
 			}
 			$when  = $return ? ( true === ( $d['preexisting'] ?? false ) ? __( 'at handover', 'mhm-rentiva' ) : __( 'new', 'mhm-rentiva' ) ) : '';
-			$rows .= '<tr><th scope="row">' . esc_html( strtoupper( (string) ( $d['ref'] ?? '' ) ) ) . '</th><td>' . esc_html( self::join( array( $d['area'] ?? '', $d['note'] ?? '' ), ' — ' ) ) . '</td>'
+			$rows .= '<tr><th scope="row">' . esc_html( strtoupper( (string) ( $d['ref'] ?? '' ) ) ) . '</th><td>' . nl2br( esc_html( self::join( array( $d['area'] ?? '', $d['note'] ?? '' ), ' — ' ) ) ) . '</td>'
 				. ( $return ? '<td>' . esc_html( $when ) . '</td>' : '' ) . '</tr>';
 		}
 		if ( '' === $rows ) {
 			return '<p>' . esc_html__( 'No damage recorded.', 'mhm-rentiva' ) . '</p>';
 		}
 		$new = array_filter( $damages, static fn ( $d ): bool => is_array( $d ) && false === ( $d['preexisting'] ?? true ) );
-		$out = '<table class="mhm-legal-doc__fields">' . $rows . '</table>';
+		$out = '<table class="mhm-legal-doc__fields mhm-legal-doc__refs">' . $rows . '</table>';
 		if ( $return && array() === $new ) {
 			$out .= '<p>' . esc_html__( 'No damage was recorded other than what was listed at handover.', 'mhm-rentiva' ) . '</p>';
 		}
@@ -167,7 +167,7 @@ final class HandoverRenderer {
 		$li = '';
 		foreach ( $items as $item ) {
 			if ( is_array( $item ) && '' !== (string) ( $item['note'] ?? '' ) ) {
-				$li .= '<li>' . esc_html( trim( strtoupper( (string) ( $item['ref'] ?? '' ) ) . ' ' . (string) $item['note'] ) ) . '</li>';
+				$li .= '<li>' . nl2br( esc_html( trim( strtoupper( (string) ( $item['ref'] ?? '' ) ) . ' ' . (string) $item['note'] ) ) ) . '</li>';
 			}
 		}
 

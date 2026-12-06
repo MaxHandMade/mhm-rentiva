@@ -21443,3 +21443,11 @@ msgstr "İade"
 msgctxt "written justification for going on without something"
 msgid "Reason"
 msgstr "Gerekçe"
+
+#. translators: a percentage, 0 to 100
+#, php-format
+msgid "%d %%"
+msgstr "%%%d"
+
+msgid "The renter does not have this record yet. Print it, hand it over and confirm it here."
+msgstr "Kiracıda bu tutanak henüz yok. Yazdırıp elden verin ve burada onaylayın."

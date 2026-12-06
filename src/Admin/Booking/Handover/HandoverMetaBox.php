@@ -217,10 +217,11 @@ final class HandoverMetaBox {
 		) . '</span></p>';
 		$html .= '<p class="mhm-handover__summary">' . esc_html( self::summary( $p ) ) . '</p>';
 
-		$package = HandoverAjax::print_package( $booking_id, $doc, false );
-		$print   = is_array( $package ) ? $package : array( (string) $doc['doc_id'] );
-		$package = $print;
-		$closed  = in_array( Status::get( $booking_id ), array( Status::CANCELLED, Status::REFUNDED ), true );
+		$package   = HandoverAjax::print_package( $booking_id, $doc, false );
+		$print     = is_array( $package ) ? $package : array( (string) $doc['doc_id'] );
+		$package   = $print;
+		$closed    = in_array( Status::get( $booking_id ), array( Status::CANCELLED, Status::REFUNDED ), true );
+		$can_email = ! $given && ! $closed && is_email( (string) get_post_meta( $booking_id, '_mhmrentiva_customer_email', true ) ) && ! HandoverAjax::emailed( $booking_id, $doc );
 
 		$html .= '<p class="mhm-handover__actions">';
 		$html .= '<a class="button" href="' . esc_url( LegalPrintEndpoint::url( $booking_id, $print ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Print', 'mhm-rentiva' ) . '</a>';
@@ -229,13 +230,17 @@ final class HandoverMetaBox {
 				? __( 'Mark the printed agreement and record as handed over', 'mhm-rentiva' )
 				: __( 'Mark as handed over on paper', 'mhm-rentiva' );
 			$html .= ' <button type="button" class="button" data-mhm-handover-printed="' . esc_attr( implode( ',', $package ) ) . '">' . esc_html( $label ) . '</button>';
-			if ( is_email( (string) get_post_meta( $booking_id, '_mhmrentiva_customer_email', true ) ) && ! HandoverAjax::emailed( $booking_id, $doc ) ) {
+			if ( $can_email ) {
 				$html .= ' <button type="button" class="button button-primary" data-mhm-handover-complete data-type="' . esc_attr( (string) $doc['doc_type'] ) . '" data-request-key="' . esc_attr( (string) $doc['request_key'] ) . '">' . esc_html__( 'Send by e-mail', 'mhm-rentiva' ) . '</button>';
 			}
 		}
 		$html .= '</p>';
 		if ( ! $given && ! $closed ) {
-			$html .= '<p class="mhm-handover__warn">' . esc_html__( 'The renter does not have this record yet. Send it by e-mail, or print it, hand it over and confirm it here.', 'mhm-rentiva' ) . '</p>';
+			$html .= '<p class="mhm-handover__warn">' . esc_html(
+				$can_email
+					? __( 'The renter does not have this record yet. Send it by e-mail, or print it, hand it over and confirm it here.', 'mhm-rentiva' )
+					: __( 'The renter does not have this record yet. Print it, hand it over and confirm it here.', 'mhm-rentiva' )
+			) . '</p>';
 		}
 		$html .= '</div>';
 
@@ -340,7 +345,7 @@ final class HandoverMetaBox {
 		$rows  = '<table class="mhm-handover__compare"><thead><tr><th scope="col"></th><th scope="col">' . esc_html__( 'At handover', 'mhm-rentiva' ) . '</th><th scope="col">' . esc_html__( 'At return', 'mhm-rentiva' ) . '</th></tr></thead><tbody>';
 		$rows .= '<tr><th scope="row"><label for="' . esc_attr( $id . '-at' ) . '">' . esc_html__( 'Taken back at', 'mhm-rentiva' ) . '</label></th><td>' . esc_html( self::when( (int) ( $pp['at'] ?? 0 ) ) ) . '</td><td><input type="datetime-local" id="' . esc_attr( $id . '-at' ) . '" data-field="received_at" required value="' . esc_attr( wp_date( 'Y-m-d\TH:i', $at > 0 ? $at : time() ) ) . '"></td></tr>';
 		$rows .= '<tr><th scope="row"><label for="' . esc_attr( $id . '-km' ) . '">' . esc_html__( 'Odometer (km)', 'mhm-rentiva' ) . '</label></th><td>' . esc_html( isset( $pp['odometer_km'] ) ? number_format_i18n( (int) $pp['odometer_km'] ) : '—' ) . '</td><td><input type="number" min="0" id="' . esc_attr( $id . '-km' ) . '" data-field="odometer_km" value="' . esc_attr( isset( $p['odometer_km'] ) ? (string) $p['odometer_km'] : '' ) . '"></td></tr>';
-		$rows .= '<tr><th scope="row"><label for="' . esc_attr( $id . '-energy' ) . '">' . esc_html( self::energy_label( $fuel ) ) . '</label></th><td>' . esc_html( isset( $pp['energy']['level_pct'] ) ? $pp['energy']['level_pct'] . ' %' : '—' ) . '</td><td><input type="number" min="0" max="100" id="' . esc_attr( $id . '-energy' ) . '" data-field="energy_pct" value="' . esc_attr( isset( $p['energy']['level_pct'] ) ? (string) $p['energy']['level_pct'] : '' ) . '"> %</td></tr>';
+		$rows .= '<tr><th scope="row"><label for="' . esc_attr( $id . '-energy' ) . '">' . esc_html( self::energy_label( $fuel ) ) . '</label></th><td>' . esc_html( isset( $pp['energy']['level_pct'] ) ? self::percent( (int) $pp['energy']['level_pct'] ) : '—' ) . '</td><td><input type="number" min="0" max="100" id="' . esc_attr( $id . '-energy' ) . '" data-field="energy_pct" value="' . esc_attr( isset( $p['energy']['level_pct'] ) ? (string) $p['energy']['level_pct'] : '' ) . '"> %</td></tr>';
 		$rows .= '</tbody></table>';
 		$html .= self::section( '1', __( 'At handover and at return', 'mhm-rentiva' ), $rows );
 
@@ -424,6 +429,14 @@ final class HandoverMetaBox {
 		}
 
 		return $html . '</span></div>';
+	}
+
+	/**
+	 * A level as the reader's language writes a percentage.
+	 */
+	public static function percent( int $value ): string {
+		/* translators: %d: a percentage, 0 to 100 */
+		return sprintf( __( '%d %%', 'mhm-rentiva' ), $value );
 	}
 
 	private static function energy_label( string $fuel ): string {
@@ -537,7 +550,7 @@ final class HandoverMetaBox {
 	 */
 	private static function delivery( int $booking_id, string $id, string $set_status, string $button ): string {
 		$email = (string) get_post_meta( $booking_id, '_mhmrentiva_customer_email', true );
-		$html  = '<ul class="mhm-handover__checks">';
+		$html  = '<ul class="mhm-handover__ways">';
 		$html .= is_email( $email )
 			? '<li><label><input type="checkbox" data-method="email" checked> ' . esc_html(
 				sprintf(
@@ -593,7 +606,7 @@ final class HandoverMetaBox {
 			$parts[] = number_format_i18n( (int) $p['odometer_km'] ) . ' km';
 		}
 		if ( isset( $p['energy']['level_pct'] ) ) {
-			$parts[] = self::energy_label( (string) ( $p['energy']['type'] ?? '' ) ) . ' ' . (int) $p['energy']['level_pct'] . ' %';
+			$parts[] = self::energy_label( (string) ( $p['energy']['type'] ?? '' ) ) . ' ' . self::percent( (int) $p['energy']['level_pct'] );
 		}
 		$damages = is_array( $p['damages'] ?? null ) ? count( $p['damages'] ) : 0;
 		/* translators: %d: number of damage items */

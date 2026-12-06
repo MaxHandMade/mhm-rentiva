@@ -127,6 +127,7 @@ final class LegalPrintEndpoint {
 			. 'table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #c3c4c7;padding:6px 8px;text-align:left;vertical-align:top}'
 			. 'th{width:35%;font-weight:600;background:#f6f7f7}.mhm-legal-doc__hash{word-break:break-all;font-family:monospace;font-size:12px}'
 			. '.mhm-legal-doc__signatures td{height:80px;width:50%;border-width:0 0 1px;vertical-align:bottom}.mhm-legal-print__bar{margin-bottom:16px}'
+			. '.mhm-legal-doc__refs th{width:3.5em;white-space:nowrap}'
 			. '.mhm-legal-doc+.mhm-legal-doc{margin-top:32px;padding-top:16px;border-top:2px solid #1d2327}.mhm-legal-print__warn{background:#fcf9e8;padding:8px 12px}'
 			. '@media print{.mhm-legal-print__bar{display:none}body{margin:0}.mhm-legal-doc+.mhm-legal-doc{break-before:page;border:0}}';
 

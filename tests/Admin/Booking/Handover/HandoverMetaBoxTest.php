@@ -93,6 +93,32 @@ final class HandoverMetaBoxTest extends WP_UnitTestCase
 		$this->assertStringContainsString('cancelled or refunded', $html);
 	}
 
+	public function test_the_warning_offers_only_what_the_box_offers(): void
+	{
+		delete_post_meta($this->booking, '_mhmrentiva_customer_email');
+		HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $this->pickup_fields(), array( 'printed' ), 'pickup-1', false, array( 'agreement' => 'x' ));
+
+		$html = HandoverMetaBox::render_html($this->booking);
+
+		$this->assertStringNotContainsString('data-mhm-handover-complete', $html);
+		$this->assertStringContainsString('Print it, hand it over and confirm it here.', $html);
+		$this->assertStringNotContainsString('Send it by e-mail', $html);
+	}
+
+	public function test_printed_record_keeps_line_breaks_and_a_percent_format(): void
+	{
+		$fields               = $this->pickup_fields();
+		$fields['faults']     = array( array( 'note' => "Lastik uyarısı yanıyor\nKlima sıcak üflüyor" ) );
+		$fields['energy_pct'] = '0';
+		$issued               = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $fields, array( 'printed' ), 'pickup-1', false, array( 'agreement' => 'x' ));
+
+		$html = \MHMRentiva\Admin\Booking\Handover\HandoverRenderer::html($issued['doc'], true);
+
+		$this->assertStringContainsString("Lastik uyarısı yanıyor<br />\nKlima sıcak üflüyor", $html);
+		$this->assertStringContainsString('<td>0 %</td>', $html, 'the English format; a language may place the sign first');
+		$this->assertStringContainsString('mhm-legal-doc__refs', $html);
+	}
+
 	public function test_drawing_the_box_seals_nothing(): void
 	{
 		$this->accept_agreement();

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-06T10:39:00+00:00\n"
+"POT-Creation-Date: 2026-12-06T11:15:42+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -1431,7 +1431,7 @@ msgid "Recorded: the printed copies were handed to the renter."
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverAjax.php:165
-#: src/Admin/Booking/Handover/HandoverAjax.php:230
+#: src/Admin/Booking/Handover/HandoverAjax.php:238
 #: src/Admin/Booking/Legal/AgreementCopy.php:127
 #: src/Admin/Booking/Legal/LegalRecord.php:64
 msgid "The document request is incomplete."
@@ -1443,92 +1443,92 @@ msgstr ""
 msgid "This booking has no e-mail address. Give a printed copy."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:237
+#: src/Admin/Booking/Handover/HandoverAjax.php:245
 #: src/Admin/Booking/Legal/LegalDelivery.php:47
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:99
 msgid "The document was not found on this booking."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:247
-#: src/Admin/Booking/Handover/HandoverAjax.php:342
+#: src/Admin/Booking/Handover/HandoverAjax.php:255
+#: src/Admin/Booking/Handover/HandoverAjax.php:350
 msgid "A newer version of this record exists. Reload the page."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:339
+#: src/Admin/Booking/Handover/HandoverAjax.php:347
 msgid "This record was already issued. To change it, make a correction."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:351
+#: src/Admin/Booking/Handover/HandoverAjax.php:359
 msgid "The renter has not received a handover record for this booking. Give a reason to issue the return record without one."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:356
+#: src/Admin/Booking/Handover/HandoverAjax.php:364
 msgid "Enter the date and time."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:363
+#: src/Admin/Booking/Handover/HandoverAjax.php:371
 msgid "Some details are empty. Fill them in, or give a reason to issue the record without them."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:426
+#: src/Admin/Booking/Handover/HandoverAjax.php:434
 #: src/Admin/Booking/Legal/LegalRecord.php:74
 msgid "This booking is being changed in another window. Try again in a moment."
 msgstr ""
 
 #. translators: 1: document name, 2: version number
-#: src/Admin/Booking/Handover/HandoverAjax.php:436
+#: src/Admin/Booking/Handover/HandoverAjax.php:444
 #, php-format
 msgid "%1$s version %2$d issued."
 msgstr ""
 
 #. translators: 1: document name, 2: staff member's name
-#: src/Admin/Booking/Handover/HandoverAjax.php:622
+#: src/Admin/Booking/Handover/HandoverAjax.php:649
 #, php-format
 msgid "%1$s: printed copy handed to the renter (confirmed by %2$s)."
 msgstr ""
 
 #. translators: %s: document name
-#: src/Admin/Booking/Handover/HandoverAjax.php:625
+#: src/Admin/Booking/Handover/HandoverAjax.php:652
 #, php-format
 msgid "%s: sent in test mode; it did not reach the renter."
 msgstr ""
 
 #. translators: %s: document name
-#: src/Admin/Booking/Handover/HandoverAjax.php:628
+#: src/Admin/Booking/Handover/HandoverAjax.php:655
 #, php-format
 msgid "%s: sent to the renter by e-mail."
 msgstr ""
 
 #. translators: %s: document name
-#: src/Admin/Booking/Handover/HandoverAjax.php:631
+#: src/Admin/Booking/Handover/HandoverAjax.php:658
 #, php-format
 msgid "%s: the e-mail could not be sent."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:654
+#: src/Admin/Booking/Handover/HandoverAjax.php:681
 msgid "Print the copy, hand it to the renter, then confirm it below."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:657
+#: src/Admin/Booking/Handover/HandoverAjax.php:684
 msgid "The e-mail is being sent by another request, or could not be started. Check again in a moment."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:661
+#: src/Admin/Booking/Handover/HandoverAjax.php:688
 #: src/Admin/Booking/Legal/AgreementCopy.php:222
 #: src/Admin/Booking/Legal/DocumentsMetaBox.php:121
 msgid "The e-mail could not be sent. Hand over a printed copy or try again."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:664
+#: src/Admin/Booking/Handover/HandoverAjax.php:691
 #: src/Admin/Booking/Legal/DocumentsMetaBox.php:123
 msgid "Sent in test mode — it did not reach the renter."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:668
+#: src/Admin/Booking/Handover/HandoverAjax.php:695
 msgid "The record was sent to the renter by e-mail."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:676
+#: src/Admin/Booking/Handover/HandoverAjax.php:703
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:130
 msgid "This booking is cancelled or refunded; no record can be issued for it."
 msgstr ""
@@ -1543,8 +1543,8 @@ msgid "The request failed. Please try again."
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:62
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:449
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:515
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:462
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:528
 #: src/Admin/Core/AssetManager.php:1097
 #: src/Admin/Core/AssetManager.php:1473
 #: src/Admin/Settings/Core/SettingsHelper.php:236
@@ -1558,32 +1558,32 @@ msgid "Remove"
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:63
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:447
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:460
 msgid "Where on the vehicle"
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:64
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:447
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:460
 msgid "What it looks like"
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:65
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:447
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:460
 msgid "Fault"
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:66
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:512
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:525
 msgid "Additional driver's name"
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:67
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:513
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:526
 msgid "Licence seen"
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:68
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:514
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:527
 msgid "Licence class fits the vehicle"
 msgstr ""
 
@@ -1648,303 +1648,313 @@ msgstr ""
 msgid "version %1$d · fingerprint %2$s"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:226
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:227
 #: src/Admin/Booking/Legal/DocumentsMetaBox.php:232
 #: src/Admin/Booking/Legal/DocumentsMetaBox.php:260
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:138
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:139
 msgid "Print"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:229
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:230
 msgid "Mark the printed agreement and record as handed over"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:230
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:231
 msgid "Mark as handed over on paper"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:233
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:234
 msgid "Send by e-mail"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:238
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:241
 msgid "The renter does not have this record yet. Send it by e-mail, or print it, hand it over and confirm it here."
 msgstr ""
 
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:242
+msgid "The renter does not have this record yet. Print it, hand it over and confirm it here."
+msgstr ""
+
 #. translators: %d: the version number a correction opens
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:249
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:254
 #, php-format
 msgid "Make a correction (opens version %d)"
 msgstr ""
 
 #. translators: 1: the new version number, 2: the current version number
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:255
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:260
 #, php-format
 msgid "Version %2$d stays valid until version %1$d is issued."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:274
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:279
 msgid "Rental agreement copy"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:279
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:284
 msgid "Vehicle and time"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:281
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:286
 #: src/Admin/Booking/Handover/HandoverRenderer.php:76
 msgid "Handed over at"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:282
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:287
 msgid "Place"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:283
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:342
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:288
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:347
 msgid "Odometer (km)"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:290
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:295
 msgid "Damage and faults already on the vehicle"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:291
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:296
 msgid "Add damage"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:291
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:296
 #: src/Admin/Booking/Handover/HandoverRenderer.php:152
 msgid "No damage recorded."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:292
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:297
 #: src/Admin/Booking/Handover/HandoverRenderer.php:84
 msgid "Faults"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:293
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:298
 msgid "Add fault"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:293
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:298
 #: src/Admin/Booking/Handover/HandoverRenderer.php:84
 msgid "No fault recorded."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:296
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:301
 msgid "Equipment check"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:297
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:302
 #: src/Admin/Booking/Handover/HandoverRenderer.php:209
 msgid "Drivers"
 msgstr ""
 
 #. translators: %s: booking status name
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:300
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:374
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:305
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:379
 #, php-format
 msgid "Set the booking status to \"%s\""
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:304
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:309
 msgid "Give the agreement and the handover record"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:305
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:310
 msgid "Issue the handover record"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:305
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:376
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:310
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:381
 msgid "Issue the correction"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:306
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:376
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:311
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:381
 msgid "Give it to the renter"
 msgstr ""
 
 #. translators: 1: version number the renter has, 2: newer version number not given yet
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:327
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:332
 #, php-format
 msgid "The values at handover are from version %1$d, the one the renter received. Version %2$d has not been given to the renter."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:336
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:341
 msgid "Reason to issue the return record without it"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:340
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:345
 msgid "At handover"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:340
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:345
 msgid "At return"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:341
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:346
 #: src/Admin/Booking/Handover/HandoverRenderer.php:71
 msgid "Taken back at"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:345
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:350
 msgid "At handover and at return"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:350
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:355
 #: src/Admin/Booking/Handover/HandoverRenderer.php:147
 msgid "at handover"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:356
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:361
 #: src/Admin/Booking/Handover/HandoverRenderer.php:82
 msgid "Damage"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:358
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:363
 msgid "Add new damage"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:358
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:363
 msgid "No new damage recorded."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:365
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:370
 msgid "Return details"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:366
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:371
 msgid "Contactless return (the renter left the vehicle)"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:367
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:372
 msgid "When the renter left it"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:369
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:374
 #: src/Admin/Booking/Handover/HandoverRenderer.php:88
 msgid "Items found in the vehicle"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:376
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:381
 msgid "Issue the return record"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:388
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:393
 msgid "A copy signed on paper was received (not available in this version)"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:389
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:394
 msgid "Continue without the agreement copy"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:390
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:395
 msgctxt "written justification for going on without something"
 msgid "Reason"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:390
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:395
 msgid "The reason is written on the record."
 msgstr ""
 
 #. translators: %s: how the copy reached the renter
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:398
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:403
 #, php-format
 msgid "The renter has the agreement copy: %s."
 msgstr ""
 
 #. translators: 1: date and time the renter accepted, 2: agreement version number
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:407
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:412
 #, php-format
 msgid "The renter accepted the agreement online on %1$s (version %2$d). The copy has not been given yet; the action below gives the copy first, then the handover record."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:421
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:426
 msgid "Full"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:430
+#. translators: %d: a percentage, 0 to 100
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:439
+#, php-format
+msgid "%d %%"
+msgstr ""
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:443
 #: src/Admin/Booking/Handover/HandoverRenderer.php:50
 msgid "Charge level"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:430
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:443
 #: src/Admin/Booking/Handover/HandoverRenderer.php:50
 msgid "Fuel level"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:467
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:480
 msgid "No equipment is listed for this vehicle."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:483
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:496
 msgid "The list comes from the vehicle's equipment. An unticked item is recorded as missing at handover."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:511
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:524
 #: src/Admin/Booking/Handover/HandoverRenderer.php:200
 msgid "renter"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:518
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:531
 msgid "Add an additional driver"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:520
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:533
 msgid "The licence number is not recorded in this version; only that the licence was seen."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:530
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:543
 #: src/Admin/Booking/Handover/HandoverRenderer.php:92
 msgid "Staff member"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:531
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:544
 msgid "Note (optional)"
 msgstr ""
 
 #. translators: %s: masked e-mail address
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:545
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:558
 #, php-format
 msgid "Send by e-mail → %s"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:549
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:562
 msgid "Send by e-mail — the booking has no e-mail address"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:550
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:563
 msgid "Printed copy (print it and hand it over)"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:558
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:571
 msgid "Reason for leaving them empty"
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:559
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:572
 msgid "The record is not blocked; the reason stays on it."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:562
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:575
 msgid "An issued record cannot be changed; a correction opens a new version."
 msgstr ""
 
 #. translators: %d: number of damage items
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:600
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:613
 #, php-format
 msgid "%d damage item"
 msgid_plural "%d damage items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:602
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:615
 msgid "contactless return"
 msgstr ""
 
 #. translators: %s: staff member's name
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:606
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:619
 #, php-format
 msgid "by %s"
 msgstr ""
@@ -2773,7 +2783,7 @@ msgstr ""
 msgid "%1$s — booking #%2$d"
 msgstr ""
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:154
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:155
 msgid "The booking changed after the renter accepted the agreement, and the list of changes could not be stored. Do not hand over this copy; try again."
 msgstr ""
 

@@ -17366,3 +17366,11 @@ msgstr "Restituzione"
 msgctxt "written justification for going on without something"
 msgid "Reason"
 msgstr "Motivazione"
+
+#. translators: a percentage, 0 to 100
+#, php-format
+msgid "%d %%"
+msgstr "%d%%"
+
+msgid "The renter does not have this record yet. Print it, hand it over and confirm it here."
+msgstr "Il locatario non ha ancora questo verbale. Stampalo, consegnalo e confermalo qui."
