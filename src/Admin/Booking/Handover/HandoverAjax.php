@@ -503,7 +503,9 @@ final class HandoverAjax {
 	 * e-mail itself goes after the lock. The claim lapses after ten minutes,
 	 * longer than a mail server may take, so a request that died while
 	 * sending does not block a retry for good. A claim that could not be
-	 * stored gives no right to send.
+	 * stored gives no right to send. A persistent object cache may drop the
+	 * claim sooner; the cost is a second copy of the same record in the
+	 * renter's inbox, accepted for an action only staff take.
 	 */
 	private static function claim_email( int $booking_id, array $doc ): bool {
 		try {
