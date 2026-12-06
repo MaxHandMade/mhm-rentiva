@@ -209,7 +209,7 @@ final class BookingEraserLegalLockTest extends WP_UnitTestCase
 	 *
 	 * @dataProvider failing_mark_queries
 	 */
-	public function test_a_failed_mark_clean_up_stops_the_run_and_retains(string $starts): void
+	public function test_a_failed_mark_clean_up_stops_the_run_and_retains(string $starts, string $needle, bool $emptied): void
 	{
 		global $wpdb;
 		$id = $this->locked_booking();
@@ -217,7 +217,13 @@ final class BookingEraserLegalLockTest extends WP_UnitTestCase
 		$this->assertNotSame('', get_post_meta($id, LegalLock::RETAINED_MARK, true));
 		LegalLock::lift($id, 1, 'Court order');
 
-		$break    = static fn (string $query): string => str_starts_with(ltrim($query), $starts) && str_contains($query, LegalLock::RETAINED_MARK) ? 'SELECT broken FROM no_such_table_y' : $query;
+		$break    = static function (string $query) use ($starts, $needle, $emptied): string {
+			if (! str_starts_with(ltrim($query), $starts) || ! str_contains($query, $needle)) {
+				return $query;
+			}
+
+			return $emptied ? '' : 'SELECT broken FROM no_such_table_y';
+		};
 		$suppress = $wpdb->suppress_errors(true);
 		add_filter('query', $break);
 		$result = BookingEraser::erase('guest@example.test', 1);
@@ -232,13 +238,16 @@ final class BookingEraserLegalLockTest extends WP_UnitTestCase
 	}
 
 	/**
-	 * @return array<string, array{0: string}>
+	 * @return array<string, array{0: string, 1: string, 2: bool}>
 	 */
 	public static function failing_mark_queries(): array
 	{
 		return array(
-			'delete' => array( 'DELETE' ),
-			'check'  => array( 'SELECT COUNT(*)' ),
+			'delete fails'            => array( 'DELETE', LegalLock::RETAINED_MARK, false ),
+			'check fails'             => array( 'SELECT COUNT(*)', LegalLock::RETAINED_MARK, false ),
+			'check emptied by filter' => array( 'SELECT COUNT(*)', LegalLock::RETAINED_MARK, true ),
+			// The read of the address's bookings (500 a page) returns nothing.
+			'read emptied by filter'  => array( 'SELECT p.ID', 'LIMIT 500', true ),
 		);
 	}
 

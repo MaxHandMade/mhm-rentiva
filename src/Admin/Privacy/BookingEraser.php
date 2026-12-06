@@ -209,10 +209,12 @@ final class BookingEraser {
 			$offset += 500;
 		} while ( 500 === $read );
 
+		// The check that decides: a mark left (one a failed read never
+		// reached, or a failed delete kept) or a count that could not be
+		// read stops the run.
 		$wpdb->last_error = '';
-		$left             = BookingMatcher::count( $email, 'retained' );
 
-		return ! self::query_failed() && 0 === $left;
+		return 0 === BookingMatcher::count_or_null( $email, 'retained' );
 	}
 
 	/**

@@ -92,6 +92,28 @@ final class BookingMatcher {
 	}
 
 	/**
+	 * Number of matching bookings in a scope, or null when the count could
+	 * not be read. A COUNT always returns one row, so no row means the query
+	 * failed (or a `query` filter emptied it) -- never "none".
+	 *
+	 * @param string $email Requested address (raw).
+	 * @param string $scope See ids().
+	 * @return int|null
+	 */
+	public static function count_or_null( string $email, string $scope ): ?int {
+		global $wpdb;
+
+		$where = self::where( $email, $scope );
+		if ( null === $where ) {
+			return null;
+		}
+
+		$count = $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} p WHERE {$where}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery -- $where is prepared in where().
+
+		return null === $count || '' !== (string) $wpdb->last_error ? null : (int) $count;
+	}
+
+	/**
 	 * Whether any of the address's bookings is tied to a WooCommerce order
 	 * (the booking's own order ID, or an order line carrying its ID).
 	 *
