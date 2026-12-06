@@ -38,7 +38,7 @@ final class BookingMatcher {
 		'_mhmrentiva_contact_email',
 	);
 
-	private const SCOPES = array( 'all', 'queue', 'active', 'recently_marked' );
+	private const SCOPES = array( 'all', 'queue', 'queue_next', 'active', 'recently_marked' );
 
 	public const SUBJECT_KEY = '_mhmrentiva_privacy_subject';
 
@@ -48,7 +48,9 @@ final class BookingMatcher {
 	 * Matching booking IDs, ascending.
 	 *
 	 * @param string $email  Requested address (raw).
-	 * @param string $scope  'all' | 'queue' (closed, not recently marked) | 'active' | 'recently_marked'.
+	 * @param string $scope  'all' | 'queue' (closed, not recently marked) | 'queue_next' (the
+	 *                       queue without the bookings recently kept for their
+	 *                       retention period) | 'active' | 'recently_marked'.
 	 * @param int    $limit  Max rows.
 	 * @param int    $offset Rows to skip (over the distinct, filtered IDs).
 	 * @return int[]
@@ -176,6 +178,10 @@ final class BookingMatcher {
 		);
 
 		switch ( $scope ) {
+			case 'queue_next':
+				$since  = time() - ErasureMarker::WINDOW;
+				$where .= " AND NOT EXISTS ( SELECT 1 FROM {$wpdb->postmeta} mr WHERE mr.post_id = p.ID AND mr.meta_key = '" . \MHMRentiva\Admin\Booking\Legal\LegalLock::RETAINED_MARK . "' AND CAST( mr.meta_value AS UNSIGNED ) > " . (int) $since . ' )';
+				// The rest is the queue's.
 			case 'queue':
 				// An erased booking leaves the queue by its marker, not by its
 				// e-mail changing: core's anonymous address is the fixed

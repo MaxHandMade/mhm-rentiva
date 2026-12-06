@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Privacy;
 
+use MHMRentiva\Admin\Booking\Legal\LegalLock;
+use MHMRentiva\Admin\Booking\Legal\LegalLockGuard;
 use MHMRentiva\Admin\Utilities\Dashboard\DashboardPage;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -56,12 +58,38 @@ final class BookingEraser {
 			$result = self::page_one_notes( $email, $subject_user_id, $result );
 		}
 
-		$queue = BookingMatcher::ids( $email, 'queue', self::PER_PAGE );
+		// Page one also takes the bookings an earlier run kept for their
+		// retention period, so each request says so again; later pages leave
+		// out the ones this run already kept, so the queue moves on.
+		$queue = BookingMatcher::ids( $email, 1 === $page ? 'queue' : 'queue_next', self::PER_PAGE );
 		foreach ( $queue as $booking_id ) {
 			$left = BookingAnonymizer::anonymize( $booking_id, $subject_user_id, $email );
 			if ( array() === $left ) {
 				ErasureMarker::clear( $booking_id );
+				delete_post_meta( $booking_id, LegalLock::RETAINED_MARK );
 				$result['items_removed'] = true;
+				continue;
+			}
+
+			if ( array( LegalLock::RETENTION ) === $left ) {
+				$result['items_retained'] = true;
+				$now                      = time();
+				update_post_meta( $booking_id, LegalLock::RETAINED_MARK, $now );
+				wp_cache_delete( $booking_id, 'post_meta' );
+				if ( (int) get_post_meta( $booking_id, LegalLock::RETAINED_MARK, true ) !== $now ) {
+					// The booking would come back on the next page: stop rather than loop.
+					$result['messages'][] = __( 'The erasure stopped: a booking could not be marked as kept.', 'mhm-rentiva' );
+					$result['done']       = true;
+					self::finish();
+
+					return $result;
+				}
+				$result['messages'][] = sprintf(
+					/* translators: 1: booking ID, 2: date the retention period ends */
+					__( 'Booking #%1$d is kept whole until the retention period you set ends (%2$s). Ask again after that date to have it anonymised.', 'mhm-rentiva' ),
+					$booking_id,
+					LegalLockGuard::date( (string) LegalLock::retain_until( $booking_id ) )
+				);
 				continue;
 			}
 

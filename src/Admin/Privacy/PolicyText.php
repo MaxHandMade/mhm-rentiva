@@ -45,6 +45,9 @@ final class PolicyText {
 			. '<h2>' . esc_html__( 'Bookings', 'mhm-rentiva' ) . '</h2>'
 			. $p( esc_html__( 'When you book a vehicle we store your name, e-mail address, phone number, the rental dates, the vehicle, any notes you add and your payment status. Payments are taken through our WooCommerce payment provider; we do not store card details.', 'mhm-rentiva' ) )
 			. $p( esc_html__( 'Bookings are kept for our accounts. When you ask us to erase your data, your name, contact details and notes are removed from completed, cancelled and refunded bookings; dates, vehicle and amounts stay. Bookings that are still pending, confirmed or in progress are kept until they end.', 'mhm-rentiva' ) )
+			. ( \MHMRentiva\Admin\Booking\Legal\LegalLock::years() > 0
+				? $p( esc_html__( 'If a retention period is set, a booking with legal documents is kept whole until that period ends. An erasure request made before then is closed with the booking marked as retained; ask again after the period to have it anonymised.', 'mhm-rentiva' ) )
+				: '' )
 			. '<h2>' . esc_html__( 'Contact form', 'mhm-rentiva' ) . '</h2>'
 			. $p( esc_html__( 'When you send us a message we store your name, e-mail address, phone number, company, the message, any file you attach, your IP address and your browser, to answer you and to keep out spam.', 'mhm-rentiva' ) )
 			. '<h2>' . esc_html__( 'E-mails and logs', 'mhm-rentiva' ) . '</h2>'

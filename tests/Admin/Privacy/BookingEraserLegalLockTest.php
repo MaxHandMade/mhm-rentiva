@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Admin\Privacy;
 
 use MHMRentiva\Admin\Booking\Legal\LegalDelivery;
+use MHMRentiva\Admin\Booking\Legal\LegalLock;
 use MHMRentiva\Admin\Booking\Legal\LegalRecord;
 use MHMRentiva\Admin\Privacy\BookingAnonymizer;
+use MHMRentiva\Admin\Privacy\BookingEraser;
 use MHMRentiva\Admin\Privacy\BookingMatcher;
 use WP_UnitTestCase;
 
@@ -94,5 +96,98 @@ final class BookingEraserLegalLockTest extends WP_UnitTestCase
 		remove_filter('delete_post_metadata', $skip, 10);
 		remove_filter('get_post_metadata', $hide, 10);
 		$this->assertSame(array( 'legal_docs' ), $left);
+	}
+
+	/**
+	 * A closed booking whose renter has a document, with a retention period set.
+	 */
+	private function locked_booking(): int
+	{
+		update_option('mhmrentiva_settings', array( 'mhmrentiva_legal_retention_years' => 5 ));
+		$id = $this->booking();
+		update_post_meta($id, '_mhmrentiva_status', 'completed');
+		update_post_meta($id, '_mhmrentiva_customer_phone', '+90 555 000 00 00');
+
+		return $id;
+	}
+
+	/**
+	 * Move every document's dates into the past, as if the period had run out.
+	 */
+	private function expire(int $id): void
+	{
+		$rows = get_post_meta($id, LegalRecord::META, false);
+		delete_post_meta($id, LegalRecord::META);
+		foreach ($rows as $row) {
+			$doc                 = json_decode((string) $row, true);
+			$doc['created_at']   = strtotime('2010-01-01 UTC');
+			$doc['retain_until'] = '2015-01-02';
+			add_post_meta($id, LegalRecord::META, wp_slash((string) wp_json_encode($doc)));
+		}
+		delete_post_meta($id, LegalLock::RETAIN_META);
+		update_post_meta($id, LegalLock::STARTED_META, strtotime('2010-01-01 UTC'));
+	}
+
+	public function test_locked_booking_keeps_every_field_and_still_matches(): void
+	{
+		$id = $this->locked_booking();
+		$this->assertTrue(LegalLock::is_locked($id));
+		$until  = (string) LegalLock::retain_until($id);
+		$before = get_post_meta($id);
+
+		$this->assertSame(array( LegalLock::RETENTION ), BookingAnonymizer::anonymize($id, 0, 'guest@example.test'));
+		wp_cache_delete($id, 'post_meta');
+		$this->assertSame($before, get_post_meta($id));
+
+		$result = BookingEraser::erase('guest@example.test', 1);
+		$this->assertTrue($result['items_retained']);
+		$this->assertFalse($result['items_removed']);
+		$this->assertTrue($result['done']);
+		$date = wp_date((string) get_option('date_format'), (int) strtotime($until . ' 00:00:00 UTC'), new \DateTimeZone('UTC'));
+		$this->assertStringContainsString($date, implode(' ', $result['messages']));
+		$this->assertStringContainsString('#' . $id, implode(' ', $result['messages']));
+		$this->assertStringNotContainsString('could not be fully anonymised', implode(' ', $result['messages']));
+		$this->assertTrue(BookingMatcher::matches($id, 'guest@example.test'));
+		$this->assertSame('Ahmet Yılmaz', get_post_meta($id, '_mhmrentiva_customer_name', true));
+
+		// A later page of the same run does not get the booking back; a new
+		// request (page one) finds it again and says so again.
+		$this->assertSame(array(), BookingMatcher::ids('guest@example.test', 'queue_next', 50));
+		$this->assertSame(array( $id ), BookingMatcher::ids('guest@example.test', 'queue', 50));
+
+		// After the period, a new request anonymises it and verify() is clean.
+		$this->expire($id);
+		$this->assertFalse(LegalLock::is_locked($id));
+		$this->assertSame(array(), BookingAnonymizer::anonymize($id, 0, 'guest@example.test'));
+		$this->assertSame(array(), get_post_meta($id, LegalRecord::META, false));
+		$this->assertFalse(BookingMatcher::matches($id, 'guest@example.test'));
+	}
+
+	public function test_fifty_locked_bookings_do_not_stall_the_run(): void
+	{
+		$ids = array();
+		for ($i = 0; $i < 51; $i++) {
+			$ids[] = $this->locked_booking();
+		}
+
+		$first = BookingEraser::erase('guest@example.test', 1);
+		$this->assertFalse($first['done']);
+		$second = BookingEraser::erase('guest@example.test', 2);
+		$this->assertTrue($second['done']);
+		$this->assertStringContainsString('#' . end($ids), implode(' ', $second['messages']));
+	}
+
+	public function test_locked_booking_attachments_untouched(): void
+	{
+		$id         = $this->locked_booking();
+		$attachment = (int) self::factory()->attachment->create(array( 'post_parent' => $id, 'post_mime_type' => 'image/png' ));
+		update_post_meta($id, '_mhmrentiva_receipt_attachment_id', $attachment);
+		update_post_meta($id, '_mhmrentiva_receipt_note', 'Dekont — Ahmet');
+
+		BookingEraser::erase('guest@example.test', 1);
+
+		$this->assertInstanceOf(\WP_Post::class, get_post($attachment));
+		$this->assertSame((string) $attachment, (string) get_post_meta($id, '_mhmrentiva_receipt_attachment_id', true));
+		$this->assertSame('Dekont — Ahmet', get_post_meta($id, '_mhmrentiva_receipt_note', true));
 	}
 }
