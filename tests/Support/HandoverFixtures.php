@@ -11,7 +11,12 @@ use MHMRentiva\Admin\Booking\Legal\AgreementSeal;
  */
 trait HandoverFixtures
 {
-	private const AGREEMENT_TEXT = "# Kira sözleşmesi\n\nAraç temiz teslim edilir.";
+	// Not a constant: a trait may hold constants only from PHP 8.2, and the
+	// plugin runs on 8.1.
+	private static function agreement_text(): string
+	{
+		return "# Kira sözleşmesi\n\nAraç temiz teslim edilir.";
+	}
 
 	private int $booking;
 
@@ -44,8 +49,8 @@ trait HandoverFixtures
 	private function accept_agreement(): array
 	{
 		update_post_meta($this->booking, '_mhmrentiva_terms_accepted_at', '2026-12-03 09:50:00');
-		update_post_meta($this->booking, '_mhmrentiva_terms_version', hash('sha256', self::AGREEMENT_TEXT));
-		update_post_meta($this->booking, '_mhmrentiva_terms_text', self::AGREEMENT_TEXT);
+		update_post_meta($this->booking, '_mhmrentiva_terms_version', hash('sha256', self::agreement_text()));
+		update_post_meta($this->booking, '_mhmrentiva_terms_text', self::agreement_text());
 
 		return AgreementSeal::seal_online($this->booking);
 	}

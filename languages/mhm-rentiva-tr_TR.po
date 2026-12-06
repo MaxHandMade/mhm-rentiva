@@ -21426,3 +21426,13 @@ msgstr "#%s numaralı rezervasyon için aracın size teslim edildiği haliyle tu
 #, php-format
 msgid "Here is the record of the vehicle as it was returned for booking #%s. Please check it and keep it."
 msgstr "#%s numaralı rezervasyon için aracın iade edildiği haliyle tutanağı aşağıdadır. Lütfen kontrol edin ve saklayın."
+
+msgid "The record is too long."
+msgstr "Tutanak çok uzun."
+
+msgid "Mark the printed agreement and record as handed over"
+msgstr "Basılı sözleşmeyi ve tutanağı elden verildi olarak işaretle"
+
+#, php-format
+msgid "The values at handover are from version %1$d, the one the renter received. Version %2$d has not been given to the renter."
+msgstr "Teslimdeki değerler kiracının aldığı %1$d. sürümden geliyor. %2$d. sürüm kiracıya verilmedi."

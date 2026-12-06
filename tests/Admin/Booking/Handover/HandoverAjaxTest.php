@@ -165,6 +165,21 @@ final class HandoverAjaxTest extends WP_Ajax_UnitTestCase
 		$this->assertNotSame('', get_post_meta($this->booking, '_mhmrentiva_handover_pickup_delivered_at', true));
 	}
 
+	public function test_confirming_after_the_booking_changed_marks_no_unprinted_addendum(): void
+	{
+		$agreement = $this->accept_agreement();
+		$printed   = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $this->pickup_fields(), array( 'printed' ), 'pickup-1', false, array());
+		$this->assertSame(array( $agreement['doc_id'], $printed['doc']['doc_id'] ), $printed['print_doc_ids']);
+
+		// The booking changes after the package was printed.
+		update_post_meta($this->booking, '_mhmrentiva_total_price', '4800.00');
+		$this->assertTrue(HandoverAjax::mark_printed($this->booking, $printed['print_doc_ids']));
+
+		$this->assertNull(LegalRecord::latest($this->booking, AgreementCopy::ADDENDUM_TYPE), 'nothing sealed at confirmation');
+		$this->assertTrue(LegalDelivery::was_delivered($this->booking, $agreement['doc_id']));
+		$this->assertFalse(AgreementCopy::copy_is_with_renter($this->booking, $agreement), 'the paper does not hold the new changes');
+	}
+
 	public function test_mark_printed_on_foreign_doc_is_404(): void
 	{
 		$own   = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $this->pickup_fields(), array( 'printed' ), 'pickup-1', false, array( 'agreement' => 'x' ));

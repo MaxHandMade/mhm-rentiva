@@ -220,17 +220,21 @@ final class HandoverMetaBox {
 		$package = HandoverAjax::print_package( $booking_id, $doc, false );
 		$print   = is_array( $package ) ? $package : array( (string) $doc['doc_id'] );
 		$package = $print;
+		$closed  = in_array( Status::get( $booking_id ), array( Status::CANCELLED, Status::REFUNDED ), true );
 
 		$html .= '<p class="mhm-handover__actions">';
 		$html .= '<a class="button" href="' . esc_url( LegalPrintEndpoint::url( $booking_id, $print ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Print', 'mhm-rentiva' ) . '</a>';
-		if ( ! $given ) {
-			$html .= ' <button type="button" class="button" data-mhm-handover-printed="' . esc_attr( implode( ',', $package ) ) . '">' . esc_html__( 'Mark as handed over on paper', 'mhm-rentiva' ) . '</button>';
-			if ( is_email( (string) get_post_meta( $booking_id, '_mhmrentiva_customer_email', true ) ) && ! self::emailed( $booking_id, $doc ) ) {
+		if ( ! $given && ! $closed ) {
+			$label = count( $package ) > 1
+				? __( 'Mark the printed agreement and record as handed over', 'mhm-rentiva' )
+				: __( 'Mark as handed over on paper', 'mhm-rentiva' );
+			$html .= ' <button type="button" class="button" data-mhm-handover-printed="' . esc_attr( implode( ',', $package ) ) . '">' . esc_html( $label ) . '</button>';
+			if ( is_email( (string) get_post_meta( $booking_id, '_mhmrentiva_customer_email', true ) ) && ! HandoverAjax::emailed( $booking_id, $doc ) ) {
 				$html .= ' <button type="button" class="button button-primary" data-mhm-handover-complete data-type="' . esc_attr( (string) $doc['doc_type'] ) . '" data-request-key="' . esc_attr( (string) $doc['request_key'] ) . '">' . esc_html__( 'Send by e-mail', 'mhm-rentiva' ) . '</button>';
 			}
 		}
 		$html .= '</p>';
-		if ( ! $given ) {
+		if ( ! $given && ! $closed ) {
 			$html .= '<p class="mhm-handover__warn">' . esc_html__( 'The renter does not have this record yet. Send it by e-mail, or print it, hand it over and confirm it here.', 'mhm-rentiva' ) . '</p>';
 		}
 		$html .= '</div>';
@@ -314,6 +318,18 @@ final class HandoverMetaBox {
 		$pp     = is_array( $pickup['payload'] ?? null ) ? $pickup['payload'] : array();
 		$at     = (int) ( $p['received_at'] ?? 0 );
 		$html   = '<div class="mhm-handover__form" data-mhm-handover-form data-type="' . esc_attr( HandoverRecord::RETURN ) . '"' . ( null === $doc ? '' : ' data-supersedes="' . esc_attr( (string) $doc['doc_id'] ) . '"' ) . '>';
+
+		$newest = LegalRecord::latest( $booking_id, HandoverRecord::PICKUP );
+		if ( null !== $pickup && null !== $newest && $newest['doc_id'] !== $pickup['doc_id'] ) {
+			$html .= '<p class="mhm-handover__warn">' . esc_html(
+				sprintf(
+					/* translators: 1: version number the renter has, 2: newer version number not given yet */
+					__( 'The values at handover are from version %1$d, the one the renter received. Version %2$d has not been given to the renter.', 'mhm-rentiva' ),
+					(int) $pickup['version'],
+					(int) $newest['version']
+				)
+			) . '</p>';
+		}
 
 		if ( null === $pickup && null === $doc ) {
 			$html .= '<div class="mhm-handover__warn">' . esc_html( self::notice( 'no_pickup_doc', $booking_id ) ) . '</div>'
@@ -600,15 +616,6 @@ final class HandoverMetaBox {
 		return is_object( $location ) && isset( $location->name ) ? (string) $location->name : '';
 	}
 
-	private static function emailed( int $booking_id, array $doc ): bool {
-		foreach ( LegalDelivery::for_doc( $booking_id, (string) $doc['doc_id'] ) as $row ) {
-			if ( 'email' === $row['method'] && true === ( $row['mail_ok'] ?? false ) ) {
-				return true;
-			}
-		}
-
-		return false;
-	}
 
 	/**
 	 * The `checked` attribute, written the way the box's kses keeps it.

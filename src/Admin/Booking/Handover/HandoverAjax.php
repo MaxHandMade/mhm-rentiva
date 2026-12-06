@@ -17,6 +17,7 @@ use MHMRentiva\Admin\Booking\Legal\LegalRecord;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Core\Helpers\Sanitizer;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
+use MHMRentiva\Admin\Settings\Groups\EmailSettings;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -49,6 +50,11 @@ final class HandoverAjax {
 
 	private const METHODS = array( 'email', 'printed' );
 
+	/**
+	 * The most a box sends: room for its fifty rows of each list.
+	 */
+	private const FIELDS_MAX_BYTES = 65536;
+
 	public static function register(): void {
 		add_action( 'wp_ajax_mhmrentiva_handover_issue', array( self::class, 'ajax_issue' ) );
 		add_action( 'wp_ajax_mhmrentiva_handover_mark_printed', array( self::class, 'ajax_mark_printed' ) );
@@ -66,7 +72,11 @@ final class HandoverAjax {
 			return;
 		}
 		$request = VerifiedRequest::from( $_POST );
-		$fields  = json_decode( (string) $request->raw( 'fields' ), true );
+		$raw     = (string) $request->raw( 'fields' );
+		if ( strlen( $raw ) > self::FIELDS_MAX_BYTES ) {
+			wp_send_json_error( array( 'message' => __( 'The record is too long.', 'mhm-rentiva' ) ) );
+		}
+		$fields  = json_decode( $raw, true );
 		$reasons = array();
 		foreach ( array( 'agreement', 'missing_fields', 'no_pickup_doc' ) as $key ) {
 			$given           = $request->arr( 'reasons' )[ $key ] ?? '';
@@ -178,10 +188,14 @@ final class HandoverAjax {
 			}
 		}
 
-		if ( in_array( 'email', $methods, true ) && ! self::emailed( $booking_id, $doc ) ) {
-			$row                = LegalDelivery::send_email( $booking_id, $doc, self::TEMPLATES[ $type ] );
-			$row['request_key'] = $request_key;
-			$recorded           = LegalDelivery::record( $booking_id, (string) $doc['doc_id'], $row );
+		if ( in_array( 'email', $methods, true ) && self::claim_email( $booking_id, $doc ) ) {
+			try {
+				$row                = LegalDelivery::send_email( $booking_id, $doc, self::TEMPLATES[ $type ] );
+				$row['request_key'] = $request_key;
+				$recorded           = LegalDelivery::record( $booking_id, (string) $doc['doc_id'], $row );
+			} finally {
+				delete_transient( self::email_claim_key( $doc ) );
+			}
 			if ( is_wp_error( $recorded ) ) {
 				return $recorded;
 			}
@@ -219,14 +233,22 @@ final class HandoverAjax {
 			$docs[ $doc_id ] = $doc;
 		}
 
-		// A printed agreement carries the changes after acceptance as the
-		// booking stands now; handing it over hands those over too.
+		// A record corrected since the page was drawn is not the one to hand
+		// over; the screen is out of date.
+		foreach ( $docs as $doc ) {
+			$latest = LegalRecord::latest( $booking_id, (string) $doc['doc_type'] );
+			if ( in_array( $doc['doc_type'], HandoverRecord::TYPES, true ) && null !== $latest && $latest['doc_id'] !== $doc['doc_id'] ) {
+				return new WP_Error( 'mhmrentiva_handover_stale', __( 'A newer version of this record exists. Reload the page.', 'mhm-rentiva' ), array( 'status' => 409 ) );
+			}
+		}
+
+		// A printed agreement carries the changes after acceptance that its
+		// print page sealed. Only an addendum already sealed for the booking as
+		// it stands now goes with it: when the booking changed after printing,
+		// the paper does not hold the new changes and none is marked.
 		foreach ( $docs as $doc ) {
 			if ( AgreementSeal::DOC_TYPE === $doc['doc_type'] ) {
-				$addendum = AgreementCopy::addendum( $booking_id, $doc );
-				if ( is_wp_error( $addendum ) ) {
-					return $addendum;
-				}
+				$addendum = AgreementCopy::sealed_addendum_for_now( $booking_id, $doc );
 				if ( null !== $addendum ) {
 					$docs[ (string) $addendum['doc_id'] ] = $addendum;
 				}
@@ -263,8 +285,9 @@ final class HandoverAjax {
 	 * them, then the record.
 	 *
 	 * Without `$seal_addendum` (a screen being drawn) the changes after
-	 * acceptance are not sealed here; the print page and the confirmation
-	 * seal them.
+	 * acceptance are not sealed here; the print page seals them, and the
+	 * confirmation marks only an addendum already sealed for the booking as
+	 * it stands.
 	 *
 	 * @return string[]|WP_Error
 	 */
@@ -313,15 +336,13 @@ final class HandoverAjax {
 			return new WP_Error( 'mhmrentiva_handover_stale', __( 'A newer version of this record exists. Reload the page.', 'mhm-rentiva' ), array( 'status' => 409 ) );
 		}
 
-		if ( HandoverRecord::RETURN === $type && null === HandoverRecord::delivered_pickup( $booking_id ) && null === $reason( 'no_pickup_doc' ) ) {
-			return new WP_Error( 'mhmrentiva_handover_no_pickup', __( 'The renter has not received a handover record for this booking. Give a reason to issue the return record without one.', 'mhm-rentiva' ), array( 'status' => 409 ) );
-		}
+		// A correction keeps the reasons the version it corrects was given,
+		// unless staff give a new one.
+		$earlier = is_array( $latest['payload']['flags'] ?? null ) && null !== $supersedes ? $latest['payload']['flags'] : array();
+		$given   = static fn ( string $key, string $flag ): ?string => $reason( $key ) ?? ( is_string( $earlier[ $flag ] ?? null ) && '' !== $earlier[ $flag ] ? $earlier[ $flag ] : null );
 
-		if ( HandoverRecord::PICKUP === $type && null === $supersedes ) {
-			$agreement = self::agreement_step( $booking_id, $methods, $request_key, $reason( 'agreement' ) );
-			if ( is_wp_error( $agreement ) ) {
-				return $agreement;
-			}
+		if ( HandoverRecord::RETURN === $type && null === HandoverRecord::delivered_pickup( $booking_id ) && null === $given( 'no_pickup_doc', 'no_pickup_doc_reason' ) ) {
+			return new WP_Error( 'mhmrentiva_handover_no_pickup', __( 'The renter has not received a handover record for this booking. Give a reason to issue the return record without one.', 'mhm-rentiva' ), array( 'status' => 409 ) );
 		}
 
 		$payload = HandoverRecord::build_payload( $booking_id, $type, $fields );
@@ -341,11 +362,21 @@ final class HandoverAjax {
 			);
 		}
 
+		// The renter's agreement copy goes before the record, once the
+		// record's own details are known to be complete. A correction runs it
+		// too: when the renter has the copy it does nothing.
+		if ( HandoverRecord::PICKUP === $type ) {
+			$agreement = self::agreement_step( $booking_id, $methods, $request_key, $given( 'agreement', 'missing_agreement_reason' ) );
+			if ( is_wp_error( $agreement ) ) {
+				return $agreement;
+			}
+		}
+
 		$payload['flags']['missing_fields_reason'] = $missing->has_errors() ? $reason( 'missing_fields' ) : null;
 		if ( HandoverRecord::PICKUP === $type ) {
-			$payload['flags']['missing_agreement_reason'] = null === LegalRecord::latest( $booking_id, AgreementSeal::DOC_TYPE ) ? $reason( 'agreement' ) : null;
+			$payload['flags']['missing_agreement_reason'] = null === LegalRecord::latest( $booking_id, AgreementSeal::DOC_TYPE ) ? $given( 'agreement', 'missing_agreement_reason' ) : null;
 		} else {
-			$payload['flags']['no_pickup_doc_reason']       = null === $payload['pickup_ref'] ? $reason( 'no_pickup_doc' ) : null;
+			$payload['flags']['no_pickup_doc_reason']       = null === $payload['pickup_ref'] ? $given( 'no_pickup_doc', 'no_pickup_doc_reason' ) : null;
 			$payload['flags']['contactless_not_electronic'] = true === $payload['contactless'] && ! in_array( 'email', $methods, true );
 		}
 
@@ -366,6 +397,11 @@ final class HandoverAjax {
 						return $doc;
 					}
 
+					// The status change and its listeners (the status e-mail
+					// among them) run under the lock, as every other status
+					// change of a booking does; the lock is re-entrant for them.
+					// A return may complete a pending booking, as the status
+					// rules allow.
 					if ( $set_status ) {
 						$to   = HandoverRecord::PICKUP === $type ? Status::IN_PROGRESS : Status::COMPLETED;
 						$from = HandoverRecord::PICKUP === $type
@@ -455,11 +491,50 @@ final class HandoverAjax {
 	}
 
 	/**
-	 * Whether an e-mail of this record already went out (even in test mode).
+	 * Whether this request may send the record's e-mail: none went out yet
+	 * and no other request is sending it. Decided under the booking's lock,
+	 * so two requests that found the same sealed record send one e-mail; the
+	 * e-mail itself goes after the lock. The claim lapses after two minutes,
+	 * so a request that died while sending does not block a retry for long.
 	 */
-	private static function emailed( int $booking_id, array $doc ): bool {
+	private static function claim_email( int $booking_id, array $doc ): bool {
+		try {
+			return (bool) BookingMutex::run(
+				$booking_id,
+				static function () use ( $booking_id, $doc ): bool {
+					wp_cache_delete( $booking_id, 'post_meta' );
+					$key = self::email_claim_key( $doc );
+					if ( self::emailed( $booking_id, $doc ) || false !== get_transient( $key ) ) {
+						return false;
+					}
+					set_transient( $key, time(), 2 * MINUTE_IN_SECONDS );
+
+					return true;
+				},
+				BookingMutex::waitSeconds( $booking_id )
+			);
+		} catch ( BookingMutexBusy $e ) {
+			return false;
+		}
+	}
+
+	private static function email_claim_key( array $doc ): string {
+		return 'mhmrentiva_handover_mail_' . md5( (string) $doc['doc_id'] );
+	}
+
+	/**
+	 * Whether an e-mail of this record need not go again: one reached the
+	 * renter, or one went out in test mode while test mode is still on. Once
+	 * test mode is off, a record sent only to the test address can be sent
+	 * to the renter.
+	 */
+	public static function emailed( int $booking_id, array $doc ): bool {
+		$test_mode = EmailSettings::is_test_mode();
 		foreach ( LegalDelivery::for_doc( $booking_id, (string) $doc['doc_id'] ) as $row ) {
-			if ( 'email' === $row['method'] && true === ( $row['mail_ok'] ?? false ) ) {
+			if ( 'email' !== $row['method'] || true !== ( $row['mail_ok'] ?? false ) ) {
+				continue;
+			}
+			if ( true === ( $row['delivered_to_renter'] ?? false ) || ( $test_mode && true === ( $row['test_mode'] ?? false ) ) ) {
 				return true;
 			}
 		}

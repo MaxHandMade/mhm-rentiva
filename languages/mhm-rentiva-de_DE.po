@@ -17349,3 +17349,13 @@ msgstr "Hier ist das Protokoll des Fahrzeugs, wie es Ihnen für die Buchung #%s 
 #, php-format
 msgid "Here is the record of the vehicle as it was returned for booking #%s. Please check it and keep it."
 msgstr "Hier ist das Protokoll des Fahrzeugs, wie es bei der Rückgabe für die Buchung #%s erfasst wurde. Bitte prüfen und bewahren Sie es auf."
+
+msgid "The record is too long."
+msgstr "Das Protokoll ist zu lang."
+
+msgid "Mark the printed agreement and record as handed over"
+msgstr "Gedruckten Vertrag und Protokoll als übergeben markieren"
+
+#, php-format
+msgid "The values at handover are from version %1$d, the one the renter received. Version %2$d has not been given to the renter."
+msgstr "Die Werte bei der Übergabe stammen aus Version %1$d, die der Mieter erhalten hat. Version %2$d wurde dem Mieter nicht übergeben."

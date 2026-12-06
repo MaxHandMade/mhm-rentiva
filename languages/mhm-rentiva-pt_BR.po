@@ -17349,3 +17349,13 @@ msgstr "Aqui está o termo do veículo como foi entregue a você na reserva #%s.
 #, php-format
 msgid "Here is the record of the vehicle as it was returned for booking #%s. Please check it and keep it."
 msgstr "Aqui está o termo do veículo como foi devolvido na reserva #%s. Confira e guarde."
+
+msgid "The record is too long."
+msgstr "O termo é longo demais."
+
+msgid "Mark the printed agreement and record as handed over"
+msgstr "Marcar o contrato e o termo impressos como entregues"
+
+#, php-format
+msgid "The values at handover are from version %1$d, the one the renter received. Version %2$d has not been given to the renter."
+msgstr "Os valores na entrega são da versão %1$d, a que o locatário recebeu. A versão %2$d não foi entregue ao locatário."

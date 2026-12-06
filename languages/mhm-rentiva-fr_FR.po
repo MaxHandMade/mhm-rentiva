@@ -17349,3 +17349,13 @@ msgstr "Voici le procès-verbal du véhicule tel qu'il vous a été remis pour l
 #, php-format
 msgid "Here is the record of the vehicle as it was returned for booking #%s. Please check it and keep it."
 msgstr "Voici le procès-verbal du véhicule tel qu'il a été restitué pour la réservation #%s. Veuillez le vérifier et le conserver."
+
+msgid "The record is too long."
+msgstr "Le procès-verbal est trop long."
+
+msgid "Mark the printed agreement and record as handed over"
+msgstr "Marquer le contrat et le procès-verbal imprimés comme remis"
+
+#, php-format
+msgid "The values at handover are from version %1$d, the one the renter received. Version %2$d has not been given to the renter."
+msgstr "Les valeurs à la remise proviennent de la version %1$d, celle que le locataire a reçue. La version %2$d ne lui a pas été remise."

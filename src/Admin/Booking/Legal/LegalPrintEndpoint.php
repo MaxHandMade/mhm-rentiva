@@ -58,7 +58,7 @@ final class LegalPrintEndpoint {
 	public static function handle(): void {
 		$booking_id = isset( $_GET['booking'] ) ? absint( wp_unslash( $_GET['booking'] ) ) : 0;
 		check_admin_referer( self::nonce_action( $booking_id ) );
-		$doc_list = isset( $_GET['doc'] ) ? sanitize_text_field( wp_unslash( $_GET['doc'] ) ) : '';
+		$doc_list = isset( $_GET['doc'] ) ? substr( sanitize_text_field( wp_unslash( $_GET['doc'] ) ), 0, 500 ) : '';
 		$doc_ids  = array_slice( array_map( 'sanitize_key', explode( ',', $doc_list ) ), 0, 10 );
 
 		// Every document must be this booking's; one that is not fails the page.

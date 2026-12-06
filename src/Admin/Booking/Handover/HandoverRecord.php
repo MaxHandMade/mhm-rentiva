@@ -52,6 +52,11 @@ final class HandoverRecord {
 	private const TEXT_MAX = 500;
 
 	/**
+	 * The most rows a list (damage, faults, drivers) keeps.
+	 */
+	private const ROWS_MAX = 50;
+
+	/**
 	 * The payload of a record, from what the box sent.
 	 *
 	 * The flags (the reasons staff gave to go on without something) are set
@@ -278,7 +283,7 @@ final class HandoverRecord {
 	 */
 	private static function driver_checks( array $drivers ): array {
 		$out = array();
-		foreach ( $drivers as $driver ) {
+		foreach ( array_slice( $drivers, 0, self::ROWS_MAX ) as $driver ) {
 			if ( ! is_array( $driver ) ) {
 				continue;
 			}
@@ -306,7 +311,7 @@ final class HandoverRecord {
 	 */
 	private static function rows( $rows, array $fields ): array {
 		$out = array();
-		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+		foreach ( array_slice( is_array( $rows ) ? $rows : array(), 0, self::ROWS_MAX ) as $row ) {
 			if ( ! is_array( $row ) ) {
 				continue;
 			}
