@@ -16692,10 +16692,6 @@ msgstr "Marquer comme remise"
 msgid "version %d"
 msgstr "version %d"
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:243
-msgid "Not yet."
-msgstr "Pas encore."
-
 #: src/Admin/Booking/Legal/DocumentsMetaBox.php:263
 msgid "Copy not given"
 msgstr "Copie non remise"
@@ -16807,3 +16803,549 @@ msgstr "Voici votre copie du contrat de location de la réservation #%s, telle q
 #: templates/emails/rental-agreement-copy-customer.html.php:37
 msgid "Some details of your booking changed after you accepted the agreement. The changes are listed below."
 msgstr "Certaines informations de votre réservation ont changé après votre acceptation du contrat. Les modifications figurent ci-dessous."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:130
+msgid "Recorded: the printed copies were handed to the renter."
+msgstr "Enregistré : les exemplaires imprimés ont été remis au locataire."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:304
+msgid "This record was already issued. To change it, make a correction."
+msgstr "Ce procès-verbal a déjà été émis. Pour le modifier, faites une correction."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:307
+msgid "A newer version of this record exists. Reload the page."
+msgstr "Une version plus récente de ce procès-verbal existe. Rechargez la page."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:311
+msgid "The renter has not received a handover record for this booking. Give a reason to issue the return record without one."
+msgstr "Le locataire n'a pas reçu de procès-verbal de remise pour cette réservation. Indiquez un motif pour émettre le procès-verbal de retour sans celui-ci."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:323
+msgid "Enter the date and time."
+msgstr "Saisissez la date et l'heure."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:330
+msgid "Some details are empty. Fill them in, or give a reason to issue the record without them."
+msgstr "Certaines informations sont vides. Remplissez-les, ou indiquez un motif pour émettre le procès-verbal sans elles."
+
+#. translators: 1: document name, 2: version number
+#: src/Admin/Booking/Handover/HandoverAjax.php:388
+#, php-format
+msgid "%1$s version %2$d issued."
+msgstr "%1$s : version %2$d émise."
+
+#. translators: 1: document name, 2: staff member's name
+#: src/Admin/Booking/Handover/HandoverAjax.php:529
+#, php-format
+msgid "%1$s: printed copy handed to the renter (confirmed by %2$s)."
+msgstr "%1$s : exemplaire imprimé remis au locataire (confirmé par %2$s)."
+
+#. translators: %s: document name
+#: src/Admin/Booking/Handover/HandoverAjax.php:532
+#, php-format
+msgid "%s: sent in test mode; it did not reach the renter."
+msgstr "%s : envoyé en mode test ; il n'a pas atteint le locataire."
+
+#. translators: %s: document name
+#: src/Admin/Booking/Handover/HandoverAjax.php:535
+#, php-format
+msgid "%s: sent to the renter by e-mail."
+msgstr "%s : envoyé par e-mail au locataire."
+
+#. translators: %s: document name
+#: src/Admin/Booking/Handover/HandoverAjax.php:538
+#, php-format
+msgid "%s: the e-mail could not be sent."
+msgstr "%s : l'e-mail n'a pas pu être envoyé."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:561
+msgid "Print the copy, hand it to the renter, then confirm it below."
+msgstr "Imprimez l'exemplaire, remettez-le au locataire, puis confirmez-le ci-dessous."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:572
+msgid "The record was sent to the renter by e-mail."
+msgstr "Le procès-verbal a été envoyé au locataire par e-mail."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:580
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:130
+msgid "This booking is cancelled or refunded; no record can be issued for it."
+msgstr "Cette réservation est annulée ou remboursée ; aucun procès-verbal ne peut être émis."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:39
+msgid "Handover and return"
+msgstr "Remise et retour"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:63
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:431
+msgid "Where on the vehicle"
+msgstr "Où sur le véhicule"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:64
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:431
+msgid "What it looks like"
+msgstr "À quoi cela ressemble"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:65
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:431
+msgid "Fault"
+msgstr "Panne"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:66
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:496
+msgid "Additional driver's name"
+msgstr "Nom du conducteur supplémentaire"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:67
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:497
+msgid "Licence seen"
+msgstr "Permis vu"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:68
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:498
+msgid "Licence class fits the vehicle"
+msgstr "La catégorie du permis correspond au véhicule"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:69
+msgid "Choose at least one way to give the record."
+msgstr "Choisissez au moins un moyen de remettre le procès-verbal."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:125
+msgid "Handover"
+msgstr "Remise"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:125
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:126
+msgid "Not given"
+msgstr "Non remis"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:126
+msgid "Waiting for the handover record"
+msgstr "En attente du procès-verbal de remise"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:150
+msgid "Sealed, not given to the renter yet"
+msgstr "Scellé, pas encore remis au locataire"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:161
+msgid "This booking has no agreement acceptance record (the agreement was switched off, or the booking was entered by staff), so there is no copy to give."
+msgstr "Cette réservation n'a pas d'enregistrement d'acceptation du contrat (le contrat était désactivé ou la réservation a été saisie par le personnel), il n'y a donc pas d'exemplaire à remettre."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:162
+msgid "The renter has not received a handover record for this booking. Without one, the condition the vehicle was handed over in is not on record."
+msgstr "Le locataire n'a pas reçu de procès-verbal de remise pour cette réservation. Sans lui, l'état dans lequel le véhicule a été remis n'est pas consigné."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:163
+msgid "The renter was not there when the vehicle was returned, and the record is not being e-mailed to them."
+msgstr "Le locataire n'était pas présent lors du retour du véhicule et le procès-verbal ne lui est pas envoyé par e-mail."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:164
+msgid "Items found in the vehicle are listed on the record."
+msgstr "Les objets trouvés dans le véhicule sont listés sur le procès-verbal."
+
+#. translators: %s: booking status
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:188
+#, php-format
+msgid "Status: %s"
+msgstr "Statut : %s"
+
+#. translators: %s: date and time
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:191
+#, php-format
+msgid "Pickup %s"
+msgstr "Prise en charge %s"
+
+#. translators: 1: version number, 2: short fingerprint
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:213
+#: src/Admin/Booking/Handover/HandoverRenderer.php:222
+#, php-format
+msgid "version %1$d · fingerprint %2$s"
+msgstr "version %1$d · empreinte %2$s"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:227
+msgid "Mark as handed over on paper"
+msgstr "Marquer comme remis sur papier"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:229
+msgid "Send by e-mail"
+msgstr "Envoyer par e-mail"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:234
+msgid "The renter does not have this record yet. Send it by e-mail, or print it, hand it over and confirm it here."
+msgstr "Le locataire n'a pas encore ce procès-verbal. Envoyez-le par e-mail, ou imprimez-le, remettez-le et confirmez-le ici."
+
+#. translators: %d: the version number a correction opens
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:245
+#, php-format
+msgid "Make a correction (opens version %d)"
+msgstr "Faire une correction (ouvre la version %d)"
+
+#. translators: 1: the new version number, 2: the current version number
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:251
+#, php-format
+msgid "Version %2$d stays valid until version %1$d is issued."
+msgstr "La version %2$d reste valide jusqu'à l'émission de la version %1$d."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:270
+msgid "Rental agreement copy"
+msgstr "Copie du contrat de location"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:275
+msgid "Vehicle and time"
+msgstr "Véhicule et heure"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:277
+#: src/Admin/Booking/Handover/HandoverRenderer.php:76
+msgid "Handed over at"
+msgstr "Remis le"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:278
+msgid "Place"
+msgstr "Lieu"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:279
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:326
+msgid "Odometer (km)"
+msgstr "Compteur kilométrique (km)"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:286
+msgid "Damage and faults already on the vehicle"
+msgstr "Dommages et pannes déjà présents sur le véhicule"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:287
+msgid "Add damage"
+msgstr "Ajouter un dommage"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:287
+#: src/Admin/Booking/Handover/HandoverRenderer.php:152
+msgid "No damage recorded."
+msgstr "Aucun dommage enregistré."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:288
+#: src/Admin/Booking/Handover/HandoverRenderer.php:84
+msgid "Faults"
+msgstr "Pannes"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:289
+msgid "Add fault"
+msgstr "Ajouter une panne"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:289
+#: src/Admin/Booking/Handover/HandoverRenderer.php:84
+msgid "No fault recorded."
+msgstr "Aucune panne enregistrée."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:292
+msgid "Equipment check"
+msgstr "Contrôle des équipements"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:293
+#: src/Admin/Booking/Handover/HandoverRenderer.php:209
+msgid "Drivers"
+msgstr "Conducteurs"
+
+#. translators: %s: booking status name
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:296
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:358
+#, php-format
+msgid "Set the booking status to \"%s\""
+msgstr "Passer le statut de la réservation à « %s »"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:300
+msgid "Give the agreement and the handover record"
+msgstr "Remettre le contrat et le procès-verbal de remise"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:301
+msgid "Issue the handover record"
+msgstr "Émettre le procès-verbal de remise"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:301
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:360
+msgid "Issue the correction"
+msgstr "Émettre la correction"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:302
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:360
+msgid "Give it to the renter"
+msgstr "Le remettre au locataire"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:320
+msgid "Reason to issue the return record without it"
+msgstr "Motif pour émettre le procès-verbal de retour sans celui-ci"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:324
+msgid "At handover"
+msgstr "À la remise"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:324
+msgid "At return"
+msgstr "Au retour"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:325
+#: src/Admin/Booking/Handover/HandoverRenderer.php:71
+msgid "Taken back at"
+msgstr "Repris le"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:329
+msgid "At handover and at return"
+msgstr "À la remise et au retour"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:334
+#: src/Admin/Booking/Handover/HandoverRenderer.php:147
+msgid "at handover"
+msgstr "à la remise"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:340
+#: src/Admin/Booking/Handover/HandoverRenderer.php:82
+msgid "Damage"
+msgstr "Dommage"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:342
+msgid "Add new damage"
+msgstr "Ajouter un nouveau dommage"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:342
+msgid "No new damage recorded."
+msgstr "Aucun nouveau dommage enregistré."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:349
+msgid "Return details"
+msgstr "Détails du retour"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:350
+msgid "Contactless return (the renter left the vehicle)"
+msgstr "Retour sans contact (le locataire a laissé le véhicule)"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:351
+msgid "When the renter left it"
+msgstr "Quand le locataire l'a laissé"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:353
+#: src/Admin/Booking/Handover/HandoverRenderer.php:88
+msgid "Items found in the vehicle"
+msgstr "Objets trouvés dans le véhicule"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:360
+msgid "Issue the return record"
+msgstr "Émettre le procès-verbal de retour"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:372
+msgid "A copy signed on paper was received (not available in this version)"
+msgstr "Un exemplaire signé sur papier a été reçu (non disponible dans cette version)"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:373
+msgid "Continue without the agreement copy"
+msgstr "Continuer sans l'exemplaire du contrat"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:374
+msgid "Reason"
+msgstr "Motif"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:374
+msgid "The reason is written on the record."
+msgstr "Le motif est inscrit sur le procès-verbal."
+
+#. translators: %s: how the copy reached the renter
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:382
+#, php-format
+msgid "The renter has the agreement copy: %s."
+msgstr "Le locataire a l'exemplaire du contrat : %s."
+
+#. translators: 1: date and time the renter accepted, 2: agreement version number
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:391
+#, php-format
+msgid "The renter accepted the agreement online on %1$s (version %2$d). The copy has not been given yet; the action below gives the copy first, then the handover record."
+msgstr "Le locataire a accepté le contrat en ligne le %1$s (version %2$d). L'exemplaire n'a pas encore été remis ; l'action ci-dessous remet d'abord l'exemplaire, puis le procès-verbal de remise."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:405
+msgid "Full"
+msgstr "Plein"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:414
+#: src/Admin/Booking/Handover/HandoverRenderer.php:50
+msgid "Charge level"
+msgstr "Niveau de charge"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:414
+#: src/Admin/Booking/Handover/HandoverRenderer.php:50
+msgid "Fuel level"
+msgstr "Niveau de carburant"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:451
+msgid "No equipment is listed for this vehicle."
+msgstr "Aucun équipement n'est listé pour ce véhicule."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:467
+msgid "The list comes from the vehicle's equipment. An unticked item is recorded as missing at handover."
+msgstr "La liste provient des équipements du véhicule. Un élément non coché est enregistré comme manquant à la remise."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:495
+#: src/Admin/Booking/Handover/HandoverRenderer.php:200
+msgid "renter"
+msgstr "locataire"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:502
+msgid "Add an additional driver"
+msgstr "Ajouter un conducteur supplémentaire"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:504
+msgid "The licence number is not recorded in this version; only that the licence was seen."
+msgstr "Le numéro du permis n'est pas enregistré dans cette version ; seulement que le permis a été vu."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:514
+#: src/Admin/Booking/Handover/HandoverRenderer.php:92
+msgid "Staff member"
+msgstr "Membre du personnel"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:515
+msgid "Note (optional)"
+msgstr "Note (facultatif)"
+
+#. translators: %s: masked e-mail address
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:529
+#, php-format
+msgid "Send by e-mail → %s"
+msgstr "Envoyer par e-mail → %s"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:533
+msgid "Send by e-mail — the booking has no e-mail address"
+msgstr "Envoyer par e-mail — la réservation n'a pas d'adresse e-mail"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:534
+msgid "Printed copy (print it and hand it over)"
+msgstr "Exemplaire imprimé (imprimez-le et remettez-le)"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:542
+msgid "Reason for leaving them empty"
+msgstr "Motif pour les laisser vides"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:543
+msgid "The record is not blocked; the reason stays on it."
+msgstr "Le procès-verbal n'est pas bloqué ; le motif y reste inscrit."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:546
+msgid "An issued record cannot be changed; a correction opens a new version."
+msgstr "Un procès-verbal émis ne peut pas être modifié ; une correction ouvre une nouvelle version."
+
+#. translators: %d: number of damage items
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:584
+#, php-format
+msgid "%d damage item"
+msgid_plural "%d damage items"
+msgstr[0] "%d dommage"
+msgstr[1] "%d dommages"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:586
+msgid "contactless return"
+msgstr "retour sans contact"
+
+#. translators: %s: staff member's name
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:590
+#, php-format
+msgid "by %s"
+msgstr "par %s"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:52
+msgid "Intermediary platform"
+msgstr "Plateforme intermédiaire"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:73
+msgid "Contactless return: left by the renter at"
+msgstr "Retour sans contact : laissé par le locataire le"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:78
+msgid "Odometer"
+msgstr "Compteur kilométrique"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:94
+msgid "Report damage or a fault to"
+msgstr "Signalez un dommage ou une panne à"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:96
+msgid "Handover record"
+msgstr "Procès-verbal de remise"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:100
+msgid "Issued without the agreement copy, because"
+msgstr "Émis sans l'exemplaire du contrat, parce que"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:101
+msgid "Issued without a handover record, because"
+msgstr "Émis sans procès-verbal de remise, parce que"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:102
+msgid "Some details left empty, because"
+msgstr "Certaines informations laissées vides, parce que"
+
+#. translators: %s: the business's contact for damage and faults
+#: src/Admin/Booking/Handover/HandoverRenderer.php:114
+#, php-format
+msgid "If you disagree with anything on this record, tell us through %s."
+msgstr "Si vous n'êtes pas d'accord avec un élément de ce procès-verbal, signalez-le-nous via %s."
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:147
+msgid "new"
+msgstr "nouveau"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:157
+msgid "No damage was recorded other than what was listed at handover."
+msgstr "Aucun dommage n'a été enregistré en dehors de ceux listés à la remise."
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:184
+msgid "present"
+msgstr "présent"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:184
+msgid "missing"
+msgstr "manquant"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:203
+msgid "licence seen"
+msgstr "permis vu"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:203
+msgid "licence not seen"
+msgstr "permis non vu"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:204
+msgid "class fits the vehicle"
+msgstr "la catégorie correspond au véhicule"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:204
+msgid "class not checked"
+msgstr "catégorie non vérifiée"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:254
+msgid "Not yet — issued from the Handover and return box."
+msgstr "Pas encore — émis depuis la zone « Remise et retour »."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:154
+msgid "The booking changed after the renter accepted the agreement, and the list of changes could not be stored. Do not hand over this copy; try again."
+msgstr "La réservation a changé après l'acceptation du contrat par le locataire, et la liste des modifications n'a pas pu être enregistrée. Ne remettez pas cet exemplaire ; réessayez."
+
+#: src/Admin/Emails/Core/Templates.php:119
+msgid "Vehicle handover record — booking #{{booking.order_id}}"
+msgstr "Procès-verbal de remise du véhicule — réservation #{{booking.order_id}}"
+
+#: src/Admin/Emails/Core/Templates.php:123
+msgid "Vehicle return record — booking #{{booking.order_id}}"
+msgstr "Procès-verbal de retour du véhicule — réservation #{{booking.order_id}}"
+
+#: src/Admin/Emails/Core/Templates.php:161
+msgid "Vehicle Handover Record (Customer)"
+msgstr "Procès-verbal de remise du véhicule (Client)"
+
+#: src/Admin/Emails/Core/Templates.php:162
+msgid "Vehicle Return Record (Customer)"
+msgstr "Procès-verbal de retour du véhicule (Client)"
+
+#. translators: %s: booking number.
+#: templates/emails/handover-pickup-customer.html.php:27
+#, php-format
+msgid "Here is the record of the vehicle as it was handed to you for booking #%s. Please check it and keep it."
+msgstr "Voici le procès-verbal du véhicule tel qu'il vous a été remis pour la réservation #%s. Veuillez le vérifier et le conserver."
+
+#. translators: %s: booking number.
+#: templates/emails/handover-return-customer.html.php:27
+#, php-format
+msgid "Here is the record of the vehicle as it was returned for booking #%s. Please check it and keep it."
+msgstr "Voici le procès-verbal du véhicule tel qu'il a été restitué pour la réservation #%s. Veuillez le vérifier et le conserver."

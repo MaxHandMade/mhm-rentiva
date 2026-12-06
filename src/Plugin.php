@@ -345,6 +345,10 @@ final class Plugin {
 		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Legal\LegalPrintEndpoint')) {
 			\MHMRentiva\Admin\Booking\Legal\LegalPrintEndpoint::register();
 		}
+		// How a handover or return record reads in the e-mail and on paper.
+		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Handover\HandoverRenderer')) {
+			\MHMRentiva\Admin\Booking\Handover\HandoverRenderer::register();
+		}
 		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Meta\BookingDepositMetaBox')) {
 			\MHMRentiva\Admin\Booking\Meta\BookingDepositMetaBox::register();
 		}
@@ -380,6 +384,11 @@ final class Plugin {
 		// Booking admin metaboxes/actions
 		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Legal\DocumentsMetaBox')) {
 			\MHMRentiva\Admin\Booking\Legal\DocumentsMetaBox::register();
+		}
+		// The handover and return records, issued from their own box.
+		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Handover\HandoverMetaBox')) {
+			\MHMRentiva\Admin\Booking\Handover\HandoverMetaBox::register();
+			\MHMRentiva\Admin\Booking\Handover\HandoverAjax::register();
 		}
 		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Meta\BookingPortalMetaBox')) {
 			\MHMRentiva\Admin\Booking\Meta\BookingPortalMetaBox::register();

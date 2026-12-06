@@ -16692,10 +16692,6 @@ msgstr "Als übergeben markieren"
 msgid "version %d"
 msgstr "Version %d"
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:243
-msgid "Not yet."
-msgstr "Noch nicht."
-
 #: src/Admin/Booking/Legal/DocumentsMetaBox.php:263
 msgid "Copy not given"
 msgstr "Kopie nicht übergeben"
@@ -16807,3 +16803,549 @@ msgstr "Hier ist Ihre Kopie des Mietvertrags für die Buchung #%s, so wie Sie ih
 #: templates/emails/rental-agreement-copy-customer.html.php:37
 msgid "Some details of your booking changed after you accepted the agreement. The changes are listed below."
 msgstr "Einige Angaben Ihrer Buchung haben sich geändert, nachdem Sie den Vertrag angenommen haben. Die Änderungen stehen unten."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:130
+msgid "Recorded: the printed copies were handed to the renter."
+msgstr "Gespeichert: Die ausgedruckten Exemplare wurden dem Mieter übergeben."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:304
+msgid "This record was already issued. To change it, make a correction."
+msgstr "Dieses Protokoll wurde bereits ausgestellt. Um es zu ändern, erstellen Sie eine Berichtigung."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:307
+msgid "A newer version of this record exists. Reload the page."
+msgstr "Es gibt eine neuere Version dieses Protokolls. Laden Sie die Seite neu."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:311
+msgid "The renter has not received a handover record for this booking. Give a reason to issue the return record without one."
+msgstr "Der Mieter hat für diese Buchung kein Übergabeprotokoll erhalten. Geben Sie einen Grund an, um das Rückgabeprotokoll ohne eines auszustellen."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:323
+msgid "Enter the date and time."
+msgstr "Geben Sie Datum und Uhrzeit ein."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:330
+msgid "Some details are empty. Fill them in, or give a reason to issue the record without them."
+msgstr "Einige Angaben sind leer. Füllen Sie sie aus oder geben Sie einen Grund an, um das Protokoll ohne sie auszustellen."
+
+#. translators: 1: document name, 2: version number
+#: src/Admin/Booking/Handover/HandoverAjax.php:388
+#, php-format
+msgid "%1$s version %2$d issued."
+msgstr "%1$s Version %2$d ausgestellt."
+
+#. translators: 1: document name, 2: staff member's name
+#: src/Admin/Booking/Handover/HandoverAjax.php:529
+#, php-format
+msgid "%1$s: printed copy handed to the renter (confirmed by %2$s)."
+msgstr "%1$s: Ausdruck dem Mieter übergeben (bestätigt von %2$s)."
+
+#. translators: %s: document name
+#: src/Admin/Booking/Handover/HandoverAjax.php:532
+#, php-format
+msgid "%s: sent in test mode; it did not reach the renter."
+msgstr "%s: im Testmodus gesendet; beim Mieter ist nichts angekommen."
+
+#. translators: %s: document name
+#: src/Admin/Booking/Handover/HandoverAjax.php:535
+#, php-format
+msgid "%s: sent to the renter by e-mail."
+msgstr "%s: per E-Mail an den Mieter gesendet."
+
+#. translators: %s: document name
+#: src/Admin/Booking/Handover/HandoverAjax.php:538
+#, php-format
+msgid "%s: the e-mail could not be sent."
+msgstr "%s: Die E-Mail konnte nicht gesendet werden."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:561
+msgid "Print the copy, hand it to the renter, then confirm it below."
+msgstr "Drucken Sie die Kopie aus, übergeben Sie sie dem Mieter und bestätigen Sie dies unten."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:572
+msgid "The record was sent to the renter by e-mail."
+msgstr "Das Protokoll wurde per E-Mail an den Mieter gesendet."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:580
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:130
+msgid "This booking is cancelled or refunded; no record can be issued for it."
+msgstr "Diese Buchung ist storniert oder erstattet; dafür kann kein Protokoll ausgestellt werden."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:39
+msgid "Handover and return"
+msgstr "Übergabe und Rückgabe"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:63
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:431
+msgid "Where on the vehicle"
+msgstr "Wo am Fahrzeug"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:64
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:431
+msgid "What it looks like"
+msgstr "Wie es aussieht"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:65
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:431
+msgid "Fault"
+msgstr "Defekt"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:66
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:496
+msgid "Additional driver's name"
+msgstr "Name des zusätzlichen Fahrers"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:67
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:497
+msgid "Licence seen"
+msgstr "Führerschein gesehen"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:68
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:498
+msgid "Licence class fits the vehicle"
+msgstr "Führerscheinklasse passt zum Fahrzeug"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:69
+msgid "Choose at least one way to give the record."
+msgstr "Wählen Sie mindestens eine Möglichkeit, das Protokoll zu übergeben."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:125
+msgid "Handover"
+msgstr "Übergabe"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:125
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:126
+msgid "Not given"
+msgstr "Nicht übergeben"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:126
+msgid "Waiting for the handover record"
+msgstr "Warten auf das Übergabeprotokoll"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:150
+msgid "Sealed, not given to the renter yet"
+msgstr "Versiegelt, dem Mieter noch nicht übergeben"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:161
+msgid "This booking has no agreement acceptance record (the agreement was switched off, or the booking was entered by staff), so there is no copy to give."
+msgstr "Diese Buchung hat keinen Nachweis über die Vertragsannahme (die Vertragsannahme war deaktiviert oder die Buchung wurde vom Personal erfasst); daher gibt es keine Kopie zu übergeben."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:162
+msgid "The renter has not received a handover record for this booking. Without one, the condition the vehicle was handed over in is not on record."
+msgstr "Der Mieter hat für diese Buchung kein Übergabeprotokoll erhalten. Ohne eines ist der Zustand, in dem das Fahrzeug übergeben wurde, nicht dokumentiert."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:163
+msgid "The renter was not there when the vehicle was returned, and the record is not being e-mailed to them."
+msgstr "Der Mieter war bei der Rückgabe des Fahrzeugs nicht anwesend, und das Protokoll wird ihm nicht per E-Mail gesendet."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:164
+msgid "Items found in the vehicle are listed on the record."
+msgstr "Im Fahrzeug gefundene Gegenstände sind im Protokoll aufgeführt."
+
+#. translators: %s: booking status
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:188
+#, php-format
+msgid "Status: %s"
+msgstr "Status: %s"
+
+#. translators: %s: date and time
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:191
+#, php-format
+msgid "Pickup %s"
+msgstr "Abholung %s"
+
+#. translators: 1: version number, 2: short fingerprint
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:213
+#: src/Admin/Booking/Handover/HandoverRenderer.php:222
+#, php-format
+msgid "version %1$d · fingerprint %2$s"
+msgstr "Version %1$d · Fingerabdruck %2$s"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:227
+msgid "Mark as handed over on paper"
+msgstr "Als auf Papier übergeben markieren"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:229
+msgid "Send by e-mail"
+msgstr "Per E-Mail senden"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:234
+msgid "The renter does not have this record yet. Send it by e-mail, or print it, hand it over and confirm it here."
+msgstr "Der Mieter hat dieses Protokoll noch nicht. Senden Sie es per E-Mail oder drucken Sie es aus, übergeben Sie es und bestätigen Sie dies hier."
+
+#. translators: %d: the version number a correction opens
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:245
+#, php-format
+msgid "Make a correction (opens version %d)"
+msgstr "Berichtigung erstellen (öffnet Version %d)"
+
+#. translators: 1: the new version number, 2: the current version number
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:251
+#, php-format
+msgid "Version %2$d stays valid until version %1$d is issued."
+msgstr "Version %2$d bleibt gültig, bis Version %1$d ausgestellt wird."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:270
+msgid "Rental agreement copy"
+msgstr "Kopie des Mietvertrags"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:275
+msgid "Vehicle and time"
+msgstr "Fahrzeug und Zeit"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:277
+#: src/Admin/Booking/Handover/HandoverRenderer.php:76
+msgid "Handed over at"
+msgstr "Übergeben am"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:278
+msgid "Place"
+msgstr "Ort"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:279
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:326
+msgid "Odometer (km)"
+msgstr "Kilometerstand (km)"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:286
+msgid "Damage and faults already on the vehicle"
+msgstr "Bereits vorhandene Schäden und Defekte am Fahrzeug"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:287
+msgid "Add damage"
+msgstr "Schaden hinzufügen"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:287
+#: src/Admin/Booking/Handover/HandoverRenderer.php:152
+msgid "No damage recorded."
+msgstr "Kein Schaden erfasst."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:288
+#: src/Admin/Booking/Handover/HandoverRenderer.php:84
+msgid "Faults"
+msgstr "Defekte"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:289
+msgid "Add fault"
+msgstr "Defekt hinzufügen"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:289
+#: src/Admin/Booking/Handover/HandoverRenderer.php:84
+msgid "No fault recorded."
+msgstr "Kein Defekt erfasst."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:292
+msgid "Equipment check"
+msgstr "Ausstattungskontrolle"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:293
+#: src/Admin/Booking/Handover/HandoverRenderer.php:209
+msgid "Drivers"
+msgstr "Fahrer"
+
+#. translators: %s: booking status name
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:296
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:358
+#, php-format
+msgid "Set the booking status to \"%s\""
+msgstr "Buchungsstatus auf \"%s\" setzen"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:300
+msgid "Give the agreement and the handover record"
+msgstr "Vertrag und Übergabeprotokoll übergeben"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:301
+msgid "Issue the handover record"
+msgstr "Übergabeprotokoll ausstellen"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:301
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:360
+msgid "Issue the correction"
+msgstr "Berichtigung ausstellen"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:302
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:360
+msgid "Give it to the renter"
+msgstr "Dem Mieter übergeben"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:320
+msgid "Reason to issue the return record without it"
+msgstr "Grund für die Ausstellung des Rückgabeprotokolls ohne dieses"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:324
+msgid "At handover"
+msgstr "Bei der Übergabe"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:324
+msgid "At return"
+msgstr "Bei der Rückgabe"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:325
+#: src/Admin/Booking/Handover/HandoverRenderer.php:71
+msgid "Taken back at"
+msgstr "Zurückgenommen am"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:329
+msgid "At handover and at return"
+msgstr "Bei Übergabe und Rückgabe"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:334
+#: src/Admin/Booking/Handover/HandoverRenderer.php:147
+msgid "at handover"
+msgstr "bei der Übergabe"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:340
+#: src/Admin/Booking/Handover/HandoverRenderer.php:82
+msgid "Damage"
+msgstr "Schaden"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:342
+msgid "Add new damage"
+msgstr "Neuen Schaden hinzufügen"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:342
+msgid "No new damage recorded."
+msgstr "Kein neuer Schaden erfasst."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:349
+msgid "Return details"
+msgstr "Rückgabedetails"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:350
+msgid "Contactless return (the renter left the vehicle)"
+msgstr "Kontaktlose Rückgabe (der Mieter hat das Fahrzeug abgestellt)"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:351
+msgid "When the renter left it"
+msgstr "Wann der Mieter es abgestellt hat"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:353
+#: src/Admin/Booking/Handover/HandoverRenderer.php:88
+msgid "Items found in the vehicle"
+msgstr "Im Fahrzeug gefundene Gegenstände"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:360
+msgid "Issue the return record"
+msgstr "Rückgabeprotokoll ausstellen"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:372
+msgid "A copy signed on paper was received (not available in this version)"
+msgstr "Eine auf Papier unterschriebene Kopie wurde erhalten (in dieser Version nicht verfügbar)"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:373
+msgid "Continue without the agreement copy"
+msgstr "Ohne Kopie des Vertrags fortfahren"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:374
+msgid "Reason"
+msgstr "Grund"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:374
+msgid "The reason is written on the record."
+msgstr "Der Grund wird im Protokoll vermerkt."
+
+#. translators: %s: how the copy reached the renter
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:382
+#, php-format
+msgid "The renter has the agreement copy: %s."
+msgstr "Der Mieter hat die Kopie des Vertrags: %s."
+
+#. translators: 1: date and time the renter accepted, 2: agreement version number
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:391
+#, php-format
+msgid "The renter accepted the agreement online on %1$s (version %2$d). The copy has not been given yet; the action below gives the copy first, then the handover record."
+msgstr "Der Mieter hat den Vertrag am %1$s online angenommen (Version %2$d). Die Kopie wurde noch nicht übergeben; die Aktion unten übergibt zuerst die Kopie, dann das Übergabeprotokoll."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:405
+msgid "Full"
+msgstr "Voll"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:414
+#: src/Admin/Booking/Handover/HandoverRenderer.php:50
+msgid "Charge level"
+msgstr "Ladestand"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:414
+#: src/Admin/Booking/Handover/HandoverRenderer.php:50
+msgid "Fuel level"
+msgstr "Kraftstoffstand"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:451
+msgid "No equipment is listed for this vehicle."
+msgstr "Für dieses Fahrzeug ist keine Ausstattung aufgeführt."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:467
+msgid "The list comes from the vehicle's equipment. An unticked item is recorded as missing at handover."
+msgstr "Die Liste stammt aus der Ausstattung des Fahrzeugs. Ein nicht angehaktes Element wird bei der Übergabe als fehlend erfasst."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:495
+#: src/Admin/Booking/Handover/HandoverRenderer.php:200
+msgid "renter"
+msgstr "Mieter"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:502
+msgid "Add an additional driver"
+msgstr "Zusätzlichen Fahrer hinzufügen"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:504
+msgid "The licence number is not recorded in this version; only that the licence was seen."
+msgstr "Die Führerscheinnummer wird in dieser Version nicht erfasst, nur dass der Führerschein vorgelegen hat."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:514
+#: src/Admin/Booking/Handover/HandoverRenderer.php:92
+msgid "Staff member"
+msgstr "Mitarbeiter"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:515
+msgid "Note (optional)"
+msgstr "Notiz (optional)"
+
+#. translators: %s: masked e-mail address
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:529
+#, php-format
+msgid "Send by e-mail → %s"
+msgstr "Per E-Mail senden → %s"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:533
+msgid "Send by e-mail — the booking has no e-mail address"
+msgstr "Per E-Mail senden — die Buchung hat keine E-Mail-Adresse"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:534
+msgid "Printed copy (print it and hand it over)"
+msgstr "Ausdruck (ausdrucken und übergeben)"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:542
+msgid "Reason for leaving them empty"
+msgstr "Grund für das Leerlassen"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:543
+msgid "The record is not blocked; the reason stays on it."
+msgstr "Das Protokoll wird nicht blockiert; der Grund bleibt darauf vermerkt."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:546
+msgid "An issued record cannot be changed; a correction opens a new version."
+msgstr "Ein ausgestelltes Protokoll kann nicht geändert werden; eine Berichtigung eröffnet eine neue Version."
+
+#. translators: %d: number of damage items
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:584
+#, php-format
+msgid "%d damage item"
+msgid_plural "%d damage items"
+msgstr[0] "%d Schaden"
+msgstr[1] "%d Schäden"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:586
+msgid "contactless return"
+msgstr "kontaktlose Rückgabe"
+
+#. translators: %s: staff member's name
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:590
+#, php-format
+msgid "by %s"
+msgstr "von %s"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:52
+msgid "Intermediary platform"
+msgstr "Vermittlungsplattform"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:73
+msgid "Contactless return: left by the renter at"
+msgstr "Kontaktlose Rückgabe: vom Mieter abgestellt um"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:78
+msgid "Odometer"
+msgstr "Kilometerstand"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:94
+msgid "Report damage or a fault to"
+msgstr "Schäden oder Defekte melden an"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:96
+msgid "Handover record"
+msgstr "Übergabeprotokoll"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:100
+msgid "Issued without the agreement copy, because"
+msgstr "Ohne Kopie des Vertrags ausgestellt, weil"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:101
+msgid "Issued without a handover record, because"
+msgstr "Ohne Übergabeprotokoll ausgestellt, weil"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:102
+msgid "Some details left empty, because"
+msgstr "Einige Angaben leer gelassen, weil"
+
+#. translators: %s: the business's contact for damage and faults
+#: src/Admin/Booking/Handover/HandoverRenderer.php:114
+#, php-format
+msgid "If you disagree with anything on this record, tell us through %s."
+msgstr "Wenn Sie mit etwas in diesem Protokoll nicht einverstanden sind, teilen Sie uns dies über %s mit."
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:147
+msgid "new"
+msgstr "neu"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:157
+msgid "No damage was recorded other than what was listed at handover."
+msgstr "Außer den bei der Übergabe aufgelisteten wurde kein Schaden erfasst."
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:184
+msgid "present"
+msgstr "vorhanden"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:184
+msgid "missing"
+msgstr "fehlt"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:203
+msgid "licence seen"
+msgstr "Führerschein gesehen"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:203
+msgid "licence not seen"
+msgstr "Führerschein nicht gesehen"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:204
+msgid "class fits the vehicle"
+msgstr "Klasse passt zum Fahrzeug"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:204
+msgid "class not checked"
+msgstr "Klasse nicht geprüft"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:254
+msgid "Not yet — issued from the Handover and return box."
+msgstr "Noch nicht — wird im Feld „Übergabe und Rückgabe“ ausgestellt."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:154
+msgid "The booking changed after the renter accepted the agreement, and the list of changes could not be stored. Do not hand over this copy; try again."
+msgstr "Die Buchung hat sich geändert, nachdem der Mieter den Vertrag angenommen hat, und die Liste der Änderungen konnte nicht gespeichert werden. Übergeben Sie diese Kopie nicht; versuchen Sie es erneut."
+
+#: src/Admin/Emails/Core/Templates.php:119
+msgid "Vehicle handover record — booking #{{booking.order_id}}"
+msgstr "Fahrzeug-Übergabeprotokoll — Buchung #{{booking.order_id}}"
+
+#: src/Admin/Emails/Core/Templates.php:123
+msgid "Vehicle return record — booking #{{booking.order_id}}"
+msgstr "Fahrzeug-Rückgabeprotokoll — Buchung #{{booking.order_id}}"
+
+#: src/Admin/Emails/Core/Templates.php:161
+msgid "Vehicle Handover Record (Customer)"
+msgstr "Fahrzeug-Übergabeprotokoll (Kunde)"
+
+#: src/Admin/Emails/Core/Templates.php:162
+msgid "Vehicle Return Record (Customer)"
+msgstr "Fahrzeug-Rückgabeprotokoll (Kunde)"
+
+#. translators: %s: booking number.
+#: templates/emails/handover-pickup-customer.html.php:27
+#, php-format
+msgid "Here is the record of the vehicle as it was handed to you for booking #%s. Please check it and keep it."
+msgstr "Hier ist das Protokoll des Fahrzeugs, wie es Ihnen für die Buchung #%s übergeben wurde. Bitte prüfen und bewahren Sie es auf."
+
+#. translators: %s: booking number.
+#: templates/emails/handover-return-customer.html.php:27
+#, php-format
+msgid "Here is the record of the vehicle as it was returned for booking #%s. Please check it and keep it."
+msgstr "Hier ist das Protokoll des Fahrzeugs, wie es bei der Rückgabe für die Buchung #%s erfasst wurde. Bitte prüfen und bewahren Sie es auf."

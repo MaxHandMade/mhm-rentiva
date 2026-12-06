@@ -251,7 +251,7 @@ final class DocumentsMetaBox {
 		$doc   = LegalRecord::latest( $booking_id, $doc_type );
 		$label = LegalDocRenderer::type_label( $doc_type );
 		if ( null === $doc ) {
-			return self::row( $label, '', '<p class="mhm-legal-docs__small">' . esc_html__( 'Not yet.', 'mhm-rentiva' ) . '</p>' );
+			return self::row( $label, '', '<p class="mhm-legal-docs__small">' . esc_html__( 'Not yet — issued from the Handover and return box.', 'mhm-rentiva' ) . '</p>' );
 		}
 
 		$body  = '<p class="mhm-legal-docs__line">' . esc_html( self::when( (int) $doc['created_at'] ) ) . '</p>';
@@ -267,11 +267,21 @@ final class DocumentsMetaBox {
 	 * How the document reached the renter, from its latest delivery.
 	 */
 	private static function delivery_badge( int $booking_id, array $doc ): string {
+		$text = self::delivery_text( $booking_id, $doc ) ?? __( 'Copy not given', 'mhm-rentiva' );
+
+		return '<p class="mhm-legal-docs__line"><span class="mhm-legal-docs__badge">' . esc_html( $text ) . '</span></p>';
+	}
+
+	/**
+	 * How a document reached the renter, from its latest delivery, in plain
+	 * text; null when it was not given at all.
+	 */
+	public static function delivery_text( int $booking_id, array $doc ): ?string {
 		$rows = LegalDelivery::for_doc( $booking_id, (string) $doc['doc_id'] );
 		$last = array() === $rows ? null : end( $rows );
 
 		if ( null === $last ) {
-			$text = __( 'Copy not given', 'mhm-rentiva' );
+			return null;
 		} elseif ( 'printed' === $last['method'] ) {
 			$user = get_userdata( (int) ( $last['handed_by'] ?? 0 ) );
 			$text = $user
@@ -288,7 +298,7 @@ final class DocumentsMetaBox {
 			$text = sprintf( __( 'Sent by e-mail %1$s → %2$s', 'mhm-rentiva' ), self::when( (int) $last['at'] ), self::mask( (string) ( $last['to'] ?? '' ) ) );
 		}
 
-		return '<p class="mhm-legal-docs__line"><span class="mhm-legal-docs__badge">' . esc_html( $text ) . '</span></p>';
+		return $text;
 	}
 
 	private static function fingerprint( array $doc ): string {
@@ -341,7 +351,7 @@ final class DocumentsMetaBox {
 	/**
 	 * An address with its local part hidden after the first letter.
 	 */
-	private static function mask( string $email ): string {
+	public static function mask( string $email ): string {
 		$at = strpos( $email, '@' );
 		if ( false === $at || 0 === $at ) {
 			return $email;
