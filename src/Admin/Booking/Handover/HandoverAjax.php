@@ -161,7 +161,7 @@ final class HandoverAjax {
 	public static function issue( int $booking_id, string $type, array $fields, array $methods, string $request_key, bool $set_status, array $reasons ): array|WP_Error {
 		$methods     = array_values( array_intersect( self::METHODS, $methods ) );
 		$request_key = trim( $request_key );
-		if ( ! in_array( $type, HandoverRecord::TYPES, true ) || array() === $methods || '' === $request_key || strlen( $request_key ) > 150 ) {
+		if ( ! in_array( $type, HandoverRecord::TYPES, true ) || array() === $methods || '' === $request_key || strlen( $request_key ) > 120 ) {
 			return new WP_Error( 'mhmrentiva_legal_bad_request', __( 'The document request is incomplete.', 'mhm-rentiva' ), array( 'status' => 400 ) );
 		}
 		if ( self::closed( Status::get( $booking_id ) ) ) {
@@ -179,6 +179,14 @@ final class HandoverAjax {
 				return $sealed;
 			}
 			$doc = $sealed;
+		} elseif ( HandoverRecord::PICKUP === $type && in_array( 'email', $methods, true ) ) {
+			// Sending a record sealed earlier (printed and not confirmed, or a
+			// failed e-mail): the renter gets the agreement copy first here too.
+			$flags     = is_array( $doc['payload']['flags'] ?? null ) ? $doc['payload']['flags'] : array();
+			$agreement = self::agreement_step( $booking_id, $methods, $request_key, is_string( $flags['missing_agreement_reason'] ?? null ) ? $flags['missing_agreement_reason'] : null );
+			if ( is_wp_error( $agreement ) ) {
+				return $agreement;
+			}
 		}
 
 		if ( in_array( 'printed', $methods, true ) ) {
@@ -475,12 +483,31 @@ final class HandoverAjax {
 			return true;
 		}
 
-		$given = AgreementCopy::ensure_delivered_or_reason( $booking_id, $reason, array( 'email' ), $request_key . ':agreement' );
+		$given = AgreementCopy::ensure_delivered_or_reason( $booking_id, $reason, array( 'email' ), self::agreement_attempt_key( $booking_id, $request_key ) );
 		if ( is_wp_error( $given ) && in_array( 'printed', $methods, true ) ) {
 			return true;
 		}
 
 		return $given;
+	}
+
+	/**
+	 * The key the agreement copy is sent under for this request. A repeated
+	 * request reuses it, so a copy that went out is not sent again; after an
+	 * attempt whose e-mail failed the next attempt gets a key of its own, so
+	 * the copy is tried again.
+	 */
+	private static function agreement_attempt_key( int $booking_id, string $request_key ): string {
+		$key = $request_key . ':agreement';
+		for ( $attempt = 1; $attempt <= 20; $attempt++ ) {
+			$rows = LegalDelivery::for_request( $booking_id, $key );
+			if ( array() === $rows || array() !== array_filter( $rows, static fn ( array $row ): bool => true === ( $row['mail_ok'] ?? false ) || 'printed' === ( $row['method'] ?? '' ) ) ) {
+				return $key;
+			}
+			$key = $request_key . ':agreement:' . $attempt;
+		}
+
+		return $key;
 	}
 
 	/**

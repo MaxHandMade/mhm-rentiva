@@ -144,6 +144,36 @@ final class HandoverCorrectionTest extends WP_UnitTestCase
 		$this->assertSame(array(), LegalDelivery::all($this->booking));
 	}
 
+	public function test_a_failed_agreement_email_is_tried_again_on_retry(): void
+	{
+		$agreement = $this->accept_agreement();
+		add_filter('pre_wp_mail', '__return_false', 20);
+		$failed = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $this->pickup_fields(), array( 'email' ), 'pickup-1', false, array());
+		$this->assertSame('mhmrentiva_agreement_not_delivered', $failed->get_error_code());
+
+		remove_filter('pre_wp_mail', '__return_false', 20);
+		$issued = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $this->pickup_fields(), array( 'email' ), 'pickup-1', false, array());
+
+		$this->assertIsArray($issued, $issued instanceof WP_Error ? $issued->get_error_code() : '');
+		$this->assertTrue(LegalDelivery::was_delivered($this->booking, $agreement['doc_id']));
+		$this->assertTrue(LegalDelivery::was_delivered($this->booking, $issued['doc']['doc_id']));
+	}
+
+	public function test_sending_a_printed_record_by_email_sends_the_agreement_first(): void
+	{
+		$agreement = $this->accept_agreement();
+		$printed   = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $this->pickup_fields(), array( 'printed' ), 'pickup-1', false, array());
+		$this->assertFalse(LegalDelivery::was_delivered($this->booking, $agreement['doc_id']));
+
+		// The box's "Send by e-mail" on the sealed record: its own key, no fields.
+		$sent = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, array(), array( 'email' ), $printed['doc']['request_key'], false, array());
+
+		$this->assertIsArray($sent);
+		$this->assertTrue(LegalDelivery::was_delivered($this->booking, $agreement['doc_id']));
+		$this->assertTrue(LegalDelivery::was_delivered($this->booking, $printed['doc']['doc_id']));
+		$this->assertCount(2, $this->mails, 'agreement, then record');
+	}
+
 	public function test_lists_are_capped(): void
 	{
 		$fields            = $this->pickup_fields();
