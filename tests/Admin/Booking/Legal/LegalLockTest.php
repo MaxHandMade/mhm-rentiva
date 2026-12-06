@@ -134,6 +134,47 @@ final class LegalLockTest extends WP_UnitTestCase
 		$this->assertSame('2099-01-01', LegalLock::retain_until($id));
 	}
 
+	public function test_document_sealed_without_a_period_locks_once_a_period_is_set(): void
+	{
+		update_option('mhmrentiva_settings', array( 'mhmrentiva_legal_retention_years' => 0 ));
+		$id  = $this->booking('cancelled', 'unpaid');
+		$doc = $this->delivered_doc($id);
+		$this->assertNull($doc['retain_until']);
+		$this->assertFalse(LegalLock::is_locked($id));
+
+		update_option('mhmrentiva_settings', array( 'mhmrentiva_legal_retention_years' => 5 ));
+
+		$this->assertTrue(LegalLock::is_locked($id));
+		$this->assertSame(LegalRecord::retain_until((int) $doc['created_at']), LegalLock::retain_until($id));
+	}
+
+	public function test_a_started_lock_survives_a_status_moved_back(): void
+	{
+		$id = $this->booking('completed', 'paid');
+		$this->assertTrue(LegalLock::is_locked($id));
+
+		update_post_meta($id, '_mhmrentiva_status', 'cancelled');
+		update_post_meta($id, '_mhmrentiva_payment_status', 'unpaid');
+		do_action('mhmrentiva_booking_status_changed', $id, 'completed', 'cancelled');
+
+		$this->assertFalse(LegalLock::starts_for($id));
+		$this->assertTrue(LegalLock::is_locked($id));
+	}
+
+	public function test_an_old_booking_starts_from_its_rental_end(): void
+	{
+		$id  = $this->booking('completed', 'paid');
+		$end = strtotime('2020-03-10 12:00:00 UTC');
+		update_post_meta($id, '_mhmrentiva_end_ts', $end);
+
+		LegalLock::refresh($id);
+
+		$this->assertSame($end, (int) get_post_meta($id, LegalLock::STARTED_META, true));
+		$this->assertSame(LegalRecord::retain_until($end), LegalLock::retain_until($id));
+		// Five years from a 2020 rental have passed.
+		$this->assertFalse(LegalLock::is_locked($id));
+	}
+
 	public function test_developer_filter_releases_the_lock(): void
 	{
 		$id = $this->booking('completed', 'paid');

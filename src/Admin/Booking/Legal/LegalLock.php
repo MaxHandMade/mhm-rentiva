@@ -24,14 +24,16 @@ if ( ! defined( 'ABSPATH' ) ) {
  * until the retention period set on the site has run out, but only when it
  * went ahead: the renter was given one of its documents, or it was paid and
  * confirmed, started or completed. An unpaid booking that was cancelled, or a
- * draft, carries no lock.
+ * draft, carries no lock. Once it qualified (STARTED_META is written), it
+ * stays bound when its status or payment is moved back later.
  *
- * The period runs from the booking's latest sealed document; a booking with
- * none runs from the moment it first qualified, kept in STARTED_META. Its end
- * is the latest of: each document's own `retain_until`, the date kept in
- * RETAIN_META, and the date the current setting gives a booking without
- * documents. A date only moves forward: shortening the setting does not
- * shorten a date already reached.
+ * The period runs from the latest of its sealed documents and the moment it
+ * first qualified (for a booking read for the first time after its rental
+ * ended, the rental's end). Its end is the latest of: each document's own
+ * `retain_until` (a document sealed with no period set counts from its seal
+ * with the period set now), the date kept in RETAIN_META, and the date the
+ * current setting gives from the start. A date only moves forward:
+ * shortening the setting does not shorten a date already reached.
  *
  * An administrator may lift the lock (LegalLockUnlock). The lift stays: the
  * lock comes back only when a new document is sealed after it.
@@ -93,12 +95,12 @@ final class LegalLock {
 	 */
 	public static function refresh( $booking_id ): void {
 		$booking_id = (int) $booking_id;
-		if ( $booking_id <= 0 || self::BOOKING_TYPE !== get_post_type( $booking_id ) || ! self::starts_for( $booking_id ) ) {
+		if ( $booking_id <= 0 || self::BOOKING_TYPE !== get_post_type( $booking_id ) || ! self::qualifies( $booking_id ) ) {
 			return;
 		}
 
 		if ( '' === (string) get_post_meta( $booking_id, self::STARTED_META, true ) ) {
-			update_post_meta( $booking_id, self::STARTED_META, time() );
+			update_post_meta( $booking_id, self::STARTED_META, self::start_estimate( $booking_id ) );
 		}
 
 		if ( self::is_lifted( $booking_id ) ) {
@@ -131,7 +133,7 @@ final class LegalLock {
 	 * @param int|null $now        Unix time to judge at; now when null.
 	 */
 	public static function is_locked( int $booking_id, ?int $now = null ): bool {
-		if ( $booking_id <= 0 || self::BOOKING_TYPE !== get_post_type( $booking_id ) || ! self::starts_for( $booking_id ) ) {
+		if ( $booking_id <= 0 || self::BOOKING_TYPE !== get_post_type( $booking_id ) || ! self::qualifies( $booking_id ) ) {
 			return false;
 		}
 
@@ -164,7 +166,7 @@ final class LegalLock {
 	/**
 	 * The latest lift of the lock, or null.
 	 *
-	 * @return array{at:int,by:int,reason:string}|null
+	 * @return array{at:int,by:int,reason:string,docs:int|null}|null
 	 */
 	public static function last_unlock( int $booking_id ): ?array {
 		$last = null;
@@ -175,6 +177,7 @@ final class LegalLock {
 					'at'     => (int) $data['at'],
 					'by'     => (int) ( $data['by'] ?? 0 ),
 					'reason' => (string) ( $data['reason'] ?? '' ),
+					'docs'   => isset( $data['docs'] ) ? (int) $data['docs'] : null,
 				);
 			}
 		}
@@ -191,6 +194,9 @@ final class LegalLock {
 				'at'     => time(),
 				'by'     => $user_id,
 				'reason' => $reason,
+				// How many documents the lift was made against: one sealed
+				// later brings the lock back, even within the same second.
+				'docs'   => count( LegalRecord::all( $booking_id ) ),
 			),
 			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
 		);
@@ -203,14 +209,39 @@ final class LegalLock {
 	}
 
 	/**
-	 * Whether the latest lift came at or after the lock's base (the latest
-	 * document, or the start for a booking without documents). A lift in the
-	 * same second as the latest seal still counts: the seal was on screen.
+	 * Whether the booking is under the lock's rule: it qualifies now, or it
+	 * qualified once (its start is stored). A booking that went ahead stays
+	 * bound when its status or payment is later moved back; only a lift by
+	 * an administrator releases it early.
+	 */
+	private static function qualifies( int $booking_id ): bool {
+		return '' !== (string) get_post_meta( $booking_id, self::STARTED_META, true ) || self::starts_for( $booking_id );
+	}
+
+	/**
+	 * When a booking first qualified, as far as can be told now: the end of a
+	 * rental already over (a booking from before this check existed, read
+	 * for the first time), otherwise now.
+	 */
+	private static function start_estimate( int $booking_id ): int {
+		$end = (int) get_post_meta( $booking_id, '_mhmrentiva_end_ts', true );
+
+		return $end > 0 ? min( time(), $end ) : time();
+	}
+
+	/**
+	 * Whether an administrator lifted the lock and no document was sealed
+	 * since. Documents are only ever added to a kept booking, so the count
+	 * the lift was made against tells, even within the same second. (A lift
+	 * stored without that count is compared by time with the lock's base.)
 	 */
 	private static function is_lifted( int $booking_id ): bool {
 		$unlock = self::last_unlock( $booking_id );
 		if ( null === $unlock ) {
 			return false;
+		}
+		if ( null !== $unlock['docs'] ) {
+			return count( LegalRecord::all( $booking_id ) ) <= $unlock['docs'];
 		}
 		$base = self::base( $booking_id );
 
@@ -218,42 +249,41 @@ final class LegalLock {
 	}
 
 	/**
-	 * When the lock's period starts: the latest document's seal, otherwise the
-	 * moment the booking first qualified.
+	 * When the lock's period starts: the latest of the documents' seals and
+	 * the moment the booking first qualified.
 	 */
 	private static function base( int $booking_id ): ?int {
-		$latest = null;
+		$times = array();
 		foreach ( LegalRecord::all( $booking_id ) as $doc ) {
-			$latest = max( (int) ( $latest ?? 0 ), (int) ( $doc['created_at'] ?? 0 ) );
+			$times[] = (int) ( $doc['created_at'] ?? 0 );
 		}
-		if ( null !== $latest ) {
-			return $latest;
-		}
-
 		$started = (string) get_post_meta( $booking_id, self::STARTED_META, true );
+		if ( '' !== $started ) {
+			$times[] = (int) $started;
+		}
 
-		return '' === $started ? null : (int) $started;
+		return array() === $times ? null : max( $times );
 	}
 
 	/**
-	 * The date the documents and the current setting give, before the stored one.
+	 * The date the documents and the current setting give, before the stored
+	 * one. A document sealed while no period was set carries no date of its
+	 * own; it counts from its seal with the period set now.
 	 */
 	private static function computed_until( int $booking_id ): ?string {
 		$dates = array();
-		$docs  = LegalRecord::all( $booking_id );
-		foreach ( $docs as $doc ) {
-			if ( is_string( $doc['retain_until'] ?? null ) && self::is_date( $doc['retain_until'] ) ) {
-				$dates[] = $doc['retain_until'];
-			}
+		foreach ( LegalRecord::all( $booking_id ) as $doc ) {
+			$dates[] = is_string( $doc['retain_until'] ?? null ) && self::is_date( $doc['retain_until'] )
+				? $doc['retain_until']
+				: LegalRecord::retain_until( (int) ( $doc['created_at'] ?? 0 ) );
 		}
 
 		$started = (string) get_post_meta( $booking_id, self::STARTED_META, true );
-		if ( array() === $docs && '' !== $started ) {
-			$from = LegalRecord::retain_until( (int) $started );
-			if ( null !== $from ) {
-				$dates[] = $from;
-			}
+		if ( '' !== $started ) {
+			$dates[] = LegalRecord::retain_until( (int) $started );
 		}
+
+		$dates = array_filter( $dates );
 
 		return array() === $dates ? null : max( $dates );
 	}

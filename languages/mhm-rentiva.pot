@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-06T17:05:38+00:00\n"
+"POT-Creation-Date: 2026-12-06T17:30:11+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -12502,34 +12502,38 @@ msgstr ""
 msgid "Application log entry"
 msgstr ""
 
-#: src/Admin/Privacy/BookingEraser.php:81
+#: src/Admin/Privacy/BookingEraser.php:63
+msgid "The erasure stopped: earlier marks could not be cleared."
+msgstr ""
+
+#: src/Admin/Privacy/BookingEraser.php:89
 msgid "The erasure stopped: a booking could not be marked as kept."
 msgstr ""
 
 #. translators: 1: booking ID, 2: date the retention period ends
-#: src/Admin/Privacy/BookingEraser.php:89
+#: src/Admin/Privacy/BookingEraser.php:97
 #, php-format
 msgid "Booking #%1$d is kept whole until the retention period you set ends (%2$s). Ask again after that date to have it anonymised."
 msgstr ""
 
-#: src/Admin/Privacy/BookingEraser.php:99
+#: src/Admin/Privacy/BookingEraser.php:107
 msgid "The erasure stopped: a booking could not be marked as failed."
 msgstr ""
 
 #. translators: 1: booking ID, 2: comma-separated internal field group names.
-#: src/Admin/Privacy/BookingEraser.php:107
+#: src/Admin/Privacy/BookingEraser.php:115
 #, php-format
 msgid "Booking #%1$d could not be fully anonymised (%2$s); run the erasure again in 15 minutes."
 msgstr ""
 
 #. translators: %d: number of further bookings not listed.
-#: src/Admin/Privacy/BookingEraser.php:136
+#: src/Admin/Privacy/BookingEraser.php:144
 #, php-format
 msgid " (+%d more)"
 msgstr ""
 
 #. translators: 1: number of bookings, 2: list of booking numbers.
-#: src/Admin/Privacy/BookingEraser.php:140
+#: src/Admin/Privacy/BookingEraser.php:148
 #, php-format
 msgid "%1$d active booking kept: %2$s"
 msgid_plural "%1$d active bookings kept: %2$s"
@@ -12537,18 +12541,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of bookings.
-#: src/Admin/Privacy/BookingEraser.php:151
+#: src/Admin/Privacy/BookingEraser.php:159
 #, php-format
 msgid "%d booking could not be fully anonymised in the last 15 minutes; run the erasure again in 15 minutes."
 msgid_plural "%d bookings could not be fully anonymised in the last 15 minutes; run the erasure again in 15 minutes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Privacy/BookingEraser.php:158
+#: src/Admin/Privacy/BookingEraser.php:166
 msgid "Linked WooCommerce orders keep their billing details according to the WooCommerce privacy setting."
 msgstr ""
 
-#: src/Admin/Privacy/BookingEraser.php:162
+#: src/Admin/Privacy/BookingEraser.php:170
 msgid "The user account was not deleted; delete it from the Users screen if needed."
 msgstr ""
 
@@ -12683,7 +12687,7 @@ msgid "Bookings are kept for our accounts. When you ask us to erase your data, y
 msgstr ""
 
 #: src/Admin/Privacy/PolicyText.php:49
-msgid "If a retention period is set, a booking with legal documents is kept whole until that period ends. An erasure request made before then is closed with the booking marked as retained; ask again after the period to have it anonymised."
+msgid "If a retention period is set, a booking that went ahead (one you were given a document of, or one that was paid and confirmed) is kept whole until that period ends. An erasure request made before then is closed with the booking marked as retained; ask again after the period to have it anonymised."
 msgstr ""
 
 #: src/Admin/Privacy/PolicyText.php:51
@@ -15674,21 +15678,29 @@ msgid "About"
 msgstr ""
 
 #. translators: %s: Database index name.
-#: src/Admin/Utilities/Uninstall/Uninstaller.php:188
+#: src/Admin/Utilities/Uninstall/Uninstaller.php:189
 #, php-format
 msgid "Failed to remove retired database index %s."
 msgstr ""
 
-#: src/Admin/Utilities/Uninstall/Uninstaller.php:489
-msgid "All plugin data has been removed successfully"
-msgstr ""
-
-#: src/Admin/Utilities/Uninstall/Uninstaller.php:490
+#: src/Admin/Utilities/Uninstall/Uninstaller.php:491
 msgid "Uninstall completed with some errors"
 msgstr ""
 
+#. translators: %d: number of bookings kept for their retention period
+#: src/Admin/Utilities/Uninstall/Uninstaller.php:495
+#, php-format
+msgid "Plugin data was removed; %d booking was kept with its own records until its retention period ends."
+msgid_plural "Plugin data was removed; %d bookings were kept with their own records until their retention period ends."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/Utilities/Uninstall/Uninstaller.php:498
+msgid "All plugin data has been removed successfully"
+msgstr ""
+
 #. translators: %s: Database table name.
-#: src/Admin/Utilities/Uninstall/Uninstaller.php:523
+#: src/Admin/Utilities/Uninstall/Uninstaller.php:531
 #, php-format
 msgid "Failed to remove database table %s."
 msgstr ""

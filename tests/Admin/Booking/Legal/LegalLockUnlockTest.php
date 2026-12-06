@@ -130,14 +130,13 @@ final class LegalLockUnlockTest extends WP_UnitTestCase
 		$this->submit('Court order');
 		$this->assertFalse(LegalLock::is_locked($this->booking));
 
-		// The unlock and the next seal can fall in the same second.
-		$rows = get_post_meta($this->booking, LegalLock::UNLOCK_META, false);
-		$row  = json_decode((string) $rows[0], true);
-		$row['at'] -= 10;
-		delete_post_meta($this->booking, LegalLock::UNLOCK_META);
-		add_post_meta($this->booking, LegalLock::UNLOCK_META, wp_slash((string) wp_json_encode($row)));
-
+		// Sealed in the same second as the lift: the lift was made against
+		// the earlier document, so the new one brings the lock back.
 		LegalRecord::seal($this->booking, 'handover_return', array( 'note' => 'y' ), 'req-r2');
+		$rows = get_post_meta($this->booking, LegalRecord::META, false);
+		$this->assertCount(2, $rows);
+		$new = json_decode((string) end($rows), true);
+		$this->assertLessThanOrEqual(1, abs((int) $new['created_at'] - (int) json_decode((string) get_post_meta($this->booking, LegalLock::UNLOCK_META, true), true)['at']));
 
 		$this->assertTrue(LegalLock::is_locked($this->booking));
 	}

@@ -42,7 +42,7 @@ final class UninstallerLegalLockTest extends WP_UnitTestCase
 		$no_ddl = static fn (string $query): string => preg_match('/^\s*(DROP|ALTER|TRUNCATE)\b/i', $query) ? 'SELECT 1' : $query;
 		add_filter('query', $no_ddl, 9999);
 		try {
-			Uninstaller::uninstall_direct(false);
+			$out = Uninstaller::uninstall_direct(false);
 		} finally {
 			remove_filter('query', $no_ddl, 9999);
 		}
@@ -54,5 +54,6 @@ final class UninstallerLegalLockTest extends WP_UnitTestCase
 		$this->assertInstanceOf(\WP_Post::class, get_post($locked));
 		$this->assertSame($before, get_post_meta($locked));
 		$this->assertNull(get_post($free), 'The sweep did not run, so sparing the locked booking proves nothing.');
+		$this->assertSame(1, $out['results']['bookings_kept']);
 	}
 }

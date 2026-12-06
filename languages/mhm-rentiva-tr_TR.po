@@ -21521,5 +21521,17 @@ msgid "Booking #%1$d is kept whole until the retention period you set ends (%2$s
 msgstr "#%1$d numaralı rezervasyon, belirlediğiniz saklama süresi bitene kadar (%2$s) bütün olarak saklanır. Anonimleştirilmesi için bu tarihten sonra yeniden talepte bulunun."
 
 #: src/Admin/Privacy/PolicyText.php:49
-msgid "If a retention period is set, a booking with legal documents is kept whole until that period ends. An erasure request made before then is closed with the booking marked as retained; ask again after the period to have it anonymised."
-msgstr "Bir saklama süresi belirlenmişse, yasal belgeleri olan rezervasyon bu süre bitene kadar bütün olarak saklanır. Bu tarihten önce yapılan silme talebi, rezervasyon saklanıyor olarak işaretlenerek kapatılır; anonimleştirilmesi için süre bittikten sonra yeniden talepte bulunun."
+msgid "If a retention period is set, a booking that went ahead (one you were given a document of, or one that was paid and confirmed) is kept whole until that period ends. An erasure request made before then is closed with the booking marked as retained; ask again after the period to have it anonymised."
+msgstr "Bir saklama süresi belirlenmişse, gerçekleşen bir rezervasyon (size belgesi verilmiş ya da ödenip onaylanmış olan) bu süre bitene kadar bütün olarak saklanır. Bu tarihten önce yapılan silme talebi, rezervasyon saklanıyor olarak işaretlenerek kapatılır; anonimleştirilmesi için süre bittikten sonra yeniden talepte bulunun."
+
+#: src/Admin/Privacy/BookingEraser.php:63
+msgid "The erasure stopped: earlier marks could not be cleared."
+msgstr "Silme işlemi durduruldu: önceki işaretler temizlenemedi."
+
+#. translators: %d: number of bookings kept for their retention period
+#: src/Admin/Utilities/Uninstall/Uninstaller.php:495
+#, php-format
+msgid "Plugin data was removed; %d booking was kept with its own records until its retention period ends."
+msgid_plural "Plugin data was removed; %d bookings were kept with their own records until their retention period ends."
+msgstr[0] "Eklenti verileri kaldırıldı; %d rezervasyon, saklama süresi bitene kadar kendi kayıtlarıyla tutuldu."
+msgstr[1] "Eklenti verileri kaldırıldı; %d rezervasyon, saklama süresi bitene kadar kendi kayıtlarıyla tutuldu."

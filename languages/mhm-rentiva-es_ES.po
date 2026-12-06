@@ -17444,5 +17444,17 @@ msgid "Booking #%1$d is kept whole until the retention period you set ends (%2$s
 msgstr "La reserva #%1$d se conserva íntegra hasta que termine el plazo de conservación que has fijado (%2$s). Vuelve a solicitarlo después de esa fecha para que se anonimice."
 
 #: src/Admin/Privacy/PolicyText.php:49
-msgid "If a retention period is set, a booking with legal documents is kept whole until that period ends. An erasure request made before then is closed with the booking marked as retained; ask again after the period to have it anonymised."
-msgstr "Si se fija un plazo de conservación, una reserva con documentos legales se conserva íntegra hasta que termine ese plazo. Una solicitud de eliminación hecha antes se cierra con la reserva marcada como conservada; vuelve a solicitarlo después del plazo para que se anonimice."
+msgid "If a retention period is set, a booking that went ahead (one you were given a document of, or one that was paid and confirmed) is kept whole until that period ends. An erasure request made before then is closed with the booking marked as retained; ask again after the period to have it anonymised."
+msgstr "Si se fija un plazo de conservación, una reserva que se llevó a cabo (una de la que se te entregó un documento, o una pagada y confirmada) se conserva íntegra hasta que termine ese plazo. Una solicitud de eliminación hecha antes se cierra con la reserva marcada como conservada; vuelve a solicitarlo después del plazo para que se anonimice."
+
+#: src/Admin/Privacy/BookingEraser.php:63
+msgid "The erasure stopped: earlier marks could not be cleared."
+msgstr "La eliminación se detuvo: no se pudieron borrar las marcas anteriores."
+
+#. translators: %d: number of bookings kept for their retention period
+#: src/Admin/Utilities/Uninstall/Uninstaller.php:495
+#, php-format
+msgid "Plugin data was removed; %d booking was kept with its own records until its retention period ends."
+msgid_plural "Plugin data was removed; %d bookings were kept with their own records until their retention period ends."
+msgstr[0] "Se eliminaron los datos del plugin; %d reserva se conservó con sus propios registros hasta que termine su plazo de conservación."
+msgstr[1] "Se eliminaron los datos del plugin; %d reservas se conservaron con sus propios registros hasta que termine su plazo de conservación."

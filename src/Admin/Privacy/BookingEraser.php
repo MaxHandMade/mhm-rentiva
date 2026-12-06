@@ -56,11 +56,19 @@ final class BookingEraser {
 
 		if ( 1 === $page ) {
 			$result = self::page_one_notes( $email, $subject_user_id, $result );
+			// A run starts with no "kept" marks of its own: an earlier run's
+			// marks must not hide a booking (its lock may since have been
+			// lifted, or it is to be reported again).
+			if ( ! self::clear_retained_marks( $email ) ) {
+				$result['messages'][] = __( 'The erasure stopped: earlier marks could not be cleared.', 'mhm-rentiva' );
+				$result['done']       = true;
+
+				return $result;
+			}
 		}
 
-		// Page one also takes the bookings an earlier run kept for their
-		// retention period, so each request says so again; later pages leave
-		// out the ones this run already kept, so the queue moves on.
+		// Later pages leave out the bookings this run already kept for their
+		// retention period, so the queue moves on.
 		$queue = BookingMatcher::ids( $email, 1 === $page ? 'queue' : 'queue_next', self::PER_PAGE );
 		foreach ( $queue as $booking_id ) {
 			$left = BookingAnonymizer::anonymize( $booking_id, $subject_user_id, $email );
@@ -163,6 +171,34 @@ final class BookingEraser {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Remove the "kept" marks on every booking of the address. True when none
+	 * is left.
+	 *
+	 * @param string $email Requested address.
+	 * @return bool
+	 */
+	private static function clear_retained_marks( string $email ): bool {
+		global $wpdb;
+
+		$offset = 0;
+		do {
+			$ids  = BookingMatcher::ids( $email, 'all', 500, $offset );
+			$read = count( $ids );
+			if ( $read > 0 ) {
+				$in = implode( ', ', array_map( 'intval', $ids ) );
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in is a list of integers; the meta cache is cleared below.
+				$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE meta_key = %s AND post_id IN ( {$in} )", LegalLock::RETAINED_MARK ) );
+				foreach ( $ids as $id ) {
+					wp_cache_delete( $id, 'post_meta' );
+				}
+			}
+			$offset += 500;
+		} while ( 500 === $read );
+
+		return 0 === BookingMatcher::count( $email, 'retained' );
 	}
 
 	/**

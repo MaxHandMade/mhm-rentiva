@@ -38,7 +38,7 @@ final class BookingMatcher {
 		'_mhmrentiva_contact_email',
 	);
 
-	private const SCOPES = array( 'all', 'queue', 'queue_next', 'active', 'recently_marked' );
+	private const SCOPES = array( 'all', 'queue', 'queue_next', 'active', 'recently_marked', 'retained' );
 
 	public const SUBJECT_KEY = '_mhmrentiva_privacy_subject';
 
@@ -49,8 +49,9 @@ final class BookingMatcher {
 	 *
 	 * @param string $email  Requested address (raw).
 	 * @param string $scope  'all' | 'queue' (closed, not recently marked) | 'queue_next' (the
-	 *                       queue without the bookings recently kept for their
-	 *                       retention period) | 'active' | 'recently_marked'.
+	 *                       queue without the bookings this erasure run kept for
+	 *                       their retention period) | 'active' | 'recently_marked'
+	 *                       | 'retained' (carrying a "kept" mark).
 	 * @param int    $limit  Max rows.
 	 * @param int    $offset Rows to skip (over the distinct, filtered IDs).
 	 * @return int[]
@@ -179,8 +180,9 @@ final class BookingMatcher {
 
 		switch ( $scope ) {
 			case 'queue_next':
-				$since  = time() - ErasureMarker::WINDOW;
-				$where .= " AND NOT EXISTS ( SELECT 1 FROM {$wpdb->postmeta} mr WHERE mr.post_id = p.ID AND mr.meta_key = '" . \MHMRentiva\Admin\Booking\Legal\LegalLock::RETAINED_MARK . "' AND CAST( mr.meta_value AS UNSIGNED ) > " . (int) $since . ' )';
+				// The eraser clears these marks when a run starts (page one),
+				// so a mark here is this run's.
+				$where .= ' AND NOT ' . self::sql_retained();
 				// The rest is the queue's.
 			case 'queue':
 				// An erased booking leaves the queue by its marker, not by its
@@ -196,8 +198,21 @@ final class BookingMatcher {
 			case 'recently_marked':
 				$where .= ' AND ' . ErasureMarker::sql_recently_marked( 'p' );
 				break;
+			case 'retained':
+				$where .= ' AND ' . self::sql_retained();
+				break;
 		}
 
 		return $where;
+	}
+
+	/**
+	 * SQL predicate: the booking `p` carries an erasure run's "kept for its
+	 * retention period" mark.
+	 */
+	private static function sql_retained(): string {
+		global $wpdb;
+
+		return "EXISTS ( SELECT 1 FROM {$wpdb->postmeta} mr WHERE mr.post_id = p.ID AND mr.meta_key = '" . \MHMRentiva\Admin\Booking\Legal\LegalLock::RETAINED_MARK . "' )";
 	}
 }

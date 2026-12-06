@@ -171,6 +171,7 @@ final class Uninstaller {
 		$results = array(
 			'options_deleted'      => 0,
 			'posts_deleted'        => 0,
+			'bookings_kept'        => 0,
 			'postmeta_deleted'     => 0,
 			'tables_dropped'       => 0,
 			'cron_jobs_cleared'    => 0,
@@ -192,7 +193,8 @@ final class Uninstaller {
 
 		// 0. Bookings kept for their retention period stay, with every meta
 		// row. Read first: step 1 deletes the setting the lock reads.
-		$kept = self::locked_booking_ids();
+		$kept                     = self::locked_booking_ids();
+		$results['bookings_kept'] = count( $kept );
 
 		// 1. Delete all options - using prepare for LIKE patterns
 		$options = $wpdb->get_col(
@@ -485,9 +487,15 @@ final class Uninstaller {
 		return array(
 			'success' => empty( $results['errors'] ),
 			'results' => $results,
-			'message' => empty( $results['errors'] )
-				? __( 'All plugin data has been removed successfully', 'mhm-rentiva' )
-				: __( 'Uninstall completed with some errors', 'mhm-rentiva' ),
+			'message' => ! empty( $results['errors'] )
+				? __( 'Uninstall completed with some errors', 'mhm-rentiva' )
+				: ( $results['bookings_kept'] > 0
+					? sprintf(
+						/* translators: %d: number of bookings kept for their retention period */
+						_n( 'Plugin data was removed; %d booking was kept with its own records until its retention period ends.', 'Plugin data was removed; %d bookings were kept with their own records until their retention period ends.', $results['bookings_kept'], 'mhm-rentiva' ),
+						$results['bookings_kept']
+					)
+					: __( 'All plugin data has been removed successfully', 'mhm-rentiva' ) ),
 		);
 	}
 

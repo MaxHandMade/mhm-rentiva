@@ -177,6 +177,32 @@ final class BookingEraserLegalLockTest extends WP_UnitTestCase
 		$this->assertStringContainsString('#' . end($ids), implode(' ', $second['messages']));
 	}
 
+	/**
+	 * A mark left by an earlier run does not hide a booking whose lock was
+	 * lifted since: a run starts by clearing the address's marks.
+	 */
+	public function test_an_earlier_runs_mark_does_not_hide_a_lifted_booking(): void
+	{
+		$ids = array();
+		for ($i = 0; $i < 51; $i++) {
+			$ids[] = $this->locked_booking();
+		}
+		BookingEraser::erase('guest@example.test', 1);
+		BookingEraser::erase('guest@example.test', 2);
+		$last = end($ids);
+		$this->assertNotSame('', get_post_meta($last, LegalLock::RETAINED_MARK, true));
+
+		LegalLock::lift($last, 1, 'Court order');
+		$this->assertFalse(LegalLock::is_locked($last));
+
+		$first = BookingEraser::erase('guest@example.test', 1);
+		$this->assertFalse($first['done']);
+		$second = BookingEraser::erase('guest@example.test', 2);
+
+		$this->assertTrue($second['items_removed']);
+		$this->assertFalse(BookingMatcher::matches($last, 'guest@example.test'));
+	}
+
 	public function test_locked_booking_attachments_untouched(): void
 	{
 		$id         = $this->locked_booking();
