@@ -26,6 +26,10 @@ src/Admin/Booking/Core/Handler.php
 src/Admin/Booking/Core/Hooks.php
 src/Admin/Booking/Core/PaymentView.php
 src/Admin/Booking/Core/Status.php
+src/Admin/Booking/Handover/HandoverAjax.php
+src/Admin/Booking/Handover/HandoverMetaBox.php
+src/Admin/Booking/Handover/HandoverRecord.php
+src/Admin/Booking/Handover/HandoverRenderer.php
 src/Admin/Booking/Helpers/BookingConflicts.php
 src/Admin/Booking/Helpers/BookingMetaReader.php
 src/Admin/Booking/Helpers/BookingMutex.php

@@ -20769,10 +20769,6 @@ msgstr "Elden verildi olarak işaretle"
 msgid "version %d"
 msgstr "sürüm %d"
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:243
-msgid "Not yet."
-msgstr "Henüz yok."
-
 #: src/Admin/Booking/Legal/DocumentsMetaBox.php:263
 msgid "Copy not given"
 msgstr "Nüsha verilmedi"
@@ -20884,3 +20880,574 @@ msgstr "#%s numaralı rezervasyonunuzun kira sözleşmesi nüshası, kabul etti�
 #: templates/emails/rental-agreement-copy-customer.html.php:37
 msgid "Some details of your booking changed after you accepted the agreement. The changes are listed below."
 msgstr "Sözleşmeyi kabul ettikten sonra rezervasyonunuzun bazı bilgileri değişti. Değişiklikler aşağıda listelenmiştir."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:130
+msgid "Recorded: the printed copies were handed to the renter."
+msgstr "Kaydedildi: basılı nüshalar kiracıya verildi."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:304
+msgid "This record was already issued. To change it, make a correction."
+msgstr "Bu tutanak zaten düzenlendi. Değiştirmek için düzeltme yapın."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:307
+msgid "A newer version of this record exists. Reload the page."
+msgstr "Bu tutanağın daha yeni bir sürümü var. Sayfayı yenileyin."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:311
+msgid "The renter has not received a handover record for this booking. Give a reason to issue the return record without one."
+msgstr "Kiracı bu rezervasyon için teslim tutanağı almadı. İade tutanağını teslim tutanağı olmadan düzenlemek için bir neden yazın."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:323
+msgid "Enter the date and time."
+msgstr "Tarih ve saati girin."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:330
+msgid "Some details are empty. Fill them in, or give a reason to issue the record without them."
+msgstr "Bazı bilgiler boş. Doldurun ya da tutanağı bunlar olmadan düzenlemek için bir neden yazın."
+
+#. translators: 1: document name, 2: version number
+#: src/Admin/Booking/Handover/HandoverAjax.php:388
+#, php-format
+msgid "%1$s version %2$d issued."
+msgstr "%1$s, %2$d. sürüm düzenlendi."
+
+#. translators: 1: document name, 2: staff member's name
+#: src/Admin/Booking/Handover/HandoverAjax.php:529
+#, php-format
+msgid "%1$s: printed copy handed to the renter (confirmed by %2$s)."
+msgstr "%1$s: basılı nüsha kiracıya verildi (onaylayan: %2$s)."
+
+#. translators: %s: document name
+#: src/Admin/Booking/Handover/HandoverAjax.php:532
+#, php-format
+msgid "%s: sent in test mode; it did not reach the renter."
+msgstr "%s: test kipinde gönderildi; kiracıya ulaşmadı."
+
+#. translators: %s: document name
+#: src/Admin/Booking/Handover/HandoverAjax.php:535
+#, php-format
+msgid "%s: sent to the renter by e-mail."
+msgstr "%s: kiracıya e-postayla gönderildi."
+
+#. translators: %s: document name
+#: src/Admin/Booking/Handover/HandoverAjax.php:538
+#, php-format
+msgid "%s: the e-mail could not be sent."
+msgstr "%s: e-posta gönderilemedi."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:561
+msgid "Print the copy, hand it to the renter, then confirm it below."
+msgstr "Nüshayı yazdırın, kiracıya verin, ardından aşağıdan onaylayın."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:572
+msgid "The record was sent to the renter by e-mail."
+msgstr "Tutanak kiracıya e-postayla gönderildi."
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:580
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:130
+msgid "This booking is cancelled or refunded; no record can be issued for it."
+msgstr "Bu rezervasyon iptal edilmiş veya iade edilmiş; bunun için tutanak düzenlenemez."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:39
+msgid "Handover and return"
+msgstr "Teslim ve iade"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:63
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:431
+msgid "Where on the vehicle"
+msgstr "Araçta nerede"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:64
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:431
+msgid "What it looks like"
+msgstr "Nasıl görünüyor"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:65
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:431
+msgid "Fault"
+msgstr "Arıza"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:66
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:496
+msgid "Additional driver's name"
+msgstr "Ek sürücünün adı"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:67
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:497
+msgid "Licence seen"
+msgstr "Ehliyet görüldü"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:68
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:498
+msgid "Licence class fits the vehicle"
+msgstr "Ehliyet sınıfı araca uygun"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:69
+msgid "Choose at least one way to give the record."
+msgstr "Tutanağı vermek için en az bir yol seçin."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:125
+msgid "Handover"
+msgstr "Teslim"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:125
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:126
+msgid "Not given"
+msgstr "Verilmedi"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:126
+msgid "Waiting for the handover record"
+msgstr "Teslim tutanağı bekleniyor"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:150
+msgid "Sealed, not given to the renter yet"
+msgstr "Mühürlendi, kiracıya henüz verilmedi"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:161
+msgid "This booking has no agreement acceptance record (the agreement was switched off, or the booking was entered by staff), so there is no copy to give."
+msgstr "Bu rezervasyonda sözleşme kabul kaydı yok (sözleşme onayı kapalıydı ya da rezervasyonu personel girdi); bu nedenle verilecek nüsha yok."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:162
+msgid "The renter has not received a handover record for this booking. Without one, the condition the vehicle was handed over in is not on record."
+msgstr "Kiracı bu rezervasyon için teslim tutanağı almadı. Tutanak olmadan aracın hangi durumda teslim edildiği kayıtlı değildir."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:163
+msgid "The renter was not there when the vehicle was returned, and the record is not being e-mailed to them."
+msgstr "Araç iade edilirken kiracı orada değildi ve tutanak kendisine e-postayla gönderilmiyor."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:164
+msgid "Items found in the vehicle are listed on the record."
+msgstr "Araçta bulunan eşyalar tutanakta listelenir."
+
+#. translators: %s: booking status
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:188
+#, php-format
+msgid "Status: %s"
+msgstr "Durum: %s"
+
+#. translators: %s: date and time
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:191
+#, php-format
+msgid "Pickup %s"
+msgstr "Teslim alma %s"
+
+#. translators: 1: version number, 2: short fingerprint
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:213
+#: src/Admin/Booking/Handover/HandoverRenderer.php:222
+#, php-format
+msgid "version %1$d · fingerprint %2$s"
+msgstr "sürüm %1$d · parmak izi %2$s"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:227
+msgid "Mark as handed over on paper"
+msgstr "Basılı olarak elden verildi işaretle"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:229
+msgid "Send by e-mail"
+msgstr "E-postayla gönder"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:234
+msgid "The renter does not have this record yet. Send it by e-mail, or print it, hand it over and confirm it here."
+msgstr "Kiracıda bu tutanak henüz yok. E-postayla gönderin ya da yazdırıp verin ve burada onaylayın."
+
+#. translators: %d: the version number a correction opens
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:245
+#, php-format
+msgid "Make a correction (opens version %d)"
+msgstr "Düzeltme yap (%d. sürümü açar)"
+
+#. translators: 1: the new version number, 2: the current version number
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:251
+#, php-format
+msgid "Version %2$d stays valid until version %1$d is issued."
+msgstr "%1$d. sürüm düzenlenene kadar %2$d. sürüm geçerli kalır."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:270
+msgid "Rental agreement copy"
+msgstr "Kiralama sözleşmesi nüshası"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:275
+msgid "Vehicle and time"
+msgstr "Araç ve zaman"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:277
+#: src/Admin/Booking/Handover/HandoverRenderer.php:76
+msgid "Handed over at"
+msgstr "Teslim edilme zamanı"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:278
+msgid "Place"
+msgstr "Yer"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:279
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:326
+msgid "Odometer (km)"
+msgstr "Kilometre sayacı (km)"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:286
+msgid "Damage and faults already on the vehicle"
+msgstr "Araçta önceden bulunan hasarlar ve arızalar"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:287
+msgid "Add damage"
+msgstr "Hasar ekle"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:287
+#: src/Admin/Booking/Handover/HandoverRenderer.php:152
+msgid "No damage recorded."
+msgstr "Kayıtlı hasar yok."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:288
+#: src/Admin/Booking/Handover/HandoverRenderer.php:84
+msgid "Faults"
+msgstr "Arızalar"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:289
+msgid "Add fault"
+msgstr "Arıza ekle"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:289
+#: src/Admin/Booking/Handover/HandoverRenderer.php:84
+msgid "No fault recorded."
+msgstr "Kayıtlı arıza yok."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:292
+msgid "Equipment check"
+msgstr "Ekipman kontrolü"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:293
+#: src/Admin/Booking/Handover/HandoverRenderer.php:209
+msgid "Drivers"
+msgstr "Sürücüler"
+
+#. translators: %s: booking status name
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:296
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:358
+#, php-format
+msgid "Set the booking status to \"%s\""
+msgstr "Rezervasyon durumunu \"%s\" yap"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:300
+msgid "Give the agreement and the handover record"
+msgstr "Sözleşmeyi ve teslim tutanağını ver"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:301
+msgid "Issue the handover record"
+msgstr "Teslim tutanağını düzenle"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:301
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:360
+msgid "Issue the correction"
+msgstr "Düzeltmeyi düzenle"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:302
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:360
+msgid "Give it to the renter"
+msgstr "Kiracıya ver"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:320
+msgid "Reason to issue the return record without it"
+msgstr "İade tutanağını bu olmadan düzenleme nedeni"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:324
+msgid "At handover"
+msgstr "Teslimde"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:324
+msgid "At return"
+msgstr "İadede"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:325
+#: src/Admin/Booking/Handover/HandoverRenderer.php:71
+msgid "Taken back at"
+msgstr "Geri alınma zamanı"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:329
+msgid "At handover and at return"
+msgstr "Teslimde ve iadede"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:334
+#: src/Admin/Booking/Handover/HandoverRenderer.php:147
+msgid "at handover"
+msgstr "teslimde"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:340
+#: src/Admin/Booking/Handover/HandoverRenderer.php:82
+msgid "Damage"
+msgstr "Hasar"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:342
+msgid "Add new damage"
+msgstr "Yeni hasar ekle"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:342
+msgid "No new damage recorded."
+msgstr "Kayıtlı yeni hasar yok."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:349
+msgid "Return details"
+msgstr "İade bilgileri"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:350
+msgid "Contactless return (the renter left the vehicle)"
+msgstr "Temassız iade (kiracı aracı bırakıp gitti)"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:351
+msgid "When the renter left it"
+msgstr "Kiracının bıraktığı zaman"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:353
+#: src/Admin/Booking/Handover/HandoverRenderer.php:88
+msgid "Items found in the vehicle"
+msgstr "Araçta bulunan eşyalar"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:360
+msgid "Issue the return record"
+msgstr "İade tutanağını düzenle"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:372
+msgid "A copy signed on paper was received (not available in this version)"
+msgstr "Kâğıt üzerinde imzalı bir nüsha alındı (bu sürümde kullanılamaz)"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:373
+msgid "Continue without the agreement copy"
+msgstr "Sözleşme nüshası olmadan devam et"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:374
+msgid "The reason is written on the record."
+msgstr "Neden tutanağa yazılır."
+
+#. translators: %s: how the copy reached the renter
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:382
+#, php-format
+msgid "The renter has the agreement copy: %s."
+msgstr "Kiracıda sözleşme nüshası var: %s."
+
+#. translators: 1: date and time the renter accepted, 2: agreement version number
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:391
+#, php-format
+msgid "The renter accepted the agreement online on %1$s (version %2$d). The copy has not been given yet; the action below gives the copy first, then the handover record."
+msgstr "Kiracı sözleşmeyi %1$s tarihinde çevrim içi kabul etti (sürüm %2$d). Nüsha henüz verilmedi; aşağıdaki işlem önce nüshayı, ardından teslim tutanağını verir."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:405
+msgid "Full"
+msgstr "Dolu"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:414
+#: src/Admin/Booking/Handover/HandoverRenderer.php:50
+msgid "Charge level"
+msgstr "Şarj düzeyi"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:414
+#: src/Admin/Booking/Handover/HandoverRenderer.php:50
+msgid "Fuel level"
+msgstr "Yakıt düzeyi"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:451
+msgid "No equipment is listed for this vehicle."
+msgstr "Bu araç için listelenmiş ekipman yok."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:467
+msgid "The list comes from the vehicle's equipment. An unticked item is recorded as missing at handover."
+msgstr "Liste aracın ekipmanından gelir. İşaretlenmemiş bir öğe, teslimde eksik olarak kaydedilir."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:495
+#: src/Admin/Booking/Handover/HandoverRenderer.php:200
+msgid "renter"
+msgstr "kiracı"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:502
+msgid "Add an additional driver"
+msgstr "Ek sürücü ekle"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:504
+msgid "The licence number is not recorded in this version; only that the licence was seen."
+msgstr "Ehliyet numarası bu sürümde kaydedilmez; yalnızca ehliyetin görüldüğü kaydedilir."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:514
+#: src/Admin/Booking/Handover/HandoverRenderer.php:92
+msgid "Staff member"
+msgstr "Personel"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:515
+msgid "Note (optional)"
+msgstr "Not (isteğe bağlı)"
+
+#. translators: %s: masked e-mail address
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:529
+#, php-format
+msgid "Send by e-mail → %s"
+msgstr "E-postayla gönder → %s"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:533
+msgid "Send by e-mail — the booking has no e-mail address"
+msgstr "E-postayla gönder — rezervasyonda e-posta adresi yok"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:534
+msgid "Printed copy (print it and hand it over)"
+msgstr "Basılı nüsha (yazdırıp elden verin)"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:542
+msgid "Reason for leaving them empty"
+msgstr "Boş bırakma nedeni"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:543
+msgid "The record is not blocked; the reason stays on it."
+msgstr "Tutanak engellenmez; neden tutanakta kalır."
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:546
+msgid "An issued record cannot be changed; a correction opens a new version."
+msgstr "Düzenlenmiş bir tutanak değiştirilemez; düzeltme yeni bir sürüm açar."
+
+#. translators: %d: number of damage items
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:584
+#, php-format
+msgid "%d damage item"
+msgid_plural "%d damage items"
+msgstr[0] "%d hasar kalemi"
+msgstr[1] "%d hasar kalemi"
+
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:586
+msgid "contactless return"
+msgstr "temassız iade"
+
+#. translators: %s: staff member's name
+#: src/Admin/Booking/Handover/HandoverMetaBox.php:590
+#, php-format
+msgid "by %s"
+msgstr "%s tarafından"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:52
+msgid "Intermediary platform"
+msgstr "Aracı platform"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:73
+msgid "Contactless return: left by the renter at"
+msgstr "Temassız iade: kiracının bıraktığı zaman"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:78
+msgid "Odometer"
+msgstr "Kilometre sayacı"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:94
+msgid "Report damage or a fault to"
+msgstr "Hasar veya arızayı şuraya bildirin"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:96
+msgid "Handover record"
+msgstr "Teslim tutanağı"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:100
+msgid "Issued without the agreement copy, because"
+msgstr "Sözleşme nüshası olmadan düzenlendi, çünkü"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:101
+msgid "Issued without a handover record, because"
+msgstr "Teslim tutanağı olmadan düzenlendi, çünkü"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:102
+msgid "Some details left empty, because"
+msgstr "Bazı bilgiler boş bırakıldı, çünkü"
+
+#. translators: %s: the business's contact for damage and faults
+#: src/Admin/Booking/Handover/HandoverRenderer.php:114
+#, php-format
+msgid "If you disagree with anything on this record, tell us through %s."
+msgstr "Bu tutanaktaki herhangi bir şeye katılmıyorsanız, bunu %s üzerinden bize bildirin."
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:147
+msgid "new"
+msgstr "yeni"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:157
+msgid "No damage was recorded other than what was listed at handover."
+msgstr "Teslimde listelenenler dışında hasar kaydedilmedi."
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:184
+msgid "present"
+msgstr "mevcut"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:184
+msgid "missing"
+msgstr "eksik"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:203
+msgid "licence seen"
+msgstr "ehliyet görüldü"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:203
+msgid "licence not seen"
+msgstr "ehliyet görülmedi"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:204
+msgid "class fits the vehicle"
+msgstr "sınıf araca uygun"
+
+#: src/Admin/Booking/Handover/HandoverRenderer.php:204
+msgid "class not checked"
+msgstr "sınıf kontrol edilmedi"
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:254
+msgid "Not yet — issued from the Handover and return box."
+msgstr "Henüz yok — Teslim ve iade kutusundan düzenlenir."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:154
+msgid "The booking changed after the renter accepted the agreement, and the list of changes could not be stored. Do not hand over this copy; try again."
+msgstr "Kiracı sözleşmeyi kabul ettikten sonra rezervasyon değişti ve değişiklik listesi saklanamadı. Bu nüshayı vermeyin; yeniden deneyin."
+
+#: src/Admin/Emails/Core/Templates.php:119
+msgid "Vehicle handover record — booking #{{booking.order_id}}"
+msgstr "Araç teslim tutanağı — rezervasyon #{{booking.order_id}}"
+
+#: src/Admin/Emails/Core/Templates.php:123
+msgid "Vehicle return record — booking #{{booking.order_id}}"
+msgstr "Araç iade tutanağı — rezervasyon #{{booking.order_id}}"
+
+#: src/Admin/Emails/Core/Templates.php:161
+msgid "Vehicle Handover Record (Customer)"
+msgstr "Araç Teslim Tutanağı (Müşteri)"
+
+#: src/Admin/Emails/Core/Templates.php:162
+msgid "Vehicle Return Record (Customer)"
+msgstr "Araç İade Tutanağı (Müşteri)"
+
+#. translators: %s: booking number.
+#: templates/emails/handover-pickup-customer.html.php:27
+#, php-format
+msgid "Here is the record of the vehicle as it was handed to you for booking #%s. Please check it and keep it."
+msgstr "#%s numaralı rezervasyon için aracın size teslim edildiği haliyle tutanağı aşağıdadır. Lütfen kontrol edin ve saklayın."
+
+#. translators: %s: booking number.
+#: templates/emails/handover-return-customer.html.php:27
+#, php-format
+msgid "Here is the record of the vehicle as it was returned for booking #%s. Please check it and keep it."
+msgstr "#%s numaralı rezervasyon için aracın iade edildiği haliyle tutanağı aşağıdadır. Lütfen kontrol edin ve saklayın."
+
+msgid "The record is too long."
+msgstr "Tutanak çok uzun."
+
+msgid "Mark the printed agreement and record as handed over"
+msgstr "Basılı sözleşmeyi ve tutanağı elden verildi olarak işaretle"
+
+#, php-format
+msgid "The values at handover are from version %1$d, the one the renter received. Version %2$d has not been given to the renter."
+msgstr "Teslimdeki değerler kiracının aldığı %1$d. sürümden geliyor. %2$d. sürüm kiracıya verilmedi."
+
+msgid "The e-mail is being sent by another request, or could not be started. Check again in a moment."
+msgstr "E-postayı başka bir istek gönderiyor ya da gönderim başlatılamadı. Birazdan yeniden bakın."
+
+msgctxt "handover box tab: the vehicle coming back"
+msgid "Return"
+msgstr "İade"
+
+msgctxt "written justification for going on without something"
+msgid "Reason"
+msgstr "Gerekçe"
+
+#. translators: a percentage, 0 to 100
+#, php-format
+msgid "%d %%"
+msgstr "%%%d"
+
+msgid "The renter does not have this record yet. Print it, hand it over and confirm it here."
+msgstr "Kiracıda bu tutanak henüz yok. Yazdırıp elden verin ve burada onaylayın."

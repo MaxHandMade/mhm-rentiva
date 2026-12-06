@@ -304,6 +304,9 @@ final class DatabaseCleaner {
 			'_mhmrentiva_features_order',
 			'_mhmrentiva_gallery_images',
 			'_mhmrentiva_guests',
+			// When the renter first received the booking's handover and return records.
+			'_mhmrentiva_handover_pickup_delivered_at',
+			'_mhmrentiva_handover_return_delivered_at',
 			'_mhmrentiva_ip_address',
 			'_mhmrentiva_is_read',
 			'_mhmrentiva_is_remaining_payment',

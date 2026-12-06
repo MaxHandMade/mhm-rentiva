@@ -90,6 +90,12 @@ parameters:
 		-
 			message: '#^Constant MHMRENTIVA_PLUGIN_URL not found\.$#'
 			identifier: constant.notFound
+			count: 2
+			path: src/Admin/Booking/Handover/HandoverMetaBox.php
+
+		-
+			message: '#^Constant MHMRENTIVA_PLUGIN_URL not found\.$#'
+			identifier: constant.notFound
 			count: 1
 			path: src/Admin/Booking/Legal/DocumentsMetaBox.php
 

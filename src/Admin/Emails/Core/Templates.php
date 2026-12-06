@@ -115,6 +115,14 @@ final class Templates {
 				'subject' => __( 'Your copy of the rental agreement — booking #{{booking.order_id}}', 'mhm-rentiva' ),
 				'file'    => 'rental-agreement-copy-customer',
 			),
+			'handover_pickup_customer'        => array(
+				'subject' => __( 'Vehicle handover record — booking #{{booking.order_id}}', 'mhm-rentiva' ),
+				'file'    => 'handover-pickup-customer',
+			),
+			'handover_return_customer'        => array(
+				'subject' => __( 'Vehicle return record — booking #{{booking.order_id}}', 'mhm-rentiva' ),
+				'file'    => 'handover-return-customer',
+			),
 		);
 
 		return apply_filters( 'mhmrentiva_email_registry', $registry );
@@ -150,6 +158,8 @@ final class Templates {
 			'remaining_hold_customer'         => __( 'Booking Changed: Remaining Payment (Customer)', 'mhm-rentiva' ),
 			'remaining_late_payment_customer' => __( 'Payment Received After Cancellation (Customer)', 'mhm-rentiva' ),
 			'rental_agreement_copy_customer'  => __( 'Rental Agreement Copy (Customer)', 'mhm-rentiva' ),
+			'handover_pickup_customer'        => __( 'Vehicle Handover Record (Customer)', 'mhm-rentiva' ),
+			'handover_return_customer'        => __( 'Vehicle Return Record (Customer)', 'mhm-rentiva' ),
 		);
 
 		/**

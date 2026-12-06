@@ -45,6 +45,7 @@ assets/css/admin/database-cleanup.css
 assets/css/admin/deposit-management.css
 assets/css/admin/elementor-editor.css
 assets/css/admin/email-templates.css
+assets/css/admin/handover.css
 assets/css/admin/hide-wp-chrome.css
 assets/css/admin/log-metabox.css
 assets/css/admin/manual-booking-meta.css
@@ -121,6 +122,7 @@ assets/js/admin/database-cleanup.js
 assets/js/admin/deposit-management.js
 assets/js/admin/elementor-editor.js
 assets/js/admin/email-templates.js
+assets/js/admin/handover.js
 assets/js/admin/legal-documents.js
 assets/js/admin/log-metabox.js
 assets/js/admin/manual-booking-meta.js
@@ -378,6 +380,10 @@ src/Admin/Booking/Core/Handler.php
 src/Admin/Booking/Core/Hooks.php
 src/Admin/Booking/Core/PaymentView.php
 src/Admin/Booking/Core/Status.php
+src/Admin/Booking/Handover/HandoverAjax.php
+src/Admin/Booking/Handover/HandoverMetaBox.php
+src/Admin/Booking/Handover/HandoverRecord.php
+src/Admin/Booking/Handover/HandoverRenderer.php
 src/Admin/Booking/Helpers/BookingConflicts.php
 src/Admin/Booking/Helpers/BookingMetaReader.php
 src/Admin/Booking/Helpers/BookingMutex.php
@@ -751,6 +757,8 @@ templates/emails/booking-created-customer.html.php
 templates/emails/booking-reminder-customer.html.php
 templates/emails/booking-status-changed-admin.html.php
 templates/emails/booking-status-changed-customer.html.php
+templates/emails/handover-pickup-customer.html.php
+templates/emails/handover-return-customer.html.php
 templates/emails/offline-receipt-uploaded-admin.html.php
 templates/emails/offline-verified-approved-customer.html.php
 templates/emails/offline-verified-rejected-customer.html.php

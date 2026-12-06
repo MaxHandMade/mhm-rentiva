@@ -270,6 +270,17 @@ final class AgreementCopy {
 	}
 
 	/**
+	 * The addendum already sealed for the changes as the booking stands now;
+	 * null when nothing changed or no addendum was sealed for these changes.
+	 * Seals nothing.
+	 */
+	public static function sealed_addendum_for_now( int $booking_id, array $agreement ): ?array {
+		$changes = self::diff_since_acceptance( $booking_id, $agreement );
+
+		return array() === $changes ? null : self::sealed_addendum( $booking_id, $agreement, $changes );
+	}
+
+	/**
 	 * The addenda sealed against one agreement, oldest first.
 	 *
 	 * @return array<int, array>
