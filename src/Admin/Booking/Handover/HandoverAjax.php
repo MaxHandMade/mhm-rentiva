@@ -156,7 +156,7 @@ final class HandoverAjax {
 	 * @param bool                 $set_status  Move the booking to In progress (handover) or Completed (return).
 	 * @param array<string, string> $reasons    Written reasons to go on without something: 'agreement',
 	 *                                          'missing_fields', 'no_pickup_doc'.
-	 * @return array{doc:array,deliveries:array<int, array>,print_doc_ids:string[],print_url:string,badge:string}|WP_Error
+	 * @return array{doc:array,deliveries:array<int, array>,print_doc_ids:string[],print_url:string,badge:string,email_waiting:bool}|WP_Error
 	 */
 	public static function issue( int $booking_id, string $type, array $fields, array $methods, string $request_key, bool $set_status, array $reasons ): array|WP_Error {
 		$methods     = array_values( array_intersect( self::METHODS, $methods ) );
@@ -188,7 +188,12 @@ final class HandoverAjax {
 			}
 		}
 
-		if ( in_array( 'email', $methods, true ) && self::claim_email( $booking_id, $doc ) ) {
+		$email_waiting = false;
+		if ( in_array( 'email', $methods, true ) && ! self::emailed( $booking_id, $doc ) && ! self::claim_email( $booking_id, $doc ) ) {
+			// Another request is sending it, or the right to send could not be
+			// taken; nothing is sent here.
+			$email_waiting = true;
+		} elseif ( in_array( 'email', $methods, true ) && ! self::emailed( $booking_id, $doc ) ) {
 			try {
 				$row                = LegalDelivery::send_email( $booking_id, $doc, self::TEMPLATES[ $type ] );
 				$row['request_key'] = $request_key;
@@ -208,6 +213,7 @@ final class HandoverAjax {
 			'print_doc_ids' => $package,
 			'print_url'     => array() === $package ? '' : LegalPrintEndpoint::url( $booking_id, self::printable( $booking_id, $package ) ),
 			'badge'         => HandoverMetaBox::badge( $booking_id, $doc ),
+			'email_waiting' => $email_waiting,
 		);
 	}
 
@@ -494,8 +500,10 @@ final class HandoverAjax {
 	 * Whether this request may send the record's e-mail: none went out yet
 	 * and no other request is sending it. Decided under the booking's lock,
 	 * so two requests that found the same sealed record send one e-mail; the
-	 * e-mail itself goes after the lock. The claim lapses after two minutes,
-	 * so a request that died while sending does not block a retry for long.
+	 * e-mail itself goes after the lock. The claim lapses after ten minutes,
+	 * longer than a mail server may take, so a request that died while
+	 * sending does not block a retry for good. A claim that could not be
+	 * stored gives no right to send.
 	 */
 	private static function claim_email( int $booking_id, array $doc ): bool {
 		try {
@@ -507,9 +515,7 @@ final class HandoverAjax {
 					if ( self::emailed( $booking_id, $doc ) || false !== get_transient( $key ) ) {
 						return false;
 					}
-					set_transient( $key, time(), 2 * MINUTE_IN_SECONDS );
-
-					return true;
+					return set_transient( $key, time(), 10 * MINUTE_IN_SECONDS );
 				},
 				BookingMutex::waitSeconds( $booking_id )
 			);
@@ -639,11 +645,14 @@ final class HandoverAjax {
 	/**
 	 * The line the box shows after issuing.
 	 *
-	 * @param array{doc:array,deliveries:array<int, array>,print_doc_ids:string[]} $result
+	 * @param array{doc:array,deliveries:array<int, array>,print_doc_ids:string[],email_waiting?:bool} $result
 	 */
 	private static function message( array $result ): string {
 		if ( array() !== $result['print_doc_ids'] ) {
 			return __( 'Print the copy, hand it to the renter, then confirm it below.', 'mhm-rentiva' );
+		}
+		if ( true === ( $result['email_waiting'] ?? false ) ) {
+			return __( 'The e-mail is being sent by another request, or could not be started. Check again in a moment.', 'mhm-rentiva' );
 		}
 		foreach ( $result['deliveries'] as $row ) {
 			if ( 'email' === $row['method'] && true !== $row['mail_ok'] ) {

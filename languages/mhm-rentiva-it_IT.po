@@ -17359,3 +17359,6 @@ msgstr "Segna il contratto e il verbale stampati come consegnati"
 #, php-format
 msgid "The values at handover are from version %1$d, the one the renter received. Version %2$d has not been given to the renter."
 msgstr "I valori alla consegna provengono dalla versione %1$d, quella ricevuta dal locatario. La versione %2$d non gli è stata consegnata."
+
+msgid "The e-mail is being sent by another request, or could not be started. Check again in a moment."
+msgstr "L’e-mail è in invio da un’altra richiesta oppure non è stato possibile avviarla. Ricontrolla tra poco."

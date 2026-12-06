@@ -21436,3 +21436,6 @@ msgstr "Basılı sözleşmeyi ve tutanağı elden verildi olarak işaretle"
 #, php-format
 msgid "The values at handover are from version %1$d, the one the renter received. Version %2$d has not been given to the renter."
 msgstr "Teslimdeki değerler kiracının aldığı %1$d. sürümden geliyor. %2$d. sürüm kiracıya verilmedi."
+
+msgid "The e-mail is being sent by another request, or could not be started. Check again in a moment."
+msgstr "E-postayı başka bir istek gönderiyor ya da gönderim başlatılamadı. Birazdan yeniden bakın."

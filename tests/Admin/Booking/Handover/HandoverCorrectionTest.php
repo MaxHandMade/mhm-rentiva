@@ -108,9 +108,10 @@ final class HandoverCorrectionTest extends WP_UnitTestCase
 		$first = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $this->pickup_fields(), array( 'printed' ), 'pickup-1', false, array( 'agreement' => 'x' ));
 		set_transient('mhmrentiva_handover_mail_' . md5($first['doc']['doc_id']), time(), 120);
 
-		HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, array(), array( 'email' ), 'pickup-1', false, array());
+		$waiting = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, array(), array( 'email' ), 'pickup-1', false, array());
 
 		$this->assertSame(array(), $this->mails);
+		$this->assertTrue($waiting['email_waiting'], 'the screen does not say it was sent');
 		delete_transient('mhmrentiva_handover_mail_' . md5($first['doc']['doc_id']));
 	}
 

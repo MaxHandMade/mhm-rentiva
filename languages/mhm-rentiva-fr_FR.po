@@ -17359,3 +17359,6 @@ msgstr "Marquer le contrat et le procès-verbal imprimés comme remis"
 #, php-format
 msgid "The values at handover are from version %1$d, the one the renter received. Version %2$d has not been given to the renter."
 msgstr "Les valeurs à la remise proviennent de la version %1$d, celle que le locataire a reçue. La version %2$d ne lui a pas été remise."
+
+msgid "The e-mail is being sent by another request, or could not be started. Check again in a moment."
+msgstr "L’e-mail est envoyé par une autre requête ou n’a pas pu être lancé. Vérifiez à nouveau dans un instant."

@@ -17359,3 +17359,6 @@ msgstr "Marcar el contrato y el acta impresos como entregados"
 #, php-format
 msgid "The values at handover are from version %1$d, the one the renter received. Version %2$d has not been given to the renter."
 msgstr "Los valores de la entrega son de la versión %1$d, la que recibió el arrendatario. La versión %2$d no se le ha entregado."
+
+msgid "The e-mail is being sent by another request, or could not be started. Check again in a moment."
+msgstr "Otra solicitud está enviando el correo electrónico o no se pudo iniciar el envío. Vuelva a comprobarlo en un momento."

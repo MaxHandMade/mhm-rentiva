@@ -17359,3 +17359,6 @@ msgstr "Gedruckten Vertrag und Protokoll als übergeben markieren"
 #, php-format
 msgid "The values at handover are from version %1$d, the one the renter received. Version %2$d has not been given to the renter."
 msgstr "Die Werte bei der Übergabe stammen aus Version %1$d, die der Mieter erhalten hat. Version %2$d wurde dem Mieter nicht übergeben."
+
+msgid "The e-mail is being sent by another request, or could not be started. Check again in a moment."
+msgstr "Die E-Mail wird von einer anderen Anfrage gesendet oder konnte nicht gestartet werden. Prüfen Sie es gleich noch einmal."

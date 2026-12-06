@@ -17359,3 +17359,6 @@ msgstr "Marcar o contrato e o termo impressos como entregues"
 #, php-format
 msgid "The values at handover are from version %1$d, the one the renter received. Version %2$d has not been given to the renter."
 msgstr "Os valores na entrega são da versão %1$d, a que o locatário recebeu. A versão %2$d não foi entregue ao locatário."
+
+msgid "The e-mail is being sent by another request, or could not be started. Check again in a moment."
+msgstr "O e-mail está sendo enviado por outra solicitação ou não pôde ser iniciado. Verifique novamente em instantes."
