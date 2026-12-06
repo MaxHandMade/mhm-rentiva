@@ -76,8 +76,36 @@ final class DocumentsMetaBox {
 
 	public static function render( \WP_Post $post ): void {
 		echo '<div class="mhm-legal-docs" data-mhm-legal-docs data-booking="' . esc_attr( (string) $post->ID ) . '">';
-		echo wp_kses_post( self::render_html( (int) $post->ID ) );
+		echo wp_kses( self::render_html( (int) $post->ID ), self::allowed_html() );
 		echo '</div>';
+	}
+
+	/**
+	 * Post markup, plus the lift form's fields: they name the form printed in
+	 * the page footer (the editor's own form encloses the box).
+	 *
+	 * @return array<string, array<string, bool>>
+	 */
+	private static function allowed_html(): array {
+		$allowed = wp_kses_allowed_html( 'post' );
+		foreach ( array( 'textarea', 'button' ) as $tag ) {
+			$allowed[ $tag ] = array_merge(
+				$allowed[ $tag ] ?? array(),
+				array(
+					'form'      => true,
+					'required'  => true,
+					'maxlength' => true,
+					'type'      => true,
+					'name'      => true,
+					'rows'      => true,
+					'class'     => true,
+					'id'        => true,
+					'disabled'  => true,
+				)
+			);
+		}
+
+		return $allowed;
 	}
 
 	/**
@@ -90,6 +118,11 @@ final class DocumentsMetaBox {
 		$html .= self::agreement( $booking_id );
 		$html .= self::record_row( $booking_id, 'handover_pickup' );
 		$html .= self::record_row( $booking_id, 'handover_return' );
+
+		$lock = LegalLockUnlock::box_html( $booking_id );
+		if ( '' !== $lock ) {
+			$html .= self::row( __( 'Retention', 'mhm-rentiva' ), '', $lock );
+		}
 
 		return $html;
 	}

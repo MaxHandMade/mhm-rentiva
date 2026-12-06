@@ -43,6 +43,8 @@ final class CancelListenerCensusTest extends TestCase
 		'mhmrentiva_booking_status_changed > Hooks::invalidate_customer_figures'        => array( false, false ),
 		// Appends to _mhmrentiva_booking_history.
 		'mhmrentiva_booking_status_changed > BookingMeta::auto_add_status_change_note'  => array( false, true ),
+		// Writes the retention lock's start and date (booking meta, no lock).
+		'mhmrentiva_booking_status_changed > LegalLock::refresh'                        => array( false, true ),
 		// E-mails.
 		'mhmrentiva_booking_status_changed > BookingNotifications::on_status_changed'   => array( false, false ),
 		// On cancel: cancels the booking's unpaid checkout order; that order's

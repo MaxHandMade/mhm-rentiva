@@ -17374,3 +17374,87 @@ msgstr "%d%%"
 
 msgid "The renter does not have this record yet. Print it, hand it over and confirm it here."
 msgstr "O locatário ainda não tem este termo. Imprima-o, entregue-o e confirme aqui."
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:124
+msgid "Retention"
+msgstr "Retenção"
+
+#: src/Admin/Booking/Legal/LegalLockGuard.php:54
+msgid "Booking kept"
+msgstr "Reserva mantida"
+
+#. translators: %s: date the retention period ends
+#: src/Admin/Booking/Legal/LegalLockGuard.php:99
+#, php-format
+msgid "This booking cannot be deleted until the retention period you set ends (%s)."
+msgstr "Esta reserva não pode ser excluída até o fim do prazo de retenção que você definiu (%s)."
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:75
+msgid "Write why the retention lock is lifted."
+msgstr "Escreva por que o bloqueio de retenção está sendo removido."
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:82
+msgid "The rental is in progress. The retention lock can be lifted after the vehicle is returned."
+msgstr "A locação está em andamento. O bloqueio de retenção pode ser removido depois que o veículo for devolvido."
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:95
+msgid "The retention lock could not be lifted. Try again."
+msgstr "Não foi possível remover o bloqueio de retenção. Tente novamente."
+
+#. translators: %s: the administrator's reason
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:105
+#, php-format
+msgid "Retention lock lifted. Reason: %s"
+msgstr "Bloqueio de retenção removido. Justificativa: %s"
+
+#. translators: 1: date and time, 2: user name, 3: reason
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:135
+#, php-format
+msgid "Retention lock lifted %1$s by %2$s: %3$s"
+msgstr "Bloqueio de retenção removido em %1$s por %2$s: %3$s"
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:151
+msgid "The retention lock can be lifted after the vehicle is returned."
+msgstr "O bloqueio de retenção pode ser removido depois que o veículo for devolvido."
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:156
+msgid "Lift the retention lock"
+msgstr "Remover o bloqueio de retenção"
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:157
+msgid "Only when the documents no longer need to be kept, for example by a court or authority decision. The lift is recorded with your name and reason."
+msgstr "Somente quando os documentos não precisarem mais ser mantidos, por exemplo por decisão judicial ou de uma autoridade. A remoção é registrada com seu nome e a justificativa."
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:158
+msgid "Reason"
+msgstr "Justificativa"
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:160
+msgid "Lift the lock"
+msgstr "Remover o bloqueio"
+
+#: src/Admin/Privacy/BookingEraser.php:81
+msgid "The erasure stopped: a booking could not be marked as kept."
+msgstr "A exclusão foi interrompida: não foi possível marcar uma reserva como mantida."
+
+#. translators: 1: booking ID, 2: date the retention period ends
+#: src/Admin/Privacy/BookingEraser.php:89
+#, php-format
+msgid "Booking #%1$d is kept whole until the retention period you set ends (%2$s). Ask again after that date to have it anonymised."
+msgstr "A reserva #%1$d é mantida integralmente até o fim do prazo de retenção que você definiu (%2$s). Faça a solicitação novamente após essa data para que ela seja anonimizada."
+
+#: src/Admin/Privacy/PolicyText.php:49
+msgid "If a retention period is set, a booking that went ahead (one you were given a document of, or one that was paid and confirmed) is kept whole until that period ends. An erasure request made before then is closed with the booking marked as retained; ask again after the period to have it anonymised."
+msgstr "Se um prazo de retenção estiver definido, uma reserva que se concretizou (uma da qual você recebeu um documento, ou uma paga e confirmada) é mantida integralmente até o fim desse prazo. Uma solicitação de exclusão feita antes é encerrada com a reserva marcada como mantida; faça a solicitação novamente após o prazo para que ela seja anonimizada."
+
+#: src/Admin/Privacy/BookingEraser.php:63
+msgid "The erasure stopped: earlier marks could not be cleared."
+msgstr "A exclusão foi interrompida: não foi possível limpar as marcações anteriores."
+
+#. translators: %d: number of bookings kept for their retention period
+#: src/Admin/Utilities/Uninstall/Uninstaller.php:495
+#, php-format
+msgid "Plugin data was removed; %d booking was kept with its own records until its retention period ends."
+msgid_plural "Plugin data was removed; %d bookings were kept with their own records until their retention period ends."
+msgstr[0] "Os dados do plugin foram removidos; %d reserva foi mantida com seus próprios registros até o fim do seu prazo de retenção."
+msgstr[1] "Os dados do plugin foram removidos; %d reservas foram mantidas com seus próprios registros até o fim do seu prazo de retenção."

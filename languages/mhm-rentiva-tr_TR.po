@@ -21451,3 +21451,87 @@ msgstr "%%%d"
 
 msgid "The renter does not have this record yet. Print it, hand it over and confirm it here."
 msgstr "Kiracıda bu tutanak henüz yok. Yazdırıp elden verin ve burada onaylayın."
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:124
+msgid "Retention"
+msgstr "Saklama"
+
+#: src/Admin/Booking/Legal/LegalLockGuard.php:54
+msgid "Booking kept"
+msgstr "Rezervasyon saklanıyor"
+
+#. translators: %s: date the retention period ends
+#: src/Admin/Booking/Legal/LegalLockGuard.php:99
+#, php-format
+msgid "This booking cannot be deleted until the retention period you set ends (%s)."
+msgstr "Bu rezervasyon, belirlediğiniz saklama süresi bitene kadar silinemez (%s)."
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:75
+msgid "Write why the retention lock is lifted."
+msgstr "Saklama kilidinin neden kaldırıldığını yazın."
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:82
+msgid "The rental is in progress. The retention lock can be lifted after the vehicle is returned."
+msgstr "Kiralama devam ediyor. Saklama kilidi, araç iade edildikten sonra kaldırılabilir."
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:95
+msgid "The retention lock could not be lifted. Try again."
+msgstr "Saklama kilidi kaldırılamadı. Yeniden deneyin."
+
+#. translators: %s: the administrator's reason
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:105
+#, php-format
+msgid "Retention lock lifted. Reason: %s"
+msgstr "Saklama kilidi kaldırıldı. Gerekçe: %s"
+
+#. translators: 1: date and time, 2: user name, 3: reason
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:135
+#, php-format
+msgid "Retention lock lifted %1$s by %2$s: %3$s"
+msgstr "Saklama kilidi %1$s tarihinde %2$s tarafından kaldırıldı: %3$s"
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:151
+msgid "The retention lock can be lifted after the vehicle is returned."
+msgstr "Saklama kilidi, araç iade edildikten sonra kaldırılabilir."
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:156
+msgid "Lift the retention lock"
+msgstr "Saklama kilidini kaldır"
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:157
+msgid "Only when the documents no longer need to be kept, for example by a court or authority decision. The lift is recorded with your name and reason."
+msgstr "Yalnızca belgelerin artık saklanması gerekmediğinde, örneğin bir mahkeme ya da kurum kararıyla kullanın. Kaldırma işlemi adınız ve gerekçenizle kaydedilir."
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:158
+msgid "Reason"
+msgstr "Gerekçe"
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:160
+msgid "Lift the lock"
+msgstr "Kilidi kaldır"
+
+#: src/Admin/Privacy/BookingEraser.php:81
+msgid "The erasure stopped: a booking could not be marked as kept."
+msgstr "Silme işlemi durduruldu: bir rezervasyon saklanıyor olarak işaretlenemedi."
+
+#. translators: 1: booking ID, 2: date the retention period ends
+#: src/Admin/Privacy/BookingEraser.php:89
+#, php-format
+msgid "Booking #%1$d is kept whole until the retention period you set ends (%2$s). Ask again after that date to have it anonymised."
+msgstr "#%1$d numaralı rezervasyon, belirlediğiniz saklama süresi bitene kadar (%2$s) bütün olarak saklanır. Anonimleştirilmesi için bu tarihten sonra yeniden talepte bulunun."
+
+#: src/Admin/Privacy/PolicyText.php:49
+msgid "If a retention period is set, a booking that went ahead (one you were given a document of, or one that was paid and confirmed) is kept whole until that period ends. An erasure request made before then is closed with the booking marked as retained; ask again after the period to have it anonymised."
+msgstr "Bir saklama süresi belirlenmişse, gerçekleşen bir rezervasyon (size belgesi verilmiş ya da ödenip onaylanmış olan) bu süre bitene kadar bütün olarak saklanır. Bu tarihten önce yapılan silme talebi, rezervasyon saklanıyor olarak işaretlenerek kapatılır; anonimleştirilmesi için süre bittikten sonra yeniden talepte bulunun."
+
+#: src/Admin/Privacy/BookingEraser.php:63
+msgid "The erasure stopped: earlier marks could not be cleared."
+msgstr "Silme işlemi durduruldu: önceki işaretler temizlenemedi."
+
+#. translators: %d: number of bookings kept for their retention period
+#: src/Admin/Utilities/Uninstall/Uninstaller.php:495
+#, php-format
+msgid "Plugin data was removed; %d booking was kept with its own records until its retention period ends."
+msgid_plural "Plugin data was removed; %d bookings were kept with their own records until their retention period ends."
+msgstr[0] "Eklenti verileri kaldırıldı; %d rezervasyon, saklama süresi bitene kadar kendi kayıtlarıyla tutuldu."
+msgstr[1] "Eklenti verileri kaldırıldı; %d rezervasyon, saklama süresi bitene kadar kendi kayıtlarıyla tutuldu."

@@ -401,6 +401,9 @@ src/Admin/Booking/Legal/BusinessIdentity.php
 src/Admin/Booking/Legal/DocumentsMetaBox.php
 src/Admin/Booking/Legal/LegalDelivery.php
 src/Admin/Booking/Legal/LegalDocRenderer.php
+src/Admin/Booking/Legal/LegalLock.php
+src/Admin/Booking/Legal/LegalLockGuard.php
+src/Admin/Booking/Legal/LegalLockUnlock.php
 src/Admin/Booking/Legal/LegalPrintEndpoint.php
 src/Admin/Booking/Legal/LegalRecord.php
 src/Admin/Booking/ListTable/BookingColumns.php

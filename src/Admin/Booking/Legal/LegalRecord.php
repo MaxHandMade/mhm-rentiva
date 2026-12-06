@@ -237,7 +237,7 @@ final class LegalRecord {
 	 * setting's years after the seal, from the start of the following day in
 	 * the site's time zone. Null when no retention period is set.
 	 */
-	private static function retain_until( int $created_at ): ?string {
+	public static function retain_until( int $created_at ): ?string {
 		$years = (int) SettingsCore::get( 'mhmrentiva_legal_retention_years', 0 );
 		if ( $years <= 0 ) {
 			return null;

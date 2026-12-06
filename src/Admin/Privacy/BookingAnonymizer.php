@@ -92,6 +92,12 @@ final class BookingAnonymizer {
 	 * @return string[] Empty on full success.
 	 */
 	public static function anonymize( int $booking_id, int $subject_user_id, string $request_email = '' ): array {
+		// A booking kept for its retention period is left exactly as it is,
+		// so it still matches its person when the period has run out.
+		if ( \MHMRentiva\Admin\Booking\Legal\LegalLock::is_locked( $booking_id ) ) {
+			return array( \MHMRentiva\Admin\Booking\Legal\LegalLock::RETENTION );
+		}
+
 		$customer_id = (int) get_post_meta( $booking_id, '_mhmrentiva_customer_user_id', true );
 		$text        = (string) wp_privacy_anonymize_data( 'text' );
 

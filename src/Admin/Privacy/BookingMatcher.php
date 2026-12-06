@@ -38,7 +38,7 @@ final class BookingMatcher {
 		'_mhmrentiva_contact_email',
 	);
 
-	private const SCOPES = array( 'all', 'queue', 'active', 'recently_marked' );
+	private const SCOPES = array( 'all', 'queue', 'queue_next', 'active', 'recently_marked', 'retained' );
 
 	public const SUBJECT_KEY = '_mhmrentiva_privacy_subject';
 
@@ -48,7 +48,10 @@ final class BookingMatcher {
 	 * Matching booking IDs, ascending.
 	 *
 	 * @param string $email  Requested address (raw).
-	 * @param string $scope  'all' | 'queue' (closed, not recently marked) | 'active' | 'recently_marked'.
+	 * @param string $scope  'all' | 'queue' (closed, not recently marked) | 'queue_next' (the
+	 *                       queue without the bookings this erasure run kept for
+	 *                       their retention period) | 'active' | 'recently_marked'
+	 *                       | 'retained' (carrying a "kept" mark).
 	 * @param int    $limit  Max rows.
 	 * @param int    $offset Rows to skip (over the distinct, filtered IDs).
 	 * @return int[]
@@ -78,14 +81,31 @@ final class BookingMatcher {
 	 * @return int
 	 */
 	public static function count( string $email, string $scope ): int {
+		// A count that could not be read is 0 here, as it always was; a
+		// caller that must tell the two apart uses count_or_null().
+		return (int) self::count_or_null( $email, $scope );
+	}
+
+	/**
+	 * Number of matching bookings in a scope, or null when the count could
+	 * not be read. A COUNT always returns one row, so no row means the query
+	 * failed (or a `query` filter emptied it) -- never "none".
+	 *
+	 * @param string $email Requested address (raw).
+	 * @param string $scope See ids().
+	 * @return int|null
+	 */
+	public static function count_or_null( string $email, string $scope ): ?int {
 		global $wpdb;
 
 		$where = self::where( $email, $scope );
 		if ( null === $where ) {
-			return 0;
+			return null;
 		}
 
-		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} p WHERE {$where}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery -- $where is prepared in where().
+		$count = $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} p WHERE {$where}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery -- $where is prepared in where().
+
+		return null === $count || '' !== (string) $wpdb->last_error ? null : (int) $count;
 	}
 
 	/**
@@ -176,6 +196,11 @@ final class BookingMatcher {
 		);
 
 		switch ( $scope ) {
+			case 'queue_next':
+				// The eraser clears these marks when a run starts (page one),
+				// so a mark here is this run's.
+				$where .= ' AND NOT ' . self::sql_retained();
+				// The rest is the queue's.
 			case 'queue':
 				// An erased booking leaves the queue by its marker, not by its
 				// e-mail changing: core's anonymous address is the fixed
@@ -190,8 +215,21 @@ final class BookingMatcher {
 			case 'recently_marked':
 				$where .= ' AND ' . ErasureMarker::sql_recently_marked( 'p' );
 				break;
+			case 'retained':
+				$where .= ' AND ' . self::sql_retained();
+				break;
 		}
 
 		return $where;
+	}
+
+	/**
+	 * SQL predicate: the booking `p` carries an erasure run's "kept for its
+	 * retention period" mark.
+	 */
+	private static function sql_retained(): string {
+		global $wpdb;
+
+		return "EXISTS ( SELECT 1 FROM {$wpdb->postmeta} mr WHERE mr.post_id = p.ID AND mr.meta_key = '" . \MHMRentiva\Admin\Booking\Legal\LegalLock::RETAINED_MARK . "' )";
 	}
 }

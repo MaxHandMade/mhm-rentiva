@@ -81,6 +81,8 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Booking/Helpers/BookingConflicts::upcoming_booking_ids'                 => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
 		'Admin/Booking/Helpers/CancellationHandler::status_refusal'                    => array( self::LIFECYCLE, 1 ),
 		'Admin/Booking/Helpers/CancellationHandler::user_can_cancel'                   => array( self::LIFECYCLE, 1 ),
+		// Eligibility for the retention lock; payment is read from PaymentView.
+		'Admin/Booking/Legal/LegalLock::starts_for'                                    => array( self::LIFECYCLE, 1 ),
 		'Admin/Booking/ListTable/BookingColumns::add_booking_stats_cards'              => array( self::DISPLAY, 2 ),
 		'Admin/Booking/ListTable/BookingColumns::add_completed_row_class'              => array( self::DISPLAY, 1 ),
 		'Admin/Booking/ListTable/BookingColumns::get_booking_stats'                    => array( self::LIFECYCLE, 4 ), // A count of completed bookings.

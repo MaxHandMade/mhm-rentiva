@@ -322,10 +322,13 @@ final class DatabaseCleaner {
 			'_mhmrentiva_layout_version_timestamp_previous',
 			'_mhmrentiva_legacy_status',
 			'_mhmrentiva_legacy_thread_uuid',
-			// Sealed legal documents on bookings, their delivery rows and the retention date.
+			// Sealed legal documents on bookings, their delivery rows and the
+			// retention lock (date, start, lifts).
 			'_mhmrentiva_legal_delivery',
 			'_mhmrentiva_legal_doc',
+			'_mhmrentiva_legal_lock_started_at',
 			'_mhmrentiva_legal_retain_until',
+			'_mhmrentiva_legal_unlock',
 			'_mhmrentiva_listing_action',
 			'_mhmrentiva_listing_applied_at',
 			'_mhmrentiva_listing_vehicle_id',
@@ -389,6 +392,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_prepayment_notice',
 			'_mhmrentiva_price_per_day',
 			'_mhmrentiva_privacy_erase_failed',
+			'_mhmrentiva_privacy_retained_at',
 			'_mhmrentiva_privacy_subject',
 			'_mhmrentiva_read_at',
 			'_mhmrentiva_receipt_attachment_id',

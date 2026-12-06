@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Privacy;
 
+use MHMRentiva\Admin\Booking\Legal\LegalLock;
+use MHMRentiva\Admin\Booking\Legal\LegalLockGuard;
 use MHMRentiva\Admin\Utilities\Dashboard\DashboardPage;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -54,14 +56,50 @@ final class BookingEraser {
 
 		if ( 1 === $page ) {
 			$result = self::page_one_notes( $email, $subject_user_id, $result );
+			// A run starts with no "kept" marks of its own: an earlier run's
+			// marks must not hide a booking (its lock may since have been
+			// lifted, or it is to be reported again).
+			if ( ! self::clear_retained_marks( $email ) ) {
+				// Nothing was anonymised: the person's bookings still hold their data.
+				$result['messages'][]     = __( 'The erasure stopped: earlier marks could not be cleared.', 'mhm-rentiva' );
+				$result['items_retained'] = true;
+				$result['done']           = true;
+
+				return $result;
+			}
 		}
 
-		$queue = BookingMatcher::ids( $email, 'queue', self::PER_PAGE );
+		// Later pages leave out the bookings this run already kept for their
+		// retention period, so the queue moves on.
+		$queue = BookingMatcher::ids( $email, 1 === $page ? 'queue' : 'queue_next', self::PER_PAGE );
 		foreach ( $queue as $booking_id ) {
 			$left = BookingAnonymizer::anonymize( $booking_id, $subject_user_id, $email );
 			if ( array() === $left ) {
 				ErasureMarker::clear( $booking_id );
+				delete_post_meta( $booking_id, LegalLock::RETAINED_MARK );
 				$result['items_removed'] = true;
+				continue;
+			}
+
+			if ( array( LegalLock::RETENTION ) === $left ) {
+				$result['items_retained'] = true;
+				$now                      = time();
+				update_post_meta( $booking_id, LegalLock::RETAINED_MARK, $now );
+				wp_cache_delete( $booking_id, 'post_meta' );
+				if ( (int) get_post_meta( $booking_id, LegalLock::RETAINED_MARK, true ) !== $now ) {
+					// The booking would come back on the next page: stop rather than loop.
+					$result['messages'][] = __( 'The erasure stopped: a booking could not be marked as kept.', 'mhm-rentiva' );
+					$result['done']       = true;
+					self::finish();
+
+					return $result;
+				}
+				$result['messages'][] = sprintf(
+					/* translators: 1: booking ID, 2: date the retention period ends */
+					__( 'Booking #%1$d is kept whole until the retention period you set ends (%2$s). Ask again after that date to have it anonymised.', 'mhm-rentiva' ),
+					$booking_id,
+					LegalLockGuard::date( (string) LegalLock::retain_until( $booking_id ) )
+				);
 				continue;
 			}
 
@@ -135,6 +173,62 @@ final class BookingEraser {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Remove the "kept" marks on every booking of the address. True when none
+	 * is left.
+	 *
+	 * @param string $email Requested address.
+	 * @return bool
+	 */
+	private static function clear_retained_marks( string $email ): bool {
+		global $wpdb;
+
+		// Every query is checked: a read that failed is not "no marks", and
+		// a delete that failed is not "cleared".
+		$offset = 0;
+		do {
+			$wpdb->last_error = '';
+			$ids              = BookingMatcher::ids( $email, 'all', 500, $offset );
+			if ( self::query_failed() ) {
+				return false;
+			}
+			$read = count( $ids );
+			if ( $read > 0 ) {
+				$in = implode( ', ', array_map( 'intval', $ids ) );
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in is a list of integers; the meta cache is cleared below.
+				$deleted = $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE meta_key = %s AND post_id IN ( {$in} )", LegalLock::RETAINED_MARK ) );
+				foreach ( $ids as $id ) {
+					wp_cache_delete( $id, 'post_meta' );
+				}
+				if ( false === $deleted ) {
+					return false;
+				}
+			}
+			$offset += 500;
+		} while ( 500 === $read );
+
+		// The check that decides: a mark left (one a failed read never
+		// reached, or a failed delete kept) or a count that could not be
+		// read stops the run.
+		$wpdb->last_error = '';
+
+		return 0 === BookingMatcher::count_or_null( $email, 'retained' );
+	}
+
+	/**
+	 * Whether the last database query reported an error (the caller clears
+	 * the error before the query it means). Reads state each query changes.
+	 *
+	 * @phpstan-impure
+	 *
+	 * @return bool
+	 */
+	private static function query_failed(): bool {
+		global $wpdb;
+
+		return '' !== (string) $wpdb->last_error;
 	}
 
 	/**

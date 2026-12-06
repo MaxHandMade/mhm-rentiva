@@ -171,6 +171,7 @@ final class Uninstaller {
 		$results = array(
 			'options_deleted'      => 0,
 			'posts_deleted'        => 0,
+			'bookings_kept'        => 0,
 			'postmeta_deleted'     => 0,
 			'tables_dropped'       => 0,
 			'cron_jobs_cleared'    => 0,
@@ -189,6 +190,11 @@ final class Uninstaller {
 				$index_name
 			);
 		}
+
+		// 0. Bookings kept for their retention period stay, with every meta
+		// row. Read first: step 1 deletes the setting the lock reads.
+		$kept                     = self::locked_booking_ids();
+		$results['bookings_kept'] = count( $kept );
 
 		// 1. Delete all options - using prepare for LIKE patterns
 		$options = $wpdb->get_col(
@@ -270,6 +276,9 @@ final class Uninstaller {
 		);
 
 		foreach ( $bookings as $post_id ) {
+			if ( in_array( (int) $post_id, $kept, true ) ) {
+				continue;
+			}
 			wp_delete_post( $post_id, true );
 			++$results['posts_deleted'];
 		}
@@ -325,11 +334,14 @@ final class Uninstaller {
 		// method already scopes to 'mhmrentiva%'/'_mhmrentiva%'; the
 		// broader '_mhm%' would also delete a sibling MHM plugin's postmeta
 		// on a shared post, e.g. a WooCommerce order).
+		// The kept bookings' rows stay (step 0). The list starts with 0 so it
+		// is never empty; the meta API never writes a row for post ID 0.
+		$keep_in          = implode( ', ', array_map( 'intval', array_merge( array( 0 ), $kept ) ) );
 		$postmeta_deleted = $wpdb->query(
 			$wpdb->prepare(
 				"DELETE FROM {$wpdb->postmeta}
-            WHERE meta_key LIKE %s
-            OR meta_key LIKE %s",
+            WHERE ( meta_key LIKE %s
+            OR meta_key LIKE %s ) AND post_id NOT IN ( {$keep_in} )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $keep_in is a list of integers.
 				// prefix-rename:ignore-start
 				'_mhmrentiva%',
 				'_mhm_rentiva%'
@@ -476,9 +488,15 @@ final class Uninstaller {
 		return array(
 			'success' => empty( $results['errors'] ),
 			'results' => $results,
-			'message' => empty( $results['errors'] )
-				? __( 'All plugin data has been removed successfully', 'mhm-rentiva' )
-				: __( 'Uninstall completed with some errors', 'mhm-rentiva' ),
+			'message' => ! empty( $results['errors'] )
+				? __( 'Uninstall completed with some errors', 'mhm-rentiva' )
+				: ( $results['bookings_kept'] > 0
+					? sprintf(
+						/* translators: %d: number of bookings kept for their retention period */
+						_n( 'Plugin data was removed; %d booking was kept with its own records until its retention period ends.', 'Plugin data was removed; %d bookings were kept with their own records until their retention period ends.', $results['bookings_kept'], 'mhm-rentiva' ),
+						$results['bookings_kept']
+					)
+					: __( 'All plugin data has been removed successfully', 'mhm-rentiva' ) ),
 		);
 	}
 
@@ -516,6 +534,44 @@ final class Uninstaller {
 		);
 	}
 
+
+	/**
+	 * Bookings the retention lock keeps (LegalLock). With no retention period
+	 * set, only a booking whose documents carry their own date can be locked,
+	 * so only those are read.
+	 *
+	 * @return int[]
+	 */
+	private static function locked_booking_ids(): array {
+		global $wpdb;
+
+		if ( ! class_exists( \MHMRentiva\Admin\Booking\Legal\LegalLock::class ) ) {
+			return array();
+		}
+
+		$candidates = \MHMRentiva\Admin\Booking\Legal\LegalLock::years() > 0
+			? $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s", 'mhmrentiva_booking' ) ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			: $wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT DISTINCT p.ID FROM {$wpdb->posts} p INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID WHERE p.post_type = %s AND m.meta_key IN ( %s, %s )",
+					'mhmrentiva_booking',
+					\MHMRentiva\Admin\Booking\Legal\LegalRecord::META,
+					\MHMRentiva\Admin\Booking\Legal\LegalLock::RETAIN_META
+				)
+			); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		$kept = array();
+		foreach ( array_chunk( array_map( 'intval', (array) $candidates ), 200 ) as $chunk ) {
+			update_meta_cache( 'post', $chunk );
+			foreach ( $chunk as $booking_id ) {
+				if ( \MHMRentiva\Admin\Booking\Legal\LegalLock::is_locked( $booking_id ) ) {
+					$kept[] = $booking_id;
+				}
+			}
+		}
+
+		return $kept;
+	}
 
 	/**
 	 * Canonical list of every custom table the plugin has ever created.

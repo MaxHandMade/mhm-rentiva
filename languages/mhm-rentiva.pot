@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-06T11:15:42+00:00\n"
+"POT-Creation-Date: 2026-12-06T17:30:11+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -686,8 +686,8 @@ msgstr ""
 #: src/Admin/Booking/Actions/BookingActionGuard.php:76
 #: src/Admin/Booking/Handover/HandoverAjax.php:67
 #: src/Admin/Booking/Handover/HandoverAjax.php:126
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:101
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:138
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:134
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:171
 #: src/Admin/Booking/Meta/BookingMeta.php:1801
 #: src/Admin/Booking/Meta/BookingMeta.php:1859
 #: src/Admin/Booking/Meta/BookingMeta.php:1982
@@ -728,6 +728,7 @@ msgstr ""
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:595
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:745
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:863
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:70
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:94
 #: src/Admin/Payment/Remaining/LatePayment.php:615
 #: src/Admin/Payment/Remaining/LatePayment.php:620
@@ -1108,6 +1109,7 @@ msgstr ""
 
 #: src/Admin/Booking/Actions/BookingActionGuard.php:88
 #: src/Admin/Booking/Actions/BookingApproveAjax.php:76
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:67
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:90
 #: src/Admin/Booking/Legal/LegalRecord.php:58
 #: src/Admin/Booking/Meta/BookingMeta.php:1823
@@ -1439,7 +1441,7 @@ msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverAjax.php:171
 #: src/Admin/Booking/Legal/AgreementCopy.php:130
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:236
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:269
 msgid "This booking has no e-mail address. Give a printed copy."
 msgstr ""
 
@@ -1515,12 +1517,12 @@ msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverAjax.php:688
 #: src/Admin/Booking/Legal/AgreementCopy.php:222
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:121
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:154
 msgid "The e-mail could not be sent. Hand over a printed copy or try again."
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverAjax.php:691
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:123
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:156
 msgid "Sent in test mode — it did not reach the renter."
 msgstr ""
 
@@ -1649,8 +1651,8 @@ msgid "version %1$d · fingerprint %2$s"
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:227
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:232
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:260
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:265
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:293
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:139
 msgid "Print"
 msgstr ""
@@ -2020,8 +2022,8 @@ msgid "Report damage or a fault to"
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverRenderer.php:95
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:198
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:240
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:231
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:273
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:91
 #: src/Admin/Booking/Meta/BookingPortalMetaBox.php:135
 #: src/Admin/Settings/Groups/BookingSettings.php:294
@@ -2481,143 +2483,147 @@ msgstr ""
 msgid "Documents"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:119
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:124
+msgid "Retention"
+msgstr ""
+
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:152
 msgid "Recorded: the printed copy was handed to the renter."
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:125
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:158
 msgid "The copy was sent by e-mail."
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:147
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:180
 msgid "The agreement text could not be sealed. Please try again."
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:153
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:186
 msgid "The accepted agreement text was sealed."
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:168
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:201
 msgid "Shown on the payment page"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:169
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:202
 msgid "Confirmed; showing it on the page was not verified"
 msgstr ""
 
 #. translators: 1: amount, 2: short version code of the notice text
 #. translators: 1: date and time of acceptance, 2: short version code of the agreement text.
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:176
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:209
 #: src/Helpers/AgreementText.php:102
 #, php-format
 msgid "%1$s · version %2$s"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:183
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:216
 #: src/Admin/Settings/Groups/BookingSettings.php:328
 msgid "Prepayment notice"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:192
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:225
 msgid "The agreement text could not be sealed when the booking was made. The accepted text is on the booking; seal it now."
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:194
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:227
 msgid "Seal"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:196
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:230
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:231
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:229
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:263
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:264
 msgid "Give copy"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:203
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:236
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:119
 msgid "Signed on paper"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:203
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:236
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:120
 msgid "Accepted online"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:213
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:246
 msgid "The vehicle, dates or total changed after acceptance. The copy carries the changes as an addendum."
 msgstr ""
 
 #. translators: 1: version number, 2: short fingerprint
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:219
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:252
 #, php-format
 msgid "Changes after acceptance: version %1$d · fingerprint %2$s"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:230
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:263
 msgid "Send again"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:233
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:266
 msgid "Mark as handed over"
 msgstr ""
 
 #. translators: %d: document version number
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:242
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:263
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:275
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:296
 #, php-format
 msgid "version %d"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:254
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:287
 msgid "Not yet — issued from the Handover and return box."
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:270
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:303
 msgid "Copy not given"
 msgstr ""
 
 #. translators: 1: date and time, 2: staff member's name
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:289
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:322
 #, php-format
 msgid "Handed over on paper %1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: date and time
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:291
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:324
 #, php-format
 msgid "Handed over on paper %s"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:293
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:326
 msgid "Sent in test mode — it did not reach the renter"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:295
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:328
 msgid "The e-mail could not be sent — hand over a printed copy or try again"
 msgstr ""
 
 #. translators: 1: date and time, 2: masked e-mail address
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:298
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:331
 #, php-format
 msgid "Sent by e-mail %1$s → %2$s"
 msgstr ""
 
 #. translators: %s: short document fingerprint
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:307
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:340
 #, php-format
 msgid "Fingerprint %s"
 msgstr ""
 
 #. translators: %s: date until which the document is kept
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:314
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:347
 #, php-format
 msgid "kept until %s"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:331
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:364
 msgid "This vehicle belongs to a vendor. The business details on its documents are the site's own."
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:344
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:377
 msgid "No record."
 msgstr ""
 
@@ -2777,6 +2783,60 @@ msgstr ""
 msgid "No"
 msgstr ""
 
+#: src/Admin/Booking/Legal/LegalLockGuard.php:54
+msgid "Booking kept"
+msgstr ""
+
+#. translators: %s: date the retention period ends
+#: src/Admin/Booking/Legal/LegalLockGuard.php:99
+#, php-format
+msgid "This booking cannot be deleted until the retention period you set ends (%s)."
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:75
+msgid "Write why the retention lock is lifted."
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:82
+msgid "The rental is in progress. The retention lock can be lifted after the vehicle is returned."
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:95
+msgid "The retention lock could not be lifted. Try again."
+msgstr ""
+
+#. translators: %s: the administrator's reason
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:105
+#, php-format
+msgid "Retention lock lifted. Reason: %s"
+msgstr ""
+
+#. translators: 1: date and time, 2: user name, 3: reason
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:135
+#, php-format
+msgid "Retention lock lifted %1$s by %2$s: %3$s"
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:151
+msgid "The retention lock can be lifted after the vehicle is returned."
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:156
+msgid "Lift the retention lock"
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:157
+msgid "Only when the documents no longer need to be kept, for example by a court or authority decision. The lift is recorded with your name and reason."
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:158
+msgid "Reason"
+msgstr ""
+
+#: src/Admin/Booking/Legal/LegalLockUnlock.php:160
+msgid "Lift the lock"
+msgstr ""
+
 #. translators: 1: document name, 2: booking number
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:121
 #, php-format
@@ -2810,7 +2870,7 @@ msgstr ""
 #: src/Admin/Booking/ListTable/BookingColumns.php:417
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:533
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:783
-#: src/Plugin.php:1201
+#: src/Plugin.php:1214
 #: templates/account/booking-summary.php:59
 #: templates/admin/partials/booking-popup.php:52
 #: src-react/admin/customers/components/CustomerTable.jsx:9
@@ -6213,209 +6273,209 @@ msgstr ""
 msgid "Select a city..."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1122
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1126
 msgid "Cleanup cancelled: the backup table could not be created or filled. Nothing was deleted."
 msgstr ""
 
 #. translators: 1: current table-prefix length in characters. 2: maximum supported length in characters.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1305
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1309
 #, php-format
 msgid "This site's table prefix (%1$d characters) is too long for the invalid-meta cleanup to name a backup table within MySQL's 64-character identifier limit (maximum supported: %2$d characters). The cleanup was not run."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1824
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1828
 msgid "Database Cleanup Report"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1829
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1833
 #: templates/shortcodes/search-results.php:223
 msgid "Category"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1830
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1834
 msgid "Count"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1831
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1835
 msgid "Size"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1832
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1836
 #: src/Admin/Utilities/ListTable/LogColumns.php:75
 #: templates/partials/rvs/account-bookings.php:59
 msgid "Action"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1837
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1841
 msgid "Orphaned Post Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1843
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1858
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1888
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1915
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1847
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1862
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1892
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1919
 msgid "Cleanup Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1846
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1861
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1891
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1918
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1850
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1865
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1895
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1922
 msgid "Clean"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1852
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1856
 msgid "Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1867
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1871
 msgid "Autoload Options"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1873
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1877
 msgid "Optimization Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1876
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1880
 msgid "Optimized"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1882
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1886
 msgid "Invalid Meta Keys"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1895
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1899
 msgid "All Valid"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1901
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1905
 msgid "Log Records (>30 days)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1925
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1929
 msgid "Custom Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1929
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1933
 #: src/Admin/Frontend/Widgets/Elementor/VehicleComparisonWidget.php:82
 msgid "Table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1930
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1934
 msgid "Exists"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1931
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1935
 msgid "Rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1932
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1936
 msgid "Size (MB)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1945
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1949
 msgid "Repair/Create"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1973
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1977
 msgid "Analyze Database"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1978
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1982
 msgid "Clean Orphaned Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1983
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1987
 msgid "Clean Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1988
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1992
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:125
 msgid "Optimize Autoload"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1993
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1997
 msgid "Optimize Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1998
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2002
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:134
 msgid "Purge Old Logs"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2161
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2165
 msgid "Backup table not found"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2179
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2183
 msgid "This backup holds discarded meta from two different tables and cannot be restored in place. Export it and reapply the rows you need."
 msgstr ""
 
 #. translators: 1: %d; 2: %s.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2225
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2229
 #, php-format
 msgid "Restored %1$d records to %2$s"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2243
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2247
 msgid "Not a backup table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2252
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2665
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2256
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2669
 msgid "Backup deleted successfully"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2252
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2256
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:450
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:597
 msgid "Failed to delete backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2269
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2273
 msgid "Failed to initialize filesystem."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2310
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2314
 msgid "No tables found to backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2360
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2364
 msgid "Failed to write backup file"
 msgstr ""
 
 #. translators: 1: %d; 2: %d.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2411
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2415
 #, php-format
 msgid "Full backup created successfully: %1$d tables, %2$d rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2635
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2639
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:531
 msgid "Invalid backup file path"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2666
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2670
 msgid "Backup deletion completed with some warnings"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2720
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2724
 msgid "Filesystem initialization failed"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2730
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2734
 msgid "Backup directory does not exist"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2737
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2741
 msgid ".htaccess file missing - directory is not protected from web access"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2741
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2745
 msgid ".htaccess file exists but does not deny access properly"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2748
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2752
 msgid "index.php file missing - directory listing is possible"
 msgstr ""
 
@@ -12442,24 +12502,38 @@ msgstr ""
 msgid "Application log entry"
 msgstr ""
 
-#: src/Admin/Privacy/BookingEraser.php:71
+#: src/Admin/Privacy/BookingEraser.php:63
+msgid "The erasure stopped: earlier marks could not be cleared."
+msgstr ""
+
+#: src/Admin/Privacy/BookingEraser.php:89
+msgid "The erasure stopped: a booking could not be marked as kept."
+msgstr ""
+
+#. translators: 1: booking ID, 2: date the retention period ends
+#: src/Admin/Privacy/BookingEraser.php:97
+#, php-format
+msgid "Booking #%1$d is kept whole until the retention period you set ends (%2$s). Ask again after that date to have it anonymised."
+msgstr ""
+
+#: src/Admin/Privacy/BookingEraser.php:107
 msgid "The erasure stopped: a booking could not be marked as failed."
 msgstr ""
 
 #. translators: 1: booking ID, 2: comma-separated internal field group names.
-#: src/Admin/Privacy/BookingEraser.php:79
+#: src/Admin/Privacy/BookingEraser.php:115
 #, php-format
 msgid "Booking #%1$d could not be fully anonymised (%2$s); run the erasure again in 15 minutes."
 msgstr ""
 
 #. translators: %d: number of further bookings not listed.
-#: src/Admin/Privacy/BookingEraser.php:108
+#: src/Admin/Privacy/BookingEraser.php:144
 #, php-format
 msgid " (+%d more)"
 msgstr ""
 
 #. translators: 1: number of bookings, 2: list of booking numbers.
-#: src/Admin/Privacy/BookingEraser.php:112
+#: src/Admin/Privacy/BookingEraser.php:148
 #, php-format
 msgid "%1$d active booking kept: %2$s"
 msgid_plural "%1$d active bookings kept: %2$s"
@@ -12467,18 +12541,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of bookings.
-#: src/Admin/Privacy/BookingEraser.php:123
+#: src/Admin/Privacy/BookingEraser.php:159
 #, php-format
 msgid "%d booking could not be fully anonymised in the last 15 minutes; run the erasure again in 15 minutes."
 msgid_plural "%d bookings could not be fully anonymised in the last 15 minutes; run the erasure again in 15 minutes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Privacy/BookingEraser.php:130
+#: src/Admin/Privacy/BookingEraser.php:166
 msgid "Linked WooCommerce orders keep their billing details according to the WooCommerce privacy setting."
 msgstr ""
 
-#: src/Admin/Privacy/BookingEraser.php:134
+#: src/Admin/Privacy/BookingEraser.php:170
 msgid "The user account was not deleted; delete it from the Users screen if needed."
 msgstr ""
 
@@ -12612,32 +12686,36 @@ msgstr ""
 msgid "Bookings are kept for our accounts. When you ask us to erase your data, your name, contact details and notes are removed from completed, cancelled and refunded bookings; dates, vehicle and amounts stay. Bookings that are still pending, confirmed or in progress are kept until they end."
 msgstr ""
 
-#: src/Admin/Privacy/PolicyText.php:48
+#: src/Admin/Privacy/PolicyText.php:49
+msgid "If a retention period is set, a booking that went ahead (one you were given a document of, or one that was paid and confirmed) is kept whole until that period ends. An erasure request made before then is closed with the booking marked as retained; ask again after the period to have it anonymised."
+msgstr ""
+
+#: src/Admin/Privacy/PolicyText.php:51
 #: templates/shortcodes/contact-form.php:117
 msgid "Contact form"
 msgstr ""
 
-#: src/Admin/Privacy/PolicyText.php:49
+#: src/Admin/Privacy/PolicyText.php:52
 msgid "When you send us a message we store your name, e-mail address, phone number, company, the message, any file you attach, your IP address and your browser, to answer you and to keep out spam."
 msgstr ""
 
-#: src/Admin/Privacy/PolicyText.php:50
+#: src/Admin/Privacy/PolicyText.php:53
 msgid "E-mails and logs"
 msgstr ""
 
-#: src/Admin/Privacy/PolicyText.php:51
+#: src/Admin/Privacy/PolicyText.php:54
 msgid "If e-mail logging is on, we keep a record of the e-mails sent about your booking, including your contact details. Our application log may record your account ID, IP address and browser. Both are deleted after the retention periods set on this site, when automatic clean-up is switched on."
 msgstr ""
 
-#: src/Admin/Privacy/PolicyText.php:52
+#: src/Admin/Privacy/PolicyText.php:55
 msgid "Your account"
 msgstr ""
 
-#: src/Admin/Privacy/PolicyText.php:53
+#: src/Admin/Privacy/PolicyText.php:56
 msgid "With an account we also store your phone number, address, favourite vehicles, your notification choices and when you last signed in."
 msgstr ""
 
-#: src/Admin/Privacy/PolicyText.php:54
+#: src/Admin/Privacy/PolicyText.php:57
 msgid "Database backups made with the MHM Rentiva database tools contain this data and are not changed by an erasure request. Delete old backups yourself."
 msgstr ""
 
@@ -15600,21 +15678,29 @@ msgid "About"
 msgstr ""
 
 #. translators: %s: Database index name.
-#: src/Admin/Utilities/Uninstall/Uninstaller.php:188
+#: src/Admin/Utilities/Uninstall/Uninstaller.php:189
 #, php-format
 msgid "Failed to remove retired database index %s."
 msgstr ""
 
-#: src/Admin/Utilities/Uninstall/Uninstaller.php:480
-msgid "All plugin data has been removed successfully"
-msgstr ""
-
-#: src/Admin/Utilities/Uninstall/Uninstaller.php:481
+#: src/Admin/Utilities/Uninstall/Uninstaller.php:491
 msgid "Uninstall completed with some errors"
 msgstr ""
 
+#. translators: %d: number of bookings kept for their retention period
+#: src/Admin/Utilities/Uninstall/Uninstaller.php:495
+#, php-format
+msgid "Plugin data was removed; %d booking was kept with its own records until its retention period ends."
+msgid_plural "Plugin data was removed; %d bookings were kept with their own records until their retention period ends."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/Utilities/Uninstall/Uninstaller.php:498
+msgid "All plugin data has been removed successfully"
+msgstr ""
+
 #. translators: %s: Database table name.
-#: src/Admin/Utilities/Uninstall/Uninstaller.php:514
+#: src/Admin/Utilities/Uninstall/Uninstaller.php:531
 #, php-format
 msgid "Failed to remove database table %s."
 msgstr ""
@@ -17032,7 +17118,7 @@ msgstr ""
 msgid "Rollback wrote nothing for this page: the previous manifest no longer resolves to it."
 msgstr ""
 
-#: src/Plugin.php:1215
+#: src/Plugin.php:1228
 msgid "Failed to create the customer role."
 msgstr ""
 
