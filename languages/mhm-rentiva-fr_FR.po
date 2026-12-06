@@ -17137,10 +17137,6 @@ msgid "Continue without the agreement copy"
 msgstr "Continuer sans l'exemplaire du contrat"
 
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:374
-msgid "Reason"
-msgstr "Motif"
-
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:374
 msgid "The reason is written on the record."
 msgstr "Le motif est inscrit sur le procès-verbal."
 
@@ -17362,3 +17358,11 @@ msgstr "Les valeurs à la remise proviennent de la version %1$d, celle que le lo
 
 msgid "The e-mail is being sent by another request, or could not be started. Check again in a moment."
 msgstr "L’e-mail est envoyé par une autre requête ou n’a pas pu être lancé. Vérifiez à nouveau dans un instant."
+
+msgctxt "handover box tab: the vehicle coming back"
+msgid "Return"
+msgstr "Retour"
+
+msgctxt "written justification for going on without something"
+msgid "Reason"
+msgstr "Justification"

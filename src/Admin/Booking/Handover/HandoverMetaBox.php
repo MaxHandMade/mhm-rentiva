@@ -123,7 +123,7 @@ final class HandoverMetaBox {
 		$html  = '<p class="mhm-handover__msg" role="status" aria-live="polite"></p>';
 		$html .= '<div class="mhm-handover__tabs" role="tablist">';
 		$html .= self::tab( 'pickup', __( 'Handover', 'mhm-rentiva' ), null === $pickup ? __( 'Not given', 'mhm-rentiva' ) : self::badge( $booking_id, $pickup ), true );
-		$html .= self::tab( 'return', __( 'Return', 'mhm-rentiva' ), null === $return ? ( null === HandoverRecord::delivered_pickup( $booking_id ) ? __( 'Waiting for the handover record', 'mhm-rentiva' ) : __( 'Not given', 'mhm-rentiva' ) ) : self::badge( $booking_id, $return ), false );
+		$html .= self::tab( 'return', _x( 'Return', 'handover box tab: the vehicle coming back', 'mhm-rentiva' ), null === $return ? ( null === HandoverRecord::delivered_pickup( $booking_id ) ? __( 'Waiting for the handover record', 'mhm-rentiva' ) : __( 'Not given', 'mhm-rentiva' ) ) : self::badge( $booking_id, $return ), false );
 		$html .= '</div>';
 
 		if ( in_array( $status, array( Status::CANCELLED, Status::REFUNDED ), true ) ) {
@@ -387,7 +387,7 @@ final class HandoverMetaBox {
 			return '<p class="mhm-handover__warn">' . esc_html( self::notice( 'no_agreement', $booking_id ) ) . '</p>'
 				. '<p><label class="mhm-handover__disabled"><input type="radio" disabled> ' . esc_html__( 'A copy signed on paper was received (not available in this version)', 'mhm-rentiva' ) . '</label></p>'
 				. '<p><label><input type="radio" checked> ' . esc_html__( 'Continue without the agreement copy', 'mhm-rentiva' ) . '</label></p>'
-				. self::textarea( $id . '-no-agreement', 'reason-agreement', __( 'Reason', 'mhm-rentiva' ), '', true, __( 'The reason is written on the record.', 'mhm-rentiva' ) );
+				. self::textarea( $id . '-no-agreement', 'reason-agreement', _x( 'Reason', 'written justification for going on without something', 'mhm-rentiva' ), '', true, __( 'The reason is written on the record.', 'mhm-rentiva' ) );
 		}
 
 		$acceptance = is_array( $agreement['payload']['acceptance'] ?? null ) ? $agreement['payload']['acceptance'] : array();

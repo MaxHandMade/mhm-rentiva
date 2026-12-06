@@ -21214,10 +21214,6 @@ msgid "Continue without the agreement copy"
 msgstr "Sözleşme nüshası olmadan devam et"
 
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:374
-msgid "Reason"
-msgstr "Neden"
-
-#: src/Admin/Booking/Handover/HandoverMetaBox.php:374
 msgid "The reason is written on the record."
 msgstr "Neden tutanağa yazılır."
 
@@ -21439,3 +21435,11 @@ msgstr "Teslimdeki değerler kiracının aldığı %1$d. sürümden geliyor. %2$
 
 msgid "The e-mail is being sent by another request, or could not be started. Check again in a moment."
 msgstr "E-postayı başka bir istek gönderiyor ya da gönderim başlatılamadı. Birazdan yeniden bakın."
+
+msgctxt "handover box tab: the vehicle coming back"
+msgid "Return"
+msgstr "İade"
+
+msgctxt "written justification for going on without something"
+msgid "Reason"
+msgstr "Gerekçe"
