@@ -203,6 +203,45 @@ final class BookingEraserLegalLockTest extends WP_UnitTestCase
 		$this->assertFalse(BookingMatcher::matches($last, 'guest@example.test'));
 	}
 
+	/**
+	 * Clearing the marks fails (the delete, or the check after it): the run
+	 * stops before anything is anonymised and says data was retained.
+	 *
+	 * @dataProvider failing_mark_queries
+	 */
+	public function test_a_failed_mark_clean_up_stops_the_run_and_retains(string $starts): void
+	{
+		global $wpdb;
+		$id = $this->locked_booking();
+		BookingEraser::erase('guest@example.test', 1);
+		$this->assertNotSame('', get_post_meta($id, LegalLock::RETAINED_MARK, true));
+		LegalLock::lift($id, 1, 'Court order');
+
+		$break    = static fn (string $query): string => str_starts_with(ltrim($query), $starts) && str_contains($query, LegalLock::RETAINED_MARK) ? 'SELECT broken FROM no_such_table_y' : $query;
+		$suppress = $wpdb->suppress_errors(true);
+		add_filter('query', $break);
+		$result = BookingEraser::erase('guest@example.test', 1);
+		remove_filter('query', $break);
+		$wpdb->suppress_errors($suppress);
+
+		$this->assertTrue($result['done']);
+		$this->assertTrue($result['items_retained']);
+		$this->assertFalse($result['items_removed']);
+		$this->assertStringContainsString('earlier marks could not be cleared', implode(' ', $result['messages']));
+		$this->assertTrue(BookingMatcher::matches($id, 'guest@example.test'));
+	}
+
+	/**
+	 * @return array<string, array{0: string}>
+	 */
+	public static function failing_mark_queries(): array
+	{
+		return array(
+			'delete' => array( 'DELETE' ),
+			'check'  => array( 'SELECT COUNT(*)' ),
+		);
+	}
+
 	public function test_locked_booking_attachments_untouched(): void
 	{
 		$id         = $this->locked_booking();
