@@ -334,13 +334,14 @@ final class Uninstaller {
 		// method already scopes to 'mhmrentiva%'/'_mhmrentiva%'; the
 		// broader '_mhm%' would also delete a sibling MHM plugin's postmeta
 		// on a shared post, e.g. a WooCommerce order).
-		// The kept bookings' rows stay (step 0).
-		$keep_sql         = array() === $kept ? '' : ' AND post_id NOT IN ( ' . implode( ', ', array_map( 'intval', $kept ) ) . ' )';
+		// The kept bookings' rows stay (step 0). The list starts with 0 so it
+		// is never empty; the meta API never writes a row for post ID 0.
+		$keep_in          = implode( ', ', array_map( 'intval', array_merge( array( 0 ), $kept ) ) );
 		$postmeta_deleted = $wpdb->query(
 			$wpdb->prepare(
 				"DELETE FROM {$wpdb->postmeta}
             WHERE ( meta_key LIKE %s
-            OR meta_key LIKE %s ){$keep_sql}", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $keep_sql is a list of integers.
+            OR meta_key LIKE %s ) AND post_id NOT IN ( {$keep_in} )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $keep_in is a list of integers.
 				// prefix-rename:ignore-start
 				'_mhmrentiva%',
 				'_mhm_rentiva%'

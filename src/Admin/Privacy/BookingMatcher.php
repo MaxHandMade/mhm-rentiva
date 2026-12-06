@@ -81,14 +81,9 @@ final class BookingMatcher {
 	 * @return int
 	 */
 	public static function count( string $email, string $scope ): int {
-		global $wpdb;
-
-		$where = self::where( $email, $scope );
-		if ( null === $where ) {
-			return 0;
-		}
-
-		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} p WHERE {$where}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery -- $where is prepared in where().
+		// A count that could not be read is 0 here, as it always was; a
+		// caller that must tell the two apart uses count_or_null().
+		return (int) self::count_or_null( $email, $scope );
 	}
 
 	/**
