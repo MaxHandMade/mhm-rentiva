@@ -70,6 +70,9 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Booking/Core/Status::get_color'                                         => array( self::DISPLAY, 1 ),
 		'Admin/Booking/Core/Status::get_label'                                         => array( self::DISPLAY, 1 ),
 		'Admin/Booking/Core/Status::revenue_statuses'                                  => array( self::BOOKED, 2 ),
+		'Admin/Booking/Handover/HandoverAjax::seal'                                    => array( self::LIFECYCLE, 2 ), // A handover from Completed back to In progress; a return to Completed.
+		'Admin/Booking/Handover/HandoverMetaBox::pickup_form'                          => array( self::LIFECYCLE, 1 ), // Offers the In progress option.
+		'Admin/Booking/Handover/HandoverMetaBox::return_form'                          => array( self::DISPLAY, 1 ), // Names the status the option sets.
 		'Admin/Booking/Helpers/BookingConflicts::(file scope)'                         => array( self::LIFECYCLE, 2 ), // Dates held.
 		'Admin/Booking/Helpers/BookingConflicts::booked_vehicle_ids'                   => array( self::LIFECYCLE, 2 ), // STATUS_SQL: dates held.
 		'Admin/Booking/Helpers/BookingConflicts::booking_intervals'                    => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
