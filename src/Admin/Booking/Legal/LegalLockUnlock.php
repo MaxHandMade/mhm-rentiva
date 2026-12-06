@@ -166,7 +166,10 @@ final class LegalLockUnlock {
 	 */
 	public static function print_form(): void {
 		$post = get_post();
-		if ( ! $post instanceof \WP_Post || 'mhmrentiva_booking' !== $post->post_type || ! current_user_can( 'manage_options' ) || ! LegalLock::is_locked( (int) $post->ID ) ) {
+		// Printed whether or not the booking is locked now: the Documents box
+		// can turn locked through AJAX (a copy given) and bring the lift
+		// controls, which need this form on the page.
+		if ( ! $post instanceof \WP_Post || 'mhmrentiva_booking' !== $post->post_type || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
 

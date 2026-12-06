@@ -67,6 +67,25 @@ final class LegalLock {
 	public static function register(): void {
 		add_action( 'mhmrentiva_legal_doc_sealed', array( self::class, 'refresh' ), 10, 1 );
 		add_action( 'mhmrentiva_booking_status_changed', array( self::class, 'refresh' ), 10, 1 );
+		// A payment can be recorded without a status transition (an
+		// already-confirmed booking marked paid); its qualification is
+		// written then, before a later cancellation could hide it.
+		add_action( 'added_post_meta', array( self::class, 'on_payment_meta' ), 10, 3 );
+		add_action( 'updated_post_meta', array( self::class, 'on_payment_meta' ), 10, 3 );
+	}
+
+	/**
+	 * `added_post_meta` / `updated_post_meta`: refresh when a booking's
+	 * payment status is written.
+	 *
+	 * @param int    $meta_id   Meta row ID.
+	 * @param int    $object_id Post ID.
+	 * @param string $meta_key  Meta key.
+	 */
+	public static function on_payment_meta( $meta_id, $object_id, $meta_key ): void {
+		if ( in_array( $meta_key, array( '_mhmrentiva_payment_status', '_mhmrentiva_booking_payment_status' ), true ) ) {
+			self::refresh( (int) $object_id );
+		}
 	}
 
 	/**
@@ -278,9 +297,12 @@ final class LegalLock {
 				: LegalRecord::retain_until( (int) ( $doc['created_at'] ?? 0 ) );
 		}
 
-		$started = (string) get_post_meta( $booking_id, self::STARTED_META, true );
-		if ( '' !== $started ) {
-			$dates[] = LegalRecord::retain_until( (int) $started );
+		// The period set now, from the lock's base (the latest seal or the
+		// start): a longer setting counts from the latest document, not
+		// only from the first qualification.
+		$base = self::base( $booking_id );
+		if ( null !== $base ) {
+			$dates[] = LegalRecord::retain_until( $base );
 		}
 
 		$dates = array_filter( $dates );

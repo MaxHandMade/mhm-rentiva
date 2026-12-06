@@ -163,9 +163,13 @@ final class LegalLockTest extends WP_UnitTestCase
 
 	public function test_an_old_booking_starts_from_its_rental_end(): void
 	{
-		$id  = $this->booking('completed', 'paid');
+		// A booking from before the lock existed: its rental end, status and
+		// payment were all written long ago; nothing has read it since.
+		$id  = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
 		$end = strtotime('2020-03-10 12:00:00 UTC');
 		update_post_meta($id, '_mhmrentiva_end_ts', $end);
+		update_post_meta($id, '_mhmrentiva_status', 'completed');
+		update_post_meta($id, '_mhmrentiva_payment_status', 'paid');
 
 		LegalLock::refresh($id);
 
@@ -173,6 +177,31 @@ final class LegalLockTest extends WP_UnitTestCase
 		$this->assertSame(LegalRecord::retain_until($end), LegalLock::retain_until($id));
 		// Five years from a 2020 rental have passed.
 		$this->assertFalse(LegalLock::is_locked($id));
+	}
+
+	public function test_a_longer_setting_counts_from_the_latest_seal(): void
+	{
+		$id = $this->booking('completed', 'paid');
+		update_post_meta($id, LegalLock::STARTED_META, strtotime('2026-01-10 12:00:00 UTC'));
+		$doc = $this->delivered_doc($id);
+
+		update_option('mhmrentiva_settings', array( 'mhmrentiva_legal_retention_years' => 10 ));
+
+		$this->assertSame(LegalRecord::retain_until((int) $doc['created_at']), LegalLock::retain_until($id));
+	}
+
+	public function test_payment_recorded_without_a_status_change_starts_the_lock(): void
+	{
+		$id = $this->booking('confirmed', 'unpaid');
+		$this->assertSame('', get_post_meta($id, LegalLock::STARTED_META, true));
+
+		// "Approve payment" on an already-confirmed booking: no status transition.
+		update_post_meta($id, '_mhmrentiva_payment_status', 'paid');
+		$this->assertNotSame('', get_post_meta($id, LegalLock::STARTED_META, true));
+
+		update_post_meta($id, '_mhmrentiva_status', 'cancelled');
+		update_post_meta($id, '_mhmrentiva_payment_status', 'unpaid');
+		$this->assertTrue(LegalLock::is_locked($id));
 	}
 
 	public function test_developer_filter_releases_the_lock(): void

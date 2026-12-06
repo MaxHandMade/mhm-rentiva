@@ -104,6 +104,31 @@ final class LegalLockUnlockTest extends WP_UnitTestCase
 		$this->assertStringContainsString('Court order 2027/12', implode(' ', array_column($history, 'note')));
 	}
 
+	/**
+	 * The box can turn locked through AJAX on a page loaded unlocked; the
+	 * lift controls it then brings need the footer form to be there.
+	 */
+	public function test_footer_form_is_printed_for_an_unlocked_booking_too(): void
+	{
+		$this->as_role('administrator');
+		$free = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
+		$this->assertFalse(LegalLock::is_locked($free));
+		$GLOBALS['post'] = get_post($free);
+
+		ob_start();
+		LegalLockUnlock::print_form();
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString('id="' . LegalLockUnlock::FORM_ID . '"', $html);
+		$this->assertStringContainsString('value="' . $free . '"', $html);
+
+		$this->as_role('editor');
+		ob_start();
+		LegalLockUnlock::print_form();
+		$this->assertSame('', (string) ob_get_clean());
+		unset($GLOBALS['post']);
+	}
+
 	public function test_in_progress_booking_refuses_unlock(): void
 	{
 		update_post_meta($this->booking, '_mhmrentiva_status', 'in_progress');
