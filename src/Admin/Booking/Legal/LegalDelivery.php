@@ -185,8 +185,9 @@ final class LegalDelivery {
 	 * the sent mail may take the lock themselves. It does not record the row;
 	 * the caller passes the result to record().
 	 *
-	 * The e-mail log keeps only the document's type, ID and short hash as the
-	 * mail's context, not the renter's details the template prints.
+	 * The e-mail log keeps only the document's type, ID and short hash and
+	 * the booking ID as the mail's context, not the renter's details the
+	 * template prints.
 	 *
 	 * @param int    $booking_id   Booking ID.
 	 * @param array  $doc          A sealed envelope of this booking.
@@ -238,9 +239,12 @@ final class LegalDelivery {
 			(string) $subject,
 			(string) $body,
 			array(
-				'legal_doc' => (string) $doc['doc_type'],
-				'doc_id'    => (string) $doc['doc_id'],
-				'hash12'    => LegalRecord::short_hash( $doc ),
+				'legal_doc'  => (string) $doc['doc_type'],
+				'doc_id'     => (string) $doc['doc_id'],
+				'hash12'     => LegalRecord::short_hash( $doc ),
+				// Lets the e-mail log eraser keep this entry while the
+				// booking is kept for its retention period.
+				'booking_id' => $booking_id,
 			)
 		);
 

@@ -27,7 +27,8 @@ final class LogQuery {
 	 *
 	 * @param string      $post_type  'mhmrentiva_email_log' or 'mhmrentiva_app_log'.
 	 * @param string      $email      Requested address.
-	 * @param bool|string $queue      false: all; true: not recently marked; 'marked': recently marked.
+	 * @param bool|string $queue      false: all; true: not recently marked and not kept by this run
+	 *                                (LegalLock::RETAINED_MARK); 'marked': recently marked.
 	 * @param int         $limit      Max rows.
 	 * @param int         $offset     Offset.
 	 * @return int[]
@@ -40,7 +41,7 @@ final class LogQuery {
 			return array();
 		}
 		if ( true === $queue ) {
-			$where .= ' AND ' . ErasureMarker::sql_not_recently_marked( 'p' );
+			$where .= ' AND ' . ErasureMarker::sql_not_recently_marked( 'p' ) . ' AND NOT ' . self::sql_kept( 'p' );
 		} elseif ( 'marked' === $queue ) {
 			$where .= ' AND ' . ErasureMarker::sql_recently_marked( 'p' );
 		}
@@ -66,6 +67,51 @@ final class LogQuery {
 		}
 
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} p WHERE {$where} AND " . ErasureMarker::sql_recently_marked( 'p' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery -- $where is prepared in where().
+	}
+
+	/**
+	 * Remove the "kept" marks an earlier run left on the address's logs of
+	 * this type, so a new run judges each of them again (the lock may have
+	 * ended). True when none is left.
+	 *
+	 * @param string $post_type Log post type.
+	 * @param string $email     Requested address.
+	 * @return bool
+	 */
+	public static function clear_kept( string $post_type, string $email ): bool {
+		global $wpdb;
+
+		$where = self::where( $post_type, $email );
+		if ( null === $where ) {
+			return true;
+		}
+		$mark = \MHMRentiva\Admin\Booking\Legal\LegalLock::RETAINED_MARK;
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery -- $where is prepared in where(); the meta cache of the touched posts is cleared below.
+		$ids = array_map( 'intval', (array) $wpdb->get_col( "SELECT p.ID FROM {$wpdb->posts} p WHERE {$where} AND " . self::sql_kept( 'p' ) ) );
+		if ( '' !== (string) $wpdb->last_error ) {
+			return false;
+		}
+		foreach ( $ids as $id ) {
+			delete_post_meta( $id, $mark );
+			wp_cache_delete( $id, 'post_meta' );
+			if ( metadata_exists( 'post', $id, $mark ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * SQL predicate: the post aliased $alias carries a "kept" mark.
+	 */
+	private static function sql_kept( string $alias ): string {
+		global $wpdb;
+
+		$a = (string) preg_replace( '/[^A-Za-z0-9_]/', '', $alias );
+
+		return "EXISTS ( SELECT 1 FROM {$wpdb->postmeta} {$a}_kp WHERE {$a}_kp.post_id = {$a}.ID AND {$a}_kp.meta_key = '" . \MHMRentiva\Admin\Booking\Legal\LegalLock::RETAINED_MARK . "' )";
 	}
 
 	/**

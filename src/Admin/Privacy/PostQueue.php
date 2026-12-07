@@ -30,16 +30,26 @@ final class PostQueue {
 	public const PER_PAGE = 50;
 
 	/**
+	 * What an erase callback returns for a post it keeps on purpose (it
+	 * belongs to a booking kept for its retention period). The post gets
+	 * LegalLock::RETAINED_MARK, which keeps it out of this run's later
+	 * pages; it is reported once per page through $kept_message, not as a
+	 * failure.
+	 */
+	public const KEPT = '__kept__';
+
+	/**
 	 * Run one eraser page.
 	 *
 	 * @param callable(int): int[]     $queue        Returns up to $limit IDs to erase now.
 	 * @param callable(): int          $marked_count Number of matching posts marked inside the window.
-	 * @param callable(int): ?string   $erase        Erases one post; null on success, else what was left.
+	 * @param callable(int): ?string   $erase        Erases one post; null on success, KEPT when kept on purpose, else what was left.
 	 * @param string                   $noun         Translated noun for messages ("Contact message").
 	 * @param int                      $page         1-based page.
+	 * @param callable(int): string|null $kept_message The page's line for the posts kept, given their number.
 	 * @return array{items_removed: bool, items_retained: bool, messages: string[], done: bool}
 	 */
-	public static function erase( callable $queue, callable $marked_count, callable $erase, string $noun, int $page ): array {
+	public static function erase( callable $queue, callable $marked_count, callable $erase, string $noun, int $page, ?callable $kept_message = null ): array {
 		$result = array(
 			'items_removed'  => false,
 			'items_retained' => false,
@@ -60,7 +70,8 @@ final class PostQueue {
 			}
 		}
 
-		$ids = $queue( self::PER_PAGE );
+		$ids  = $queue( self::PER_PAGE );
+		$kept = 0;
 		foreach ( $ids as $id ) {
 			$left = $erase( (int) $id );
 			if ( null === $left ) {
@@ -69,6 +80,20 @@ final class PostQueue {
 			}
 
 			$result['items_retained'] = true;
+			if ( self::KEPT === $left ) {
+				$now = time();
+				update_post_meta( (int) $id, \MHMRentiva\Admin\Booking\Legal\LegalLock::RETAINED_MARK, $now );
+				wp_cache_delete( (int) $id, 'post_meta' );
+				if ( (int) get_post_meta( (int) $id, \MHMRentiva\Admin\Booking\Legal\LegalLock::RETAINED_MARK, true ) !== $now ) {
+					// It would come back on the next page: stop rather than loop.
+					$result['messages'][] = __( 'The erasure stopped: an item could not be marked as kept.', 'mhm-rentiva' );
+					$result['done']       = true;
+
+					return $result;
+				}
+				++$kept;
+				continue;
+			}
 			$result['messages'][]     = sprintf(
 				/* translators: 1: item noun such as "Contact message", 2: item ID, 3: what was left. */
 				__( '%1$s #%2$d could not be erased (%3$s); run the erasure again in 15 minutes.', 'mhm-rentiva' ),
@@ -85,6 +110,10 @@ final class PostQueue {
 
 				return $result;
 			}
+		}
+
+		if ( $kept > 0 && null !== $kept_message ) {
+			$result['messages'][] = (string) $kept_message( $kept );
 		}
 
 		$result['done'] = count( $ids ) < self::PER_PAGE;

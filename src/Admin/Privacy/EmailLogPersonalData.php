@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Privacy;
 
+use MHMRentiva\Admin\Booking\Legal\LegalLock;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -72,12 +74,101 @@ final class EmailLogPersonalData {
 	 * @return array{items_removed: bool, items_retained: bool, messages: string[], done: bool}
 	 */
 	public static function erase( string $email, int $page = 1 ): array {
+		// A run starts with no "kept" marks of its own: an earlier run's
+		// marks must not hide an entry whose booking's lock has ended since.
+		if ( 1 === $page && ! LogQuery::clear_kept( self::TYPE, $email ) ) {
+			return array(
+				'items_removed'  => false,
+				'items_retained' => true,
+				'messages'       => array( __( 'The erasure stopped: earlier marks could not be cleared.', 'mhm-rentiva' ) ),
+				'done'           => true,
+			);
+		}
+
+		$bookings = array();
+
 		return PostQueue::erase(
-			static fn( int $limit ): array => LogQuery::ids( self::TYPE, $email, true, $limit ),
+			static function ( int $limit ) use ( $email, &$bookings ): array {
+				$ids      = LogQuery::ids( self::TYPE, $email, true, $limit );
+				$bookings = self::bookings_of( $ids );
+
+				return $ids;
+			},
 			static fn(): int => LogQuery::count_marked( self::TYPE, $email ),
-			array( PostQueue::class, 'delete_post' ),
+			// A document's e-mail is the proof it was delivered: kept while its
+			// booking is kept for the retention period. (A closure, not fn:
+			// the map is filled by the queue call, after this is created.)
+			static function ( int $id ) use ( &$bookings ): ?string {
+				return isset( $bookings[ $id ] ) && LegalLock::is_locked( $bookings[ $id ] )
+					? PostQueue::KEPT
+					: PostQueue::delete_post( $id );
+			},
 			__( 'E-mail log entry', 'mhm-rentiva' ),
-			$page
+			$page,
+			static fn( int $count ): string => sprintf(
+				/* translators: %d: number of e-mail log entries */
+				_n(
+					'%d e-mail log entry is kept until the retention period of its booking ends.',
+					'%d e-mail log entries are kept until the retention period of their booking ends.',
+					$count,
+					'mhm-rentiva'
+				),
+				$count
+			)
 		);
+	}
+
+	/**
+	 * The booking each log entry belongs to, for entries of a document
+	 * e-mail: by the booking ID the entry carries, or (entries written before
+	 * it did) by the document ID, mapped in one query for the page.
+	 *
+	 * @param int[] $ids Log post IDs.
+	 * @return array<int, int> Log ID => booking ID.
+	 */
+	private static function bookings_of( array $ids ): array {
+		global $wpdb;
+
+		if ( array() === $ids ) {
+			return array();
+		}
+		update_meta_cache( 'post', $ids );
+
+		$out    = array();
+		$by_doc = array();
+		foreach ( $ids as $id ) {
+			$context = json_decode( (string) get_post_meta( $id, '_mhmrentiva_email_context', true ), true );
+			if ( ! is_array( $context ) ) {
+				continue;
+			}
+			if ( isset( $context['booking_id'] ) && (int) $context['booking_id'] > 0 ) {
+				$out[ $id ] = (int) $context['booking_id'];
+			} elseif ( isset( $context['doc_id'] ) && is_string( $context['doc_id'] ) && '' !== $context['doc_id'] ) {
+				$by_doc[ $context['doc_id'] ][] = $id;
+			}
+		}
+		if ( array() === $by_doc ) {
+			return $out;
+		}
+
+		// Only the rows of the page's documents: a document row is canonical
+		// JSON, so its own ID reads `"doc_id":"<id>"`.
+		$like = array();
+		$args = array( \MHMRentiva\Admin\Booking\Legal\LegalRecord::META );
+		foreach ( array_keys( $by_doc ) as $doc_id ) {
+			$like[] = 'meta_value LIKE %s';
+			$args[] = '%' . $wpdb->esc_like( '"doc_id":"' . $doc_id . '"' ) . '%';
+		}
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery -- Placeholders are in $like; read once per page.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND ( " . implode( ' OR ', $like ) . ' )', $args ) );
+		foreach ( (array) $rows as $row ) {
+			$doc    = json_decode( (string) $row->meta_value, true );
+			$doc_id = is_array( $doc ) && is_string( $doc['doc_id'] ?? null ) ? $doc['doc_id'] : '';
+			foreach ( $by_doc[ $doc_id ] ?? array() as $id ) {
+				$out[ $id ] = (int) $row->post_id;
+			}
+		}
+
+		return $out;
 	}
 }
