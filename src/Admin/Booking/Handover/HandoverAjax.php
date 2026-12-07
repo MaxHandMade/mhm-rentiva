@@ -17,7 +17,6 @@ use MHMRentiva\Admin\Booking\Legal\LegalRecord;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Core\Helpers\Sanitizer;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
-use MHMRentiva\Admin\Settings\Groups\EmailSettings;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -448,6 +447,14 @@ final class HandoverAjax {
 			'system'
 		);
 
+		if ( HandoverRecord::PICKUP === $type && self::agreement_given_only_in_test_mode( $booking_id ) ) {
+			BookingMeta::add_history_note(
+				$booking_id,
+				__( 'The handover was made in test mode; the agreement copy did not reach the renter.', 'mhm-rentiva' ),
+				'system'
+			);
+		}
+
 		/**
 		 * Fires after a handover or return record was sealed, before it is
 		 * given to the renter.
@@ -492,6 +499,19 @@ final class HandoverAjax {
 	}
 
 	/**
+	 * Whether the agreement copy counts as given only because of an e-mail
+	 * to the test address: the renter does not have it.
+	 */
+	private static function agreement_given_only_in_test_mode( int $booking_id ): bool {
+		$agreement = LegalRecord::latest( $booking_id, AgreementSeal::DOC_TYPE );
+		if ( null === $agreement || AgreementCopy::copy_is_with_renter( $booking_id, $agreement ) ) {
+			return false;
+		}
+
+		return array() !== array_filter( LegalDelivery::for_doc( $booking_id, (string) $agreement['doc_id'] ), array( LegalDelivery::class, 'counts_as_given' ) );
+	}
+
+	/**
 	 * The key the agreement copy is sent under for this request. A repeated
 	 * request reuses it, so a copy that went out is not sent again; after an
 	 * attempt whose e-mail failed the next attempt gets a key of its own, so
@@ -501,7 +521,7 @@ final class HandoverAjax {
 		$key = $request_key . ':agreement';
 		for ( $attempt = 1; $attempt <= 20; $attempt++ ) {
 			$rows = LegalDelivery::for_request( $booking_id, $key );
-			if ( array() === $rows || array() !== array_filter( $rows, static fn ( array $row ): bool => true === ( $row['mail_ok'] ?? false ) || 'printed' === ( $row['method'] ?? '' ) ) ) {
+			if ( array() === $rows || array() !== array_filter( $rows, array( LegalDelivery::class, 'counts_as_given' ) ) ) {
 				return $key;
 			}
 			$key = $request_key . ':agreement:' . $attempt;
@@ -564,12 +584,8 @@ final class HandoverAjax {
 	 * to the renter.
 	 */
 	public static function emailed( int $booking_id, array $doc ): bool {
-		$test_mode = EmailSettings::is_test_mode();
 		foreach ( LegalDelivery::for_doc( $booking_id, (string) $doc['doc_id'] ) as $row ) {
-			if ( 'email' !== $row['method'] || true !== ( $row['mail_ok'] ?? false ) ) {
-				continue;
-			}
-			if ( true === ( $row['delivered_to_renter'] ?? false ) || ( $test_mode && true === ( $row['test_mode'] ?? false ) ) ) {
+			if ( 'email' === $row['method'] && true === ( $row['mail_ok'] ?? false ) && LegalDelivery::counts_as_given( $row ) ) {
 				return true;
 			}
 		}

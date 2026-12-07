@@ -138,6 +138,25 @@ final class LegalDelivery {
 	}
 
 	/**
+	 * Whether a delivery row means the copy need not be given again: a
+	 * printed copy, an e-mail that reached the renter, or an e-mail sent to
+	 * the test address while test mode is still on. Once test mode is off a
+	 * test-mode row no longer counts, so the renter gets the real copy.
+	 * (Whether the renter actually has it is was_delivered(); this is only
+	 * whether to try again.)
+	 */
+	public static function counts_as_given( array $row ): bool {
+		if ( 'printed' === ( $row['method'] ?? '' ) || true === ( $row['delivered_to_renter'] ?? false ) ) {
+			return true;
+		}
+
+		return 'email' === ( $row['method'] ?? '' )
+			&& true === ( $row['mail_ok'] ?? false )
+			&& true === ( $row['test_mode'] ?? false )
+			&& EmailSettings::is_test_mode();
+	}
+
+	/**
 	 * E-mail a document to the renter and return the delivery row to record.
 	 *
 	 * Call it outside the booking's lock: mail can be slow, and listeners on

@@ -214,7 +214,7 @@ final class AgreementCopy {
 		}
 
 		foreach ( $result['deliveries'] as $row ) {
-			if ( 'printed' === ( $row['method'] ?? '' ) || true === ( $row['mail_ok'] ?? false ) ) {
+			if ( LegalDelivery::counts_as_given( $row ) ) {
 				return true;
 			}
 		}
