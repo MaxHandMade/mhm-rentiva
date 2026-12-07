@@ -11,7 +11,9 @@ namespace MHMRentiva\Admin\Privacy;
 
 use MHMRentiva\Admin\Booking\Core\PaymentView;
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Legal\LegalDelivery;
 use MHMRentiva\Admin\Booking\Legal\LegalDocRenderer;
+use MHMRentiva\Admin\Booking\Legal\LegalLock;
 use MHMRentiva\Admin\Booking\Legal\LegalRecord;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 
@@ -146,6 +148,12 @@ final class BookingExporter {
 	private const LEGAL_STAFF_KEYS = array( 'staff_name', 'created_by', 'handed_by', 'staff_user_id' );
 
 	/**
+	 * Payload keys by which one document points at another: internal IDs,
+	 * not the person's data.
+	 */
+	private const LEGAL_REF_KEYS = array( 'agreement_ref', 'pickup_ref', 'base_doc_id' );
+
+	/**
 	 * One name/value pair per sealed legal document of the booking.
 	 *
 	 * @param int $id Booking ID.
@@ -177,7 +185,7 @@ final class BookingExporter {
 			}
 			/* translators: 1: hash algorithm name, 2: document hash */
 			$lines[] = sprintf( __( 'Document fingerprint (%1$s): %2$s', 'mhm-rentiva' ), (string) ( $doc['hash_alg'] ?? '' ), (string) ( $doc['hash'] ?? '' ) );
-			$lines   = array_merge( $lines, self::flatten( $payload, '' ) );
+			$lines   = array_merge( $lines, self::flatten( $payload, '' ), self::deliveries( $id, (string) $doc['doc_id'], $format ) );
 
 			$out[] = array(
 				'name'  => sprintf(
@@ -190,7 +198,64 @@ final class BookingExporter {
 			);
 		}
 
+		$lifts = self::lock_lifts( $id, $format );
+		if ( array() !== $lifts ) {
+			$out[] = array(
+				'name'  => __( 'Retention lock lifted', 'mhm-rentiva' ),
+				'value' => implode( "\n", $lifts ),
+			);
+		}
+
 		return $out;
+	}
+
+	/**
+	 * How a document reached the renter, one line per delivery. A test-mode
+	 * e-mail went to the site's test address, not the renter's: its address
+	 * is left out. Who handed a printed copy over is staff, also left out.
+	 *
+	 * @return string[]
+	 */
+	private static function deliveries( int $id, string $doc_id, string $format ): array {
+		$lines = array();
+		foreach ( LegalDelivery::for_doc( $id, $doc_id ) as $row ) {
+			$when = (string) wp_date( $format, (int) ( $row['at'] ?? 0 ) );
+			if ( 'printed' === ( $row['method'] ?? '' ) ) {
+				/* translators: %s: date and time */
+				$lines[] = sprintf( __( 'Printed copy handed over, %s', 'mhm-rentiva' ), $when );
+			} elseif ( true !== ( $row['mail_ok'] ?? false ) ) {
+				/* translators: %s: date and time */
+				$lines[] = sprintf( __( 'E-mail could not be sent, %s', 'mhm-rentiva' ), $when );
+			} elseif ( true === ( $row['test_mode'] ?? false ) ) {
+				/* translators: %s: date and time */
+				$lines[] = sprintf( __( 'Test mode — did not reach the renter, %s', 'mhm-rentiva' ), $when );
+			} elseif ( true === ( $row['delivered_to_renter'] ?? false ) ) {
+				/* translators: 1: date and time, 2: e-mail address */
+				$lines[] = sprintf( __( 'E-mail, %1$s, %2$s', 'mhm-rentiva' ), $when, (string) ( $row['to'] ?? '' ) );
+			}
+		}
+
+		return $lines;
+	}
+
+	/**
+	 * When the retention lock was lifted and why, without who lifted it.
+	 * The reason is free text staff wrote; it goes out as the booking screen
+	 * shows it.
+	 *
+	 * @return string[]
+	 */
+	private static function lock_lifts( int $id, string $format ): array {
+		$lines = array();
+		foreach ( (array) get_post_meta( $id, LegalLock::UNLOCK_META, false ) as $row ) {
+			$data = is_string( $row ) ? json_decode( $row, true ) : null;
+			if ( ! is_array( $data ) || ! isset( $data['at'] ) ) {
+				continue;
+			}
+			$lines[] = (string) wp_date( $format, (int) $data['at'] ) . ' — ' . (string) ( $data['reason'] ?? '' );
+		}
+
+		return $lines;
 	}
 
 	/**
@@ -201,7 +266,7 @@ final class BookingExporter {
 	 */
 	private static function legal_payload( array $payload ): array {
 		foreach ( $payload as $key => $value ) {
-			if ( is_string( $key ) && in_array( $key, self::LEGAL_STAFF_KEYS, true ) ) {
+			if ( is_string( $key ) && ( in_array( $key, self::LEGAL_STAFF_KEYS, true ) || in_array( $key, self::LEGAL_REF_KEYS, true ) ) ) {
 				unset( $payload[ $key ] );
 				continue;
 			}
