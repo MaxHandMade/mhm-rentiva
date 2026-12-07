@@ -94,7 +94,7 @@ final class PostQueue {
 				++$kept;
 				continue;
 			}
-			$result['messages'][]     = sprintf(
+			$result['messages'][] = sprintf(
 				/* translators: 1: item noun such as "Contact message", 2: item ID, 3: what was left. */
 				__( '%1$s #%2$d could not be erased (%3$s); run the erasure again in 15 minutes.', 'mhm-rentiva' ),
 				$noun,

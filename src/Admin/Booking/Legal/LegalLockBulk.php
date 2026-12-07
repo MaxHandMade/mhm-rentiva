@@ -49,23 +49,31 @@ final class LegalLockBulk {
 			return;
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- The nonce is checked below before anything is changed.
-		$empty_trash = isset( $_REQUEST['delete_all'] ) || isset( $_REQUEST['delete_all2'] );
-		$action      = self::bulk_action();
-		if ( ! $empty_trash && ! in_array( $action, self::ACTIONS, true ) ) {
+		// First: nothing of the request is read before its nonce holds. A
+		// request without one (the list itself, a filter) is left to core.
+		$nonce = isset( $_REQUEST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( (string) $_REQUEST['_wpnonce'] ) ) : '';
+		if ( '' === $nonce || ! wp_verify_nonce( $nonce, 'bulk-posts' ) ) {
 			return;
 		}
 
-		$nonce = isset( $_REQUEST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( (string) $_REQUEST['_wpnonce'] ) ) : '';
-		if ( ! wp_verify_nonce( $nonce, 'bulk-posts' ) ) {
-			// Core refuses the request itself.
+		$empty_trash = isset( $_REQUEST['delete_all'] ) || isset( $_REQUEST['delete_all2'] );
+		$action      = '';
+		foreach ( array( 'action', 'action2' ) as $key ) {
+			// The top selector, or the bottom one.
+			$value = isset( $_REQUEST[ $key ] ) ? sanitize_key( wp_unslash( (string) $_REQUEST[ $key ] ) ) : '';
+			if ( '' !== $value && '-1' !== $value ) {
+				$action = $value;
+				break;
+			}
+		}
+		if ( ! $empty_trash && ! in_array( $action, self::ACTIONS, true ) ) {
 			return;
 		}
 
 		if ( $empty_trash ) {
 			// As core does for "Empty Trash" (edit.php): every ID of this type
 			// with the requested status.
-			$status = (string) preg_replace( '/[^a-z0-9_-]+/i', '', isset( $_REQUEST['post_status'] ) ? (string) wp_unslash( $_REQUEST['post_status'] ) : '' );
+			$status = (string) preg_replace( '/[^a-z0-9_-]+/i', '', isset( $_REQUEST['post_status'] ) ? sanitize_text_field( wp_unslash( (string) $_REQUEST['post_status'] ) ) : '' );
 			if ( ! get_post_status_object( $status ) ) {
 				return;
 			}
@@ -77,11 +85,10 @@ final class LegalLockBulk {
 			$_REQUEST['action'] = 'delete';
 			unset( $_REQUEST['action2'] );
 		} elseif ( isset( $_REQUEST['ids'] ) ) {
-			$ids = array_map( 'intval', explode( ',', (string) wp_unslash( $_REQUEST['ids'] ) ) );
+			$ids = array_map( 'intval', explode( ',', sanitize_text_field( wp_unslash( (string) $_REQUEST['ids'] ) ) ) );
 		} else {
-			$ids = array_map( 'intval', isset( $_REQUEST['post'] ) ? (array) wp_unslash( $_REQUEST['post'] ) : array() );
+			$ids = isset( $_REQUEST['post'] ) ? array_map( 'intval', (array) wp_unslash( $_REQUEST['post'] ) ) : array();
 		}
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		$kept     = array();
 		$unlocked = array();
@@ -97,7 +104,20 @@ final class LegalLockBulk {
 			return;
 		}
 
-		self::set_list( $unlocked );
+		// The list core acts on: `post[]`, and `ids` where the request
+		// carried it. An empty `ids` is removed, not left empty: core would
+		// read it as one empty ID.
+		$list             = array() === $unlocked ? null : implode( ',', $unlocked );
+		$_REQUEST['post'] = $unlocked;
+		$_REQUEST         = self::with_ids( $_REQUEST, $list );
+		if ( isset( $_GET['post'] ) ) {
+			$_GET['post'] = $unlocked;
+		}
+		$_GET = self::with_ids( $_GET, $list );
+		if ( isset( $_POST['post'] ) ) {
+			$_POST['post'] = $unlocked;
+		}
+		$_POST = self::with_ids( $_POST, $list );
 
 		if ( array() !== $kept ) {
 			$earliest = null;
@@ -154,46 +174,23 @@ final class LegalLockBulk {
 	}
 
 	/**
-	 * The bulk action asked for, from the top or the bottom selector.
-	 */
-	private static function bulk_action(): string {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read to decide whether to look further; the nonce is checked before any change.
-		foreach ( array( 'action', 'action2' ) as $key ) {
-			$value = isset( $_REQUEST[ $key ] ) ? sanitize_key( wp_unslash( (string) $_REQUEST[ $key ] ) ) : '';
-			if ( '' !== $value && '-1' !== $value ) {
-				return $value;
-			}
-		}
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
-
-		return '';
-	}
-
-	/**
-	 * Put the list core will act on back into the request: `post[]`, and
-	 * `ids` where the request carried it. An empty `ids` is removed, not
-	 * left empty: core would read it as one empty ID.
+	 * The request array with `ids` set to the list, or without it when the
+	 * list is empty; unchanged when it carries no `ids`.
 	 *
-	 * @param int[] $ids Booking IDs.
+	 * @param array       $source A request array.
+	 * @param string|null $list   Comma-separated IDs, or null for none.
+	 * @return array
 	 */
-	private static function set_list( array $ids ): void {
-		$_REQUEST['post'] = $ids;
-		if ( isset( $_GET['post'] ) ) {
-			$_GET['post'] = $ids;
+	private static function with_ids( array $source, ?string $list ): array {
+		if ( ! isset( $source['ids'] ) ) {
+			return $source;
 		}
-		if ( isset( $_POST['post'] ) ) {
-			$_POST['post'] = $ids;
+		if ( null === $list ) {
+			unset( $source['ids'] );
+		} else {
+			$source['ids'] = $list;
 		}
 
-		foreach ( array( '_REQUEST', '_GET', '_POST' ) as $source ) {
-			if ( ! isset( $GLOBALS[ $source ]['ids'] ) ) {
-				continue;
-			}
-			if ( array() === $ids ) {
-				unset( $GLOBALS[ $source ]['ids'] );
-			} else {
-				$GLOBALS[ $source ]['ids'] = implode( ',', $ids );
-			}
-		}
+		return $source;
 	}
 }

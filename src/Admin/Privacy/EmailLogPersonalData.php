@@ -30,6 +30,13 @@ final class EmailLogPersonalData {
 	private const TYPE = 'mhmrentiva_email_log';
 
 	/**
+	 * The page being erased: log ID => booking ID, for document e-mails.
+	 *
+	 * @var array<int, int>
+	 */
+	private static array $page_bookings = array();
+
+	/**
 	 * Core exporter callback.
 	 *
 	 * @param string $email Requested address.
@@ -85,24 +92,17 @@ final class EmailLogPersonalData {
 			);
 		}
 
-		$bookings = array();
-
 		return PostQueue::erase(
-			static function ( int $limit ) use ( $email, &$bookings ): array {
-				$ids      = LogQuery::ids( self::TYPE, $email, true, $limit );
-				$bookings = self::bookings_of( $ids );
+			static function ( int $limit ) use ( $email ): array {
+				$ids                 = LogQuery::ids( self::TYPE, $email, true, $limit );
+				self::$page_bookings = self::bookings_of( $ids );
 
 				return $ids;
 			},
 			static fn(): int => LogQuery::count_marked( self::TYPE, $email ),
 			// A document's e-mail is the proof it was delivered: kept while its
-			// booking is kept for the retention period. (A closure, not fn:
-			// the map is filled by the queue call, after this is created.)
-			static function ( int $id ) use ( &$bookings ): ?string {
-				return isset( $bookings[ $id ] ) && LegalLock::is_locked( $bookings[ $id ] )
-					? PostQueue::KEPT
-					: PostQueue::delete_post( $id );
-			},
+			// booking is kept for the retention period.
+			static fn( int $id ): ?string => self::kept( $id ) ? PostQueue::KEPT : PostQueue::delete_post( $id ),
 			__( 'E-mail log entry', 'mhm-rentiva' ),
 			$page,
 			static fn( int $count ): string => sprintf(
@@ -116,6 +116,16 @@ final class EmailLogPersonalData {
 				$count
 			)
 		);
+	}
+
+	/**
+	 * Whether the entry belongs to a booking kept for its retention period
+	 * (by the map of the page being erased).
+	 */
+	private static function kept( int $log_id ): bool {
+		$booking_id = self::$page_bookings[ $log_id ] ?? 0;
+
+		return $booking_id > 0 && LegalLock::is_locked( $booking_id );
 	}
 
 	/**

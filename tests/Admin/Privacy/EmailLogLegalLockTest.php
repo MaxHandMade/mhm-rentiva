@@ -21,8 +21,6 @@ final class EmailLogLegalLockTest extends WP_UnitTestCase
 {
 	private const EMAIL = 'guest@example.test';
 
-	private const KEPT = '%d e-mail log entr';
-
 	public function setUp(): void
 	{
 		parent::setUp();

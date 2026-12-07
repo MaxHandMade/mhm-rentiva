@@ -226,7 +226,7 @@ final class DocumentsMetaBox {
 	}
 
 	private static function agreement( int $booking_id ): string {
-		$doc = LegalRecord::latest( $booking_id, AgreementSeal::DOC_TYPE );
+		$doc    = LegalRecord::latest( $booking_id, AgreementSeal::DOC_TYPE );
 		$erased = ErasedBooking::is_erased( $booking_id );
 		if ( null === $doc && $erased ) {
 			return self::row( __( 'Rental agreement', 'mhm-rentiva' ), '', self::none() );

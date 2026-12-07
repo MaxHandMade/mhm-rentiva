@@ -45,9 +45,12 @@ src/Admin/Booking/Legal/AgreementCopy.php
 src/Admin/Booking/Legal/AgreementSeal.php
 src/Admin/Booking/Legal/BusinessIdentity.php
 src/Admin/Booking/Legal/DocumentsMetaBox.php
+src/Admin/Booking/Legal/ErasedBooking.php
+src/Admin/Booking/Legal/LegalClaim.php
 src/Admin/Booking/Legal/LegalDelivery.php
 src/Admin/Booking/Legal/LegalDocRenderer.php
 src/Admin/Booking/Legal/LegalLock.php
+src/Admin/Booking/Legal/LegalLockBulk.php
 src/Admin/Booking/Legal/LegalLockGuard.php
 src/Admin/Booking/Legal/LegalLockUnlock.php
 src/Admin/Booking/Legal/LegalPrintEndpoint.php
