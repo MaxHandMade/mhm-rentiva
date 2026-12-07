@@ -240,11 +240,15 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		echo '<div class="deposit-info-item">';
 		echo '<div class="deposit-info-label">' . esc_html__( 'Payment Method', 'mhm-rentiva' ) . '</div>';
 		echo '<div class="deposit-info-value">';
-		if ( $payment_method === 'online' ) {
-			echo '<span class="payment-method-badge online">' . esc_html__( 'Online', 'mhm-rentiva' ) . '</span>';
-		} else {
-			echo '<span class="payment-method-badge offline">' . esc_html__( 'Offline', 'mhm-rentiva' ) . '</span>';
+		$shown = \MHMRentiva\Admin\Payment\Core\PaymentMethodLabel::for_booking( (int) $post->ID );
+		if ( '' === $shown['label'] ) {
+			$shown['label'] = 'online' === $payment_method ? __( 'Online', 'mhm-rentiva' ) : __( 'Offline', 'mhm-rentiva' );
 		}
+		printf(
+			'<span class="payment-method-badge %1$s">%2$s</span>',
+			esc_attr( $shown['offline'] ? 'offline' : 'online' ),
+			esc_html( $shown['label'] )
+		);
 		echo '</div>';
 		echo '</div>';
 

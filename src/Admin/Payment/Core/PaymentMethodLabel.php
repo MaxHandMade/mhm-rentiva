@@ -34,4 +34,34 @@ final class PaymentMethodLabel {
 
 		return $labels[ $key ] ?? ucwords(str_replace(array( '_', '-' ), ' ', $key));
 	}
+
+	/**
+	 * How a booking was paid, as the admin screens show it: the order's own
+	 * payment method title when it has a WooCommerce order ("Direct bank
+	 * transfer"), the stored key's label otherwise. Offline means paid by
+	 * hand -- a bank transfer method, or an offline key.
+	 *
+	 * @return array{label: string, offline: bool}
+	 */
+	public static function for_booking(int $booking_id): array
+	{
+		$order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id($booking_id);
+		$order    = ( $order_id > 0 && function_exists('wc_get_order') ) ? wc_get_order($order_id) : false;
+		if ($order instanceof \WC_Order) {
+			$method = (string) $order->get_payment_method();
+			$title  = trim( (string) $order->get_payment_method_title());
+
+			return array(
+				'label'   => '' !== $title ? $title : self::for_key($method),
+				'offline' => PaymentDeadline::is_transfer($method),
+			);
+		}
+
+		$key = (string) get_post_meta($booking_id, '_mhmrentiva_payment_method', true);
+
+		return array(
+			'label'   => self::for_key($key),
+			'offline' => in_array($key, array( 'offline', 'bank_transfer', 'cash' ), true),
+		);
+	}
 }
