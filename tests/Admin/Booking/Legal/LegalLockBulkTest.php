@@ -198,14 +198,65 @@ final class LegalLockBulkTest extends WP_UnitTestCase
 		$this->assertSame((string) $locked, $_REQUEST['ids']);
 	}
 
-	public function test_bottom_bulk_action_is_read_too(): void
+	public function test_only_the_action_core_reads_counts(): void
 	{
-		$locked   = $this->booking(true);
-		$unlocked = $this->booking(false);
-		$this->request(array( 'action' => '-1', 'action2' => 'delete', 'post' => array( $locked, $unlocked ) ));
+		// Core (7.0+) reads `action` only; the screen's script copies the
+		// bottom selector into it. A request core ignores gets no notice.
+		$locked = $this->booking(true);
+		$this->request(array( 'action' => '-1', 'action2' => 'delete', 'post' => array( $locked ) ));
 
 		LegalLockBulk::on_load_edit();
 
+		$this->assertSame(array( $locked ), $_REQUEST['post']);
+		$this->assertFalse(get_transient(LegalLockBulk::NOTICE_PREFIX . $this->admin));
+	}
+
+	public function test_status_is_read_as_core_reads_it(): void
+	{
+		$locked   = $this->booking(true, 'trash');
+		$unlocked = $this->booking(false, 'trash');
+		$this->request(array( 'delete_all' => 'Empty Trash', 'post_status' => '<trash>' ));
+
+		LegalLockBulk::on_load_edit();
+
+		$this->assertSame('delete', $_REQUEST['action']);
 		$this->assertSame(array( $unlocked ), array_map('intval', $_REQUEST['post']));
+		$this->assertNotContains($locked, array_map('intval', $_REQUEST['post']));
+	}
+
+	public function test_empty_trash_with_an_unknown_status_deletes_nothing(): void
+	{
+		$this->booking(true, 'trash');
+		$this->booking(false, 'trash');
+		$this->request(array( 'delete_all' => 'Empty Trash', 'post_status' => 'no-such-status' ));
+
+		LegalLockBulk::on_load_edit();
+
+		$this->assertArrayNotHasKey('delete_all', $_REQUEST);
+		$this->assertSame('delete', $_REQUEST['action']);
+		$this->assertSame(array(), $_REQUEST['post']);
+	}
+
+	public function test_ids_are_read_as_core_casts_them(): void
+	{
+		$locked   = $this->booking(true);
+		$unlocked = $this->booking(false);
+		$this->request(array( 'action' => 'delete', 'ids' => $locked . '<x>,' . $unlocked ));
+
+		LegalLockBulk::on_load_edit();
+
+		$this->assertSame((string) $unlocked, $_REQUEST['ids']);
+	}
+
+	public function test_media_list_is_filtered_too(): void
+	{
+		$locked   = $this->booking(true);
+		$unlocked = $this->booking(false);
+		$this->request(array( 'action' => 'delete', 'media' => array( $locked, $unlocked ) ));
+
+		LegalLockBulk::on_load_edit();
+
+		// Core reads `media` before `ids` and `post`.
+		$this->assertSame(array( $unlocked ), array_map('intval', $_REQUEST['media']));
 	}
 }

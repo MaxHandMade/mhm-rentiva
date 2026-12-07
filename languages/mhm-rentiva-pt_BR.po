@@ -17552,3 +17552,6 @@ msgstr[1] "%d registros do log de e-mails são mantidos até o fim do prazo de r
 
 msgid "The erasure stopped: an item could not be marked as kept."
 msgstr "A exclusão foi interrompida: não foi possível marcar um item como mantido."
+
+msgid "The e-mail was sent; the booking's personal data was erased meanwhile, so no delivery was recorded."
+msgstr "O e-mail foi enviado; nesse meio-tempo os dados pessoais da reserva foram apagados, então nenhuma entrega foi registrada."

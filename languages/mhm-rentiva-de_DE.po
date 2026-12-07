@@ -17552,3 +17552,6 @@ msgstr[1] "%d E-Mail-Protokolleinträge werden bis zum Ende der Aufbewahrungsfri
 
 msgid "The erasure stopped: an item could not be marked as kept."
 msgstr "Die Löschung wurde abgebrochen: Ein Eintrag konnte nicht als aufbewahrt markiert werden."
+
+msgid "The e-mail was sent; the booking's personal data was erased meanwhile, so no delivery was recorded."
+msgstr "Die E-Mail wurde gesendet; die personenbezogenen Daten der Buchung wurden inzwischen gelöscht, daher wurde keine Zustellung erfasst."

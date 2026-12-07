@@ -21619,3 +21619,6 @@ msgstr[1] "%d e-posta günlüğü kaydı, bağlı rezervasyonların saklama sür
 
 msgid "The erasure stopped: an item could not be marked as kept."
 msgstr "Silme işlemi durduruldu: bir öğe tutuluyor olarak işaretlenemedi."
+
+msgid "The e-mail was sent; the booking's personal data was erased meanwhile, so no delivery was recorded."
+msgstr "E-posta gönderildi; bu arada rezervasyonun kişisel verileri silindiği için teslim kaydı tutulmadı."

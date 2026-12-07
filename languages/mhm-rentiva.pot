@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-07T21:44:30+00:00\n"
+"POT-Creation-Date: 2026-12-07T22:31:29+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -1433,7 +1433,7 @@ msgid "Recorded: the printed copies were handed to the renter."
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverAjax.php:166
-#: src/Admin/Booking/Handover/HandoverAjax.php:242
+#: src/Admin/Booking/Handover/HandoverAjax.php:250
 #: src/Admin/Booking/Legal/AgreementCopy.php:126
 #: src/Admin/Booking/Legal/LegalRecord.php:64
 msgid "The document request is incomplete."
@@ -1445,30 +1445,34 @@ msgstr ""
 msgid "This booking has no e-mail address. Give a printed copy."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:252
+#: src/Admin/Booking/Handover/HandoverAjax.php:222
+msgid "The e-mail was sent; the booking's personal data was erased meanwhile, so no delivery was recorded."
+msgstr ""
+
+#: src/Admin/Booking/Handover/HandoverAjax.php:260
 #: src/Admin/Booking/Legal/LegalDelivery.php:69
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:99
 msgid "The document was not found on this booking."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:262
-#: src/Admin/Booking/Handover/HandoverAjax.php:568
+#: src/Admin/Booking/Handover/HandoverAjax.php:270
+#: src/Admin/Booking/Handover/HandoverAjax.php:576
 msgid "A newer version of this record exists. Reload the page."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:364
+#: src/Admin/Booking/Handover/HandoverAjax.php:372
 msgid "The renter has not received a handover record for this booking. Give a reason to issue the return record without one."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:369
+#: src/Admin/Booking/Handover/HandoverAjax.php:377
 msgid "Enter the date and time."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:376
+#: src/Admin/Booking/Handover/HandoverAjax.php:384
 msgid "Some details are empty. Fill them in, or give a reason to issue the record without them."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:451
+#: src/Admin/Booking/Handover/HandoverAjax.php:459
 #: src/Admin/Booking/Legal/AgreementCopy.php:139
 #: src/Admin/Booking/Legal/LegalDelivery.php:55
 #: src/Admin/Booking/Legal/LegalRecord.php:74
@@ -1476,76 +1480,76 @@ msgid "This booking is being changed in another window. Try again in a moment."
 msgstr ""
 
 #. translators: 1: document name, 2: version number
-#: src/Admin/Booking/Handover/HandoverAjax.php:466
+#: src/Admin/Booking/Handover/HandoverAjax.php:474
 #, php-format
 msgid "%1$s version %2$d issued."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:476
+#: src/Admin/Booking/Handover/HandoverAjax.php:484
 msgid "The handover was made in test mode; the agreement copy did not reach the renter."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:565
+#: src/Admin/Booking/Handover/HandoverAjax.php:573
 msgid "This record was already issued. To change it, make a correction."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:574
+#: src/Admin/Booking/Handover/HandoverAjax.php:582
 msgid "The handover record changed. Reload the page."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:631
+#: src/Admin/Booking/Handover/HandoverAjax.php:641
 #: src/Admin/Booking/Legal/AgreementCopy.php:181
 msgid "The e-mail was sent, but its delivery could not be recorded because the booking is busy. Check the booking's documents before sending again."
 msgstr ""
 
 #. translators: 1: document name, 2: staff member's name
-#: src/Admin/Booking/Handover/HandoverAjax.php:719
+#: src/Admin/Booking/Handover/HandoverAjax.php:729
 #, php-format
 msgid "%1$s: printed copy handed to the renter (confirmed by %2$s)."
 msgstr ""
 
 #. translators: %s: document name
-#: src/Admin/Booking/Handover/HandoverAjax.php:722
+#: src/Admin/Booking/Handover/HandoverAjax.php:732
 #, php-format
 msgid "%s: sent in test mode; it did not reach the renter."
 msgstr ""
 
 #. translators: %s: document name
-#: src/Admin/Booking/Handover/HandoverAjax.php:725
+#: src/Admin/Booking/Handover/HandoverAjax.php:735
 #, php-format
 msgid "%s: sent to the renter by e-mail."
 msgstr ""
 
 #. translators: %s: document name
-#: src/Admin/Booking/Handover/HandoverAjax.php:728
+#: src/Admin/Booking/Handover/HandoverAjax.php:738
 #, php-format
 msgid "%s: the e-mail could not be sent."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:751
+#: src/Admin/Booking/Handover/HandoverAjax.php:761
 msgid "Print the copy, hand it to the renter, then confirm it below."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:754
+#: src/Admin/Booking/Handover/HandoverAjax.php:764
 msgid "The e-mail is being sent by another request, or could not be started. Check again in a moment."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:758
+#: src/Admin/Booking/Handover/HandoverAjax.php:768
 #: src/Admin/Booking/Legal/AgreementCopy.php:293
 #: src/Admin/Booking/Legal/DocumentsMetaBox.php:159
 msgid "The e-mail could not be sent. Hand over a printed copy or try again."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:761
+#: src/Admin/Booking/Handover/HandoverAjax.php:771
 #: src/Admin/Booking/Legal/DocumentsMetaBox.php:161
 msgid "Sent in test mode — it did not reach the renter."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:765
+#: src/Admin/Booking/Handover/HandoverAjax.php:775
 msgid "The record was sent to the renter by e-mail."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:773
+#: src/Admin/Booking/Handover/HandoverAjax.php:783
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:133
 msgid "This booking is cancelled or refunded; no record can be issued for it."
 msgstr ""
@@ -2812,7 +2816,7 @@ msgid "No"
 msgstr ""
 
 #. translators: 1: number of bookings, 2: date the earliest retention period ends
-#: src/Admin/Booking/Legal/LegalLockBulk.php:143
+#: src/Admin/Booking/Legal/LegalLockBulk.php:175
 #, php-format
 msgid "%1$d booking kept until the legal retention period ends (earliest: %2$s)."
 msgid_plural "%1$d bookings kept until the legal retention period ends (earliest: %2$s)."
@@ -3925,7 +3929,7 @@ msgstr ""
 #: src/Admin/Emails/Templates/BookingNotifications.php:224
 #: src/Admin/Emails/Templates/RefundEmails.php:50
 #: src/Admin/Emails/Templates/RefundEmails.php:78
-#: src/Admin/Privacy/EmailLogPersonalData.php:56
+#: src/Admin/Privacy/EmailLogPersonalData.php:63
 msgid "Subject"
 msgstr ""
 
@@ -10650,7 +10654,7 @@ msgstr ""
 #: src/Admin/Frontend/Widgets/Elementor/TestimonialsWidget.php:102
 #: src/Admin/Frontend/Widgets/Elementor/VehiclesGridWidget.php:84
 #: src/Admin/Privacy/ContactPersonalData.php:186
-#: src/Admin/Privacy/EmailLogPersonalData.php:52
+#: src/Admin/Privacy/EmailLogPersonalData.php:59
 #: src/Admin/Utilities/ListTable/LogColumns.php:80
 #: templates/account/payment-history.php:67
 #: assets/blocks/payment-history/index.js:48
@@ -12573,7 +12577,7 @@ msgid "Application log entry"
 msgstr ""
 
 #: src/Admin/Privacy/BookingEraser.php:69
-#: src/Admin/Privacy/EmailLogPersonalData.php:83
+#: src/Admin/Privacy/EmailLogPersonalData.php:90
 msgid "The erasure stopped: earlier marks could not be cleared."
 msgstr ""
 
@@ -12783,7 +12787,7 @@ msgstr ""
 msgid "Attachment"
 msgstr ""
 
-#: src/Admin/Privacy/EmailLogPersonalData.php:48
+#: src/Admin/Privacy/EmailLogPersonalData.php:55
 msgid "E-mails sent"
 msgstr ""
 

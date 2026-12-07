@@ -149,6 +149,40 @@ final class LegalDeliveryGateTest extends WP_UnitTestCase
 		$this->assertTrue($waiting['email_waiting']);
 	}
 
+	public function test_erasure_after_the_seal_stops_the_record_mail(): void
+	{
+		// The erasure lands after the request's first check, before the
+		// mail is claimed: the claim (under the lock) refuses it.
+		add_action('mhmrentiva_handover_sealed', function (): void {
+			update_post_meta($this->booking, BookingMatcher::ERASED_KEY, gmdate('c'));
+		});
+		$sent          = 0;
+		$this->on_mail = static function () use (&$sent): void {
+			++$sent;
+		};
+
+		$result = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $this->pickup_fields(), array( 'email' ), 'pickup-1', false, array( 'agreement' => 'x' ));
+
+		remove_all_actions('mhmrentiva_handover_sealed');
+		$this->assertSame(0, $sent);
+		$this->assertWPError($result);
+		$this->assertSame('mhmrentiva_booking_erased', $result->get_error_code());
+	}
+
+	public function test_erasure_during_the_send_says_the_mail_went(): void
+	{
+		$this->on_mail = function (): void {
+			update_post_meta($this->booking, BookingMatcher::ERASED_KEY, gmdate('c'));
+		};
+
+		$result = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $this->pickup_fields(), array( 'email' ), 'pickup-1', false, array( 'agreement' => 'x' ));
+
+		$this->assertWPError($result);
+		$this->assertSame('mhmrentiva_booking_erased', $result->get_error_code());
+		$this->assertSame("The e-mail was sent; the booking's personal data was erased meanwhile, so no delivery was recorded.", $result->get_error_message());
+		$this->assertSame(array(), LegalDelivery::all($this->booking));
+	}
+
 	public function test_record_busy_after_send_says_so(): void
 	{
 		add_filter('mhmrentiva_booking_lock_wait', static fn () => 1);

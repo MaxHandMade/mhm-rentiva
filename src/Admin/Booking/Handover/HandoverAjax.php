@@ -202,6 +202,10 @@ final class HandoverAjax {
 
 		$email_waiting = false;
 		if ( in_array( 'email', $methods, true ) && ! self::emailed( $booking_id, $doc ) && ! self::claim_email( $booking_id, $doc ) ) {
+			if ( ErasedBooking::is_erased( $booking_id ) ) {
+				// Erased since this request's first check: nothing was sent.
+				return ErasedBooking::error();
+			}
 			// Another request is sending it, or the right to send could not be
 			// taken; nothing is sent here.
 			$email_waiting = true;
@@ -212,6 +216,10 @@ final class HandoverAjax {
 				$recorded           = LegalDelivery::record( $booking_id, (string) $doc['doc_id'], $row );
 			} finally {
 				LegalClaim::release( $booking_id, self::email_claim_key( $doc ) );
+			}
+			if ( is_wp_error( $recorded ) && 'mhmrentiva_booking_erased' === $recorded->get_error_code() ) {
+				// The mail went before the erasure; the booking keeps no trace of where.
+				return new WP_Error( 'mhmrentiva_booking_erased', __( "The e-mail was sent; the booking's personal data was erased meanwhile, so no delivery was recorded.", 'mhm-rentiva' ), array( 'status' => 409 ) );
 			}
 			if ( is_wp_error( $recorded ) ) {
 				return 'mhmrentiva_booking_busy' === $recorded->get_error_code() ? self::sent_not_recorded() : $recorded;
@@ -607,7 +615,9 @@ final class HandoverAjax {
 				$booking_id,
 				static function () use ( $booking_id, $doc ): bool {
 					wp_cache_delete( $booking_id, 'post_meta' );
-					if ( self::emailed( $booking_id, $doc ) ) {
+					// An erasure that landed since the request's first check:
+					// no mail to an address that is being erased.
+					if ( ErasedBooking::is_erased( $booking_id ) || self::emailed( $booking_id, $doc ) ) {
 						return false;
 					}
 					return LegalClaim::take( $booking_id, self::email_claim_key( $doc ) );

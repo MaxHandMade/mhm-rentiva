@@ -17552,3 +17552,6 @@ msgstr[1] "%d entradas del registro de correo se conservan hasta que termine el 
 
 msgid "The erasure stopped: an item could not be marked as kept."
 msgstr "La eliminación se detuvo: no se pudo marcar un elemento como conservado."
+
+msgid "The e-mail was sent; the booking's personal data was erased meanwhile, so no delivery was recorded."
+msgstr "El correo se envió; mientras tanto se eliminaron los datos personales de la reserva, así que no se registró ninguna entrega."

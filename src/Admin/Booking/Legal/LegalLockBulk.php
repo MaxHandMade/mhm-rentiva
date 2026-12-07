@@ -56,36 +56,41 @@ final class LegalLockBulk {
 			return;
 		}
 
+		// Read the request the way core's edit.php reads it, so the list
+		// filtered here is the list core acts on: `delete_all`, then the
+		// `action` field (core reads no other; the screen's script copies the
+		// bottom selector into it), then `media`, `ids`, `post[]`.
 		$empty_trash = isset( $_REQUEST['delete_all'] ) || isset( $_REQUEST['delete_all2'] );
-		$action      = '';
-		foreach ( array( 'action', 'action2' ) as $key ) {
-			// The top selector, or the bottom one.
-			$value = isset( $_REQUEST[ $key ] ) ? sanitize_key( wp_unslash( (string) $_REQUEST[ $key ] ) ) : '';
-			if ( '' !== $value && '-1' !== $value ) {
-				$action = $value;
-				break;
-			}
-		}
+		$action      = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( (string) $_REQUEST['action'] ) ) : '';
 		if ( ! $empty_trash && ! in_array( $action, self::ACTIONS, true ) ) {
 			return;
 		}
 
+		$source = 'post';
 		if ( $empty_trash ) {
-			// As core does for "Empty Trash" (edit.php): every ID of this type
-			// with the requested status.
-			$status = (string) preg_replace( '/[^a-z0-9_-]+/i', '', isset( $_REQUEST['post_status'] ) ? sanitize_text_field( wp_unslash( (string) $_REQUEST['post_status'] ) ) : '' );
-			if ( ! get_post_status_object( $status ) ) {
-				return;
+			// As core does for "Empty Trash": every ID of this type with the
+			// requested status. The request always becomes an explicit
+			// delete: a status that resolves to nothing deletes nothing, it
+			// does not fall back to core collecting the IDs itself.
+			$status = isset( $_REQUEST['post_status'] ) ? sanitize_key( wp_unslash( (string) $_REQUEST['post_status'] ) ) : '';
+			$ids    = array();
+			if ( '' !== $status && get_post_status_object( $status ) ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The same query core runs for Empty Trash, run first so its result can be filtered.
+				$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status = %s", self::BOOKING_TYPE, $status ) ) );
 			}
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The same query core runs for Empty Trash, run first so its result can be filtered.
-			$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status = %s", self::BOOKING_TYPE, $status ) ) );
 			foreach ( array( 'delete_all', 'delete_all2' ) as $key ) {
 				unset( $_REQUEST[ $key ], $_GET[ $key ], $_POST[ $key ] );
 			}
+			unset( $_REQUEST['media'], $_REQUEST['ids'], $_GET['ids'], $_POST['ids'] );
 			$_REQUEST['action'] = 'delete';
-			unset( $_REQUEST['action2'] );
+		} elseif ( isset( $_REQUEST['media'] ) ) {
+			$source = 'media';
+			$ids    = array_map( 'intval', (array) wp_unslash( $_REQUEST['media'] ) );
 		} elseif ( isset( $_REQUEST['ids'] ) ) {
-			$ids = array_map( 'intval', explode( ',', sanitize_text_field( wp_unslash( (string) $_REQUEST['ids'] ) ) ) );
+			// Core casts each piece to an integer when it acts on it; so does
+			// wp_parse_id_list() (it also splits on spaces: a locked ID is
+			// never kept in the list either way).
+			$ids = wp_parse_id_list( wp_unslash( (string) $_REQUEST['ids'] ) );
 		} else {
 			$ids = isset( $_REQUEST['post'] ) ? array_map( 'intval', (array) wp_unslash( $_REQUEST['post'] ) ) : array();
 		}
@@ -107,6 +112,13 @@ final class LegalLockBulk {
 		// The list core acts on: `post[]`, and `ids` where the request
 		// carried it. An empty `ids` is removed, not left empty: core would
 		// read it as one empty ID.
+		if ( 'media' === $source ) {
+			$_REQUEST['media'] = $unlocked;
+			if ( array() === $unlocked ) {
+				// Core would loop over an empty `media` list and redirect; keep it plain.
+				unset( $_REQUEST['media'] );
+			}
+		}
 		$list             = array() === $unlocked ? null : implode( ',', $unlocked );
 		$_REQUEST['post'] = $unlocked;
 		$_REQUEST         = self::with_ids( $_REQUEST, $list );
