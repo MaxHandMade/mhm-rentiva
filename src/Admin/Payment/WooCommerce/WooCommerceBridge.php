@@ -1932,7 +1932,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$revived = array();
 		try {
 			foreach ($booking_ids ?? self::linked_booking_ids($order) as $booking_id) {
-				$refusal = self::claim_booking( (int) $booking_id, $remaining, $revived);
+				$refusal = self::claim_booking( (int) $booking_id, $remaining, $revived, $order);
 				if ('' !== $refusal) {
 					self::undo_revivals($revived);
 					return $refusal;
@@ -2268,38 +2268,55 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * (a failed payment cancels the booking, another customer
 	 * books the dates, the first order is paid again).
 	 *
-	 * A booking that holds its dates passes untouched. One that let go of them
-	 * takes them back under the vehicle's lock -- the same lock and the same
-	 * rule a new booking goes through, leaving only itself out -- or is
-	 * refused. Taking back means: a cancelled booking is pending again, and a
-	 * fresh payment deadline. A refunded or no-show booking, and any booking of
-	 * a remaining-payment order, is not revived: the deposit side of that money
-	 * is not known here. An unreadable count, a failed lock or a write that did
-	 * not hold refuses.
+	 * A booking that holds its dates passes untouched -- unless its order has
+	 * just moved to a bank transfer whose window is longer than the deadline
+	 * it holds (a card payment failed, the customer paid by transfer on the
+	 * same order): then its deadline is extended under the vehicle's lock,
+	 * never shortened, and only while it still holds its dates. That
+	 * extension is best effort: whatever stops it, the answer is still ''.
+	 * One that let go of its dates takes them back under the vehicle's lock
+	 * -- the same lock and the same rule a new booking goes through, leaving
+	 * only itself out -- or is refused. Taking back means: a cancelled
+	 * booking is pending again, and a fresh payment deadline for its order's
+	 * payment method. A refunded or no-show booking, and any booking of a
+	 * remaining-payment order, is not revived: the deposit side of that money
+	 * is not known here. An unreadable count, a failed lock or a write that
+	 * did not hold refuses.
 	 *
-	 * What it revived is added to $revived (status and deadline before and
-	 * after, and which of the two this attempt wrote); the caller announces it
+	 * What it revived or extended is added to $revived (status, deadline and
+	 * window before and after, which of them this attempt wrote, and whether
+	 * it was only an extension); the caller announces it
 	 * (announce_revivals()) or puts it back (undo_revivals()). A value that
-	 * already held is not this attempt's: its status
-	 * change is not announced a second time, and it is not undone -- undoing it
-	 * would put back a revival somebody else made and announced. Both already
-	 * holding is no revival at all.
+	 * already held is not this attempt's: its status change is not announced
+	 * a second time, and it is not undone -- undoing it would put back a
+	 * revival somebody else made and announced. Nothing written at all is no
+	 * revival and no extension.
 	 *
-	 * @param list<array{id: int, status: string, deadline: string, wrote_status: string, wrote_deadline: string, status_written: bool, deadline_written: bool, vehicle: int}> $revived
+	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int}> $revived
 	 * @return string '' when it holds its dates; else the customer's message.
 	 */
-	private static function claim_booking(int $booking_id, bool $remaining, array &$revived): string
+	private static function claim_booking(int $booking_id, bool $remaining, array &$revived, ?\WC_Order $order = null): string
 	{
 		wp_cache_delete($booking_id, 'post_meta');
+		$method = $order instanceof \WC_Order ? (string) $order->get_payment_method() : '';
 		// From the database: a stale cached status must not pass a booking that
 		// let go of its dates.
 		try {
-			if (! self::booking_lost_its_dates($booking_id, true)) {
-				return '';
-			}
-			$status = self::read_booking_meta($booking_id, '_mhmrentiva_status');
+			$holds  = ! self::booking_lost_its_dates($booking_id, true);
+			$status = $holds ? '' : self::read_booking_meta($booking_id, '_mhmrentiva_status');
 		} catch (\RuntimeException $e) {
 			return self::availability_unknown_notice();
+		}
+		if ($holds) {
+			// Outside the try: the extension is best effort and never a refusal.
+			if (! $remaining && \MHMRentiva\Admin\Payment\Core\PaymentDeadline::is_transfer($method)) {
+				try {
+					self::extend_transfer_deadline($booking_id, $method, $revived);
+				} catch (\RuntimeException $e) {
+					self::log_extension_skipped($booking_id, 'unknown');
+				}
+			}
+			return '';
 		}
 
 		list($vehicle_id, $start_ts, $end_ts) = self::booking_window($booking_id);
@@ -2310,7 +2327,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$claimed = self::decide_under_lock(
 			$vehicle_id,
 			$booking_id,
-			static function () use ($booking_id, $vehicle_id, $start_ts, $end_ts) {
+			static function () use ($booking_id, $vehicle_id, $start_ts, $end_ts, $method) {
 				// What the lock protects, read from the database.
 				if (! self::booking_lost_its_dates($booking_id, true)) {
 					return array( 'held' );
@@ -2325,8 +2342,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 				$from           = self::read_booking_meta($booking_id, '_mhmrentiva_status');
 				$deadline       = self::read_booking_meta($booking_id, '_mhmrentiva_payment_deadline');
+				$window         = self::read_booking_meta($booking_id, '_mhmrentiva_payment_window_minutes');
 				$to             = Status::CANCELLED === $from ? Status::PENDING : $from;
-				$fresh          = self::get_payment_deadline();
+				$fresh          = self::get_payment_deadline($method);
+				$minutes        = (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($method);
 				$wrote_status   = self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_status', $to, $from);
 				$wrote_deadline = self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_deadline', $fresh, $deadline);
 				if (self::META_WRITTEN !== $wrote_status && self::META_WRITTEN !== $wrote_deadline) {
@@ -2334,8 +2353,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					// it. Nothing of this attempt to announce or to undo.
 					return array( 'held' );
 				}
+				self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_window_minutes', $minutes, $window);
 
-				return array( 'revived', array( $from, $deadline ), array( $to, $fresh ), array( self::META_WRITTEN === $wrote_status, self::META_WRITTEN === $wrote_deadline ) );
+				return array( 'revived', array( $from, $deadline, $window ), array( $to, $fresh, $minutes ), array( self::META_WRITTEN === $wrote_status, self::META_WRITTEN === $wrote_deadline ) );
 			}
 		);
 
@@ -2354,10 +2374,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					'id'               => $booking_id,
 					'status'           => (string) ( $before[0] ?? '' ),
 					'deadline'         => (string) ( $before[1] ?? '' ),
+					'window'           => (string) ( $before[2] ?? '' ),
 					'wrote_status'     => (string) ( $after[0] ?? '' ),
 					'wrote_deadline'   => (string) ( $after[1] ?? '' ),
+					'wrote_window'     => (string) ( $after[2] ?? '' ),
 					'status_written'   => true === ( $ours[0] ?? false ),
 					'deadline_written' => true === ( $ours[1] ?? false ),
+					'extension'        => false,
 					'vehicle'          => $vehicle_id,
 				);
 				return '';
@@ -2367,16 +2390,109 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
+	 * A booking that still holds its dates, whose order now pays by bank
+	 * transfer: its deadline becomes creation + the transfer window when that
+	 * is later than the one it holds. Under the vehicle's lock, read again
+	 * there, and only while the deadline it holds is still ahead -- a booking
+	 * whose deadline passed has let go of its dates and is a revival instead.
+	 * Never a refusal: when the lock, the read or the write does not work
+	 * out, the deadline stays and a line is logged.
+	 *
+	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int}> $revived
+	 */
+	private static function extend_transfer_deadline(int $booking_id, string $method, array &$revived): void
+	{
+		$post = get_post($booking_id);
+		$made = $post instanceof \WP_Post ? strtotime($post->post_date_gmt . ' UTC') : false;
+		if (false === $made || $made <= 0) {
+			return;
+		}
+		$wanted  = \MHMRentiva\Admin\Payment\Core\PaymentDeadline::for_method( (int) $made, $method);
+		$current = (string) get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
+		if ('' === $current || $wanted <= $current) {
+			return; // Nothing to extend: no deadline (the creation rule holds it) or already as long.
+		}
+
+		list($vehicle_id) = self::booking_window($booking_id);
+		if ($vehicle_id <= 0) {
+			self::log_extension_skipped($booking_id, 'no_vehicle');
+			return;
+		}
+
+		$minutes = (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($method);
+		$outcome = self::decide_under_lock(
+			$vehicle_id,
+			$booking_id,
+			static function () use ($booking_id, $wanted, $minutes) {
+				if (self::booking_lost_its_dates($booking_id, true)) {
+					return array( 'held' ); // Not ours to extend any more.
+				}
+				$deadline = self::read_booking_meta($booking_id, '_mhmrentiva_payment_deadline');
+				$window   = self::read_booking_meta($booking_id, '_mhmrentiva_payment_window_minutes');
+				// Only while it still holds and only longer: GMT text compares as time.
+				if ('' === $deadline || $deadline <= gmdate('Y-m-d H:i:s') || $wanted <= $deadline) {
+					return array( 'held' );
+				}
+				$status = self::read_booking_meta($booking_id, '_mhmrentiva_status');
+				self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_deadline', $wanted, $deadline);
+				self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_window_minutes', $minutes, $window);
+
+				return array( 'extended', array( $status, $deadline, $window ) );
+			}
+		);
+
+		if ('extended' === $outcome[0]) {
+			$before    = (array) ( $outcome[1] ?? array() );
+			$status    = (string) ( $before[0] ?? '' );
+			$revived[] = array(
+				'id'               => $booking_id,
+				'status'           => $status,
+				'deadline'         => (string) ( $before[1] ?? '' ),
+				'window'           => (string) ( $before[2] ?? '' ),
+				'wrote_status'     => $status,
+				'wrote_deadline'   => $wanted,
+				'wrote_window'     => $minutes,
+				'status_written'   => false,
+				'deadline_written' => true,
+				'extension'        => true,
+				'vehicle'          => $vehicle_id,
+			);
+		} elseif ('held' !== $outcome[0]) {
+			self::log_extension_skipped($booking_id, (string) $outcome[0]);
+		}
+	}
+
+	private static function log_extension_skipped(int $booking_id, string $why): void
+	{
+		AdvancedLogger::info(
+			sprintf(
+				/* translators: %d: booking id. */
+				__('The payment deadline of booking #%d was not extended for its bank transfer; it keeps the deadline it had.', 'mhm-rentiva'),
+				$booking_id
+			),
+			array(
+				'booking_id' => $booking_id,
+				'reason'     => 'deadline_extension_skipped',
+				'why'        => $why,
+			),
+			AdvancedLogger::CATEGORY_SYSTEM
+		);
+	}
+
+	/**
 	 * Tell everyone about the revivals that stand. Outside the transaction, like
 	 * every hook of the booking path.
 	 *
-	 * @param list<array{id: int, status: string, deadline: string, wrote_status: string, wrote_deadline: string, status_written: bool, deadline_written: bool, vehicle: int}> $revived
+	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int}> $revived
 	 */
 	private static function announce_revivals(array $revived): void
 	{
 		foreach ($revived as $revival) {
 			if (class_exists('MHMRentiva\Admin\Booking\Helpers\Cache')) {
 				\MHMRentiva\Admin\Booking\Helpers\Cache::invalidateVehicle($revival['vehicle']);
+			}
+			if (! empty($revival['extension'])) {
+				continue; // A longer deadline only: the booking never let go of its dates.
 			}
 			if (class_exists('MHMRentiva\Admin\Booking\Meta\BookingMeta')) {
 				\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
@@ -2397,13 +2513,14 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * Silent -- nobody was told of the revival.
 	 *
 	 * Under the vehicle's lock, and only while the booking still carries what
-	 * this attempt wrote (status and deadline): a payment that landed meanwhile
+	 * this attempt wrote (status, deadline and its window; an extension is put
+	 * back the same way): a payment that landed meanwhile
 	 * (confirmed, paid) is kept, never overwritten. A
 	 * write that does not hold rolls that one booking's undo back; it stays
 	 * pending until its fresh deadline, which holds nothing longer than any
 	 * unpaid booking does.
 	 *
-	 * @param list<array{id: int, status: string, deadline: string, wrote_status: string, wrote_deadline: string, status_written: bool, deadline_written: bool, vehicle: int}> $revived
+	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int}> $revived
 	 */
 	private static function undo_revivals(array $revived): void
 	{
@@ -2418,6 +2535,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					// paid -- is kept.
 					$still_ours = self::read_booking_meta($booking_id, '_mhmrentiva_status') === $revival['wrote_status']
 						&& self::read_booking_meta($booking_id, '_mhmrentiva_payment_deadline') === $revival['wrote_deadline']
+						&& self::read_booking_meta($booking_id, '_mhmrentiva_payment_window_minutes') === ( $revival['wrote_window'] ?? '' )
 						&& 'paid' !== self::read_booking_meta($booking_id, '_mhmrentiva_payment_status');
 					if (! $still_ours) {
 						return array( 'kept' );
@@ -2428,6 +2546,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					}
 					if ($revival['deadline_written']) {
 						self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_deadline', $revival['deadline'], $revival['wrote_deadline']);
+						self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_window_minutes', $revival['window'] ?? '', $revival['wrote_window'] ?? '');
 					}
 
 					return array( 'undone' );
@@ -3614,7 +3733,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			}
 		} elseif ('on-hold' === $new_status && in_array( (string) get_post_meta($booking_id, '_mhmrentiva_status', true), self::REVIVABLE, true)) {
 			$revived = array();
-			$refusal = self::claim_booking($booking_id, $is_remaining, $revived);
+			$refusal = self::claim_booking($booking_id, $is_remaining, $revived, $order instanceof \WC_Order ? $order : null);
 			if ('' !== $refusal) {
 				self::report_unclaimed_payment($order, $booking_id, $refusal, 'on-hold');
 				return;
