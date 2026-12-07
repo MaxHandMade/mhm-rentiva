@@ -30,7 +30,10 @@ if (! defined('ABSPATH')) {
  *   the old flow and still carry a remainder;
  * - bookings whose payments cannot be told apart (an order shared with other
  *   items, two currencies, records that disagree): never cancelled and never
- *   refunded automatically.
+ *   refunded automatically;
+ * - bookings waiting for a refund review, whatever put them there (the
+ *   automatic cancel, a late payment, a cancelled WooCommerce order): the
+ *   review stays visible even when its e-mail never arrived.
  *
  * Each finding is one notice with its count and a link to the booking list
  * filtered to it; "Completed, not paid" is also a chip of that list. Nothing
@@ -50,6 +53,10 @@ final class RemainingAdminNotices {
 	public const MANUAL_UNPAID    = 'manual_unpaid';
 	public const BEFORE_ONLINE    = 'before_online';
 	public const RECORDS          = 'records';
+	public const REFUND_REVIEW    = 'refund_review';
+
+	/** Short-lived copy of the refund review count; cleared on every refund status write. */
+	public const REVIEW_COUNT_TRANSIENT = 'mhmrentiva_refund_review_count';
 
 	/** The most bookings one scan reads, newest first. */
 	public const SCAN_LIMIT = 200;
@@ -68,6 +75,8 @@ final class RemainingAdminNotices {
 	/** @var array<string, list<int>>|null */
 	private static ?array $findings = null;
 
+	private static ?int $review_count = null;
+
 	/** @var array<string, true> Keys whose scan reached the limit. */
 	private static array $capped = array();
 
@@ -77,6 +86,17 @@ final class RemainingAdminNotices {
 	{
 		add_action('admin_notices', array( self::class, 'render' ));
 		add_action('pre_get_posts', array( self::class, 'apply_filter' ), 20);
+		add_action('mhmrentiva_refund_status_changed', array( self::class, 'forget_review_count' ));
+		add_action('trashed_post', array( self::class, 'forget_review_count' ));
+		add_action('untrashed_post', array( self::class, 'forget_review_count' ));
+	}
+
+	/** Every refund status write and every trash move can change the count. */
+	public static function forget_review_count(): void
+	{
+		delete_transient(self::REVIEW_COUNT_TRANSIENT);
+		self::$review_count = null;
+		self::$findings     = null;
 	}
 
 	/** Every key a list may be filtered by, in the order the notices print. */
@@ -87,6 +107,7 @@ final class RemainingAdminNotices {
 			self::COMPLETED_UNPAID,
 			self::OVERDUE_HOLD,
 			self::PARKED,
+			self::REFUND_REVIEW,
 			self::TRANSFER_PENDING,
 			self::MANUAL_UNPAID,
 			self::BEFORE_ONLINE,
@@ -141,6 +162,7 @@ final class RemainingAdminNotices {
 		}
 
 		$found[ self::PARKED ]        = self::parked();
+		$found[ self::REFUND_REVIEW ] = self::in_refund_review();
 		$found[ self::BEFORE_ONLINE ] = self::before_online();
 
 		self::$findings = $found;
@@ -154,6 +176,9 @@ final class RemainingAdminNotices {
 			// The live figure, not capped by the scan.
 			return LatePayment::pending_count();
 		}
+		if (self::REFUND_REVIEW === $key) {
+			return self::review_count();
+		}
 
 		return count(self::findings()[ $key ] ?? array());
 	}
@@ -166,7 +191,7 @@ final class RemainingAdminNotices {
 	{
 		$count = self::count($key);
 		self::findings();
-		$more = self::PARKED !== $key && isset(self::$capped[ $key ]);
+		$more = self::PARKED !== $key && self::REFUND_REVIEW !== $key && isset(self::$capped[ $key ]);
 
 		return number_format_i18n($count) . ( $more ? '+' : '' );
 	}
@@ -350,6 +375,71 @@ final class RemainingAdminNotices {
 	}
 
 	/**
+	 * Bookings waiting for a refund review, newest first; trashed ones are
+	 * not shown.
+	 *
+	 * @return list<int>
+	 */
+	private static function in_refund_review(): array
+	{
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Same rows review_count() counts; bounded.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT pm.post_id FROM {$wpdb->postmeta} pm
+				INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id AND p.post_type = %s AND p.post_status <> 'trash'
+				WHERE pm.meta_key = %s AND pm.meta_value = %s
+				ORDER BY pm.post_id DESC
+				LIMIT %d",
+				'mhmrentiva_booking',
+				\MHMRentiva\Admin\Payment\Core\RefundStatus::META_KEY,
+				\MHMRentiva\Admin\Payment\Core\RefundStatus::NEEDS_REVIEW,
+				self::$limit
+			)
+		);
+
+		return array_values(array_map('intval', (array) $ids));
+	}
+
+	/**
+	 * How many bookings wait for a refund review: one COUNT, kept for a
+	 * minute and dropped on every refund status write.
+	 */
+	private static function review_count(): int
+	{
+		if (null !== self::$review_count) {
+			return self::$review_count;
+		}
+
+		$cached = get_transient(self::REVIEW_COUNT_TRANSIENT);
+		if (false !== $cached) {
+			self::$review_count = (int) $cached;
+
+			return self::$review_count;
+		}
+
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A short-lived transient above; the count must follow every review.
+		$count = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(DISTINCT pm.post_id) FROM {$wpdb->postmeta} pm
+				INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id AND p.post_type = %s AND p.post_status <> 'trash'
+				WHERE pm.meta_key = %s AND pm.meta_value = %s",
+				'mhmrentiva_booking',
+				\MHMRentiva\Admin\Payment\Core\RefundStatus::META_KEY,
+				\MHMRentiva\Admin\Payment\Core\RefundStatus::NEEDS_REVIEW
+			)
+		);
+
+		set_transient(self::REVIEW_COUNT_TRANSIENT, $count, MINUTE_IN_SECONDS);
+		self::$review_count = $count;
+
+		return $count;
+	}
+
+	/**
 	 * Open bookings made before their vehicle's remainder became payable
 	 * online, with a remainder still to collect. They keep the old flow.
 	 *
@@ -413,6 +503,9 @@ final class RemainingAdminNotices {
 			case self::PARKED:
 				/* translators: %s: number of bookings. */
 				return sprintf(_n('%s payment arrived after its booking was cancelled and is waiting for you: refund it or reopen the booking.', '%s payments arrived after their bookings were cancelled and are waiting for you: refund each one or reopen its booking.', $count, 'mhm-rentiva'), $n);
+			case self::REFUND_REVIEW:
+				/* translators: %s: number of bookings. */
+				return sprintf(_n('%s booking is waiting for a refund review: it was cancelled while it held paid money. Refund it, or close the review with "No refund is due".', '%s bookings are waiting for a refund review: they were cancelled while they held paid money. Refund each one, or close its review with "No refund is due".', $count, 'mhm-rentiva'), $n);
 			case self::TRANSFER_PENDING:
 				/* translators: %s: number of bookings. */
 				return sprintf(_n('%s booking has a bank transfer for its remainder waiting although the payment deadline has passed. It is not cancelled automatically: confirm the transfer in WooCommerce or use "Cancel without refund" on the booking.', '%s bookings have a bank transfer for their remainder waiting although the payment deadline has passed. They are not cancelled automatically: confirm each transfer in WooCommerce or use "Cancel without refund" on the booking.', $count, 'mhm-rentiva'), $n);
@@ -560,9 +653,11 @@ final class RemainingAdminNotices {
 	 */
 	public static function reset(): void
 	{
-		self::$findings = null;
-		self::$capped   = array();
-		self::$limit    = self::SCAN_LIMIT;
+		self::$findings     = null;
+		self::$capped       = array();
+		self::$limit        = self::SCAN_LIMIT;
+		self::$review_count = null;
+		delete_transient(self::REVIEW_COUNT_TRANSIENT);
 		PaymentState::flushCache();
 	}
 }
