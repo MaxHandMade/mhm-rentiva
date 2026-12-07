@@ -386,6 +386,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_payout_status',
 			// 5a privacy: erasure markers on bookings and erased items.
 			'_mhmrentiva_personal_data_erased',
+			'_mhmrentiva_personal_data_erasing',
 			'_mhmrentiva_pickup_date',
 			'_mhmrentiva_pickup_location_id',
 			'_mhmrentiva_pickup_time',
