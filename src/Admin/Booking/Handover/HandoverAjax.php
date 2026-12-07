@@ -201,15 +201,16 @@ final class HandoverAjax {
 		}
 
 		$email_waiting = false;
-		if ( in_array( 'email', $methods, true ) && ! self::emailed( $booking_id, $doc ) && ! self::claim_email( $booking_id, $doc ) ) {
-			if ( ErasedBooking::is_erased( $booking_id ) ) {
-				// Erased since this request's first check: nothing was sent.
-				return ErasedBooking::error();
-			}
+		$claimed       = in_array( 'email', $methods, true ) && ! self::emailed( $booking_id, $doc ) ? self::claim_email( $booking_id, $doc ) : null;
+		if ( is_wp_error( $claimed ) ) {
+			// Erased since this request's first check: nothing was sent.
+			return $claimed;
+		}
+		if ( false === $claimed ) {
 			// Another request is sending it, or the right to send could not be
 			// taken; nothing is sent here.
 			$email_waiting = true;
-		} elseif ( in_array( 'email', $methods, true ) && ! self::emailed( $booking_id, $doc ) ) {
+		} elseif ( true === $claimed ) {
 			try {
 				$row                = LegalDelivery::send_email( $booking_id, $doc, self::TEMPLATES[ $type ] );
 				$row['request_key'] = $request_key;
@@ -609,15 +610,18 @@ final class HandoverAjax {
 	 * the personal-data erasure waits while it is live. A claim that could
 	 * not be stored gives no right to send.
 	 */
-	private static function claim_email( int $booking_id, array $doc ): bool {
+	private static function claim_email( int $booking_id, array $doc ): bool|WP_Error {
 		try {
-			return (bool) BookingMutex::run(
+			return BookingMutex::run(
 				$booking_id,
-				static function () use ( $booking_id, $doc ): bool {
+				static function () use ( $booking_id, $doc ): bool|WP_Error {
 					wp_cache_delete( $booking_id, 'post_meta' );
 					// An erasure that landed since the request's first check:
 					// no mail to an address that is being erased.
-					if ( ErasedBooking::is_erased( $booking_id ) || self::emailed( $booking_id, $doc ) ) {
+					if ( ErasedBooking::is_erased( $booking_id ) ) {
+						return ErasedBooking::error();
+					}
+					if ( self::emailed( $booking_id, $doc ) ) {
 						return false;
 					}
 					return LegalClaim::take( $booking_id, self::email_claim_key( $doc ) );
