@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Booking\Legal;
 
+use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
+use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
 use MHMRentiva\Admin\Core\CurrencyHelper;
 use WP_Error;
 
@@ -113,18 +115,104 @@ final class AgreementCopy {
 	 * @param int      $booking_id  Booking ID.
 	 * @param string[] $methods     'email' and/or 'printed' (printed: staff confirm they handed it over).
 	 * @param string   $request_key The caller's key for this request.
-	 * @return array{agreement:array,addendum:?array,deliveries:array<int, array>}|WP_Error
+	 * @return array{agreement:array,addendum:?array,deliveries:array<int, array>,recorded:bool}|WP_Error
+	 *         `recorded` is false when the copy went but the booking was
+	 *         erased before its delivery could be recorded.
 	 */
 	public static function issue( int $booking_id, array $methods, string $request_key ): array|WP_Error {
-		$agreement = LegalRecord::latest( $booking_id, AgreementSeal::DOC_TYPE );
-		if ( null === $agreement ) {
-			return new WP_Error( 'mhmrentiva_agreement_missing', self::unavailable_reason( $booking_id ), array( 'status' => 409 ) );
-		}
-
 		$methods     = array_values( array_intersect( self::METHODS, $methods ) );
 		$request_key = trim( $request_key );
 		if ( array() === $methods || '' === $request_key || strlen( $request_key ) > 150 ) {
 			return new WP_Error( 'mhmrentiva_legal_bad_request', __( 'The document request is incomplete.', 'mhm-rentiva' ), array( 'status' => 400 ) );
+		}
+
+		// 1. Claim, under the booking's lock: what is decided here is read
+		// fresh, and the claim keeps the erasure and a repeated request out
+		// until the copy is sent and recorded.
+		try {
+			$claimed = BookingMutex::run(
+				$booking_id,
+				static fn () => self::claim( $booking_id, $methods, $request_key ),
+				BookingMutex::waitSeconds( $booking_id )
+			);
+		} catch ( BookingMutexBusy $e ) {
+			return new WP_Error( 'mhmrentiva_booking_busy', __( 'This booking is being changed in another window. Try again in a moment.', 'mhm-rentiva' ), array( 'status' => 409 ) );
+		}
+		if ( is_wp_error( $claimed ) || isset( $claimed['deliveries'] ) ) {
+			return $claimed;
+		}
+
+		$agreement  = $claimed['agreement'];
+		$addendum   = $claimed['addendum'];
+		$docs       = null === $addendum ? array( $agreement ) : array( $agreement, $addendum );
+		$deliveries = array();
+		$recorded   = true;
+		$claim_key  = self::claim_key( $request_key );
+		try {
+			foreach ( $methods as $method ) {
+				// 2. Send, outside the lock.
+				if ( 'email' === $method ) {
+					$row = LegalDelivery::send_email( $booking_id, $agreement, self::TEMPLATE, null === $addendum ? array() : array( $addendum ) );
+				} else {
+					$row = array(
+						'method'              => 'printed',
+						'at'                  => time(),
+						'to'                  => null,
+						'delivered_to_renter' => true,
+						'test_mode'           => false,
+						'mail_ok'             => null,
+						'handed_by'           => get_current_user_id(),
+					);
+				}
+				$row['request_key'] = $request_key;
+
+				// 3. Record at the one gate. A booking erased meanwhile gets no
+				// row: the copy went, the booking keeps no trace of where.
+				foreach ( $docs as $doc ) {
+					$result = LegalDelivery::record( $booking_id, (string) $doc['doc_id'], $row );
+					if ( ! is_wp_error( $result ) ) {
+						continue;
+					}
+					if ( 'mhmrentiva_booking_erased' === $result->get_error_code() ) {
+						$recorded = false;
+						continue;
+					}
+					if ( 'mhmrentiva_booking_busy' === $result->get_error_code() && 'email' === $method ) {
+						return new WP_Error( 'mhmrentiva_booking_busy', __( "The e-mail was sent, but its delivery could not be recorded because the booking is busy. Check the booking's documents before sending again.", 'mhm-rentiva' ), array( 'status' => 409 ) );
+					}
+					return $result;
+				}
+				$deliveries[] = $row;
+			}
+		} finally {
+			LegalClaim::release( $booking_id, $claim_key );
+		}
+
+		return array(
+			'agreement'  => $agreement,
+			'addendum'   => $addendum,
+			'deliveries' => $deliveries,
+			'recorded'   => $recorded,
+		);
+	}
+
+	/**
+	 * The claim phase of issue(), under the booking's lock: the agreement
+	 * and the addendum to give, or what a repeated request already did, or
+	 * the refusal.
+	 *
+	 * @param string[] $methods
+	 * @return array|WP_Error
+	 */
+	private static function claim( int $booking_id, array $methods, string $request_key ): array|WP_Error {
+		wp_cache_delete( $booking_id, 'post_meta' );
+		if ( ErasedBooking::is_erased( $booking_id ) ) {
+			return ErasedBooking::error();
+		}
+
+		$agreement = LegalRecord::latest( $booking_id, AgreementSeal::DOC_TYPE );
+		if ( null === $agreement ) {
+			return new WP_Error( 'mhmrentiva_agreement_missing', self::unavailable_reason( $booking_id ), array( 'status' => 409 ) );
 		}
 		if ( in_array( 'email', $methods, true ) && ! is_email( (string) get_post_meta( $booking_id, '_mhmrentiva_customer_email', true ) ) ) {
 			return new WP_Error( 'mhmrentiva_agreement_no_email', __( 'This booking has no e-mail address. Give a printed copy.', 'mhm-rentiva' ), array( 'status' => 409 ) );
@@ -144,46 +232,29 @@ final class AgreementCopy {
 				'agreement'  => $agreement,
 				'addendum'   => $was,
 				'deliveries' => array_values( array_filter( $done, static fn ( array $row ): bool => $row['doc_id'] === $agreement['doc_id'] ) ),
+				'recorded'   => true,
 			);
 		}
 
+		// Sealed here, so a repeated request finds the same addendum (its key
+		// comes from the changes it describes).
 		$addendum = self::addendum( $booking_id, $agreement );
 		if ( is_wp_error( $addendum ) ) {
 			return $addendum;
 		}
 
-		$docs       = null === $addendum ? array( $agreement ) : array( $agreement, $addendum );
-		$deliveries = array();
-		foreach ( $methods as $method ) {
-			if ( 'email' === $method ) {
-				$row = LegalDelivery::send_email( $booking_id, $agreement, self::TEMPLATE, null === $addendum ? array() : array( $addendum ) );
-			} else {
-				$row = array(
-					'method'              => 'printed',
-					'at'                  => time(),
-					'to'                  => null,
-					'delivered_to_renter' => true,
-					'test_mode'           => false,
-					'mail_ok'             => null,
-					'handed_by'           => get_current_user_id(),
-				);
-			}
-			$row['request_key'] = $request_key;
-
-			foreach ( $docs as $doc ) {
-				$recorded = LegalDelivery::record( $booking_id, (string) $doc['doc_id'], $row );
-				if ( is_wp_error( $recorded ) ) {
-					return $recorded;
-				}
-			}
-			$deliveries[] = $row;
+		if ( ! LegalClaim::take( $booking_id, self::claim_key( $request_key ) ) ) {
+			return new WP_Error( 'mhmrentiva_request_in_progress', __( 'This request is still being processed. Try again in a few seconds.', 'mhm-rentiva' ), array( 'status' => 409 ) );
 		}
 
 		return array(
-			'agreement'  => $agreement,
-			'addendum'   => $addendum,
-			'deliveries' => $deliveries,
+			'agreement' => $agreement,
+			'addendum'  => $addendum,
 		);
+	}
+
+	private static function claim_key( string $request_key ): string {
+		return 'copy:' . $request_key;
 	}
 
 	/**

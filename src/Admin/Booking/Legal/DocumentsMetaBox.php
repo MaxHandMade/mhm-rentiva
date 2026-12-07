@@ -148,7 +148,9 @@ final class DocumentsMetaBox {
 		}
 
 		$row = is_array( $result['deliveries'][0] ?? null ) ? $result['deliveries'][0] : array();
-		if ( 'printed' === $method ) {
+		if ( false === ( $result['recorded'] ?? true ) ) {
+			$message = __( "The copy was sent; the booking's personal data was erased meanwhile, so no delivery was recorded.", 'mhm-rentiva' );
+		} elseif ( 'printed' === $method ) {
 			$message = __( 'Recorded: the printed copy was handed to the renter.', 'mhm-rentiva' );
 		} elseif ( true !== ( $row['mail_ok'] ?? false ) ) {
 			$message = __( 'The e-mail could not be sent. Hand over a printed copy or try again.', 'mhm-rentiva' );
