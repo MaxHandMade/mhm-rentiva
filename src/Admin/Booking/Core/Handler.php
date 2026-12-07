@@ -46,19 +46,6 @@ final class Handler {
 	 */
 	public static function get_payment_deadline(): string
 	{
-		// Get payment deadline minutes from settings (default: 30 minutes)
-		$deadline_minutes = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get(
-			'mhmrentiva_booking_payment_deadline_minutes',
-			30
-		);
-
-		// Minimum 5 minutes (filterable)
-		$min_minutes = apply_filters('mhmrentiva_min_payment_deadline', 5);
-
-		if ($deadline_minutes < $min_minutes) {
-			$deadline_minutes = $min_minutes;
-		}
-
-		return gmdate( 'Y-m-d H:i:s', time() + ( $deadline_minutes * MINUTE_IN_SECONDS ) );
+		return \MHMRentiva\Admin\Payment\Core\PaymentDeadline::for_method(time(), '');
 	}
 }

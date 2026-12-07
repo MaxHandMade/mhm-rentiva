@@ -139,7 +139,10 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/Remaining/RemainingAdminNotices::online_candidates'             => array( self::ORDER, 1 ),
 		'Admin/Payment/Remaining/RemainingHold::clear_when_paid'                       => array( self::ORDER, 1 ), // A paid order (processing / completed).
 		'Admin/Payment/Remaining/RemainingSchedule::verdict'                           => array( self::ORDER, 1 ), // The link order paid.
-		'Admin/Payment/WooCommerce/WooCommerceBridge::apply_order_status_to_booking'   => array( self::ORDER, 4 ),
+		'Admin/Payment/WooCommerce/CancelledOrderRefundReview::(file scope)'          => array( self::LIFECYCLE, 1 ), // The refund decision's own "completed" states.
+		'Admin/Payment/WooCommerce/CancelledOrderRefundReview::on_booking_order_cancelled' => array( self::LIFECYCLE, 1 ), // A refund decision, not money received.
+		'Admin/Payment/WooCommerce/CancelledOrderRefundReview::settle_locked'         => array( self::LIFECYCLE, 1 ), // Same; money is read from PaymentState.
+		'Admin/Payment/WooCommerce/WooCommerceBridge::apply_order_status_to_booking'   => array( self::ORDER, 5 ), // +1: a reopened order (to completed) gets the open-review note.
 		'Admin/Payment/WooCommerce/WooCommerceBridge::remaining_paid_earlier'          => array( self::ORDER, 1 ),
 		'Admin/Payment/WooCommerce/WooCommerceBridge::retry_remaining_settlement'      => array( self::ORDER, 1 ),
 		'Admin/Payment/WooCommerce/WooCommerceBridge::settle_fully_refunded_rental'    => array( self::LIFECYCLE, 1 ),

@@ -1298,8 +1298,8 @@ final class CancellationHandler {
 					// it from here -- e.g. a concurrent request already moved
 					// it to pending/failed/a terminal value, or this is a
 					// second cancellation attempt on a booking already
-					// parked. Mirrors AutoCancel::park_paid_booking_for_review()'s
-					// own matrix-refusal log (AutoCancel.php:1003-1026) and
+					// parked. Mirrors RefundReview::park_locked()'s
+					// own matrix-refusal log and
 					// this same method's PENDING-not-recorded branch twenty
 					// lines below -- neither of those is allowed to discard
 					// a refusal, so this one may not either.

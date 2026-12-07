@@ -208,13 +208,19 @@ final class BookingSettings {
 			self::SECTION_TIME
 		);
 
-		SettingsHelper::number_field(
-			$page_slug,
+		add_settings_field(
 			'mhmrentiva_booking_payment_deadline_minutes',
 			__( 'Payment Deadline (Minutes)', 'mhm-rentiva' ),
-			0,
-			1440,
-			__( 'Minutes allowed for payment completion. Set to 0 to disable deadline.', 'mhm-rentiva' ),
+			array( self::class, 'render_payment_deadline_field' ),
+			$page_slug,
+			self::SECTION_TIME
+		);
+
+		add_settings_field(
+			\MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING,
+			__( 'Bank transfer payment window (minutes)', 'mhm-rentiva' ),
+			array( self::class, 'render_transfer_deadline_field' ),
+			$page_slug,
 			self::SECTION_TIME
 		);
 
@@ -422,5 +428,51 @@ final class BookingSettings {
 				self::SECTION_BUSINESS
 			);
 		}
+	}
+
+	/**
+	 * The general payment deadline. At least 5 minutes: the code has always
+	 * floored it there, so a stored 0-4 is shown as the 5 it acts as.
+	 */
+	public static function render_payment_deadline_field(): void {
+		$value = max( 5, (int) SettingsCore::get( 'mhmrentiva_booking_payment_deadline_minutes', 30 ) );
+		printf(
+			'<input type="number" class="small-text" min="5" max="1440" step="1" name="mhmrentiva_settings[mhmrentiva_booking_payment_deadline_minutes]" value="%s"/>',
+			esc_attr( (string) $value )
+		);
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'Minutes allowed for payment completion. At least 5 minutes. To turn automatic cancellation off, use the "Enable Auto Cancel" box.', 'mhm-rentiva' )
+		);
+	}
+
+	/**
+	 * The bank transfer payment window. Empty follows the general deadline,
+	 * which the placeholder shows.
+	 */
+	public static function render_transfer_deadline_field(): void {
+		$key    = \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING;
+		$stored = SettingsCore::get( $key, '' );
+		$value  = ( null === $stored || '' === $stored || ! is_numeric( $stored ) ) ? '' : (string) (int) $stored;
+
+		printf(
+			// Wide enough for its placeholder, which says what an empty field does.
+			'<input type="number" class="regular-text" style="max-width: 20em" min="%1$d" max="%2$d" step="1" name="mhmrentiva_settings[%3$s]" value="%4$s" placeholder="%5$s"/>',
+			(int) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_MIN,
+			(int) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_MAX,
+			esc_attr( $key ),
+			esc_attr( $value ),
+			esc_attr(
+				sprintf(
+					/* translators: %d: the general payment deadline in minutes. */
+					__( 'Same as the payment deadline (%d min)', 'mhm-rentiva' ),
+					\MHMRentiva\Admin\Payment\Core\PaymentDeadline::general_minutes()
+				)
+			)
+		);
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'The time a customer paying by bank transfer is given for the payment to be confirmed. The vehicle is held during this time; if the payment is not confirmed, the booking is cancelled automatically (when automatic cancellation is on). If you confirm transfers during the working day, make it longer (e.g. 1440 = 24 hours), or payments that arrive at night are cancelled. A longer window also means someone who does not pay can hold the vehicle for longer.', 'mhm-rentiva' )
+		);
 	}
 }

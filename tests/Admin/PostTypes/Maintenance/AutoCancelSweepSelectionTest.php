@@ -46,7 +46,7 @@ use WP_UnitTestCase;
  * this backfill is the only thing that ever cancels (fix round 1, C1, below).
  * Only the RE-PARK decision checks refund_status; before it did, a booking
  * this backfill had already parked in a prior run kept having
- * park_paid_booking_for_review() called on it again, hitting the matrix's
+ * RefundReview::park() called on it again, hitting the matrix's
  * missing NEEDS_REVIEW -> NEEDS_REVIEW edge and logging an ERROR on every
  * single re-run.
  *
@@ -625,7 +625,7 @@ final class AutoCancelSweepSelectionTest extends WP_UnitTestCase
      * own park decision used to check refund_status, so a booking this
      * backfill had already parked in a prior run was re-selected (correctly
      * -- see the test below for why selection itself must not change) and
-     * had park_paid_booking_for_review() called on it AGAIN, which found the
+     * had RefundReview::park() called on it AGAIN, which found the
      * matrix has no NEEDS_REVIEW -> NEEDS_REVIEW edge (RefundStatus::transition()
      * refused, matrix() above), and that refusal logs an ERROR -- a stable
      * steady state that read as a fresh failure on every single invocation,
@@ -688,7 +688,7 @@ final class AutoCancelSweepSelectionTest extends WP_UnitTestCase
      * succeeds and RefundStatus::transition() refuses on its own for a
      * terminal $from, meaning every OTHER assertion here holds identically
      * whether or not sync_orphan_wc_orders() ever checks refund_status
-     * before calling park_paid_booking_for_review(). Verified red by
+     * before calling RefundReview::park(). Verified red by
      * temporarily deleting that check: this assertion, and only this one,
      * failed.
      *

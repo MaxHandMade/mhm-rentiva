@@ -9451,23 +9451,11 @@ msgstr "L'annullamento automatico ha saltato una prenotazione: %s"
 msgid "Booking auto-cancelled — orphan WC order backfill."
 msgstr "Prenotazione annullata automaticamente — recupero ordine WC orfano."
 
-#. translators: %s: the surface (e.g. sync_orphan_wc_orders) that found paid money it could not park for review.
-#: src/Admin/PostTypes/Maintenance/AutoCancel.php:1085
-#, php-format
-msgid "Refund lock refused (surface: %s): the booking holds paid money and was not parked for review."
-msgstr "Blocco del rimborso rifiutato (origine: %s): la prenotazione trattiene denaro già pagato e non è stata messa in revisione."
-
 #. translators: 1: the surface, 2: the booking's current refund_status, which has no outgoing edge to NEEDS_REVIEW.
 #: src/Admin/PostTypes/Maintenance/AutoCancel.php:1111
 #, php-format
 msgid "Refund NEEDS_REVIEW could not be recorded (surface: %1$s): current refund_status is '%2$s'."
 msgstr "Impossibile registrare NEEDS_REVIEW per il rimborso (origine: %1$s): il refund_status attuale è '%2$s'."
-
-#. translators: %s: the surface that parked this booking for review.
-#: src/Admin/PostTypes/Maintenance/AutoCancel.php:1138
-#, php-format
-msgid "Refund review notification failed (surface: %s): the booking is parked in needs_review but no one was told."
-msgstr "Notifica di revisione del rimborso non riuscita (origine: %s): la prenotazione è stata messa in needs_review ma nessuno è stato informato."
 
 #. translators: %s: the throwable message that interrupted this booking's auto-complete.
 #: src/Admin/PostTypes/Maintenance/AutoComplete.php:158
@@ -10022,10 +10010,6 @@ msgstr "Ore prima dell'inizio della prenotazione entro cui i clienti possono ann
 #: src/Admin/Settings/Groups/BookingSettings.php:193
 msgid "Payment Deadline (Minutes)"
 msgstr "Termine di pagamento (minuti)"
-
-#: src/Admin/Settings/Groups/BookingSettings.php:196
-msgid "Minutes allowed for payment completion. Set to 0 to disable deadline."
-msgstr "Minuti concessi per completare il pagamento. Imposta 0 per disabilitare il termine."
 
 #: src/Admin/Settings/Groups/BookingSettings.php:204
 msgid "Remaining payment"
@@ -17458,3 +17442,48 @@ msgid "Plugin data was removed; %d booking was kept with its own records until i
 msgid_plural "Plugin data was removed; %d bookings were kept with their own records until their retention period ends."
 msgstr[0] "I dati del plugin sono stati rimossi; %d prenotazione è stata conservata con i propri registri fino al termine del suo periodo di conservazione."
 msgstr[1] "I dati del plugin sono stati rimossi; %d prenotazioni sono state conservate con i propri registri fino al termine del loro periodo di conservazione."
+
+#. translators: %s: number of bookings.
+msgid "%s booking is waiting for a refund review: it holds paid money that needs your decision. Refund it, or close the review with \"No refund is due\"."
+msgid_plural "%s bookings are waiting for a refund review: they hold paid money that needs your decision. Refund each one, or close its review with \"No refund is due\"."
+msgstr[0] "%s prenotazione attende una verifica del rimborso: detiene denaro pagato che richiede la tua decisione. Rimborsala o chiudi la verifica con «Nessun rimborso dovuto»."
+msgstr[1] "%s prenotazioni attendono una verifica del rimborso: detengono denaro pagato che richiede la tua decisione. Rimborsa ciascuna o chiudi la sua verifica con «Nessun rimborso dovuto»."
+
+#. translators: 1: order id, 2: amount still refundable, 3: booking id.
+msgid "Cancelled order #%1$d holds paid money (%2$s); booking #%3$d could not be put up for refund review now. The hourly check will pick it up."
+msgstr "L’ordine annullato #%1$d detiene denaro pagato (%2$s); la prenotazione #%3$d non è stata messa in verifica del rimborso ora. Il controllo orario la prenderà in carico."
+
+msgid "The booking was cancelled; the amount paid was put up for refund review."
+msgstr "La prenotazione è stata annullata; l’importo pagato è stato messo in verifica del rimborso."
+
+#. translators: 1: order id, 2: amount still refundable, 3: booking id.
+msgid "Cancelled order #%1$d holds paid money (%2$s); booking #%3$d already has a \"no refund is due\" decision, so no review was opened. Review it by hand if a refund is due."
+msgstr "L’ordine annullato #%1$d detiene denaro pagato (%2$s); la prenotazione #%3$d ha già una decisione «nessun rimborso dovuto», quindi non è stata aperta alcuna verifica. Verificala a mano se è dovuto un rimborso."
+
+#. translators: 1: booking id, 2: amount kept.
+msgid "Booking #%1$d was cancelled; the remaining %2$s is kept under the earlier refund decision."
+msgstr "La prenotazione #%1$d è stata annullata; i %2$s rimanenti sono trattenuti secondo la precedente decisione di rimborso."
+
+msgid "The order was reopened; the refund review is still open. If no refund is due, close it with \"No refund is due\"."
+msgstr "L’ordine è stato riaperto; la verifica del rimborso è ancora aperta. Se non è dovuto alcun rimborso, chiudila con «Nessun rimborso dovuto»."
+
+#. translators: %d: booking id.
+msgid "Booking: #%d"
+msgstr "Prenotazione: #%d"
+
+#. translators: %d: booking id.
+msgid "The payment deadline of booking #%d was not extended for its bank transfer; it keeps the deadline it had."
+msgstr "Il termine di pagamento della prenotazione #%d non è stato esteso per il suo bonifico bancario; mantiene il termine che aveva."
+
+msgid "Bank transfer payment window (minutes)"
+msgstr "Termine di pagamento con bonifico bancario (minuti)"
+
+msgid "Minutes allowed for payment completion. At least 5 minutes. To turn automatic cancellation off, use the \"Enable Auto Cancel\" box."
+msgstr "Minuti concessi per completare il pagamento. Almeno 5 minuti. Per disattivare l’annullamento automatico, usa la casella «Abilita annullamento automatico»."
+
+#. translators: %d: the general payment deadline in minutes.
+msgid "Same as the payment deadline (%d min)"
+msgstr "Uguale al termine di pagamento (%d min)"
+
+msgid "The time a customer paying by bank transfer is given for the payment to be confirmed. The vehicle is held during this time; if the payment is not confirmed, the booking is cancelled automatically (when automatic cancellation is on). If you confirm transfers during the working day, make it longer (e.g. 1440 = 24 hours), or payments that arrive at night are cancelled. A longer window also means someone who does not pay can hold the vehicle for longer."
+msgstr "Il tempo concesso a un cliente che paga con bonifico bancario affinché il pagamento venga confermato. Il veicolo viene trattenuto durante questo tempo; se il pagamento non viene confermato, la prenotazione viene annullata automaticamente (quando l’annullamento automatico è attivo). Se confermi i bonifici durante la giornata lavorativa, allungalo (ad es. 1440 = 24 ore), altrimenti i pagamenti che arrivano di notte vengono annullati. Un termine più lungo significa anche che chi non paga può trattenere il veicolo più a lungo."

@@ -49,9 +49,12 @@ final class RefundStatus {
 	 * Spec v3 section 3: the value sets the refund_status_changed context is
 	 * allowed to announce. They are listed here rather than in each caller so
 	 * that "which surfaces exist" has one answer, and so a caller inventing a
-	 * sixth one cannot quietly teach integrators a value that was never defined.
+	 * new one cannot quietly teach integrators a value that was never defined.
+	 *
+	 * 'wc_order_cancelled': a paid order of the booking was cancelled in
+	 * WooCommerce and its money was put up for review.
 	 */
-	public const SURFACES = array( 'admin_deposit', 'customer_account', 'auto_cancel', 'manual_close', 'review_action' );
+	public const SURFACES = array( 'admin_deposit', 'customer_account', 'auto_cancel', 'manual_close', 'review_action', 'wc_order_cancelled' );
 	public const CHANNELS = array( 'auto', 'manual', 'mixed', 'external', 'none' );
 
 	/**

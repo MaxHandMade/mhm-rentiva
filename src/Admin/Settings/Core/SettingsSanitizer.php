@@ -232,7 +232,7 @@ final class SettingsSanitizer {
 	 * @return array<string, mixed>
 	 */
 	private static function sanitize_programmatic_update( array $input, array $current ): array {
-		$known = array_merge(
+		$known    = array_merge(
 			array_keys( array_merge( SettingsCore::get_defaults(), $current ) ),
 			self::programmatic_keys()
 		);
@@ -272,7 +272,11 @@ final class SettingsSanitizer {
 	 */
 	private static function apply_global_constraints( array $input, array $out, string $tab ): array {
 		if ( isset( $input['mhmrentiva_booking_payment_deadline_minutes'] ) && 'booking' === $tab ) {
-			$out['mhmrentiva_booking_payment_deadline_minutes'] = self::clamp_value( (int) $input['mhmrentiva_booking_payment_deadline_minutes'], 0, 1440 );
+			$out['mhmrentiva_booking_payment_deadline_minutes'] = self::clamp_value( (int) $input['mhmrentiva_booking_payment_deadline_minutes'], 5, 1440 );
+		}
+
+		if ( array_key_exists( \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING, $input ) && 'booking' === $tab ) {
+			$out[ \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING ] = self::transfer_window( $input[ \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING ] );
 		}
 
 		if ( isset( $input['mhmrentiva_booking_payment_gateway_timeout_minutes'] ) ) {
@@ -386,6 +390,24 @@ final class SettingsSanitizer {
 	 * @param int    $max     Maximum value.
 	 * @return int Clamped integer value.
 	 */
+	/**
+	 * The bank transfer payment window: empty stays empty (it follows the
+	 * general payment deadline); a number is held to 5-10080 minutes.
+	 *
+	 * @param mixed $value
+	 */
+	private static function transfer_window( $value ): string {
+		if ( ! is_scalar( $value ) || '' === trim( (string) $value ) || ! is_numeric( trim( (string) $value ) ) ) {
+			return '';
+		}
+
+		return (string) self::clamp_value(
+			(int) trim( (string) $value ),
+			\MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_MIN,
+			\MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_MAX
+		);
+	}
+
 	private static function get_int( array $input, string $key, int $default, int $min, int $max ): int {
 		return isset( $input[ $key ] ) ? self::clamp_value( (int) $input[ $key ], $min, $max ) : $default;
 	}
@@ -624,7 +646,8 @@ final class SettingsSanitizer {
 
 		return array(
 			'mhmrentiva_booking_cancellation_deadline_hours' => self::get_int( $input, 'mhmrentiva_booking_cancellation_deadline_hours', 24, 1, 168 ),
-			'mhmrentiva_booking_payment_deadline_minutes' => self::get_int( $input, 'mhmrentiva_booking_payment_deadline_minutes', 30, 0, 1440 ),
+			'mhmrentiva_booking_payment_deadline_minutes' => self::get_int( $input, 'mhmrentiva_booking_payment_deadline_minutes', 30, 5, 1440 ),
+			\MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING => self::transfer_window( $input[ \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING ] ?? '' ),
 			'mhmrentiva_booking_auto_cancel_enabled'      => self::get_bool( $input, 'mhmrentiva_booking_auto_cancel_enabled' ),
 			'mhmrentiva_booking_remaining_payment_policy' => $remaining_policy,
 			'mhmrentiva_booking_buffer_time'              => self::get_int( $input, 'mhmrentiva_booking_buffer_time', 60, 0, 1440 ),

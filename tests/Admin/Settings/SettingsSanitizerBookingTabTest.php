@@ -59,10 +59,11 @@ class SettingsSanitizerBookingTabTest extends WP_UnitTestCase
         $this->assertSame(1440, $result['mhmrentiva_booking_payment_deadline_minutes']);
     }
 
-    public function test_payment_deadline_allows_zero()
+    public function test_payment_deadline_floors_zero_at_five()
     {
+        // The code never honoured 0 as "off" (it acted as 5); the field now says so.
         $result = $this->sanitize_booking(['mhmrentiva_booking_payment_deadline_minutes' => '0']);
-        $this->assertSame(0, $result['mhmrentiva_booking_payment_deadline_minutes']);
+        $this->assertSame(5, $result['mhmrentiva_booking_payment_deadline_minutes']);
     }
 
     // Checkbox fields

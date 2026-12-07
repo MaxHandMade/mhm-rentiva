@@ -11,7 +11,7 @@ if (! defined('ABSPATH')) {
 
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 use MHMRentiva\Admin\Booking\Core\Status;
-use MHMRentiva\Admin\Payment\Core\RefundLock;
+use MHMRentiva\Admin\Payment\Core\RefundReview;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use WP_Query;
 use Exception;
@@ -203,7 +203,7 @@ final class AutoCancel {
 	 */
 	private static function deadline_minutes(): int
 	{
-		return max(5, (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_booking_payment_deadline_minutes', 30));
+		return \MHMRentiva\Admin\Payment\Core\PaymentDeadline::general_minutes();
 	}
 
 	/**
@@ -238,6 +238,16 @@ final class AutoCancel {
 			&& 'offline' === (string) get_post_meta($booking_id, '_mhmrentiva_payment_method', true)) {
 			return null;
 		}
+		// The stored deadline first -- the one availability, the e-mails and
+		// the payment confirmation read; the creation rule only without one.
+		$stored = (string) get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
+		if ('' !== $stored) {
+			$at = strtotime($stored . ' UTC');
+			if (false !== $at && $at > 0) {
+				return $at;
+			}
+		}
+
 		$made = strtotime($post->post_date_gmt . ' UTC');
 		if (false === $made || $made <= 0) {
 			return null;
@@ -253,52 +263,97 @@ final class AutoCancel {
 		}
 
 		$minutes = self::deadline_minutes();
+		$limit   = 50;
 
-		// Reasonable batch limit
-		$limit = 50;
-
-		// 1. Get current UTC timestamp
-		$current_utc_ts = time();
-
-		// 2. Subtract deadline minutes (Minutes -> Seconds)
-		$deadline_ts = $current_utc_ts - ( $minutes * 60 );
-
-		// 3. Convert to MySQL format (Local time)
-		// wp_date will automatically apply the site's timezone setting to the standard UTC timestamp
-		$deadline_str = wp_date('Y-m-d H:i:s', $deadline_ts);
-
-		// Find unpaid bookings created before the time limit
-		$q = new WP_Query(
+		// The booking's stored deadline decides, the same moment availability
+		// lets go of the vehicle (BookingConflicts' PAYMENT_SQL). Two queries,
+		// not one: a NOT EXISTS clause turns every join of its query into a
+		// LEFT JOIN (see not_parked_for_review()), and the deadline clauses
+		// must keep rows without a deadline out of the first one.
+		$by_deadline = new WP_Query(
 			array(
 				'post_type'      => 'mhmrentiva_booking',
-				'post_status'    => 'any', // Check all statuses to be safe, filter later
+				'post_status'    => 'any',
 				'fields'         => 'ids',
 				'posts_per_page' => $limit,
 				'no_found_rows'  => true,
-				'date_query'     => array(
-					array(
-						'column'    => 'post_date',
-						'before'    => $deadline_str, // "Older than this local time"
-						'inclusive' => true,
-					),
-				),
-				'meta_query'     => array(
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- bounded batch, every five minutes.
 					'relation' => 'AND',
+					self::unpaid_pair(),
 					array(
-						'key'     => '_mhmrentiva_payment_status',
-						'value'   => array( 'pending', 'pending_payment' ),
-						'compare' => 'IN',
+						'key'     => '_mhmrentiva_payment_deadline',
+						'value'   => '',
+						'compare' => '!=',
 					),
+					// GMT text compared as text: a deadline at or before now.
+					// An empty value is excluded above -- as text it sorts
+					// before every date.
 					array(
-						'key'     => '_mhmrentiva_status',
-						'value'   => array( 'pending', 'pending_payment' ), // Also check booking status
-						'compare' => 'IN',
+						'key'     => '_mhmrentiva_payment_deadline',
+						'value'   => gmdate('Y-m-d H:i:s'),
+						'compare' => '<=',
+						'type'    => 'CHAR',
 					),
 					self::not_parked_for_review(),
 					self::not_a_hand_entered_offline_booking(),
 				),
 			)
 		);
+
+		// Bookings without a stored deadline keep the creation rule.
+		$by_creation = new WP_Query(
+			array(
+				'post_type'      => 'mhmrentiva_booking',
+				'post_status'    => 'any',
+				'fields'         => 'ids',
+				'posts_per_page' => $limit,
+				'no_found_rows'  => true,
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+				'date_query'     => array(
+					array(
+						'column'    => 'post_date',
+						// Older than this site-local time.
+						'before'    => wp_date('Y-m-d H:i:s', time() - ( $minutes * 60 )),
+						'inclusive' => true,
+					),
+				),
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- bounded batch, every five minutes.
+					'relation' => 'AND',
+					self::unpaid_pair(),
+					array(
+						'relation' => 'OR',
+						array(
+							'key'     => '_mhmrentiva_payment_deadline',
+							'compare' => 'NOT EXISTS',
+						),
+						array(
+							'key'     => '_mhmrentiva_payment_deadline',
+							'value'   => '',
+							'compare' => '=',
+						),
+					),
+					self::not_parked_for_review(),
+					self::not_a_hand_entered_offline_booking(),
+				),
+			)
+		);
+
+		$due = array_slice(
+			array_values(array_unique(array_map('intval', array_merge( (array) $by_deadline->posts, (array) $by_creation->posts)))),
+			0,
+			$limit
+		);
+		foreach ($due as $bid) {
+			$window = (int) get_post_meta($bid, \MHMRentiva\Admin\Payment\Core\PaymentDeadline::WINDOW_META, true);
+			self::cancel_booking_with_orders(
+				$bid,
+				'Payment deadline expired (' . ( $window > 0 ? $window : $minutes ) . ' minutes)'
+			);
+		}
+		wp_reset_postdata();
 
 		// No early return here. The past-pickup sweep below exists for the
 		// bookings THIS query misses, so gating it on this query having found
@@ -307,15 +362,6 @@ final class AutoCancel {
 		// wired to run(), :81). Measured 2026-08-23: a booking past its pickup
 		// date was swept only when some unrelated booking happened to be past
 		// its payment deadline in the same tick.
-		if ($q->have_posts()) {
-			foreach ($q->posts as $bid) {
-				self::cancel_booking_with_orders(
-					(int) $bid,
-					'Payment deadline expired (' . $minutes . ' minutes)'
-				);
-			}
-			wp_reset_postdata();
-		}
 
 		// Second sweep: bookings whose pickup_date is already in the past but
 		// were never paid. These escape the deadline-based sweep when the
@@ -570,6 +616,27 @@ final class AutoCancel {
 		);
 	}
 
+	/**
+	 * The booking and its payment both still waiting.
+	 *
+	 * @return array<int|string, string|array<string, string|array<int, string>>>
+	 */
+	private static function unpaid_pair(): array {
+		return array(
+			'relation' => 'AND',
+			array(
+				'key'     => '_mhmrentiva_payment_status',
+				'value'   => array( 'pending', 'pending_payment' ),
+				'compare' => 'IN',
+			),
+			array(
+				'key'     => '_mhmrentiva_status',
+				'value'   => array( 'pending', 'pending_payment' ),
+				'compare' => 'IN',
+			),
+		);
+	}
+
 	private static function not_a_hand_entered_offline_booking(): array {
 		// A booking the operator entered by hand, to be paid outside the
 		// site (cash or card at pickup, a transfer they check themselves),
@@ -641,87 +708,12 @@ final class AutoCancel {
 			// neither may be settled by a sweep whose trigger can itself be a bug
 			// (the on-hold chain was exactly that). Park it for a human instead.
 			if (self::has_paid_order($wc_orders_to_cancel)) {
-				if (RefundLock::acquire($bid)) {
-					try {
-						if (RefundStatus::transition($bid, RefundStatus::NEEDS_REVIEW, array( 'surface' => 'auto_cancel' ))) {
-							// The bool is load-bearing: the notification
-							// returns false without throwing when admin_email
-							// does not validate (NotificationHelper.php:64-66)
-							// and when wp_mail() fails, and src/ registers no
-							// wp_mail_failed listener. Discarding it parks the
-							// booking, drops the e-mail and records nothing --
-							// and this failure hides better than the lock
-							// refusal below, because the durable half (the
-							// status write, its event) all succeeded.
-							$helper_exists = class_exists('\MHMRentiva\Helpers\NotificationHelper');
-							$notified      = $helper_exists
-								&& \MHMRentiva\Helpers\NotificationHelper::send_refund_needs_review_email($bid);
-
-							if (! $notified) {
-								// Was error() + add(), same
-								// pair and same reasons as the lock-refusal
-								// branch below; one call now covers both.
-								//
-								// The reason used to read
-								// 'notification_failed' even when $helper_exists
-								// was false -- the same operator-visible
-								// silence, but a different, misstated cause.
-								// Practically unreachable (NotificationHelper
-								// ships in the Lite manifest), kept honest
-								// anyway since it is the exact class item 2
-								// exists for.
-								AdvancedLogger::error_linked(
-									sprintf(
-										/* translators: 1: booking id, 2: the surface (auto_cancel) that parked this booking for review. */
-										__( 'Refund review notification failed for booking #%1$d (surface: %2$s): the booking is parked in needs_review, but the notification e-mail could not be sent -- no one has been told that it is holding paid money.', 'mhm-rentiva' ),
-										$bid,
-										'auto_cancel'
-									),
-									$bid,
-									array(
-										'surface' => 'auto_cancel',
-										'reason'  => $helper_exists ? 'notification_failed' : 'helper_missing',
-									),
-									AdvancedLogger::CATEGORY_SYSTEM
-								);
-							}
-						}
-					} finally {
-						RefundLock::release($bid);
-					}
-				} else {
-					// Without this the whole park-and-notify block is skipped
-					// in silence: no status, no email, no trace. A lock left
-					// behind by a request that died blocks both the
-					// notification and the cancellation until its TTL expires
-					// and tells the operator nothing. The
-					// sibling Status::update_status() refusal below used to
-					// be a counter-example -- it called warning(), which the
-					// default log level drops -- until it was
-					// promoted too, below.
-					//
-					// Was error() + add(); merged into one
-					// call. The message still names both possibilities
-					// rather than asserting one (as elsewhere in this
-					// class): acquire() returns false identically
-					// for a row genuinely still held and one it refuses to
-					// steal because it has not hit RefundLock's TTL yet
-					// (RefundLock.php:198-221).
-					AdvancedLogger::error_linked(
-						sprintf(
-							/* translators: 1: booking id, 2: the surface (auto_cancel) that could not park this booking for review. */
-							__( 'Refund lock refused for booking #%1$d (surface: %2$s): the booking holds paid money and could not park the booking for review -- its refund lock could not be taken. Another refund operation may still be running, or a lock left behind by one that did not finish is waiting to expire.', 'mhm-rentiva' ),
-							$bid,
-							'auto_cancel'
-						),
-						$bid,
-						array(
-							'surface' => 'auto_cancel',
-							'reason'  => 'lock_refused',
-						),
-						AdvancedLogger::CATEGORY_SYSTEM
-					);
-				}
+				// Silent on a refused transition: a booking already parked (or
+				// decided) stays in the candidate set only if its meta pair says
+				// pending/pending, and this sweep runs every five minutes -- a
+				// logged refusal would be written again on every run. A refused
+				// lock and a mail that could not be sent are still logged.
+				RefundReview::park($bid, 'auto_cancel', false);
 
 				return;
 			}
@@ -904,7 +896,7 @@ final class AutoCancel {
 	 * pending/on-hold/failed cleanup this method exists for. Only the
 	 * RE-PARK decision below is skipped for such a booking: before this fix,
 	 * every re-run of this backfill against an already-parked/terminal
-	 * booking called park_paid_booking_for_review() again, which found the
+	 * booking called RefundReview::park() again, which found the
 	 * matrix has no NEEDS_REVIEW -> NEEDS_REVIEW self-edge and logged an
 	 * ERROR every single time -- a stable steady state that read as a fresh
 	 * failure forever. That booking is now counted as `$skipped` (nothing
@@ -923,7 +915,7 @@ final class AutoCancel {
 	 * the mixed deposit-plus-remaining pair, one paid and one not -- is no
 	 * longer just $skipped -- it is parked in needs_review and a human is
 	 * notified, the same guard cancel_booking_with_orders() uses, via
-	 * park_paid_booking_for_review(). `$skipped` now covers three shapes:
+	 * RefundReview::park(). `$skipped` now covers three shapes:
 	 * the genuinely nothing-to-do cases (no candidate order ids at all, or
 	 * every candidate already in a settled status this backfill has no
 	 * reason to touch); a paid-order booking whose park attempt was refused
@@ -1057,7 +1049,7 @@ final class AutoCancel {
 				// A booking whose
 				// refund_status is already needs_review or terminal is a
 				// human's or a closed flow's own decision -- re-attempting
-				// park_paid_booking_for_review() here would only re-trip
+				// RefundReview::park() here would only re-trip
 				// RefundStatus::transition()'s missing NEEDS_REVIEW ->
 				// NEEDS_REVIEW self-edge and log an ERROR on every single
 				// re-run of this backfill against the same booking, forever.
@@ -1066,7 +1058,7 @@ final class AutoCancel {
 				// booking's OTHER candidate orders regardless of this check.
 				if (in_array(RefundStatus::get($bid), self::parked_refund_statuses(), true)) {
 					++$skipped;
-				} elseif (self::park_paid_booking_for_review($bid, 'auto_cancel')) {
+				} elseif (RefundReview::park($bid, 'auto_cancel')) {
 					// This used to fall straight into
 					// $skipped with nothing an operator could see -- the paid-order
 					// rule was upheld (no money moved) but the asymmetry with
@@ -1074,7 +1066,7 @@ final class AutoCancel {
 					// which parks and notifies, was the gap. Applying the sibling's pattern here too.
 					//
 					// Only counted as $parked when the
-					// booking was ACTUALLY parked. park_paid_booking_for_review()
+					// booking was ACTUALLY parked. RefundReview::park()
 					// used to be void and this incremented unconditionally,
 					// so a lock refusal or a matrix refusal both still
 					// counted as "parked" -- a summary stating something the
@@ -1098,112 +1090,6 @@ final class AutoCancel {
 		}
 
 		return compact('checked', 'cancelled', 'skipped', 'parked');
-	}
-
-	/**
-	 * Parks a booking for manual review because a sweep found paid money it
-	 * may not touch on its own -- mirrors cancel_booking_with_orders()'s
-	 * own guard for the exact same reason (see its docblock, above).
-	 * sync_orphan_wc_orders() used to fall straight into its
-	 * $skipped counter on exactly this path, with no status change, no
-	 * notification, and no log -- the asymmetry with the cron sweep this
-	 * method now closes.
-	 *
-	 * Deliberately its own method rather than a refactor of
-	 * cancel_booking_with_orders()'s inline block: that block is exercised by
-	 * its own tests (AutoCancelLeavesPaidMoneyAloneTest) and the aim here is visibility,
-	 * not restructuring code that already works.
-	 *
-	 * @param int    $bid     Booking post ID.
-	 * @param string $surface Recorded on the transition and used in the
-	 *                        notification-failure log, so an operator reading
-	 *                        either can tell which caller parked the booking.
-	 * @return bool True only when this call actually recorded NEEDS_REVIEW.
-	 *              The caller uses this, not "did we
-	 *              attempt it", to decide whether to count the booking as
-	 *              parked: a lock refusal or a matrix refusal both mean
-	 *              nothing was parked, and a $parked counter that could not
-	 *              tell the difference would itself be the "states a cause
-	 *              it cannot know" defect this whole task exists to remove.
-	 */
-	private static function park_paid_booking_for_review( int $bid, string $surface ): bool {
-		if (! RefundLock::acquire($bid)) {
-			AdvancedLogger::error_linked(
-				sprintf(
-					/* translators: %s: the surface (e.g. sync_orphan_wc_orders) that found paid money it could not park for review. */
-					__( 'Refund lock refused (surface: %s): the booking holds paid money and was not parked for review.', 'mhm-rentiva' ),
-					$surface
-				),
-				$bid,
-				array(
-					'surface' => $surface,
-					'reason'  => 'lock_refused',
-				),
-				AdvancedLogger::CATEGORY_SYSTEM
-			);
-			return false;
-		}
-
-		try {
-			if (! RefundStatus::transition($bid, RefundStatus::NEEDS_REVIEW, array( 'surface' => $surface ))) {
-				// This used to return silently. The matrix
-				// refusing NEEDS_REVIEW means this booking's refund_status is
-				// already something the matrix has no edge from to it here --
-				// e.g. a concurrent pass, or an operator action, already
-				// moved it -- so this call did not park anything, and before
-				// this fix nothing said so: the caller had no way to avoid
-				// counting it as parked, exactly the false summary this
-				// task exists to remove.
-				AdvancedLogger::error_linked(
-					sprintf(
-						/* translators: 1: the surface, 2: the booking's current refund_status, which has no outgoing edge to NEEDS_REVIEW. */
-						__( "Refund NEEDS_REVIEW could not be recorded (surface: %1\$s): current refund_status is '%2\$s'.", 'mhm-rentiva' ),
-						$surface,
-						RefundStatus::get($bid)
-					),
-					$bid,
-					array(
-						'surface' => $surface,
-						'reason'  => 'needs_review_not_recorded',
-					),
-					AdvancedLogger::CATEGORY_SYSTEM
-				);
-				return false;
-			}
-
-			$helper_exists = class_exists('\MHMRentiva\Helpers\NotificationHelper');
-			$notified      = $helper_exists
-				&& \MHMRentiva\Helpers\NotificationHelper::send_refund_needs_review_email($bid);
-
-			if (! $notified) {
-				// The reason is not the same fact in both
-				// branches -- the helper class being entirely absent
-				// (helper_missing) is a different problem than the helper
-				// running and failing (notification_failed), even though the
-				// operator sees the same silence either way.
-				AdvancedLogger::error_linked(
-					sprintf(
-						/* translators: %s: the surface that parked this booking for review. */
-						__( 'Refund review notification failed (surface: %s): the booking is parked in needs_review but no one was told.', 'mhm-rentiva' ),
-						$surface
-					),
-					$bid,
-					array(
-						'surface' => $surface,
-						'reason'  => $helper_exists ? 'notification_failed' : 'helper_missing',
-					),
-					AdvancedLogger::CATEGORY_SYSTEM
-				);
-			}
-
-			// The transition itself succeeded -- the booking IS parked --
-			// regardless of whether the notification also succeeded; that
-			// failure is recorded separately above, not conflated with
-			// whether parking happened at all.
-			return true;
-		} finally {
-			RefundLock::release($bid);
-		}
 	}
 
 	/**

@@ -1938,20 +1938,8 @@ final class BookingForm extends AbstractShortcode {
 	 */
 	private static function get_payment_deadline(string $payment_method): string
 	{
-		// Get payment deadline minutes from settings (default: 30 minutes)
-		$deadline_minutes = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get(
-			'mhmrentiva_booking_payment_deadline_minutes',
-			30
-		);
-
-		// Minimum 5 minutes
-		if ($deadline_minutes < 5) {
-			$deadline_minutes = 5;
-		}
-
-		// Stored as GMT -- the one shape every reader of the meta assumes;
-		// displays convert with get_date_from_gmt().
-		return \MHMRentiva\Admin\Booking\Helpers\SiteTime::gmt_mysql( time() + ( $deadline_minutes * 60 ) );
+		// GMT, the one shape every reader of the meta assumes.
+		return \MHMRentiva\Admin\Payment\Core\PaymentDeadline::for_method(time(), $payment_method);
 	}
 
 	/**

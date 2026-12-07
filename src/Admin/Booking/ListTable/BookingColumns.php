@@ -625,7 +625,13 @@ final class BookingColumns {
 				}
 
 				$gw = $gateway !== '' ? $gateway : ( $receiptId ? 'offline' : '' );
-				if ( $gw !== '' ) {
+				if ( \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id( (int) $post_id ) > 0 ) {
+					// Same words as the payment box: the order's own method.
+					$gateway_label = \MHMRentiva\Admin\Payment\Core\PaymentMethodLabel::for_booking( (int) $post_id )['label'];
+					if ( '' !== $gateway_label ) {
+						echo '<span class="mhm-gateway-pill">' . esc_html( $gateway_label ) . '</span>';
+					}
+				} elseif ( $gw !== '' ) {
 					$gateway_label = self::get_payment_gateway_label( $gw );
 					echo '<span class="mhm-gateway-pill">' . esc_html( $gateway_label ) . '</span>';
 				}

@@ -356,7 +356,7 @@ final class MixedCurrencyTest extends WP_UnitTestCase
 
     /**
      * send_refund_needs_review_email() is AutoCancel's own e-mail
-     * (park_paid_booking_for_review()), fired whenever a sweep finds a paid
+     * (RefundReview::park()), fired whenever a sweep finds a paid
      * WC order and refuses to touch the booking (K6) -- a decision made
      * per-order (self::is_paid($order)) with no currency-matching involved,
      * so a booking whose two paid orders sit in different currencies reaches
@@ -409,7 +409,7 @@ final class MixedCurrencyTest extends WP_UnitTestCase
      * the mixed-currency branch returned silently on a refused transition:
      * no status change, no e-mail (correctly, nothing was parked), but also
      * no log -- exactly the "states nothing about a refusal it cannot avoid
-     * hitting" defect AutoCancel::park_paid_booking_for_review() and this
+     * hitting" defect RefundReview::park() and this
      * same method's own PENDING-not-recorded branch both already guard
      * against.
      */

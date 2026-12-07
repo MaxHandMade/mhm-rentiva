@@ -857,6 +857,9 @@ final class PrefixMigrationMap {
         'mhmrentiva_remaining_reminder',
         'mhmrentiva_remaining_expire',
         'mhmrentiva_remaining_sweep',
+        // CancelledOrderRefundReview::HOOK: the hourly check that puts a
+        // cancelled order's paid money up for refund review.
+        'mhmrentiva_refund_reconcile',
     ];
 
     /**
@@ -881,6 +884,9 @@ final class PrefixMigrationMap {
      * @var array<int,string>
      */
     public const NO_LEGACY_SPELLING_OPTIONS = [
+        // CancelledOrderRefundReview::CURSOR_OPTION: the hourly refund check's
+        // walk position over cancelled orders; born after the rename.
+        'mhmrentiva_refund_reconcile_cursor',
         'mhmrentiva_index_cleanup_attempts',
         'mhmrentiva_index_cleanup_unfinished',
         'mhmrentiva_multi_tenant_migration_attempts',
