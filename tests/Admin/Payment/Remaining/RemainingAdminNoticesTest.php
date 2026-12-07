@@ -290,6 +290,48 @@ final class RemainingAdminNoticesTest extends WP_UnitTestCase
 		$this->assertStringContainsString('<span class="rv-bkl-chip__count">1</span>', $chip);
 	}
 
+	/**
+	 * The review and parked counters count every waiting booking, so their
+	 * filters must list every one of them too, not the scan's newest few.
+	 */
+	public function test_review_and_parked_filters_reach_every_booking_past_the_scan_limit(): void
+	{
+		$review = array();
+		$parked = array();
+		for ($i = 0; $i < 3; $i++) {
+			$id = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
+			update_post_meta($id, \MHMRentiva\Admin\Payment\Core\RefundStatus::META_KEY, \MHMRentiva\Admin\Payment\Core\RefundStatus::NEEDS_REVIEW);
+			$review[] = $id;
+
+			$id = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
+			update_post_meta($id, LatePayment::META, '123');
+			$parked[] = $id;
+		}
+		$ended = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
+		update_post_meta($ended, LatePayment::META, '0');
+
+		foreach (array( RemainingAdminNotices::REFUND_REVIEW => $review, RemainingAdminNotices::PARKED => $parked ) as $key => $expected) {
+			RemainingAdminNotices::reset();
+			RemainingAdminNotices::set_scan_limit(2);
+			$this->assertSame(3, RemainingAdminNotices::count($key), 'PREMISE: the counter sees all three.');
+
+			$query = new \WP_Query();
+			$query->set('post_type', 'mhmrentiva_booking');
+			$query->set('post_status', 'any');
+			$query->set('fields', 'ids');
+			$query->set('posts_per_page', -1);
+			$query->set('meta_query', array( array( 'key' => 'unrelated', 'compare' => 'NOT EXISTS' ) ));
+			$query->set(RemainingAdminNotices::FILTER_VAR, $key);
+			$GLOBALS['wp_the_query'] = $query;
+			RemainingAdminNotices::apply_filter($query);
+
+			$found = array_map('intval', $query->get_posts());
+			sort($found);
+			sort($expected);
+			$this->assertSame($expected, $found, $key);
+		}
+	}
+
 	public function test_an_unknown_filter_value_restricts_nothing(): void
 	{
 		$query = new \WP_Query();

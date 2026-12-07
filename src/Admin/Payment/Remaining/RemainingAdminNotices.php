@@ -628,6 +628,24 @@ final class RemainingAdminNotices {
 			return;
 		}
 
+		// Their counters count every waiting booking, so the list matches on
+		// the meta itself rather than on the scan's newest few IDs.
+		$clause = self::meta_clause($key);
+		if (null !== $clause) {
+			$existing = $q->get('meta_query');
+			$combined = array( $clause );
+			if (is_array($existing) && array() !== $existing) {
+				$combined = array(
+					'relation' => 'AND',
+					$existing,
+					$clause,
+				);
+			}
+			$q->set('meta_query', $combined);
+
+			return;
+		}
+
 		$ids     = self::findings()[ $key ];
 		$current = array_map('intval', (array) $q->get('post__in'));
 		$current = array_values(array_filter($current));
@@ -637,6 +655,32 @@ final class RemainingAdminNotices {
 
 		// An empty post__in means "no restriction"; array( 0 ) lists nothing.
 		$q->set('post__in', array() !== $ids ? $ids : array( 0 ));
+	}
+
+	/**
+	 * The meta condition behind a live-counted finding: the same rows
+	 * review_count() and LatePayment::pending_count() count. Null for the
+	 * scanned findings.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private static function meta_clause(string $key): ?array
+	{
+		if (self::REFUND_REVIEW === $key) {
+			return array(
+				'key'   => \MHMRentiva\Admin\Payment\Core\RefundStatus::META_KEY,
+				'value' => \MHMRentiva\Admin\Payment\Core\RefundStatus::NEEDS_REVIEW,
+			);
+		}
+		if (self::PARKED === $key) {
+			return array(
+				'key'     => LatePayment::META,
+				'value'   => array( '', '0' ),
+				'compare' => 'NOT IN',
+			);
+		}
+
+		return null;
 	}
 
 	/**
