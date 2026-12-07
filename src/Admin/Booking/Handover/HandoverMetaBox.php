@@ -7,6 +7,7 @@ use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Legal\AgreementCopy;
 use MHMRentiva\Admin\Booking\Legal\AgreementSeal;
 use MHMRentiva\Admin\Booking\Legal\DocumentsMetaBox;
+use MHMRentiva\Admin\Booking\Legal\ErasedBooking;
 use MHMRentiva\Admin\Booking\Legal\LegalDelivery;
 use MHMRentiva\Admin\Booking\Legal\LegalPrintEndpoint;
 use MHMRentiva\Admin\Booking\Legal\LegalRecord;
@@ -126,7 +127,9 @@ final class HandoverMetaBox {
 		$html .= self::tab( 'return', _x( 'Return', 'handover box tab: the vehicle coming back', 'mhm-rentiva' ), null === $return ? ( null === HandoverRecord::delivered_pickup( $booking_id ) ? __( 'Waiting for the handover record', 'mhm-rentiva' ) : __( 'Not given', 'mhm-rentiva' ) ) : self::badge( $booking_id, $return ), false );
 		$html .= '</div>';
 
-		if ( in_array( $status, array( Status::CANCELLED, Status::REFUNDED ), true ) ) {
+		if ( ErasedBooking::is_erased( $booking_id ) ) {
+			$closed = '<p class="mhm-handover__note">' . esc_html( ErasedBooking::notice() ) . '</p>';
+		} elseif ( in_array( $status, array( Status::CANCELLED, Status::REFUNDED ), true ) ) {
 			$closed = '<p class="mhm-handover__note">' . esc_html__( 'This booking is cancelled or refunded; no record can be issued for it.', 'mhm-rentiva' ) . '</p>';
 		}
 

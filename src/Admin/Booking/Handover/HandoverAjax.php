@@ -11,6 +11,7 @@ use MHMRentiva\Admin\Booking\Legal\AgreementCopy;
 use MHMRentiva\Admin\Booking\Legal\AgreementSeal;
 use MHMRentiva\Admin\Booking\Legal\LegalClaim;
 use MHMRentiva\Admin\Booking\Legal\DocumentsMetaBox;
+use MHMRentiva\Admin\Booking\Legal\ErasedBooking;
 use MHMRentiva\Admin\Booking\Legal\LegalDelivery;
 use MHMRentiva\Admin\Booking\Legal\LegalDocRenderer;
 use MHMRentiva\Admin\Booking\Legal\LegalPrintEndpoint;
@@ -164,6 +165,9 @@ final class HandoverAjax {
 		if ( ! in_array( $type, HandoverRecord::TYPES, true ) || array() === $methods || '' === $request_key || strlen( $request_key ) > 120 ) {
 			return new WP_Error( 'mhmrentiva_legal_bad_request', __( 'The document request is incomplete.', 'mhm-rentiva' ), array( 'status' => 400 ) );
 		}
+		if ( ErasedBooking::is_erased( $booking_id ) ) {
+			return ErasedBooking::error();
+		}
 		if ( self::closed( Status::get( $booking_id ) ) ) {
 			return self::closed_error();
 		}
@@ -236,6 +240,9 @@ final class HandoverAjax {
 		$doc_ids = array_values( array_unique( array_filter( array_map( 'strval', $doc_ids ) ) ) );
 		if ( array() === $doc_ids ) {
 			return new WP_Error( 'mhmrentiva_legal_bad_request', __( 'The document request is incomplete.', 'mhm-rentiva' ), array( 'status' => 400 ) );
+		}
+		if ( ErasedBooking::is_erased( $booking_id ) ) {
+			return ErasedBooking::error();
 		}
 
 		$docs = array();
@@ -343,11 +350,9 @@ final class HandoverAjax {
 		};
 		$supersedes = is_string( $fields['supersedes'] ?? null ) && '' !== $fields['supersedes'] ? sanitize_key( $fields['supersedes'] ) : null;
 		$latest     = LegalRecord::latest( $booking_id, $type );
-		if ( null === $supersedes && null !== $latest ) {
-			return new WP_Error( 'mhmrentiva_handover_exists', __( 'This record was already issued. To change it, make a correction.', 'mhm-rentiva' ), array( 'status' => 409 ) );
-		}
-		if ( null !== $supersedes && ( null === $latest || $latest['doc_id'] !== $supersedes ) ) {
-			return new WP_Error( 'mhmrentiva_handover_stale', __( 'A newer version of this record exists. Reload the page.', 'mhm-rentiva' ), array( 'status' => 409 ) );
+		$refused    = self::check_versions( $booking_id, $type, $supersedes, null );
+		if ( null !== $refused ) {
+			return $refused;
 		}
 
 		// A correction keeps the reasons the version it corrects was given,
@@ -406,6 +411,18 @@ final class HandoverAjax {
 						return self::closed_error();
 					}
 
+					// The checks made before the lock, again on what is there
+					// now: another request may have sealed since.
+					$again = self::sealed_for_request( $booking_id, $type, $request_key );
+					if ( null !== $again ) {
+						// The same request (a double click): its record.
+						return array( 'replay' => $again );
+					}
+					$refused = self::check_versions( $booking_id, $type, $supersedes, $payload );
+					if ( null !== $refused ) {
+						return $refused;
+					}
+
 					$doc = LegalRecord::seal( $booking_id, $type, $payload, $request_key, $supersedes );
 					if ( is_wp_error( $doc ) ) {
 						return $doc;
@@ -435,6 +452,11 @@ final class HandoverAjax {
 		}
 		if ( is_wp_error( $doc ) ) {
 			return $doc;
+		}
+		if ( isset( $doc['replay'] ) ) {
+			// Sealed by the same request a moment ago: its note and action
+			// were written then.
+			return $doc['replay'];
 		}
 
 		BookingMeta::add_history_note(
@@ -529,6 +551,31 @@ final class HandoverAjax {
 		}
 
 		return $key;
+	}
+
+	/**
+	 * The refusal when the record cannot be sealed as asked: a first version
+	 * that already exists, a correction of a version that is no longer the
+	 * latest, or (with the payload, under the lock) a return record built on
+	 * a handover record that changed since. Null when it can be sealed.
+	 */
+	private static function check_versions( int $booking_id, string $type, ?string $supersedes, ?array $payload ): ?WP_Error {
+		$latest = LegalRecord::latest( $booking_id, $type );
+		if ( null === $supersedes && null !== $latest ) {
+			return new WP_Error( 'mhmrentiva_handover_exists', __( 'This record was already issued. To change it, make a correction.', 'mhm-rentiva' ), array( 'status' => 409 ) );
+		}
+		if ( null !== $supersedes && ( null === $latest || $latest['doc_id'] !== $supersedes ) ) {
+			return new WP_Error( 'mhmrentiva_handover_stale', __( 'A newer version of this record exists. Reload the page.', 'mhm-rentiva' ), array( 'status' => 409 ) );
+		}
+		if ( null !== $payload && HandoverRecord::RETURN === $type ) {
+			$built_on = is_array( $payload['pickup_ref'] ?? null ) ? (string) ( $payload['pickup_ref']['doc_id'] ?? '' ) : '';
+			$pickup   = HandoverRecord::delivered_pickup( $booking_id );
+			if ( $built_on !== ( null === $pickup ? '' : (string) $pickup['doc_id'] ) ) {
+				return new WP_Error( 'mhmrentiva_handover_pickup_changed', __( 'The handover record changed. Reload the page.', 'mhm-rentiva' ), array( 'status' => 409 ) );
+			}
+		}
+
+		return null;
 	}
 
 	/**
