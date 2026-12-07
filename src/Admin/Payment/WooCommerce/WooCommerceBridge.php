@@ -3538,12 +3538,24 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				}
 			}
 
+			// An order entering or leaving the cancelled status is read
+			// afresh: a later cancellation is a new candidate and a new note.
+			$entering = 'cancelled' === $new_status && 'cancelled' !== $old_status;
+			$leaving  = 'cancelled' === $old_status && 'cancelled' !== $new_status;
+			if (( $entering || $leaving ) && array() !== $scopes && $order instanceof \WC_Order) {
+				CancelledOrderRefundReview::forget_marks($order);
+			}
+
 			foreach ($items as $item) {
 				$booking_id = (int) $item->get_meta('_mhmrentiva_booking_id');
 
 				if ($booking_id) {
 					self::apply_order_status_to_booking($booking_id, $order_id, $old_status, $new_status, $order);
 				}
+			}
+
+			if ('cancelled' === $new_status && array() !== $scopes && $order instanceof \WC_Order) {
+				CancelledOrderRefundReview::mark_if_settled($order);
 			}
 		} finally {
 			foreach ($scopes as $scope) {
@@ -3599,6 +3611,20 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				return;
 			}
 			self::announce_revivals($revived);
+		}
+
+		// A cancelled order reopened: if the booking lives again while its
+		// refund review is still open, say so (the review is left alone).
+		if ('cancelled' === $old_status
+			&& in_array($new_status, array( 'processing', 'completed', 'on-hold' ), true)
+			&& $order instanceof \WC_Order
+		) {
+			wp_cache_delete($booking_id, 'post_meta');
+			if (Status::CANCELLED !== Status::get($booking_id)
+				&& \MHMRentiva\Admin\Payment\Core\RefundStatus::NEEDS_REVIEW === \MHMRentiva\Admin\Payment\Core\RefundStatus::get($booking_id)
+			) {
+				CancelledOrderRefundReview::note_reopened($booking_id, $order);
+			}
 		}
 
 		// Status Mapping Logic
@@ -3693,21 +3719,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					}
 
 					if ( $is_remaining && 'cancelled' === $new_status && null !== $order->get_date_paid() ) {
-						AdvancedLogger::error_linked(
-							sprintf(
-								/* translators: 1: the WooCommerce order id that was cancelled, 2: the booking id it belongs to. */
-								__( 'Remaining-payment order #%1$d was cancelled on booking #%2$d after it had been paid. The money is still on that order: refund it, or restore the order.', 'mhm-rentiva' ),
-								(int) $order_id,
-								$booking_id
-							),
-							$booking_id,
-							array(
-								'order_id' => (int) $order_id,
-								'surface'  => 'wc_status_change',
-								'reason'   => 'paid_remaining_order_cancelled',
-							),
-							AdvancedLogger::CATEGORY_SYSTEM
-						);
+						self::log_paid_remaining_order_cancelled( (int) $order_id, $booking_id );
+						// Recorded per booking so the hourly check does not
+						// write the same line again for this cancellation.
+						CancelledOrderRefundReview::add_noted( $order, $booking_id );
 					}
 
 					// The e-mail and its failure log say "a sibling order still
@@ -3785,6 +3800,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				}
 
 				Status::update_status($booking_id, 'cancelled', get_current_user_id());
+				// Not tied to whether the status change above held (a
+				// completed booking refuses it): money the booking still
+				// holds must be visible either way.
+				if ($order instanceof \WC_Order) {
+					CancelledOrderRefundReview::on_booking_order_cancelled($booking_id, $order);
+				}
 				break;
 
 			case 'refunded':
@@ -4426,11 +4447,41 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * fully refunded order in its set on purpose (PaymentState.php:153-155),
 	 * because get_date_paid() proves money arrived even after it was later
 	 * returned. The name and the branch below rely on that meaning.
+	 *
+	 * Public for CancelledOrderRefundReview, which applies the same rule to
+	 * a cancelled order; one definition, not two.
+	 *
+	 * @internal
 	 */
-	private static function has_paid_sibling_order( int $booking_id, int $order_id ): bool {
+	public static function has_paid_sibling_order( int $booking_id, int $order_id ): bool {
 		return (bool) array_diff(
 			PaymentState::forBooking( $booking_id )->orders(),
 			array( $order_id )
+		);
+	}
+
+	/**
+	 * A paid remaining-payment order was cancelled: its booking stays, and
+	 * the money is still on that order. Written by the order status change
+	 * and, when that request did not get this far, by the hourly check.
+	 *
+	 * @internal
+	 */
+	public static function log_paid_remaining_order_cancelled( int $order_id, int $booking_id ): void {
+		AdvancedLogger::error_linked(
+			sprintf(
+				/* translators: 1: the WooCommerce order id that was cancelled, 2: the booking id it belongs to. */
+				__( 'Remaining-payment order #%1$d was cancelled on booking #%2$d after it had been paid. The money is still on that order: refund it, or restore the order.', 'mhm-rentiva' ),
+				$order_id,
+				$booking_id
+			),
+			$booking_id,
+			array(
+				'order_id' => $order_id,
+				'surface'  => 'wc_status_change',
+				'reason'   => 'paid_remaining_order_cancelled',
+			),
+			AdvancedLogger::CATEGORY_SYSTEM
 		);
 	}
 
