@@ -203,7 +203,7 @@ final class AutoCancel {
 	 */
 	private static function deadline_minutes(): int
 	{
-		return max(5, (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_booking_payment_deadline_minutes', 30));
+		return \MHMRentiva\Admin\Payment\Core\PaymentDeadline::general_minutes();
 	}
 
 	/**

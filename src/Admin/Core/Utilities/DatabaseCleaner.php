@@ -371,6 +371,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_payment_amount',
 			'_mhmrentiva_payment_currency',
 			'_mhmrentiva_payment_deadline',
+			'_mhmrentiva_payment_window_minutes',
 			'_mhmrentiva_payment_display',
 			'_mhmrentiva_payment_gateway',
 			'_mhmrentiva_payment_method',

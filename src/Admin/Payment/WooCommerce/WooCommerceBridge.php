@@ -5104,35 +5104,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 *
 	 * @return string Payment deadline in 'Y-m-d H:i:s' format (GMT)
 	 */
-	private static function get_payment_deadline(): string
+	private static function get_payment_deadline(string $method = ''): string
 	{
-		if (class_exists('MHMRentiva\Admin\Booking\Core\Handler')) {
-			return \MHMRentiva\Admin\Booking\Core\Handler::get_payment_deadline();
-		}
-
-		return self::fallback_payment_deadline();
-	}
-
-	/**
-	 * Fallback when Handler is not available (should be rare): GMT, like Handler.
-	 *
-	 * @return string Payment deadline in 'Y-m-d H:i:s' format (GMT)
-	 */
-	private static function fallback_payment_deadline(): string
-	{
-		// Get payment deadline minutes from settings (default: 30 minutes)
-		$deadline_minutes = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get(
-			'mhmrentiva_booking_payment_deadline_minutes',
-			30
-		);
-
-		// Minimum 5 minutes
-		if ($deadline_minutes < 5) {
-			$deadline_minutes = 5;
-		}
-
-		// GMT, like Handler::get_payment_deadline() and every reader of the meta.
-		return gmdate('Y-m-d H:i:s', time() + ( $deadline_minutes * 60 ));
+		return \MHMRentiva\Admin\Payment\Core\PaymentDeadline::for_method(time(), $method);
 	}
 
 	/**
