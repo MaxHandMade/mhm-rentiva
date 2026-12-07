@@ -255,7 +255,7 @@ final class Templates {
 			return '';
 		}
 		$order = wc_get_order( \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id( $booking_id ) );
-		if ( ! $order instanceof \WC_Order || 'bacs' !== $order->get_payment_method() ) {
+		if ( ! $order instanceof \WC_Order || ! \MHMRentiva\Admin\Payment\Core\PaymentDeadline::is_transfer( (string) $order->get_payment_method() ) ) {
 			return '';
 		}
 		$by = \MHMRentiva\Admin\Payment\WooCommerce\RentalCheckoutLook::transfer_send_by( $order, true );

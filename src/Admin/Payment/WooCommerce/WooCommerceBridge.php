@@ -3307,6 +3307,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			\MHMRentiva\Admin\Booking\Helpers\Cache::invalidateVehicle($booking_data['vehicle_id']);
 		}
 
+		// The payment deadline is counted from the booking's creation, by the
+		// payment method of its order.
+		$created_at      = time();
+		$deadline_order  = ( $order_id > 0 && function_exists('wc_get_order') ) ? wc_get_order($order_id) : false;
+		$deadline_method = $deadline_order instanceof \WC_Order ? (string) $deadline_order->get_payment_method() : '';
+
 		// Create booking post
 		$post_data = array(
 			'post_type'   => 'mhmrentiva_booking',
@@ -3354,7 +3360,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				'_mhmrentiva_selected_addons'      => $booking_data['selected_addons'],
 				'_mhmrentiva_cancellation_policy'  => $booking_data['cancellation_policy'] ?? self::get_default_cancellation_policy(),
 				// ⭐ Ensure payment_deadline is always set for auto-cancellation
-				'_mhmrentiva_payment_deadline'     => ! empty($booking_data['payment_deadline']) ? $booking_data['payment_deadline'] : self::get_payment_deadline(),
+				// Counted from now, the moment the booking is made, by the
+				// order's payment method -- not from the form's cart value,
+				// which is older by however long the checkout took.
+				'_mhmrentiva_payment_deadline'     => \MHMRentiva\Admin\Payment\Core\PaymentDeadline::for_method($created_at, $deadline_method),
+				\MHMRentiva\Admin\Payment\Core\PaymentDeadline::WINDOW_META => (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($deadline_method),
 			) + self::agreement_meta($booking_data),
 		);
 
@@ -3453,8 +3463,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					// Double-check and set payment_deadline if missing
 					$payment_deadline = get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
 					if (empty($payment_deadline)) {
-						$deadline = self::get_payment_deadline();
-						update_post_meta($booking_id, '_mhmrentiva_payment_deadline', $deadline);
+						$deadline = \MHMRentiva\Admin\Payment\Core\PaymentDeadline::write($booking_id, $created_at, $deadline_method);
 						AdvancedLogger::info(
 							'Payment deadline was missing for booking, set automatically',
 							array(

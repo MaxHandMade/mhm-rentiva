@@ -238,6 +238,16 @@ final class AutoCancel {
 			&& 'offline' === (string) get_post_meta($booking_id, '_mhmrentiva_payment_method', true)) {
 			return null;
 		}
+		// The stored deadline first -- the one availability, the e-mails and
+		// the payment confirmation read; the creation rule only without one.
+		$stored = (string) get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
+		if ('' !== $stored) {
+			$at = strtotime($stored . ' UTC');
+			if (false !== $at && $at > 0) {
+				return $at;
+			}
+		}
+
 		$made = strtotime($post->post_date_gmt . ' UTC');
 		if (false === $made || $made <= 0) {
 			return null;
@@ -253,52 +263,97 @@ final class AutoCancel {
 		}
 
 		$minutes = self::deadline_minutes();
+		$limit   = 50;
 
-		// Reasonable batch limit
-		$limit = 50;
-
-		// 1. Get current UTC timestamp
-		$current_utc_ts = time();
-
-		// 2. Subtract deadline minutes (Minutes -> Seconds)
-		$deadline_ts = $current_utc_ts - ( $minutes * 60 );
-
-		// 3. Convert to MySQL format (Local time)
-		// wp_date will automatically apply the site's timezone setting to the standard UTC timestamp
-		$deadline_str = wp_date('Y-m-d H:i:s', $deadline_ts);
-
-		// Find unpaid bookings created before the time limit
-		$q = new WP_Query(
+		// The booking's stored deadline decides, the same moment availability
+		// lets go of the vehicle (BookingConflicts' PAYMENT_SQL). Two queries,
+		// not one: a NOT EXISTS clause turns every join of its query into a
+		// LEFT JOIN (see not_parked_for_review()), and the deadline clauses
+		// must keep rows without a deadline out of the first one.
+		$by_deadline = new WP_Query(
 			array(
 				'post_type'      => 'mhmrentiva_booking',
-				'post_status'    => 'any', // Check all statuses to be safe, filter later
+				'post_status'    => 'any',
 				'fields'         => 'ids',
 				'posts_per_page' => $limit,
 				'no_found_rows'  => true,
-				'date_query'     => array(
-					array(
-						'column'    => 'post_date',
-						'before'    => $deadline_str, // "Older than this local time"
-						'inclusive' => true,
-					),
-				),
-				'meta_query'     => array(
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- bounded batch, every five minutes.
 					'relation' => 'AND',
+					self::unpaid_pair(),
 					array(
-						'key'     => '_mhmrentiva_payment_status',
-						'value'   => array( 'pending', 'pending_payment' ),
-						'compare' => 'IN',
+						'key'     => '_mhmrentiva_payment_deadline',
+						'value'   => '',
+						'compare' => '!=',
 					),
+					// GMT text compared as text: a deadline at or before now.
+					// An empty value is excluded above -- as text it sorts
+					// before every date.
 					array(
-						'key'     => '_mhmrentiva_status',
-						'value'   => array( 'pending', 'pending_payment' ), // Also check booking status
-						'compare' => 'IN',
+						'key'     => '_mhmrentiva_payment_deadline',
+						'value'   => gmdate('Y-m-d H:i:s'),
+						'compare' => '<=',
+						'type'    => 'CHAR',
 					),
 					self::not_parked_for_review(),
 					self::not_a_hand_entered_offline_booking(),
 				),
 			)
 		);
+
+		// Bookings without a stored deadline keep the creation rule.
+		$by_creation = new WP_Query(
+			array(
+				'post_type'      => 'mhmrentiva_booking',
+				'post_status'    => 'any',
+				'fields'         => 'ids',
+				'posts_per_page' => $limit,
+				'no_found_rows'  => true,
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+				'date_query'     => array(
+					array(
+						'column'    => 'post_date',
+						// Older than this site-local time.
+						'before'    => wp_date('Y-m-d H:i:s', time() - ( $minutes * 60 )),
+						'inclusive' => true,
+					),
+				),
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- bounded batch, every five minutes.
+					'relation' => 'AND',
+					self::unpaid_pair(),
+					array(
+						'relation' => 'OR',
+						array(
+							'key'     => '_mhmrentiva_payment_deadline',
+							'compare' => 'NOT EXISTS',
+						),
+						array(
+							'key'     => '_mhmrentiva_payment_deadline',
+							'value'   => '',
+							'compare' => '=',
+						),
+					),
+					self::not_parked_for_review(),
+					self::not_a_hand_entered_offline_booking(),
+				),
+			)
+		);
+
+		$due = array_slice(
+			array_values(array_unique(array_map('intval', array_merge( (array) $by_deadline->posts, (array) $by_creation->posts)))),
+			0,
+			$limit
+		);
+		foreach ($due as $bid) {
+			$window = (int) get_post_meta($bid, \MHMRentiva\Admin\Payment\Core\PaymentDeadline::WINDOW_META, true);
+			self::cancel_booking_with_orders(
+				$bid,
+				'Payment deadline expired (' . ( $window > 0 ? $window : $minutes ) . ' minutes)'
+			);
+		}
+		wp_reset_postdata();
 
 		// No early return here. The past-pickup sweep below exists for the
 		// bookings THIS query misses, so gating it on this query having found
@@ -307,15 +362,6 @@ final class AutoCancel {
 		// wired to run(), :81). Measured 2026-08-23: a booking past its pickup
 		// date was swept only when some unrelated booking happened to be past
 		// its payment deadline in the same tick.
-		if ($q->have_posts()) {
-			foreach ($q->posts as $bid) {
-				self::cancel_booking_with_orders(
-					(int) $bid,
-					'Payment deadline expired (' . $minutes . ' minutes)'
-				);
-			}
-			wp_reset_postdata();
-		}
 
 		// Second sweep: bookings whose pickup_date is already in the past but
 		// were never paid. These escape the deadline-based sweep when the
@@ -566,6 +612,27 @@ final class AutoCancel {
 				'key'     => RefundStatus::META_KEY,
 				'value'   => self::parked_refund_statuses(),
 				'compare' => 'NOT IN',
+			),
+		);
+	}
+
+	/**
+	 * The booking and its payment both still waiting.
+	 *
+	 * @return array<int|string, string|array<string, string|array<int, string>>>
+	 */
+	private static function unpaid_pair(): array {
+		return array(
+			'relation' => 'AND',
+			array(
+				'key'     => '_mhmrentiva_payment_status',
+				'value'   => array( 'pending', 'pending_payment' ),
+				'compare' => 'IN',
+			),
+			array(
+				'key'     => '_mhmrentiva_status',
+				'value'   => array( 'pending', 'pending_payment' ),
+				'compare' => 'IN',
 			),
 		);
 	}
