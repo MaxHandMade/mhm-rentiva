@@ -148,7 +148,8 @@ final class EmailLogLegalLockTest extends WP_UnitTestCase
 		$this->doc_log($this->booking(false), false);
 		$maps = 0;
 		add_filter('query', static function (string $sql) use (&$maps): string {
-			if (str_contains($sql, "'_mhmrentiva_legal_doc'") && str_contains($sql, 'post_id, meta_value')) {
+			// The map query: bookings whose document rows hold a page's doc_id.
+			if (str_contains($sql, "'_mhmrentiva_legal_doc'") && str_contains($sql, 'LIKE') && str_contains($sql, 'doc_id')) {
 				++$maps;
 			}
 			return $sql;

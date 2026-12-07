@@ -137,8 +137,6 @@ final class EmailLogPersonalData {
 	 * @return array<int, int> Log ID => booking ID.
 	 */
 	private static function bookings_of( array $ids ): array {
-		global $wpdb;
-
 		if ( array() === $ids ) {
 			return array();
 		}
@@ -161,21 +159,36 @@ final class EmailLogPersonalData {
 			return $out;
 		}
 
-		// Only the rows of the page's documents: a document row is canonical
-		// JSON, so its own ID reads `"doc_id":"<id>"`.
-		$like = array();
-		$args = array( \MHMRentiva\Admin\Booking\Legal\LegalRecord::META );
+		// One query for the page: the bookings holding any of the page's
+		// documents (a document row is canonical JSON, so its own ID reads
+		// `"doc_id":"<id>"`; a reference to it from another document of the
+		// same booking finds the same booking). Every status, the trash too:
+		// a locked booking can be in the trash.
+		$meta_query = array( 'relation' => 'OR' );
 		foreach ( array_keys( $by_doc ) as $doc_id ) {
-			$like[] = 'meta_value LIKE %s';
-			$args[] = '%' . $wpdb->esc_like( '"doc_id":"' . $doc_id . '"' ) . '%';
+			$meta_query[] = array(
+				'key'     => \MHMRentiva\Admin\Booking\Legal\LegalRecord::META,
+				'value'   => '"doc_id":"' . $doc_id . '"',
+				'compare' => 'LIKE',
+			);
 		}
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery -- Placeholders are in $like; read once per page.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND ( " . implode( ' OR ', $like ) . ' )', $args ) );
-		foreach ( (array) $rows as $row ) {
-			$doc    = json_decode( (string) $row->meta_value, true );
-			$doc_id = is_array( $doc ) && is_string( $doc['doc_id'] ?? null ) ? $doc['doc_id'] : '';
-			foreach ( $by_doc[ $doc_id ] ?? array() as $id ) {
-				$out[ $id ] = (int) $row->post_id;
+		$bookings = get_posts(
+			array(
+				'post_type'        => 'mhmrentiva_booking',
+				'post_status'      => array_keys( get_post_stati() ),
+				'fields'           => 'ids',
+				'posts_per_page'   => -1,
+				'no_found_rows'    => true,
+				'suppress_filters' => true,
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded: at most one page of document IDs, read once per eraser page.
+				'meta_query'       => $meta_query,
+			)
+		);
+		foreach ( $bookings as $booking_id ) {
+			foreach ( \MHMRentiva\Admin\Booking\Legal\LegalRecord::all( (int) $booking_id ) as $doc ) {
+				foreach ( $by_doc[ $doc['doc_id'] ] ?? array() as $id ) {
+					$out[ $id ] = (int) $booking_id;
+				}
 			}
 		}
 

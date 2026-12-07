@@ -52,7 +52,7 @@ final class LegalLockBulk {
 		// First: nothing of the request is read before its nonce holds. A
 		// request without one (the list itself, a filter) is left to core.
 		$nonce = isset( $_REQUEST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( (string) $_REQUEST['_wpnonce'] ) ) : '';
-		if ( '' === $nonce || ! wp_verify_nonce( $nonce, 'bulk-posts' ) ) {
+		if ( ! wp_verify_nonce( $nonce, 'bulk-posts' ) ) {
 			return;
 		}
 

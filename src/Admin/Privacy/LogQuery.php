@@ -44,6 +44,8 @@ final class LogQuery {
 			$where .= ' AND ' . ErasureMarker::sql_not_recently_marked( 'p' ) . ' AND NOT ' . self::sql_kept( 'p' );
 		} elseif ( 'marked' === $queue ) {
 			$where .= ' AND ' . ErasureMarker::sql_recently_marked( 'p' );
+		} elseif ( 'kept' === $queue ) {
+			$where .= ' AND ' . self::sql_kept( 'p' );
 		}
 
 		$sql = $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p WHERE {$where} ORDER BY p.ID ASC LIMIT %d OFFSET %d", $limit, $offset ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is prepared in where().
@@ -81,26 +83,35 @@ final class LogQuery {
 	public static function clear_kept( string $post_type, string $email ): bool {
 		global $wpdb;
 
-		$where = self::where( $post_type, $email );
-		if ( null === $where ) {
-			return true;
-		}
 		$mark = \MHMRentiva\Admin\Booking\Legal\LegalLock::RETAINED_MARK;
-
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery -- $where is prepared in where(); the meta cache of the touched posts is cleared below.
-		$ids = array_map( 'intval', (array) $wpdb->get_col( "SELECT p.ID FROM {$wpdb->posts} p WHERE {$where} AND " . self::sql_kept( 'p' ) ) );
-		if ( '' !== (string) $wpdb->last_error ) {
-			return false;
-		}
-		foreach ( $ids as $id ) {
-			delete_post_meta( $id, $mark );
-			wp_cache_delete( $id, 'post_meta' );
-			if ( metadata_exists( 'post', $id, $mark ) ) {
+		// Each pass removes the marks it read, so the next pass reads the rest
+		// from the start; a mark that stays ends the loop as a failure.
+		do {
+			$wpdb->last_error = '';
+			$ids              = self::ids( $post_type, $email, 'kept', 500 );
+			if ( self::query_failed() ) {
+				// A read that failed is not "no marks".
 				return false;
 			}
-		}
+			foreach ( $ids as $id ) {
+				delete_post_meta( $id, $mark );
+				wp_cache_delete( $id, 'post_meta' );
+				if ( metadata_exists( 'post', $id, $mark ) ) {
+					return false;
+				}
+			}
+		} while ( array() !== $ids );
 
 		return true;
+	}
+
+	/**
+	 * Whether the last query reported an error.
+	 */
+	private static function query_failed(): bool {
+		global $wpdb;
+
+		return '' !== (string) $wpdb->last_error;
 	}
 
 	/**
