@@ -638,6 +638,7 @@ final class Plugin {
 			Admin\Payment\Remaining\LatePayment::register();
 			Admin\Payment\Remaining\RemainingAdminNotices::register();
 			Admin\Payment\Remaining\RemainingAdminCancel::register();
+			Admin\Payment\WooCommerce\CancelledOrderRefundReview::register();
 		} else {
 			\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error('WooCommerceBridge class NOT FOUND!');
 		}
