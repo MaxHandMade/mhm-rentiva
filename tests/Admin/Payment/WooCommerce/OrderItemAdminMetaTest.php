@@ -114,6 +114,16 @@ final class OrderItemAdminMetaTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('<a href="', $plain, 'No edit link without the right to edit the booking.');
 	}
 
+	public function test_an_id_naming_another_post_type_gets_no_line(): void
+	{
+		set_current_screen('woocommerce_page_wc-orders');
+		wp_set_current_user((int) self::factory()->user->create(array( 'role' => 'administrator' )));
+		$page = (int) self::factory()->post->create(array( 'post_type' => 'page' ));
+		$this->item->update_meta_data('_mhmrentiva_booking_id', $page);
+
+		$this->assertSame('', $this->link_html(), 'A page is not a booking: no line, no edit link.');
+	}
+
 	public function test_no_link_outside_admin(): void
 	{
 		set_current_screen('front');

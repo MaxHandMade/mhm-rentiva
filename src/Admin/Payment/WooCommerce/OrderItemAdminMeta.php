@@ -59,7 +59,8 @@ final class OrderItemAdminMeta {
 			return;
 		}
 		$booking_id = (int) $item->get_meta('_mhmrentiva_booking_id', true);
-		if ($booking_id <= 0) {
+		// Only a booking: an id that names any other post gets no line and no link.
+		if ($booking_id <= 0 || 'mhmrentiva_booking' !== get_post_type($booking_id)) {
 			return;
 		}
 
