@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Booking\Legal\BusinessIdentity;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
 use MHMRentiva\Admin\Settings\Groups\BookingSettings;
+use MHMRentiva\Tests\Support\CanonicalHtml;
 use MHMRentiva\Tests\Support\FakeCountryProfile;
 use WP_UnitTestCase;
 
@@ -134,7 +135,7 @@ final class BusinessIdentitySettingsTest extends WP_UnitTestCase
         BookingSettings::render_settings_section();
         $html = (string) ob_get_clean();
 
-        $this->assertMatchesRegularExpression('/<option value="tr"\s+selected=(["\'])selected\1>/', $html);
+        $this->assertSame(1, CanonicalHtml::count_tags($html, '<option value="tr" selected>'));
         $this->assertStringContainsString('plugin not active', $html);
 
         $kept = SettingsSanitizer::sanitize(array('current_active_tab' => 'booking', 'mhmrentiva_country_profile' => 'tr'));

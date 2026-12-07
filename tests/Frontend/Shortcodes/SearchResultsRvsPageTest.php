@@ -307,7 +307,7 @@ final class SearchResultsRvsPageTest extends WP_Ajax_UnitTestCase
 			'pickup_time' => wp_date('H:i', $window[0]),
 			'return_date' => wp_date('Y-m-d', $window[1]),
 		));
-		$this->assertStringContainsString('href="' . $expected . '"', str_replace('&amp;', '&', $booked));
+		$this->assertSame(1, CanonicalHtml::count_tags($booked, '<a href="' . esc_attr($expected) . '">'));
 		// The vehicle page derives the car's own point: none is sent.
 		$this->assertMatchesRegularExpression('/rvs-card__later"[^>]* href="([^"]+)"/', $booked);
 		preg_match('/rvs-card__later"[^>]* href="([^"]+)"/', $booked, $link);

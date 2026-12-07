@@ -10,6 +10,7 @@ use MHMRentiva\Admin\Booking\Handover\HandoverMetaBox;
 use MHMRentiva\Admin\Booking\Handover\HandoverRecord;
 use MHMRentiva\Admin\Booking\Legal\AgreementCopy;
 use MHMRentiva\Admin\Booking\Legal\LegalRecord;
+use MHMRentiva\Tests\Support\CanonicalHtml;
 use MHMRentiva\Tests\Support\HandoverFixtures;
 use WP_UnitTestCase;
 
@@ -49,8 +50,10 @@ final class HandoverMetaBoxTest extends WP_UnitTestCase
 	{
 		$html = HandoverMetaBox::render_html($this->booking);
 
-		// esc_url() writes &#038; where kses writes &amp;: the same character.
-		$this->assertSame(str_replace("&#038;", "&amp;", $html), wp_kses($html, HandoverMetaBox::allowed_html()));
+		// Compared in one spelling: the two kses parsers order attributes and
+		// write character references differently; a dropped tag or attribute
+		// still shows.
+		$this->assertSame(CanonicalHtml::of($html), CanonicalHtml::of(wp_kses($html, HandoverMetaBox::allowed_html())));
 		$this->assertStringContainsString('data-mhm-handover-issue', $this->printed());
 		$this->assertStringContainsString('data-field="reason-agreement"', $html);
 		$this->assertStringContainsString('data-equipment="spare_tire"', $html);
@@ -62,8 +65,10 @@ final class HandoverMetaBoxTest extends WP_UnitTestCase
 
 		$html = HandoverMetaBox::render_html($this->booking);
 
-		// esc_url() writes &#038; where kses writes &amp;: the same character.
-		$this->assertSame(str_replace("&#038;", "&amp;", $html), wp_kses($html, HandoverMetaBox::allowed_html()));
+		// Compared in one spelling: the two kses parsers order attributes and
+		// write character references differently; a dropped tag or attribute
+		// still shows.
+		$this->assertSame(CanonicalHtml::of($html), CanonicalHtml::of(wp_kses($html, HandoverMetaBox::allowed_html())));
 		$this->assertStringContainsString('Sealed, not given to the renter yet', $html);
 		$this->assertStringContainsString('data-mhm-handover-printed=', $html);
 		$this->assertStringContainsString('data-supersedes=', $html);
