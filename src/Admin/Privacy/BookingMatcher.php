@@ -38,7 +38,7 @@ final class BookingMatcher {
 		'_mhmrentiva_contact_email',
 	);
 
-	private const SCOPES = array( 'all', 'queue', 'queue_next', 'active', 'recently_marked', 'retained' );
+	private const SCOPES = array( 'all', 'queue', 'queue_next', 'active', 'recently_marked', 'recently_busy', 'retained' );
 
 	public const SUBJECT_KEY = '_mhmrentiva_privacy_subject';
 
@@ -51,6 +51,8 @@ final class BookingMatcher {
 	 * @param string $scope  'all' | 'queue' (closed, not recently marked) | 'queue_next' (the
 	 *                       queue without the bookings this erasure run kept for
 	 *                       their retention period) | 'active' | 'recently_marked'
+	 *                       (failed, inside the window) | 'recently_busy' (left
+	 *                       out because a document was being sent)
 	 *                       | 'retained' (carrying a "kept" mark).
 	 * @param int    $limit  Max rows.
 	 * @param int    $offset Rows to skip (over the distinct, filtered IDs).
@@ -213,7 +215,10 @@ final class BookingMatcher {
 				$where .= ' AND NOT ' . BookingState::sql_closed( 'p' );
 				break;
 			case 'recently_marked':
-				$where .= ' AND ' . ErasureMarker::sql_recently_marked( 'p' );
+				$where .= ' AND ' . ErasureMarker::sql_recently_marked( 'p' ) . ' AND NOT ' . ErasureMarker::sql_busy( 'p' );
+				break;
+			case 'recently_busy':
+				$where .= ' AND ' . ErasureMarker::sql_recently_marked( 'p' ) . ' AND ' . ErasureMarker::sql_busy( 'p' );
 				break;
 			case 'retained':
 				$where .= ' AND ' . self::sql_retained();

@@ -394,6 +394,7 @@ final class DatabaseCleaner {
 			// Prepayment notice records on bookings (and, until the booking exists, on its order).
 			'_mhmrentiva_prepayment_notice',
 			'_mhmrentiva_price_per_day',
+			'_mhmrentiva_privacy_erase_busy',
 			'_mhmrentiva_privacy_erase_failed',
 			'_mhmrentiva_privacy_retained_at',
 			'_mhmrentiva_privacy_subject',

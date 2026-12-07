@@ -154,7 +154,7 @@ final class PaymentWriterInventoryTest extends TestCase
 	 */
 	private const VARIABLE_KEY_CALLS = array(
 		'AbstractMetaBox::save_fields'  => "each box's own field config; no box declares either key",
-		'BookingAnonymizer::anonymize' => 'EMAIL_KEYS: e-mail keys only',
+		'BookingAnonymizer::erase_fields' => 'EMAIL_KEYS: e-mail keys only',
 	);
 
 	/**
