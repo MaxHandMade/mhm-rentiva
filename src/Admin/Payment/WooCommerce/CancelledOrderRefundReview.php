@@ -619,14 +619,17 @@ final class CancelledOrderRefundReview {
 		return in_array($booking_id, self::noted_ids($order), true);
 	}
 
+	/**
+	 * One meta row per booking: save_meta_data() inserts only the new row,
+	 * so two requests noting different bookings of one order from objects
+	 * loaded before either wrote cannot drop each other's note.
+	 */
 	public static function add_noted(\WC_Order $order, int $booking_id): void
 	{
-		$ids = self::noted_ids($order);
-		if (in_array($booking_id, $ids, true)) {
+		if (self::is_noted($order, $booking_id)) {
 			return;
 		}
-		$ids[] = $booking_id;
-		$order->update_meta_data(self::NOTED_META, $ids);
+		$order->add_meta_data(self::NOTED_META, (string) $booking_id, false);
 		$order->save_meta_data();
 	}
 
@@ -635,9 +638,12 @@ final class CancelledOrderRefundReview {
 	 */
 	private static function noted_ids(\WC_Order $order): array
 	{
-		$raw = $order->get_meta(self::NOTED_META, true);
+		$ids = array();
+		foreach ($order->get_meta(self::NOTED_META, false) as $meta) {
+			$ids[] = (int) $meta->value;
+		}
 
-		return array_values(array_map('intval', is_array($raw) ? $raw : array()));
+		return $ids;
 	}
 
 	private static function amount(int $minor, \WC_Order $order): string

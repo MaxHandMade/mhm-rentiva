@@ -826,4 +826,29 @@ final class CancelledOrderReconcilerTest extends WP_UnitTestCase
 
 		return $count;
 	}
+
+	/**
+	 * Two requests each hold their own booking's lock and note the same
+	 * order from objects loaded before either wrote: neither note may be
+	 * lost, or that booking's note is written again later.
+	 */
+	public function test_notes_from_two_stale_order_objects_both_survive(): void
+	{
+		$order = wc_create_order(array( 'status' => 'cancelled' ));
+		$first = wc_get_order($order->get_id());
+		$other = wc_get_order($order->get_id());
+
+		CancelledOrderRefundReview::add_noted($first, 101);
+		CancelledOrderRefundReview::add_noted($other, 202);
+
+		$fresh = wc_get_order($order->get_id());
+		$this->assertTrue(CancelledOrderRefundReview::is_noted($fresh, 101), 'The first note was lost.');
+		$this->assertTrue(CancelledOrderRefundReview::is_noted($fresh, 202));
+
+		CancelledOrderRefundReview::add_noted($fresh, 101);
+		$this->assertCount(2, wc_get_order($order->get_id())->get_meta(CancelledOrderRefundReview::NOTED_META, false), 'One row per booking.');
+
+		CancelledOrderRefundReview::forget_marks($fresh);
+		$this->assertSame('', wc_get_order($order->get_id())->get_meta(CancelledOrderRefundReview::NOTED_META));
+	}
 }
