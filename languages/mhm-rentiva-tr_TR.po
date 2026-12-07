@@ -20843,7 +20843,7 @@ msgstr "Kira sözleşmenizin nüshası — rezervasyon #{{booking.order_id}}"
 
 #: src/Admin/Emails/Core/Templates.php:152
 msgid "Rental Agreement Copy (Customer)"
-msgstr "Kira Sözleşmesi Nüshası (Müşteri)"
+msgstr "Kira sözleşmesi nüshası (müşteri)"
 
 #. translators: %s: booking number.
 #: templates/emails/rental-agreement-copy-customer.html.php:28
@@ -21379,11 +21379,11 @@ msgstr "Araç iade tutanağı — rezervasyon #{{booking.order_id}}"
 
 #: src/Admin/Emails/Core/Templates.php:161
 msgid "Vehicle Handover Record (Customer)"
-msgstr "Araç Teslim Tutanağı (Müşteri)"
+msgstr "Araç teslim tutanağı (müşteri)"
 
 #: src/Admin/Emails/Core/Templates.php:162
 msgid "Vehicle Return Record (Customer)"
-msgstr "Araç İade Tutanağı (Müşteri)"
+msgstr "Araç iade tutanağı (müşteri)"
 
 #. translators: %s: booking number.
 #: templates/emails/handover-pickup-customer.html.php:27
