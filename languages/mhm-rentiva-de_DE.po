@@ -17487,3 +17487,68 @@ msgstr "Wie die Zahlungsfrist (%d Min.)"
 
 msgid "The time a customer paying by bank transfer is given for the payment to be confirmed. The vehicle is held during this time; if the payment is not confirmed, the booking is cancelled automatically (when automatic cancellation is on). If you confirm transfers during the working day, make it longer (e.g. 1440 = 24 hours), or payments that arrive at night are cancelled. A longer window also means someone who does not pay can hold the vehicle for longer."
 msgstr "Die Zeit, die ein per Banküberweisung zahlender Kunde hat, bis die Zahlung bestätigt wird. Das Fahrzeug wird in dieser Zeit reserviert; wird die Zahlung nicht bestätigt, wird die Buchung automatisch storniert (wenn die automatische Stornierung aktiv ist). Wenn du Überweisungen während des Arbeitstags bestätigst, verlängere sie (z. B. 1440 = 24 Stunden), sonst werden nachts eingehende Zahlungen storniert. Ein längeres Fenster bedeutet auch, dass jemand, der nicht zahlt, das Fahrzeug länger blockieren kann."
+
+msgid "The handover was made in test mode; the agreement copy did not reach the renter."
+msgstr "Die Übergabe erfolgte im Testmodus; die Vertragskopie hat den Mieter nicht erreicht."
+
+msgid "The handover record changed. Reload the page."
+msgstr "Das Übergabeprotokoll hat sich geändert. Laden Sie die Seite neu."
+
+msgid "The e-mail was sent, but its delivery could not be recorded because the booking is busy. Check the booking's documents before sending again."
+msgstr "Die E-Mail wurde gesendet, aber ihre Zustellung konnte nicht erfasst werden, weil die Buchung gerade belegt ist. Prüfen Sie die Dokumente der Buchung, bevor Sie erneut senden."
+
+msgid "This request is still being processed. Try again in a few seconds."
+msgstr "Diese Anfrage wird noch bearbeitet. Versuchen Sie es in ein paar Sekunden erneut."
+
+msgid "The copy was sent; the booking's personal data was erased meanwhile, so no delivery was recorded."
+msgstr "Die Kopie wurde gesendet; die personenbezogenen Daten der Buchung wurden inzwischen gelöscht, daher wurde keine Zustellung erfasst."
+
+msgid "This booking's personal data was erased; no new document can be issued."
+msgstr "Die personenbezogenen Daten dieser Buchung wurden gelöscht; es kann kein neues Dokument ausgestellt werden."
+
+#. translators: 1: number of bookings, 2: date the earliest retention period ends
+msgid "%1$d booking kept until the legal retention period ends (earliest: %2$s)."
+msgid_plural "%1$d bookings kept until the legal retention period ends (earliest: %2$s)."
+msgstr[0] "%1$d Buchung bis zum Ende der gesetzlichen Aufbewahrungsfrist behalten (frühestens: %2$s)."
+msgstr[1] "%1$d Buchungen bis zum Ende der gesetzlichen Aufbewahrungsfrist behalten (frühestens: %2$s)."
+
+msgid "The erasure stopped: a booking could not be marked as busy."
+msgstr "Die Löschung wurde abgebrochen: Eine Buchung konnte nicht als belegt markiert werden."
+
+#. translators: %d: booking ID
+msgid "Booking #%d is being worked on (a document is being sent, or the booking is busy); run the erasure again in two minutes."
+msgstr "An Buchung #%d wird gerade gearbeitet (ein Dokument wird gesendet oder die Buchung ist belegt); führe die Löschung in zwei Minuten erneut aus."
+
+#. translators: %d: number of bookings.
+msgid "%d booking is being worked on; run the erasure again in two minutes."
+msgid_plural "%d bookings are being worked on; run the erasure again in two minutes."
+msgstr[0] "An %d Buchung wird gerade gearbeitet; führe die Löschung in zwei Minuten erneut aus."
+msgstr[1] "An %d Buchungen wird gerade gearbeitet; führe die Löschung in zwei Minuten erneut aus."
+
+msgid "Retention lock lifted"
+msgstr "Aufbewahrungssperre aufgehoben"
+
+#. translators: %s: date and time
+msgid "Printed copy handed over, %s"
+msgstr "Ausgedruckte Kopie übergeben, %s"
+
+#. translators: %s: date and time
+msgid "E-mail could not be sent, %s"
+msgstr "E-Mail konnte nicht gesendet werden, %s"
+
+#. translators: %s: date and time
+msgid "Test mode — did not reach the renter, %s"
+msgstr "Testmodus – hat den Mieter nicht erreicht, %s"
+
+#. translators: 1: date and time, 2: e-mail address
+msgid "E-mail, %1$s, %2$s"
+msgstr "E-Mail, %1$s, %2$s"
+
+#. translators: %d: number of e-mail log entries
+msgid "%d e-mail log entry is kept until the retention period of its booking ends."
+msgid_plural "%d e-mail log entries are kept until the retention period of their booking ends."
+msgstr[0] "%d E-Mail-Protokolleintrag wird bis zum Ende der Aufbewahrungsfrist seiner Buchung aufbewahrt."
+msgstr[1] "%d E-Mail-Protokolleinträge werden bis zum Ende der Aufbewahrungsfrist ihrer Buchung aufbewahrt."
+
+msgid "The erasure stopped: an item could not be marked as kept."
+msgstr "Die Löschung wurde abgebrochen: Ein Eintrag konnte nicht als aufbewahrt markiert werden."
