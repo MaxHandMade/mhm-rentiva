@@ -11504,16 +11504,6 @@ msgstr ""
 "Rezervasyon otomatik iptal edildi — sahipsiz WC siparişi için geriye dönük "
 "düzeltme."
 
-#. translators: %s: the surface (e.g. sync_orphan_wc_orders) that found paid money it could not park for review.
-#: src/Admin/PostTypes/Maintenance/AutoCancel.php:1085
-#, php-format
-msgid ""
-"Refund lock refused (surface: %s): the booking holds paid money and was not "
-"parked for review."
-msgstr ""
-"İade kilidi reddedildi (yüzey: %s): rezervasyon ödenmiş para tutuyor ve "
-"inceleme için bekletilmedi."
-
 #. translators: 1: the surface, 2: the booking's current refund_status, which has no outgoing edge to NEEDS_REVIEW.
 #: src/Admin/PostTypes/Maintenance/AutoCancel.php:1111
 #, php-format
@@ -11523,16 +11513,6 @@ msgid ""
 msgstr ""
 "Refund NEEDS_REVIEW durumu kaydedilemedi (yüzey: %1$s): mevcut refund_status "
 "'%2$s'."
-
-#. translators: %s: the surface that parked this booking for review.
-#: src/Admin/PostTypes/Maintenance/AutoCancel.php:1138
-#, php-format
-msgid ""
-"Refund review notification failed (surface: %s): the booking is parked in "
-"needs_review but no one was told."
-msgstr ""
-"İade inceleme bildirimi başarısız oldu (yüzey: %s): rezervasyon needs_review "
-"durumunda bekletiliyor ancak kimseye haber verilmedi."
 
 #. translators: %s: the throwable message that interrupted this booking's auto-complete.
 #: src/Admin/PostTypes/Maintenance/AutoComplete.php:158
@@ -12220,12 +12200,6 @@ msgstr ""
 #: src/Admin/Settings/Groups/BookingSettings.php:193
 msgid "Payment Deadline (Minutes)"
 msgstr "Ödeme son tarihi (dakika)"
-
-#: src/Admin/Settings/Groups/BookingSettings.php:196
-msgid "Minutes allowed for payment completion. Set to 0 to disable deadline."
-msgstr ""
-"Ödemenin tamamlanması için izin verilen dakika sayısı. Süre sınırını "
-"etkisizleştirmek için 0 girin."
 
 #: src/Admin/Settings/Groups/BookingSettings.php:203
 msgid "Enable Auto Cancel"
@@ -21535,3 +21509,48 @@ msgid "Plugin data was removed; %d booking was kept with its own records until i
 msgid_plural "Plugin data was removed; %d bookings were kept with their own records until their retention period ends."
 msgstr[0] "Eklenti verileri kaldırıldı; %d rezervasyon, saklama süresi bitene kadar kendi kayıtlarıyla tutuldu."
 msgstr[1] "Eklenti verileri kaldırıldı; %d rezervasyon, saklama süresi bitene kadar kendi kayıtlarıyla tutuldu."
+
+#. translators: %s: number of bookings.
+msgid "%s booking is waiting for a refund review: it was cancelled while it held paid money. Refund it, or close the review with \"No refund is due\"."
+msgid_plural "%s bookings are waiting for a refund review: they were cancelled while they held paid money. Refund each one, or close its review with \"No refund is due\"."
+msgstr[0] "%s rezervasyon iade incelemesi bekliyor: ödenmiş para tutarken iptal edildi. İadesini yapın ya da incelemeyi \"İade yapılmayacak\" ile kapatın."
+msgstr[1] "%s rezervasyon iade incelemesi bekliyor: ödenmiş para tutarken iptal edildiler. Her birinin iadesini yapın ya da incelemesini \"İade yapılmayacak\" ile kapatın."
+
+#. translators: 1: order id, 2: amount still refundable, 3: booking id.
+msgid "Cancelled order #%1$d holds paid money (%2$s); booking #%3$d could not be put up for refund review now. The hourly check will pick it up."
+msgstr "İptal edilen sipariş #%1$d ödenmiş para tutuyor (%2$s); rezervasyon #%3$d şu anda iade incelemesine alınamadı. Saatlik denetim alacak."
+
+msgid "The booking was cancelled; the amount paid was put up for refund review."
+msgstr "Rezervasyon iptal edildi; ödenen tutar iade incelemesine alındı."
+
+#. translators: 1: order id, 2: amount still refundable, 3: booking id.
+msgid "Cancelled order #%1$d holds paid money (%2$s); booking #%3$d already has a \"no refund is due\" decision, so no review was opened. Review it by hand if a refund is due."
+msgstr "İptal edilen sipariş #%1$d ödenmiş para tutuyor (%2$s); rezervasyon #%3$d için daha önce \"iade yapılmayacak\" kararı verilmiş, bu yüzden inceleme açılmadı. İade gerekiyorsa elle inceleyin."
+
+#. translators: 1: booking id, 2: amount kept.
+msgid "Booking #%1$d was cancelled; the remaining %2$s is kept under the earlier refund decision."
+msgstr "Rezervasyon #%1$d iptal edildi; kalan %2$s önceki iade kararıyla tutuluyor."
+
+msgid "The order was reopened; the refund review is still open. If no refund is due, close it with \"No refund is due\"."
+msgstr "Sipariş yeniden açıldı; iade incelemesi hâlâ açık. İade gerekmiyorsa incelemeyi \"İade yapılmayacak\" ile kapatın."
+
+#. translators: %d: booking id.
+msgid "Booking: #%d"
+msgstr "Rezervasyon: #%d"
+
+#. translators: %d: booking id.
+msgid "The payment deadline of booking #%d was not extended for its bank transfer; it keeps the deadline it had."
+msgstr "Rezervasyon #%d için ödeme son tarihi banka havalesi için uzatılamadı; önceki son tarihi geçerli."
+
+msgid "Bank transfer payment window (minutes)"
+msgstr "Banka havalesi ödeme süresi (dakika)"
+
+msgid "Minutes allowed for payment completion. At least 5 minutes. To turn automatic cancellation off, use the \"Enable Auto Cancel\" box."
+msgstr "Ödemenin tamamlanması için tanınan dakika. En az 5 dakika. Otomatik iptali kapatmak için \"Otomatik iptali etkinleştir\" kutusunu kullanın."
+
+#. translators: %d: the general payment deadline in minutes.
+msgid "Same as the payment deadline (%d min)"
+msgstr "Ödeme süresiyle aynı (%d dk)"
+
+msgid "The time a customer paying by bank transfer is given for the payment to be confirmed. The vehicle is held during this time; if the payment is not confirmed, the booking is cancelled automatically (when automatic cancellation is on). If you confirm transfers during the working day, make it longer (e.g. 1440 = 24 hours), or payments that arrive at night are cancelled. A longer window also means someone who does not pay can hold the vehicle for longer."
+msgstr "Banka havalesiyle ödeyen müşteriye, ödemenin onaylanması için tanınan süre. Bu süre boyunca araç tutulur; onaylanmazsa rezervasyon otomatik iptal edilir (otomatik iptal açıksa). Havaleleri gün içinde onaylıyorsanız süreyi uzatın (ör. 1440 = 24 saat), yoksa gece gelen ödemeler iptal edilir. Uzun süre, ödemeyen birinin aracı daha uzun tutabilmesi demektir."
