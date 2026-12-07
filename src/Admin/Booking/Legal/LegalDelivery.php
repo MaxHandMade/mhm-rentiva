@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Booking\Legal;
 
+use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
+use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
 use MHMRentiva\Admin\Core\Utilities\SiteLocaleString;
 use MHMRentiva\Admin\Emails\Core\Mailer;
 use MHMRentiva\Admin\Emails\Core\Templates;
@@ -43,6 +45,26 @@ final class LegalDelivery {
 	 * @return true|WP_Error
 	 */
 	public static function record( int $booking_id, string $doc_id, array $row ): bool|WP_Error {
+		try {
+			return BookingMutex::run(
+				$booking_id,
+				static fn () => self::record_locked( $booking_id, $doc_id, $row ),
+				BookingMutex::waitSeconds( $booking_id )
+			);
+		} catch ( BookingMutexBusy $e ) {
+			return new WP_Error( 'mhmrentiva_booking_busy', __( 'This booking is being changed in another window. Try again in a moment.', 'mhm-rentiva' ), array( 'status' => 409 ) );
+		}
+	}
+
+	/**
+	 * The part of record() that runs under the booking's lock: the document
+	 * is read fresh, and an erased booking gets no row.
+	 */
+	private static function record_locked( int $booking_id, string $doc_id, array $row ): bool|WP_Error {
+		wp_cache_delete( $booking_id, 'post_meta' );
+		if ( ErasedBooking::is_erased( $booking_id ) ) {
+			return ErasedBooking::error();
+		}
 		if ( null === LegalRecord::find( $booking_id, $doc_id ) ) {
 			return new WP_Error( 'mhmrentiva_legal_unknown_doc', __( 'The document was not found on this booking.', 'mhm-rentiva' ), array( 'status' => 404 ) );
 		}

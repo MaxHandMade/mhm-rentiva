@@ -324,6 +324,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_legacy_thread_uuid',
 			// Sealed legal documents on bookings, their delivery rows and the
 			// retention lock (date, start, lifts).
+			'_mhmrentiva_legal_claim',
 			'_mhmrentiva_legal_delivery',
 			'_mhmrentiva_legal_doc',
 			'_mhmrentiva_legal_lock_started_at',

@@ -9,6 +9,7 @@ use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
 use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
 use MHMRentiva\Admin\Booking\Legal\AgreementCopy;
 use MHMRentiva\Admin\Booking\Legal\AgreementSeal;
+use MHMRentiva\Admin\Booking\Legal\LegalClaim;
 use MHMRentiva\Admin\Booking\Legal\DocumentsMetaBox;
 use MHMRentiva\Admin\Booking\Legal\LegalDelivery;
 use MHMRentiva\Admin\Booking\Legal\LegalDocRenderer;
@@ -206,10 +207,10 @@ final class HandoverAjax {
 				$row['request_key'] = $request_key;
 				$recorded           = LegalDelivery::record( $booking_id, (string) $doc['doc_id'], $row );
 			} finally {
-				delete_transient( self::email_claim_key( $doc ) );
+				LegalClaim::release( $booking_id, self::email_claim_key( $doc ) );
 			}
 			if ( is_wp_error( $recorded ) ) {
-				return $recorded;
+				return 'mhmrentiva_booking_busy' === $recorded->get_error_code() ? self::sent_not_recorded() : $recorded;
 			}
 			self::after_delivery( $booking_id, $doc, $row );
 		}
@@ -547,12 +548,11 @@ final class HandoverAjax {
 	 * Whether this request may send the record's e-mail: none went out yet
 	 * and no other request is sending it. Decided under the booking's lock,
 	 * so two requests that found the same sealed record send one e-mail; the
-	 * e-mail itself goes after the lock. The claim lapses after ten minutes,
-	 * longer than a mail server may take, so a request that died while
-	 * sending does not block a retry for good. A claim that could not be
-	 * stored gives no right to send. A persistent object cache may drop the
-	 * claim sooner; the cost is a second copy of the same record in the
-	 * renter's inbox, accepted for an action only staff take.
+	 * e-mail itself goes after the lock. The claim is a LegalClaim row: it
+	 * lapses after ten minutes, longer than a mail server may take, so a
+	 * request that died while sending does not block a retry for good, and
+	 * the personal-data erasure waits while it is live. A claim that could
+	 * not be stored gives no right to send.
 	 */
 	private static function claim_email( int $booking_id, array $doc ): bool {
 		try {
@@ -560,11 +560,10 @@ final class HandoverAjax {
 				$booking_id,
 				static function () use ( $booking_id, $doc ): bool {
 					wp_cache_delete( $booking_id, 'post_meta' );
-					$key = self::email_claim_key( $doc );
-					if ( self::emailed( $booking_id, $doc ) || false !== get_transient( $key ) ) {
+					if ( self::emailed( $booking_id, $doc ) ) {
 						return false;
 					}
-					return set_transient( $key, time(), 10 * MINUTE_IN_SECONDS );
+					return LegalClaim::take( $booking_id, self::email_claim_key( $doc ) );
 				},
 				BookingMutex::waitSeconds( $booking_id )
 			);
@@ -574,7 +573,15 @@ final class HandoverAjax {
 	}
 
 	private static function email_claim_key( array $doc ): string {
-		return 'mhmrentiva_handover_mail_' . md5( (string) $doc['doc_id'] );
+		return 'mail:' . (string) $doc['doc_id'];
+	}
+
+	/**
+	 * The e-mail went, but the booking was busy when its delivery was to be
+	 * recorded: staff check before sending again.
+	 */
+	private static function sent_not_recorded(): WP_Error {
+		return new WP_Error( 'mhmrentiva_booking_busy', __( "The e-mail was sent, but its delivery could not be recorded because the booking is busy. Check the booking's documents before sending again.", 'mhm-rentiva' ), array( 'status' => 409 ) );
 	}
 
 	/**
