@@ -112,7 +112,10 @@ final class DocumentsMetaBox {
 	 * The box's content (without its outer wrapper), every part escaped.
 	 */
 	public static function render_html( int $booking_id ): string {
-		$html  = '<p class="mhm-legal-docs__msg" role="status" aria-live="polite"></p>';
+		$html = '<p class="mhm-legal-docs__msg" role="status" aria-live="polite"></p>';
+		if ( ErasedBooking::is_erased( $booking_id ) ) {
+			$html .= '<p class="mhm-legal-docs__warn">' . esc_html( ErasedBooking::notice() ) . '</p>';
+		}
 		$html .= self::vendor_notice( $booking_id );
 		$html .= self::prepayment( $booking_id );
 		$html .= self::agreement( $booking_id );
@@ -148,7 +151,9 @@ final class DocumentsMetaBox {
 		}
 
 		$row = is_array( $result['deliveries'][0] ?? null ) ? $result['deliveries'][0] : array();
-		if ( 'printed' === $method ) {
+		if ( false === ( $result['recorded'] ?? true ) ) {
+			$message = __( "The copy was sent; the booking's personal data was erased meanwhile, so no delivery was recorded.", 'mhm-rentiva' );
+		} elseif ( 'printed' === $method ) {
 			$message = __( 'Recorded: the printed copy was handed to the renter.', 'mhm-rentiva' );
 		} elseif ( true !== ( $row['mail_ok'] ?? false ) ) {
 			$message = __( 'The e-mail could not be sent. Hand over a printed copy or try again.', 'mhm-rentiva' );
@@ -176,6 +181,10 @@ final class DocumentsMetaBox {
 			return;
 		}
 
+		// Before seal_online(): a refusal is not a sealing failure to report.
+		if ( ErasedBooking::is_erased( $booking_id ) ) {
+			wp_send_json_error( array( 'message' => ErasedBooking::notice() ) );
+		}
 		if ( null === AgreementSeal::seal_online( $booking_id ) ) {
 			wp_send_json_error( array( 'message' => __( 'The agreement text could not be sealed. Please try again.', 'mhm-rentiva' ) ) );
 		}
@@ -217,7 +226,11 @@ final class DocumentsMetaBox {
 	}
 
 	private static function agreement( int $booking_id ): string {
-		$doc = LegalRecord::latest( $booking_id, AgreementSeal::DOC_TYPE );
+		$doc    = LegalRecord::latest( $booking_id, AgreementSeal::DOC_TYPE );
+		$erased = ErasedBooking::is_erased( $booking_id );
+		if ( null === $doc && $erased ) {
+			return self::row( __( 'Rental agreement', 'mhm-rentiva' ), '', self::none() );
+		}
 		if ( null === $doc ) {
 			$body = '<p class="mhm-legal-docs__small">' . esc_html( AgreementCopy::unavailable_reason( $booking_id ) ) . '</p>';
 			if ( AgreementSeal::COPY_KEPT === AgreementSeal::text_copy( $booking_id ) ) {
@@ -267,6 +280,9 @@ final class DocumentsMetaBox {
 		$actions .= '</p>';
 		if ( ! is_email( $email ) ) {
 			$actions .= '<p class="mhm-legal-docs__small">' . esc_html__( 'This booking has no e-mail address. Give a printed copy.', 'mhm-rentiva' ) . '</p>';
+		}
+		if ( $erased ) {
+			$actions = '';
 		}
 
 		return self::row(

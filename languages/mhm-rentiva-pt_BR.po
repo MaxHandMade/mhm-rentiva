@@ -17487,3 +17487,71 @@ msgstr "Igual ao prazo para pagamento (%d min)"
 
 msgid "The time a customer paying by bank transfer is given for the payment to be confirmed. The vehicle is held during this time; if the payment is not confirmed, the booking is cancelled automatically (when automatic cancellation is on). If you confirm transfers during the working day, make it longer (e.g. 1440 = 24 hours), or payments that arrive at night are cancelled. A longer window also means someone who does not pay can hold the vehicle for longer."
 msgstr "O tempo dado a um cliente que paga por transferência bancária para que o pagamento seja confirmado. O veículo fica reservado durante esse tempo; se o pagamento não for confirmado, a reserva é cancelada automaticamente (quando o cancelamento automático está ativado). Se você confirma transferências durante o horário comercial, aumente-o (ex.: 1440 = 24 horas), ou os pagamentos que chegarem à noite serão cancelados. Um prazo maior também significa que alguém que não paga pode reter o veículo por mais tempo."
+
+msgid "The handover was made in test mode; the agreement copy did not reach the renter."
+msgstr "A entrega foi feita em modo de teste; a cópia do contrato não chegou ao locatário."
+
+msgid "The handover record changed. Reload the page."
+msgstr "O termo de entrega mudou. Recarregue a página."
+
+msgid "The e-mail was sent, but its delivery could not be recorded because the booking is busy. Check the booking's documents before sending again."
+msgstr "O e-mail foi enviado, mas a entrega não pôde ser registrada porque a reserva está ocupada. Verifique os documentos da reserva antes de enviar de novo."
+
+msgid "This request is still being processed. Try again in a few seconds."
+msgstr "Esta solicitação ainda está sendo processada. Tente novamente em alguns segundos."
+
+msgid "The copy was sent; the booking's personal data was erased meanwhile, so no delivery was recorded."
+msgstr "A cópia foi enviada; nesse meio-tempo os dados pessoais da reserva foram apagados, então nenhuma entrega foi registrada."
+
+msgid "This booking's personal data was erased; no new document can be issued."
+msgstr "Os dados pessoais desta reserva foram apagados; nenhum documento novo pode ser emitido."
+
+#. translators: 1: number of bookings, 2: date the earliest retention period ends
+msgid "%1$d booking kept until the legal retention period ends (earliest: %2$s)."
+msgid_plural "%1$d bookings kept until the legal retention period ends (earliest: %2$s)."
+msgstr[0] "%1$d reserva mantida até o fim do prazo legal de retenção (o mais próximo: %2$s)."
+msgstr[1] "%1$d reservas mantidas até o fim do prazo legal de retenção (o mais próximo: %2$s)."
+
+msgid "The erasure stopped: a booking could not be marked as busy."
+msgstr "A exclusão foi interrompida: não foi possível marcar uma reserva como ocupada."
+
+#. translators: %d: booking ID
+msgid "Booking #%d is being worked on (a document is being sent, or the booking is busy); run the erasure again in two minutes."
+msgstr "A reserva #%d está em processamento (um documento está sendo enviado, ou a reserva está ocupada); execute a exclusão novamente daqui a dois minutos."
+
+#. translators: %d: number of bookings.
+msgid "%d booking is being worked on; run the erasure again in two minutes."
+msgid_plural "%d bookings are being worked on; run the erasure again in two minutes."
+msgstr[0] "%d reserva está em processamento; execute a exclusão novamente daqui a dois minutos."
+msgstr[1] "%d reservas estão em processamento; execute a exclusão novamente daqui a dois minutos."
+
+msgid "Retention lock lifted"
+msgstr "Bloqueio de retenção removido"
+
+#. translators: %s: date and time
+msgid "Printed copy handed over, %s"
+msgstr "Cópia impressa entregue, %s"
+
+#. translators: %s: date and time
+msgid "E-mail could not be sent, %s"
+msgstr "Não foi possível enviar o e-mail, %s"
+
+#. translators: %s: date and time
+msgid "Test mode — did not reach the renter, %s"
+msgstr "Modo de teste — não chegou ao locatário, %s"
+
+#. translators: 1: date and time, 2: e-mail address
+msgid "E-mail, %1$s, %2$s"
+msgstr "E-mail, %1$s, %2$s"
+
+#. translators: %d: number of e-mail log entries
+msgid "%d e-mail log entry is kept until the retention period of its booking ends."
+msgid_plural "%d e-mail log entries are kept until the retention period of their booking ends."
+msgstr[0] "%d registro do log de e-mails é mantido até o fim do prazo de retenção da sua reserva."
+msgstr[1] "%d registros do log de e-mails são mantidos até o fim do prazo de retenção da sua reserva."
+
+msgid "The erasure stopped: an item could not be marked as kept."
+msgstr "A exclusão foi interrompida: não foi possível marcar um item como mantido."
+
+msgid "The e-mail was sent; the booking's personal data was erased meanwhile, so no delivery was recorded."
+msgstr "O e-mail foi enviado; nesse meio-tempo os dados pessoais da reserva foram apagados, então nenhuma entrega foi registrada."

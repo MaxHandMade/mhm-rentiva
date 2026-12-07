@@ -165,6 +165,12 @@ final class LegalRecord {
 		// have sealed a document since.
 		$docs = self::decode_rows( self::fresh_rows( $booking_id ) );
 
+		// Before the replay below: a booking erased since the first request
+		// does not get that document back either.
+		if ( ErasedBooking::is_erased( $booking_id ) ) {
+			return ErasedBooking::error();
+		}
+
 		$version = 0;
 		$found   = false;
 		foreach ( $docs as $doc ) {

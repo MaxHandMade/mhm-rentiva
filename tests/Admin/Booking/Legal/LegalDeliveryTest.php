@@ -140,7 +140,7 @@ final class LegalDeliveryTest extends WP_UnitTestCase
 		// The e-mail log's context names the document, not the renter.
 		$this->assertCount(1, $this->logged);
 		$context = $this->logged[0]['context'];
-		$this->assertSame(array( 'legal_doc', 'doc_id', 'hash12' ), array_keys($context));
+		$this->assertSame(array( 'legal_doc', 'doc_id', 'hash12', 'booking_id' ), array_keys($context));
 		$encoded = (string) wp_json_encode($context);
 		foreach (array( 'Ayşe', 'Kiracıoğlu', '555 111', 'kiraci@example.com' ) as $personal) {
 			$this->assertStringNotContainsString($personal, $encoded);

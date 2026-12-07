@@ -27,7 +27,8 @@ final class LogQuery {
 	 *
 	 * @param string      $post_type  'mhmrentiva_email_log' or 'mhmrentiva_app_log'.
 	 * @param string      $email      Requested address.
-	 * @param bool|string $queue      false: all; true: not recently marked; 'marked': recently marked.
+	 * @param bool|string $queue      false: all; true: not recently marked and not kept by this run
+	 *                                (LegalLock::RETAINED_MARK); 'marked': recently marked.
 	 * @param int         $limit      Max rows.
 	 * @param int         $offset     Offset.
 	 * @return int[]
@@ -40,9 +41,11 @@ final class LogQuery {
 			return array();
 		}
 		if ( true === $queue ) {
-			$where .= ' AND ' . ErasureMarker::sql_not_recently_marked( 'p' );
+			$where .= ' AND ' . ErasureMarker::sql_not_recently_marked( 'p' ) . ' AND NOT ' . self::sql_kept( 'p' );
 		} elseif ( 'marked' === $queue ) {
 			$where .= ' AND ' . ErasureMarker::sql_recently_marked( 'p' );
+		} elseif ( 'kept' === $queue ) {
+			$where .= ' AND ' . self::sql_kept( 'p' );
 		}
 
 		$sql = $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p WHERE {$where} ORDER BY p.ID ASC LIMIT %d OFFSET %d", $limit, $offset ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where is prepared in where().
@@ -66,6 +69,60 @@ final class LogQuery {
 		}
 
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} p WHERE {$where} AND " . ErasureMarker::sql_recently_marked( 'p' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery -- $where is prepared in where().
+	}
+
+	/**
+	 * Remove the "kept" marks an earlier run left on the address's logs of
+	 * this type, so a new run judges each of them again (the lock may have
+	 * ended). True when none is left.
+	 *
+	 * @param string $post_type Log post type.
+	 * @param string $email     Requested address.
+	 * @return bool
+	 */
+	public static function clear_kept( string $post_type, string $email ): bool {
+		global $wpdb;
+
+		$mark = \MHMRentiva\Admin\Booking\Legal\LegalLock::RETAINED_MARK;
+		// Each pass removes the marks it read, so the next pass reads the rest
+		// from the start; a mark that stays ends the loop as a failure.
+		do {
+			$wpdb->last_error = '';
+			$ids              = self::ids( $post_type, $email, 'kept', 500 );
+			if ( self::query_failed() ) {
+				// A read that failed is not "no marks".
+				return false;
+			}
+			foreach ( $ids as $id ) {
+				delete_post_meta( $id, $mark );
+				wp_cache_delete( $id, 'post_meta' );
+				if ( metadata_exists( 'post', $id, $mark ) ) {
+					return false;
+				}
+			}
+		} while ( array() !== $ids );
+
+		return true;
+	}
+
+	/**
+	 * Whether the last query reported an error.
+	 */
+	private static function query_failed(): bool {
+		global $wpdb;
+
+		return '' !== (string) $wpdb->last_error;
+	}
+
+	/**
+	 * SQL predicate: the post aliased $alias carries a "kept" mark.
+	 */
+	private static function sql_kept( string $alias ): string {
+		global $wpdb;
+
+		$a = (string) preg_replace( '/[^A-Za-z0-9_]/', '', $alias );
+
+		return "EXISTS ( SELECT 1 FROM {$wpdb->postmeta} {$a}_kp WHERE {$a}_kp.post_id = {$a}.ID AND {$a}_kp.meta_key = '" . \MHMRentiva\Admin\Booking\Legal\LegalLock::RETAINED_MARK . "' )";
 	}
 
 	/**

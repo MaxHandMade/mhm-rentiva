@@ -23,14 +23,19 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Closed bookings are anonymised, active ones are kept and named once. The
  * queue never shifts by $page: an anonymised booking stops matching, so each
  * call takes the first fifty closed bookings that still match and were not
- * marked as failed in the last ErasureMarker::WINDOW seconds. No lock: the
- * anonymiser is idempotent, so overlapping runs reach the same state.
+ * marked as failed in the last ErasureMarker::WINDOW seconds. The anonymiser
+ * takes each booking's lock; it is idempotent, so overlapping runs reach the
+ * same state. A booking busy with a document being sent is left out for two
+ * minutes only (ErasureMarker::mark_for()).
  */
 final class BookingEraser {
 
 	private const PER_PAGE = 50;
 
 	private const ACTIVE_LIST = 20;
+
+	/** How long a busy booking stays out of the queue. */
+	private const BUSY_SECONDS = 120;
 
 	/**
 	 * Core eraser callback.
@@ -103,6 +108,26 @@ final class BookingEraser {
 				continue;
 			}
 
+			if ( array( 'busy' ) === $left ) {
+				// A document is being sent, or another request holds the
+				// booking: left out for two minutes only, then a new run finds it.
+				$result['items_retained'] = true;
+				if ( ! ErasureMarker::mark_for( $booking_id, self::BUSY_SECONDS ) ) {
+					// The booking would come back on the next page: stop rather than loop.
+					$result['messages'][] = __( 'The erasure stopped: a booking could not be marked as busy.', 'mhm-rentiva' );
+					$result['done']       = true;
+					self::finish();
+
+					return $result;
+				}
+				$result['messages'][] = sprintf(
+					/* translators: %d: booking ID */
+					__( 'Booking #%d is being worked on (a document is being sent, or the booking is busy); run the erasure again in two minutes.', 'mhm-rentiva' ),
+					$booking_id
+				);
+				continue;
+			}
+
 			$result['items_retained'] = true;
 			if ( ! ErasureMarker::mark( $booking_id ) ) {
 				// The booking would come back on the next page: stop rather than loop.
@@ -160,6 +185,16 @@ final class BookingEraser {
 				/* translators: %d: number of bookings. */
 				_n( '%d booking could not be fully anonymised in the last 15 minutes; run the erasure again in 15 minutes.', '%d bookings could not be fully anonymised in the last 15 minutes; run the erasure again in 15 minutes.', $marked, 'mhm-rentiva' ),
 				$marked
+			);
+			$result['items_retained'] = true;
+		}
+
+		$busy = BookingMatcher::count( $email, 'recently_busy' );
+		if ( $busy > 0 ) {
+			$result['messages'][] = sprintf(
+				/* translators: %d: number of bookings. */
+				_n( '%d booking is being worked on; run the erasure again in two minutes.', '%d bookings are being worked on; run the erasure again in two minutes.', $busy, 'mhm-rentiva' ),
+				$busy
 			);
 			$result['items_retained'] = true;
 		}

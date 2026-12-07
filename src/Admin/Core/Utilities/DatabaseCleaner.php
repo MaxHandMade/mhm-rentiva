@@ -324,6 +324,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_legacy_thread_uuid',
 			// Sealed legal documents on bookings, their delivery rows and the
 			// retention lock (date, start, lifts).
+			'_mhmrentiva_legal_claim',
 			'_mhmrentiva_legal_delivery',
 			'_mhmrentiva_legal_doc',
 			'_mhmrentiva_legal_lock_started_at',
@@ -386,12 +387,14 @@ final class DatabaseCleaner {
 			'_mhmrentiva_payout_status',
 			// 5a privacy: erasure markers on bookings and erased items.
 			'_mhmrentiva_personal_data_erased',
+			'_mhmrentiva_personal_data_erasing',
 			'_mhmrentiva_pickup_date',
 			'_mhmrentiva_pickup_location_id',
 			'_mhmrentiva_pickup_time',
 			// Prepayment notice records on bookings (and, until the booking exists, on its order).
 			'_mhmrentiva_prepayment_notice',
 			'_mhmrentiva_price_per_day',
+			'_mhmrentiva_privacy_erase_busy',
 			'_mhmrentiva_privacy_erase_failed',
 			'_mhmrentiva_privacy_retained_at',
 			'_mhmrentiva_privacy_subject',

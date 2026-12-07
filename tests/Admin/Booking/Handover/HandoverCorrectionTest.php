@@ -106,13 +106,13 @@ final class HandoverCorrectionTest extends WP_UnitTestCase
 	public function test_an_email_another_request_is_sending_is_not_sent_twice(): void
 	{
 		$first = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $this->pickup_fields(), array( 'printed' ), 'pickup-1', false, array( 'agreement' => 'x' ));
-		set_transient('mhmrentiva_handover_mail_' . md5($first['doc']['doc_id']), time(), 120);
+		// Another request's live claim on this record's e-mail.
+		add_post_meta($this->booking, \MHMRentiva\Admin\Booking\Legal\LegalClaim::META, wp_json_encode(array( 'key' => 'mail:' . $first['doc']['doc_id'], 'at' => time() )));
 
 		$waiting = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, array(), array( 'email' ), 'pickup-1', false, array());
 
 		$this->assertSame(array(), $this->mails);
 		$this->assertTrue($waiting['email_waiting'], 'the screen does not say it was sent');
-		delete_transient('mhmrentiva_handover_mail_' . md5($first['doc']['doc_id']));
 	}
 
 	public function test_confirming_a_corrected_version_is_refused(): void

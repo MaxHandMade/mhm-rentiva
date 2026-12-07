@@ -9,7 +9,9 @@ use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
 use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
 use MHMRentiva\Admin\Booking\Legal\AgreementCopy;
 use MHMRentiva\Admin\Booking\Legal\AgreementSeal;
+use MHMRentiva\Admin\Booking\Legal\LegalClaim;
 use MHMRentiva\Admin\Booking\Legal\DocumentsMetaBox;
+use MHMRentiva\Admin\Booking\Legal\ErasedBooking;
 use MHMRentiva\Admin\Booking\Legal\LegalDelivery;
 use MHMRentiva\Admin\Booking\Legal\LegalDocRenderer;
 use MHMRentiva\Admin\Booking\Legal\LegalPrintEndpoint;
@@ -17,7 +19,6 @@ use MHMRentiva\Admin\Booking\Legal\LegalRecord;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Core\Helpers\Sanitizer;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
-use MHMRentiva\Admin\Settings\Groups\EmailSettings;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -164,6 +165,9 @@ final class HandoverAjax {
 		if ( ! in_array( $type, HandoverRecord::TYPES, true ) || array() === $methods || '' === $request_key || strlen( $request_key ) > 120 ) {
 			return new WP_Error( 'mhmrentiva_legal_bad_request', __( 'The document request is incomplete.', 'mhm-rentiva' ), array( 'status' => 400 ) );
 		}
+		if ( ErasedBooking::is_erased( $booking_id ) ) {
+			return ErasedBooking::error();
+		}
 		if ( self::closed( Status::get( $booking_id ) ) ) {
 			return self::closed_error();
 		}
@@ -197,20 +201,29 @@ final class HandoverAjax {
 		}
 
 		$email_waiting = false;
-		if ( in_array( 'email', $methods, true ) && ! self::emailed( $booking_id, $doc ) && ! self::claim_email( $booking_id, $doc ) ) {
+		$claimed       = in_array( 'email', $methods, true ) && ! self::emailed( $booking_id, $doc ) ? self::claim_email( $booking_id, $doc ) : null;
+		if ( is_wp_error( $claimed ) ) {
+			// Erased since this request's first check: nothing was sent.
+			return $claimed;
+		}
+		if ( false === $claimed ) {
 			// Another request is sending it, or the right to send could not be
 			// taken; nothing is sent here.
 			$email_waiting = true;
-		} elseif ( in_array( 'email', $methods, true ) && ! self::emailed( $booking_id, $doc ) ) {
+		} elseif ( true === $claimed ) {
 			try {
 				$row                = LegalDelivery::send_email( $booking_id, $doc, self::TEMPLATES[ $type ] );
 				$row['request_key'] = $request_key;
 				$recorded           = LegalDelivery::record( $booking_id, (string) $doc['doc_id'], $row );
 			} finally {
-				delete_transient( self::email_claim_key( $doc ) );
+				LegalClaim::release( $booking_id, self::email_claim_key( $doc ) );
+			}
+			if ( is_wp_error( $recorded ) && 'mhmrentiva_booking_erased' === $recorded->get_error_code() ) {
+				// The mail went before the erasure; the booking keeps no trace of where.
+				return new WP_Error( 'mhmrentiva_booking_erased', __( "The e-mail was sent; the booking's personal data was erased meanwhile, so no delivery was recorded.", 'mhm-rentiva' ), array( 'status' => 409 ) );
 			}
 			if ( is_wp_error( $recorded ) ) {
-				return $recorded;
+				return 'mhmrentiva_booking_busy' === $recorded->get_error_code() ? self::sent_not_recorded() : $recorded;
 			}
 			self::after_delivery( $booking_id, $doc, $row );
 		}
@@ -236,6 +249,9 @@ final class HandoverAjax {
 		$doc_ids = array_values( array_unique( array_filter( array_map( 'strval', $doc_ids ) ) ) );
 		if ( array() === $doc_ids ) {
 			return new WP_Error( 'mhmrentiva_legal_bad_request', __( 'The document request is incomplete.', 'mhm-rentiva' ), array( 'status' => 400 ) );
+		}
+		if ( ErasedBooking::is_erased( $booking_id ) ) {
+			return ErasedBooking::error();
 		}
 
 		$docs = array();
@@ -343,11 +359,9 @@ final class HandoverAjax {
 		};
 		$supersedes = is_string( $fields['supersedes'] ?? null ) && '' !== $fields['supersedes'] ? sanitize_key( $fields['supersedes'] ) : null;
 		$latest     = LegalRecord::latest( $booking_id, $type );
-		if ( null === $supersedes && null !== $latest ) {
-			return new WP_Error( 'mhmrentiva_handover_exists', __( 'This record was already issued. To change it, make a correction.', 'mhm-rentiva' ), array( 'status' => 409 ) );
-		}
-		if ( null !== $supersedes && ( null === $latest || $latest['doc_id'] !== $supersedes ) ) {
-			return new WP_Error( 'mhmrentiva_handover_stale', __( 'A newer version of this record exists. Reload the page.', 'mhm-rentiva' ), array( 'status' => 409 ) );
+		$refused    = self::check_versions( $booking_id, $type, $supersedes, null );
+		if ( null !== $refused ) {
+			return $refused;
 		}
 
 		// A correction keeps the reasons the version it corrects was given,
@@ -406,6 +420,18 @@ final class HandoverAjax {
 						return self::closed_error();
 					}
 
+					// The checks made before the lock, again on what is there
+					// now: another request may have sealed since.
+					$again = self::sealed_for_request( $booking_id, $type, $request_key );
+					if ( null !== $again ) {
+						// The same request (a double click): its record.
+						return array( 'replay' => $again );
+					}
+					$refused = self::check_versions( $booking_id, $type, $supersedes, $payload );
+					if ( null !== $refused ) {
+						return $refused;
+					}
+
 					$doc = LegalRecord::seal( $booking_id, $type, $payload, $request_key, $supersedes );
 					if ( is_wp_error( $doc ) ) {
 						return $doc;
@@ -436,6 +462,11 @@ final class HandoverAjax {
 		if ( is_wp_error( $doc ) ) {
 			return $doc;
 		}
+		if ( isset( $doc['replay'] ) ) {
+			// Sealed by the same request a moment ago: its note and action
+			// were written then.
+			return $doc['replay'];
+		}
 
 		BookingMeta::add_history_note(
 			$booking_id,
@@ -447,6 +478,14 @@ final class HandoverAjax {
 			),
 			'system'
 		);
+
+		if ( HandoverRecord::PICKUP === $type && self::agreement_given_only_in_test_mode( $booking_id ) ) {
+			BookingMeta::add_history_note(
+				$booking_id,
+				__( 'The handover was made in test mode; the agreement copy did not reach the renter.', 'mhm-rentiva' ),
+				'system'
+			);
+		}
 
 		/**
 		 * Fires after a handover or return record was sealed, before it is
@@ -492,6 +531,19 @@ final class HandoverAjax {
 	}
 
 	/**
+	 * Whether the agreement copy counts as given only because of an e-mail
+	 * to the test address: the renter does not have it.
+	 */
+	private static function agreement_given_only_in_test_mode( int $booking_id ): bool {
+		$agreement = LegalRecord::latest( $booking_id, AgreementSeal::DOC_TYPE );
+		if ( null === $agreement || AgreementCopy::copy_is_with_renter( $booking_id, $agreement ) ) {
+			return false;
+		}
+
+		return array() !== array_filter( LegalDelivery::for_doc( $booking_id, (string) $agreement['doc_id'] ), array( LegalDelivery::class, 'counts_as_given' ) );
+	}
+
+	/**
 	 * The key the agreement copy is sent under for this request. A repeated
 	 * request reuses it, so a copy that went out is not sent again; after an
 	 * attempt whose e-mail failed the next attempt gets a key of its own, so
@@ -501,13 +553,38 @@ final class HandoverAjax {
 		$key = $request_key . ':agreement';
 		for ( $attempt = 1; $attempt <= 20; $attempt++ ) {
 			$rows = LegalDelivery::for_request( $booking_id, $key );
-			if ( array() === $rows || array() !== array_filter( $rows, static fn ( array $row ): bool => true === ( $row['mail_ok'] ?? false ) || 'printed' === ( $row['method'] ?? '' ) ) ) {
+			if ( array() === $rows || array() !== array_filter( $rows, array( LegalDelivery::class, 'counts_as_given' ) ) ) {
 				return $key;
 			}
 			$key = $request_key . ':agreement:' . $attempt;
 		}
 
 		return $key;
+	}
+
+	/**
+	 * The refusal when the record cannot be sealed as asked: a first version
+	 * that already exists, a correction of a version that is no longer the
+	 * latest, or (with the payload, under the lock) a return record built on
+	 * a handover record that changed since. Null when it can be sealed.
+	 */
+	private static function check_versions( int $booking_id, string $type, ?string $supersedes, ?array $payload ): ?WP_Error {
+		$latest = LegalRecord::latest( $booking_id, $type );
+		if ( null === $supersedes && null !== $latest ) {
+			return new WP_Error( 'mhmrentiva_handover_exists', __( 'This record was already issued. To change it, make a correction.', 'mhm-rentiva' ), array( 'status' => 409 ) );
+		}
+		if ( null !== $supersedes && ( null === $latest || $latest['doc_id'] !== $supersedes ) ) {
+			return new WP_Error( 'mhmrentiva_handover_stale', __( 'A newer version of this record exists. Reload the page.', 'mhm-rentiva' ), array( 'status' => 409 ) );
+		}
+		if ( null !== $payload && HandoverRecord::RETURN === $type ) {
+			$built_on = is_array( $payload['pickup_ref'] ?? null ) ? (string) ( $payload['pickup_ref']['doc_id'] ?? '' ) : '';
+			$pickup   = HandoverRecord::delivered_pickup( $booking_id );
+			if ( $built_on !== ( null === $pickup ? '' : (string) $pickup['doc_id'] ) ) {
+				return new WP_Error( 'mhmrentiva_handover_pickup_changed', __( 'The handover record changed. Reload the page.', 'mhm-rentiva' ), array( 'status' => 409 ) );
+			}
+		}
+
+		return null;
 	}
 
 	/**
@@ -527,24 +604,27 @@ final class HandoverAjax {
 	 * Whether this request may send the record's e-mail: none went out yet
 	 * and no other request is sending it. Decided under the booking's lock,
 	 * so two requests that found the same sealed record send one e-mail; the
-	 * e-mail itself goes after the lock. The claim lapses after ten minutes,
-	 * longer than a mail server may take, so a request that died while
-	 * sending does not block a retry for good. A claim that could not be
-	 * stored gives no right to send. A persistent object cache may drop the
-	 * claim sooner; the cost is a second copy of the same record in the
-	 * renter's inbox, accepted for an action only staff take.
+	 * e-mail itself goes after the lock. The claim is a LegalClaim row: it
+	 * lapses after ten minutes, longer than a mail server may take, so a
+	 * request that died while sending does not block a retry for good, and
+	 * the personal-data erasure waits while it is live. A claim that could
+	 * not be stored gives no right to send.
 	 */
-	private static function claim_email( int $booking_id, array $doc ): bool {
+	private static function claim_email( int $booking_id, array $doc ): bool|WP_Error {
 		try {
-			return (bool) BookingMutex::run(
+			return BookingMutex::run(
 				$booking_id,
-				static function () use ( $booking_id, $doc ): bool {
+				static function () use ( $booking_id, $doc ): bool|WP_Error {
 					wp_cache_delete( $booking_id, 'post_meta' );
-					$key = self::email_claim_key( $doc );
-					if ( self::emailed( $booking_id, $doc ) || false !== get_transient( $key ) ) {
+					// An erasure that landed since the request's first check:
+					// no mail to an address that is being erased.
+					if ( ErasedBooking::is_erased( $booking_id ) ) {
+						return ErasedBooking::error();
+					}
+					if ( self::emailed( $booking_id, $doc ) ) {
 						return false;
 					}
-					return set_transient( $key, time(), 10 * MINUTE_IN_SECONDS );
+					return LegalClaim::take( $booking_id, self::email_claim_key( $doc ) );
 				},
 				BookingMutex::waitSeconds( $booking_id )
 			);
@@ -554,7 +634,15 @@ final class HandoverAjax {
 	}
 
 	private static function email_claim_key( array $doc ): string {
-		return 'mhmrentiva_handover_mail_' . md5( (string) $doc['doc_id'] );
+		return 'mail:' . (string) $doc['doc_id'];
+	}
+
+	/**
+	 * The e-mail went, but the booking was busy when its delivery was to be
+	 * recorded: staff check before sending again.
+	 */
+	private static function sent_not_recorded(): WP_Error {
+		return new WP_Error( 'mhmrentiva_booking_busy', __( "The e-mail was sent, but its delivery could not be recorded because the booking is busy. Check the booking's documents before sending again.", 'mhm-rentiva' ), array( 'status' => 409 ) );
 	}
 
 	/**
@@ -564,12 +652,8 @@ final class HandoverAjax {
 	 * to the renter.
 	 */
 	public static function emailed( int $booking_id, array $doc ): bool {
-		$test_mode = EmailSettings::is_test_mode();
 		foreach ( LegalDelivery::for_doc( $booking_id, (string) $doc['doc_id'] ) as $row ) {
-			if ( 'email' !== $row['method'] || true !== ( $row['mail_ok'] ?? false ) ) {
-				continue;
-			}
-			if ( true === ( $row['delivered_to_renter'] ?? false ) || ( $test_mode && true === ( $row['test_mode'] ?? false ) ) ) {
+			if ( 'email' === $row['method'] && true === ( $row['mail_ok'] ?? false ) && LegalDelivery::counts_as_given( $row ) ) {
 				return true;
 			}
 		}

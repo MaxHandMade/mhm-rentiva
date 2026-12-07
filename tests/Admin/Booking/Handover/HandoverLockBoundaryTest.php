@@ -60,6 +60,26 @@ final class HandoverLockBoundaryTest extends WP_UnitTestCase
 		$this->assertTrue($issued['deliveries'][0]['mail_ok']);
 	}
 
+	public function test_record_sends_no_mail_under_the_lock(): void
+	{
+		$held = array();
+		add_action('added_post_meta', function ($mid, $object_id, $key) use (&$held): void {
+			if (\MHMRentiva\Admin\Booking\Legal\LegalDelivery::META === $key) {
+				$held[] = BookingMutex::isHeld((int) $object_id);
+			}
+		}, 10, 3);
+
+		$issued = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $this->pickup_fields(), array( 'email' ), 'pickup-1', false, array());
+		remove_all_actions('added_post_meta');
+
+		$this->assertIsArray($issued);
+		$this->assertNotEmpty($held);
+		$this->assertSame(array_fill(0, count($held), true), $held, 'every delivery row is written under the lock');
+		foreach ($this->mails as $mail) {
+			$this->assertFalse($mail['held'], 'sent under the lock: ' . $mail['subject']);
+		}
+	}
+
 	public function test_set_status_listeners_do_not_deadlock(): void
 	{
 		$statuses = array();

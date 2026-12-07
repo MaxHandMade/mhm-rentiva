@@ -30,6 +30,12 @@ final class ErasureMarker {
 	public const WINDOW = 900;
 
 	/**
+	 * Says the mark is for a post that was busy (a document being sent),
+	 * not one that failed: counted apart, with a shorter wait.
+	 */
+	public const BUSY_KEY = '_mhmrentiva_privacy_erase_busy';
+
+	/**
 	 * Mark a post as failed now. True only when the mark reads back.
 	 *
 	 * @param int $post_id Post ID.
@@ -38,9 +44,29 @@ final class ErasureMarker {
 	public static function mark( int $post_id ): bool {
 		$now = time();
 		update_post_meta( $post_id, self::KEY, $now );
+		delete_post_meta( $post_id, self::BUSY_KEY );
 		wp_cache_delete( $post_id, 'post_meta' );
 
 		return (int) get_post_meta( $post_id, self::KEY, true ) === $now;
+	}
+
+	/**
+	 * Mark a post as busy: left out of the queue for $seconds only. The
+	 * mark's value is not a time it was written: it is set back so the
+	 * same window ends $seconds from now. True only when it reads back.
+	 *
+	 * @param int $post_id Post ID.
+	 * @param int $seconds How long the post stays out of the queue.
+	 * @return bool
+	 */
+	public static function mark_for( int $post_id, int $seconds ): bool {
+		$value = time() - self::WINDOW + max( 1, min( self::WINDOW, $seconds ) );
+		update_post_meta( $post_id, self::KEY, $value );
+		update_post_meta( $post_id, self::BUSY_KEY, 1 );
+		wp_cache_delete( $post_id, 'post_meta' );
+
+		return (int) get_post_meta( $post_id, self::KEY, true ) === $value
+			&& '1' === (string) get_post_meta( $post_id, self::BUSY_KEY, true );
 	}
 
 	/**
@@ -51,6 +77,22 @@ final class ErasureMarker {
 	 */
 	public static function clear( int $post_id ): void {
 		delete_post_meta( $post_id, self::KEY );
+		delete_post_meta( $post_id, self::BUSY_KEY );
+	}
+
+	/**
+	 * SQL predicate: the post aliased $alias carries the busy flag.
+	 *
+	 * @param string $alias Alias of the posts table in the outer query.
+	 * @return string
+	 */
+	public static function sql_busy( string $alias ): string {
+		global $wpdb;
+
+		$a = (string) preg_replace( '/[^A-Za-z0-9_]/', '', $alias );
+
+		return "EXISTS ( SELECT 1 FROM {$wpdb->postmeta} {$a}_eb
+			WHERE {$a}_eb.post_id = {$a}.ID AND {$a}_eb.meta_key = '" . self::BUSY_KEY . "' )";
 	}
 
 	/**

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Booking\Legal;
 
+use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
+use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
 use MHMRentiva\Admin\Core\Utilities\SiteLocaleString;
 use MHMRentiva\Admin\Emails\Core\Mailer;
 use MHMRentiva\Admin\Emails\Core\Templates;
@@ -43,6 +45,26 @@ final class LegalDelivery {
 	 * @return true|WP_Error
 	 */
 	public static function record( int $booking_id, string $doc_id, array $row ): bool|WP_Error {
+		try {
+			return BookingMutex::run(
+				$booking_id,
+				static fn () => self::record_locked( $booking_id, $doc_id, $row ),
+				BookingMutex::waitSeconds( $booking_id )
+			);
+		} catch ( BookingMutexBusy $e ) {
+			return new WP_Error( 'mhmrentiva_booking_busy', __( 'This booking is being changed in another window. Try again in a moment.', 'mhm-rentiva' ), array( 'status' => 409 ) );
+		}
+	}
+
+	/**
+	 * The part of record() that runs under the booking's lock: the document
+	 * is read fresh, and an erased booking gets no row.
+	 */
+	private static function record_locked( int $booking_id, string $doc_id, array $row ): bool|WP_Error {
+		wp_cache_delete( $booking_id, 'post_meta' );
+		if ( ErasedBooking::is_erased( $booking_id ) ) {
+			return ErasedBooking::error();
+		}
 		if ( null === LegalRecord::find( $booking_id, $doc_id ) ) {
 			return new WP_Error( 'mhmrentiva_legal_unknown_doc', __( 'The document was not found on this booking.', 'mhm-rentiva' ), array( 'status' => 404 ) );
 		}
@@ -138,14 +160,34 @@ final class LegalDelivery {
 	}
 
 	/**
+	 * Whether a delivery row means the copy need not be given again: a
+	 * printed copy, an e-mail that reached the renter, or an e-mail sent to
+	 * the test address while test mode is still on. Once test mode is off a
+	 * test-mode row no longer counts, so the renter gets the real copy.
+	 * (Whether the renter actually has it is was_delivered(); this is only
+	 * whether to try again.)
+	 */
+	public static function counts_as_given( array $row ): bool {
+		if ( 'printed' === ( $row['method'] ?? '' ) || true === ( $row['delivered_to_renter'] ?? false ) ) {
+			return true;
+		}
+
+		return 'email' === ( $row['method'] ?? '' )
+			&& true === ( $row['mail_ok'] ?? false )
+			&& true === ( $row['test_mode'] ?? false )
+			&& EmailSettings::is_test_mode();
+	}
+
+	/**
 	 * E-mail a document to the renter and return the delivery row to record.
 	 *
 	 * Call it outside the booking's lock: mail can be slow, and listeners on
 	 * the sent mail may take the lock themselves. It does not record the row;
 	 * the caller passes the result to record().
 	 *
-	 * The e-mail log keeps only the document's type, ID and short hash as the
-	 * mail's context, not the renter's details the template prints.
+	 * The e-mail log keeps only the document's type, ID and short hash and
+	 * the booking ID as the mail's context, not the renter's details the
+	 * template prints.
 	 *
 	 * @param int    $booking_id   Booking ID.
 	 * @param array  $doc          A sealed envelope of this booking.
@@ -197,9 +239,12 @@ final class LegalDelivery {
 			(string) $subject,
 			(string) $body,
 			array(
-				'legal_doc' => (string) $doc['doc_type'],
-				'doc_id'    => (string) $doc['doc_id'],
-				'hash12'    => LegalRecord::short_hash( $doc ),
+				'legal_doc'  => (string) $doc['doc_type'],
+				'doc_id'     => (string) $doc['doc_id'],
+				'hash12'     => LegalRecord::short_hash( $doc ),
+				// Lets the e-mail log eraser keep this entry while the
+				// booking is kept for its retention period.
+				'booking_id' => $booking_id,
 			)
 		);
 

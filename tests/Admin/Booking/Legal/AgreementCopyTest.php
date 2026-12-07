@@ -81,7 +81,7 @@ final class AgreementCopyTest extends WP_UnitTestCase
 		$this->assertIsArray($result);
 		$this->assertCount(1, $this->logged, 'A repeated request sends nothing.');
 		$this->assertSame(AgreementCopy::TEMPLATE, $this->logged[0]['key']);
-		$this->assertSame(array( 'legal_doc', 'doc_id', 'hash12' ), array_keys($this->logged[0]['context']));
+		$this->assertSame(array( 'legal_doc', 'doc_id', 'hash12', 'booking_id' ), array_keys($this->logged[0]['context']));
 		$body = (string) tests_retrieve_phpmailer_instance()->get_sent()->body;
 		$this->assertStringContainsString('<strong>temiz</strong>', $body, 'The accepted text, formatted.');
 		$this->assertStringContainsString(LegalRecord::short_hash($doc), $body);

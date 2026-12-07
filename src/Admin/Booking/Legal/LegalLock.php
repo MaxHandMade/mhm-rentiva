@@ -234,6 +234,13 @@ final class LegalLock {
 	 * an administrator releases it early.
 	 */
 	private static function qualifies( int $booking_id ): bool {
+		// An erased booking no longer names its renter: nothing to keep.
+		// Cached read: this runs per row in list screens, and the erasure
+		// itself reads fresh under the booking's lock.
+		if ( ErasedBooking::is_erased( $booking_id, false ) ) {
+			return false;
+		}
+
 		return '' !== (string) get_post_meta( $booking_id, self::STARTED_META, true ) || self::starts_for( $booking_id );
 	}
 

@@ -30,6 +30,7 @@ final class LegalLockGuard {
 		add_filter( 'pre_trash_post', array( self::class, 'refuse' ), 10, 2 );
 		add_filter( 'pre_delete_post', array( self::class, 'refuse' ), 10, 2 );
 		add_filter( 'user_has_cap', array( self::class, 'user_has_cap' ), 10, 3 );
+		LegalLockBulk::register();
 	}
 
 	/**

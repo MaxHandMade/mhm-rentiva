@@ -21554,3 +21554,71 @@ msgstr "Ödeme süresiyle aynı (%d dk)"
 
 msgid "The time a customer paying by bank transfer is given for the payment to be confirmed. The vehicle is held during this time; if the payment is not confirmed, the booking is cancelled automatically (when automatic cancellation is on). If you confirm transfers during the working day, make it longer (e.g. 1440 = 24 hours), or payments that arrive at night are cancelled. A longer window also means someone who does not pay can hold the vehicle for longer."
 msgstr "Banka havalesiyle ödeyen müşteriye, ödemenin onaylanması için tanınan süre. Bu süre boyunca araç tutulur; onaylanmazsa rezervasyon otomatik iptal edilir (otomatik iptal açıksa). Havaleleri gün içinde onaylıyorsanız süreyi uzatın (ör. 1440 = 24 saat), yoksa gece gelen ödemeler iptal edilir. Uzun süre, ödemeyen birinin aracı daha uzun tutabilmesi demektir."
+
+msgid "The handover was made in test mode; the agreement copy did not reach the renter."
+msgstr "Teslim test modunda yapıldı; sözleşme kopyası kiracıya ulaşmadı."
+
+msgid "The handover record changed. Reload the page."
+msgstr "Teslim tutanağı değişti. Sayfayı yenileyin."
+
+msgid "The e-mail was sent, but its delivery could not be recorded because the booking is busy. Check the booking's documents before sending again."
+msgstr "E-posta gönderildi, ancak rezervasyon meşgul olduğu için teslim kaydı tutulamadı. Yeniden göndermeden önce rezervasyonun belgelerine bakın."
+
+msgid "This request is still being processed. Try again in a few seconds."
+msgstr "Bu istek hâlâ işleniyor. Birkaç saniye sonra yeniden deneyin."
+
+msgid "The copy was sent; the booking's personal data was erased meanwhile, so no delivery was recorded."
+msgstr "Kopya gönderildi; bu arada rezervasyonun kişisel verileri silindiği için teslim kaydı tutulmadı."
+
+msgid "This booking's personal data was erased; no new document can be issued."
+msgstr "Bu rezervasyonun kişisel verileri silindi; yeni belge düzenlenemez."
+
+#. translators: 1: number of bookings, 2: date the earliest retention period ends
+msgid "%1$d booking kept until the legal retention period ends (earliest: %2$s)."
+msgid_plural "%1$d bookings kept until the legal retention period ends (earliest: %2$s)."
+msgstr[0] "%1$d rezervasyon yasal saklama süresi bitene kadar tutuldu (en erken: %2$s)."
+msgstr[1] "%1$d rezervasyon yasal saklama süresi bitene kadar tutuldu (en erken: %2$s)."
+
+msgid "The erasure stopped: a booking could not be marked as busy."
+msgstr "Silme işlemi durduruldu: bir rezervasyon meşgul olarak işaretlenemedi."
+
+#. translators: %d: booking ID
+msgid "Booking #%d is being worked on (a document is being sent, or the booking is busy); run the erasure again in two minutes."
+msgstr "#%d numaralı rezervasyon şu an işlemde (bir belge gönderiliyor ya da rezervasyon meşgul); silmeyi iki dakika sonra yeniden çalıştırın."
+
+#. translators: %d: number of bookings.
+msgid "%d booking is being worked on; run the erasure again in two minutes."
+msgid_plural "%d bookings are being worked on; run the erasure again in two minutes."
+msgstr[0] "%d rezervasyon şu an işlemde; silmeyi iki dakika sonra yeniden çalıştırın."
+msgstr[1] "%d rezervasyon şu an işlemde; silmeyi iki dakika sonra yeniden çalıştırın."
+
+msgid "Retention lock lifted"
+msgstr "Saklama kilidi kaldırıldı"
+
+#. translators: %s: date and time
+msgid "Printed copy handed over, %s"
+msgstr "Basılı nüsha elden verildi, %s"
+
+#. translators: %s: date and time
+msgid "E-mail could not be sent, %s"
+msgstr "E-posta gönderilemedi, %s"
+
+#. translators: %s: date and time
+msgid "Test mode — did not reach the renter, %s"
+msgstr "Test modu — kiracıya ulaşmadı, %s"
+
+#. translators: 1: date and time, 2: e-mail address
+msgid "E-mail, %1$s, %2$s"
+msgstr "E-posta, %1$s, %2$s"
+
+#. translators: %d: number of e-mail log entries
+msgid "%d e-mail log entry is kept until the retention period of its booking ends."
+msgid_plural "%d e-mail log entries are kept until the retention period of their booking ends."
+msgstr[0] "%d e-posta günlüğü kaydı, bağlı rezervasyonun saklama süresi bitene kadar tutulur."
+msgstr[1] "%d e-posta günlüğü kaydı, bağlı rezervasyonların saklama süresi bitene kadar tutulur."
+
+msgid "The erasure stopped: an item could not be marked as kept."
+msgstr "Silme işlemi durduruldu: bir öğe tutuluyor olarak işaretlenemedi."
+
+msgid "The e-mail was sent; the booking's personal data was erased meanwhile, so no delivery was recorded."
+msgstr "E-posta gönderildi; bu arada rezervasyonun kişisel verileri silindiği için teslim kaydı tutulmadı."
