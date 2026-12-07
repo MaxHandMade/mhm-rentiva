@@ -37,6 +37,11 @@ final class EmailLogPersonalData {
 	private static array $page_bookings = array();
 
 	/**
+	 * In $page_bookings: the entry's document could not be looked up.
+	 */
+	private const UNKNOWN_BOOKING = -1;
+
+	/**
 	 * Core exporter callback.
 	 *
 	 * @param string $email Requested address.
@@ -124,8 +129,20 @@ final class EmailLogPersonalData {
 	 */
 	private static function kept( int $log_id ): bool {
 		$booking_id = self::$page_bookings[ $log_id ] ?? 0;
+		if ( self::UNKNOWN_BOOKING === $booking_id ) {
+			return true;
+		}
 
 		return $booking_id > 0 && LegalLock::is_locked( $booking_id );
+	}
+
+	/**
+	 * Whether the last query reported an error.
+	 */
+	private static function query_failed(): bool {
+		global $wpdb;
+
+		return '' !== (string) $wpdb->last_error;
 	}
 
 	/**
@@ -184,6 +201,17 @@ final class EmailLogPersonalData {
 				'meta_query'       => $meta_query,
 			)
 		);
+		if ( self::query_failed() ) {
+			// Not knowing whose document it is is not "no booking": keep the
+			// row; page one of the next run clears the mark and asks again.
+			foreach ( $by_doc as $log_ids ) {
+				foreach ( $log_ids as $id ) {
+					$out[ $id ] = self::UNKNOWN_BOOKING;
+				}
+			}
+
+			return $out;
+		}
 		foreach ( $bookings as $booking_id ) {
 			foreach ( \MHMRentiva\Admin\Booking\Legal\LegalRecord::all( (int) $booking_id ) as $doc ) {
 				foreach ( $by_doc[ $doc['doc_id'] ] ?? array() as $id ) {

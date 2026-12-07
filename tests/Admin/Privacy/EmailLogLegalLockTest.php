@@ -149,7 +149,7 @@ final class EmailLogLegalLockTest extends WP_UnitTestCase
 		$maps = 0;
 		add_filter('query', static function (string $sql) use (&$maps): string {
 			// The map query: bookings whose document rows hold a page's doc_id.
-			if (str_contains($sql, "'_mhmrentiva_legal_doc'") && str_contains($sql, 'LIKE') && str_contains($sql, 'doc_id')) {
+			if (str_contains($sql, "'_mhmrentiva_legal_doc'") && str_contains($sql, 'LIKE')) {
 				++$maps;
 			}
 			return $sql;
@@ -158,6 +158,30 @@ final class EmailLogLegalLockTest extends WP_UnitTestCase
 		EmailLogPersonalData::erase(self::EMAIL, 1);
 
 		$this->assertSame(1, $maps);
+	}
+
+	public function test_a_failed_document_lookup_keeps_the_rows_it_could_not_map(): void
+	{
+		global $wpdb;
+		$locked   = $this->doc_log($this->booking(true), false);
+		$unlocked = $this->doc_log($this->booking(false), false);
+		$break    = static fn (string $sql): string => str_contains($sql, "'_mhmrentiva_legal_doc'") && str_contains($sql, 'LIKE') ? 'SELECT broken FROM no_such_table_x' : $sql;
+		$suppress = $wpdb->suppress_errors(true);
+		add_filter('query', $break);
+
+		$result = EmailLogPersonalData::erase(self::EMAIL, 1);
+
+		remove_filter('query', $break);
+		$wpdb->suppress_errors($suppress);
+		// Not knowing whose document it is, the eraser keeps the row; the
+		// next run judges it again.
+		$this->assertNotNull(get_post($locked));
+		$this->assertNotNull(get_post($unlocked));
+		$this->assertTrue($result['items_retained']);
+
+		EmailLogPersonalData::erase(self::EMAIL, 1);
+		$this->assertNotNull(get_post($locked));
+		$this->assertNull(get_post($unlocked), 'the next run maps it and erases it');
 	}
 
 	public function test_a_repeated_request_says_kept_not_could_not_be_erased(): void
