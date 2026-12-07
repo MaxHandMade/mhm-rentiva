@@ -66,13 +66,75 @@ final class RefundStatusContextInventoryTest extends WP_UnitTestCase
      * The allowed set is read from the class, never restated here: two lists
      * of the same thing drift, and the one in the test would drift silently.
      */
-    public function test_the_allowed_surfaces_are_the_five_the_spec_names(): void
+    public function test_the_allowed_surfaces_are_the_six_named_ones(): void
     {
         $this->assertSame(
-            array( 'admin_deposit', 'customer_account', 'auto_cancel', 'manual_close', 'review_action' ),
+            array( 'admin_deposit', 'customer_account', 'auto_cancel', 'manual_close', 'review_action', 'wc_order_cancelled' ),
             RefundStatus::SURFACES,
-            'Spec v3 section 3 names exactly these five. Changing the code set means changing the spec first.'
+            'These six are the documented set. Changing the code set means changing the documented contract first.'
         );
+    }
+
+    /**
+     * The shared park function takes its surface as an argument, so a
+     * caller's surface no longer appears as a 'surface' => '...' pair. Read
+     * it where it is passed.
+     */
+    public function test_every_park_call_names_a_known_surface(): void
+    {
+        $offenders = array();
+        $found     = 0;
+
+        foreach ($this->php_sources() as $file) {
+            $body = (string) file_get_contents($file);
+
+            preg_match_all('/RefundReview::park(?:_locked)?\(\s*\$\w+\s*,\s*\'([a-z_]+)\'/', $body, $matches, PREG_SET_ORDER);
+
+            foreach ($matches as $match) {
+                ++$found;
+                if (! in_array($match[1], RefundStatus::SURFACES, true)) {
+                    $offenders[] = basename($file) . ": '" . $match[1] . "'";
+                }
+            }
+        }
+
+        $this->assertGreaterThan(0, $found, 'The probe found no park call -- it is reading the wrong shape.');
+        $this->assertSame(array(), $offenders, 'Unknown surface: ' . implode(' | ', $offenders));
+    }
+
+    /**
+     * Only RefundStatus writes the refund_status meta: every other writer
+     * would bypass the lock, the matrix and the status-changed event.
+     */
+    public function test_only_transition_writes_the_refund_status_meta(): void
+    {
+        $offenders = array();
+        $roots     = array( dirname(__DIR__, 4) . '/src' );
+        if (defined('MHMRENTIVA_PRO_PATH') && is_dir(MHMRENTIVA_PRO_PATH . 'src')) {
+            $roots[] = MHMRENTIVA_PRO_PATH . 'src';
+        }
+
+        foreach ($roots as $root) {
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($root, \RecursiveDirectoryIterator::SKIP_DOTS)
+            );
+            foreach ($iterator as $file) {
+                if (! $file->isFile() || 'php' !== $file->getExtension() || 'RefundStatus.php' === $file->getFilename()) {
+                    continue;
+                }
+                foreach ((array) file($file->getPathname()) as $n => $line) {
+                    $line = (string) $line;
+                    if (! preg_match('/\b(update_post_meta|add_post_meta|delete_post_meta|update_metadata|add_metadata|delete_metadata)\s*\(/', $line)) {
+                        continue;
+                    }
+                    if (str_contains($line, "'_mhmrentiva_refund_status'") || str_contains($line, 'RefundStatus::META_KEY')) {
+                        $offenders[] = $file->getFilename() . ':' . ( $n + 1 );
+                    }
+                }
+            }
+        }
+
+        $this->assertSame(array(), $offenders, 'refund_status written outside RefundStatus: ' . implode(', ', $offenders));
     }
 
     /**

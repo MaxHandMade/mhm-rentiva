@@ -25,9 +25,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * cancel_booking()'s post-commit \Throwable recovery, which acquires the
  * lock a second, independent time to record RefundStatus::FAILED when an
  * unexpected error follows a cancellation that already committed),
- * Refunds\Service.php (withLock()), and AutoCancel.php (two call sites --
- * the cron sweep's own paid-order guard in cancel_booking_with_orders(), and
- * the backfill's separate park_paid_booking_for_review()). WooCommerce's own
+ * Refunds\Service.php (withLock()), and RefundReview::park() (the automatic
+ * cancel sweep's paid-order guard and its orphan backfill both go through it). WooCommerce's own
  * order-screen refund action never acquires this lock, so two refunds
  * started from there race with no serialization from this class at all;
  * only WooCommerce's own checks apply on that path.
