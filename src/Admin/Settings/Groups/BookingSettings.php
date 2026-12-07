@@ -456,7 +456,8 @@ final class BookingSettings {
 		$value  = ( null === $stored || '' === $stored || ! is_numeric( $stored ) ) ? '' : (string) (int) $stored;
 
 		printf(
-			'<input type="number" class="small-text" min="%1$d" max="%2$d" step="1" name="mhmrentiva_settings[%3$s]" value="%4$s" placeholder="%5$s"/>',
+			// Wide enough for its placeholder, which says what an empty field does.
+			'<input type="number" class="regular-text" style="max-width: 20em" min="%1$d" max="%2$d" step="1" name="mhmrentiva_settings[%3$s]" value="%4$s" placeholder="%5$s"/>',
 			(int) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_MIN,
 			(int) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_MAX,
 			esc_attr( $key ),

@@ -21511,10 +21511,10 @@ msgstr[0] "Eklenti verileri kaldırıldı; %d rezervasyon, saklama süresi biten
 msgstr[1] "Eklenti verileri kaldırıldı; %d rezervasyon, saklama süresi bitene kadar kendi kayıtlarıyla tutuldu."
 
 #. translators: %s: number of bookings.
-msgid "%s booking is waiting for a refund review: it was cancelled while it held paid money. Refund it, or close the review with \"No refund is due\"."
-msgid_plural "%s bookings are waiting for a refund review: they were cancelled while they held paid money. Refund each one, or close its review with \"No refund is due\"."
-msgstr[0] "%s rezervasyon iade incelemesi bekliyor: ödenmiş para tutarken iptal edildi. İadesini yapın ya da incelemeyi \"İade yapılmayacak\" ile kapatın."
-msgstr[1] "%s rezervasyon iade incelemesi bekliyor: ödenmiş para tutarken iptal edildiler. Her birinin iadesini yapın ya da incelemesini \"İade yapılmayacak\" ile kapatın."
+msgid "%s booking is waiting for a refund review: it holds paid money that needs your decision. Refund it, or close the review with \"No refund is due\"."
+msgid_plural "%s bookings are waiting for a refund review: they hold paid money that needs your decision. Refund each one, or close its review with \"No refund is due\"."
+msgstr[0] "%s rezervasyon iade incelemesi bekliyor: kararınızı bekleyen ödenmiş para tutuyor. İadesini yapın ya da incelemeyi \"İade yapılmayacak\" ile kapatın."
+msgstr[1] "%s rezervasyon iade incelemesi bekliyor: kararınızı bekleyen ödenmiş para tutuyorlar. Her birinin iadesini yapın ya da incelemesini \"İade yapılmayacak\" ile kapatın."
 
 #. translators: 1: order id, 2: amount still refundable, 3: booking id.
 msgid "Cancelled order #%1$d holds paid money (%2$s); booking #%3$d could not be put up for refund review now. The hourly check will pick it up."

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-07T13:04:16+00:00\n"
+"POT-Creation-Date: 2026-12-07T13:22:11+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -11683,8 +11683,8 @@ msgstr[1] ""
 #. translators: %s: number of bookings.
 #: src/Admin/Payment/Remaining/RemainingAdminNotices.php:508
 #, php-format
-msgid "%s booking is waiting for a refund review: it was cancelled while it held paid money. Refund it, or close the review with \"No refund is due\"."
-msgid_plural "%s bookings are waiting for a refund review: they were cancelled while they held paid money. Refund each one, or close its review with \"No refund is due\"."
+msgid "%s booking is waiting for a refund review: it holds paid money that needs your decision. Refund it, or close the review with \"No refund is due\"."
+msgid_plural "%s bookings are waiting for a refund review: they hold paid money that needs your decision. Refund each one, or close its review with \"No refund is due\"."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -13292,12 +13292,12 @@ msgid "Minutes allowed for payment completion. At least 5 minutes. To turn autom
 msgstr ""
 
 #. translators: %d: the general payment deadline in minutes.
-#: src/Admin/Settings/Groups/BookingSettings.php:467
+#: src/Admin/Settings/Groups/BookingSettings.php:468
 #, php-format
 msgid "Same as the payment deadline (%d min)"
 msgstr ""
 
-#: src/Admin/Settings/Groups/BookingSettings.php:474
+#: src/Admin/Settings/Groups/BookingSettings.php:475
 msgid "The time a customer paying by bank transfer is given for the payment to be confirmed. The vehicle is held during this time; if the payment is not confirmed, the booking is cancelled automatically (when automatic cancellation is on). If you confirm transfers during the working day, make it longer (e.g. 1440 = 24 hours), or payments that arrive at night are cancelled. A longer window also means someone who does not pay can hold the vehicle for longer."
 msgstr ""
 

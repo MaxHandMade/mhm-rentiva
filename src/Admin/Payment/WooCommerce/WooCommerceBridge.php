@@ -3533,7 +3533,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		$creation_result = \MHMRentiva\Admin\Booking\Helpers\Locker::withLock(
 			(int) $booking_data['vehicle_id'],
-			static function () use ($post_data, $booking_data, $order_id, $start_ts, $end_ts) {
+			static function () use ($post_data, $booking_data, $order_id, $start_ts, $end_ts, $created_at, $deadline_method) {
 				// Authoritative conflict check, now genuinely holding the lock. A
 				// count that could not be read books nothing (null: the caller's
 				// "could not be created" path, not "taken by someone").

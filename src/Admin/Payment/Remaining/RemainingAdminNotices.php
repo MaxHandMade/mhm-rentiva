@@ -505,7 +505,7 @@ final class RemainingAdminNotices {
 				return sprintf(_n('%s payment arrived after its booking was cancelled and is waiting for you: refund it or reopen the booking.', '%s payments arrived after their bookings were cancelled and are waiting for you: refund each one or reopen its booking.', $count, 'mhm-rentiva'), $n);
 			case self::REFUND_REVIEW:
 				/* translators: %s: number of bookings. */
-				return sprintf(_n('%s booking is waiting for a refund review: it was cancelled while it held paid money. Refund it, or close the review with "No refund is due".', '%s bookings are waiting for a refund review: they were cancelled while they held paid money. Refund each one, or close its review with "No refund is due".', $count, 'mhm-rentiva'), $n);
+				return sprintf(_n('%s booking is waiting for a refund review: it holds paid money that needs your decision. Refund it, or close the review with "No refund is due".', '%s bookings are waiting for a refund review: they hold paid money that needs your decision. Refund each one, or close its review with "No refund is due".', $count, 'mhm-rentiva'), $n);
 			case self::TRANSFER_PENDING:
 				/* translators: %s: number of bookings. */
 				return sprintf(_n('%s booking has a bank transfer for its remainder waiting although the payment deadline has passed. It is not cancelled automatically: confirm the transfer in WooCommerce or use "Cancel without refund" on the booking.', '%s bookings have a bank transfer for their remainder waiting although the payment deadline has passed. They are not cancelled automatically: confirm each transfer in WooCommerce or use "Cancel without refund" on the booking.', $count, 'mhm-rentiva'), $n);

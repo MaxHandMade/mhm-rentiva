@@ -17444,10 +17444,10 @@ msgstr[0] "Les données du plugin ont été supprimées ; %d réservation a ét�
 msgstr[1] "Les données du plugin ont été supprimées ; %d réservations ont été conservées avec leurs propres enregistrements jusqu’à la fin de leur durée de conservation."
 
 #. translators: %s: number of bookings.
-msgid "%s booking is waiting for a refund review: it was cancelled while it held paid money. Refund it, or close the review with \"No refund is due\"."
-msgid_plural "%s bookings are waiting for a refund review: they were cancelled while they held paid money. Refund each one, or close its review with \"No refund is due\"."
-msgstr[0] "%s réservation attend un examen de remboursement : elle a été annulée alors qu’elle détenait de l’argent payé. Remboursez-la ou clôturez l’examen avec « Aucun remboursement n’est dû »."
-msgstr[1] "%s réservations attendent un examen de remboursement : elles ont été annulées alors qu’elles détenaient de l’argent payé. Remboursez chacune ou clôturez son examen avec « Aucun remboursement n’est dû »."
+msgid "%s booking is waiting for a refund review: it holds paid money that needs your decision. Refund it, or close the review with \"No refund is due\"."
+msgid_plural "%s bookings are waiting for a refund review: they hold paid money that needs your decision. Refund each one, or close its review with \"No refund is due\"."
+msgstr[0] "%s réservation attend un examen de remboursement : elle détient de l’argent payé qui attend votre décision. Remboursez-la ou clôturez l’examen avec « Aucun remboursement n’est dû »."
+msgstr[1] "%s réservations attendent un examen de remboursement : elles détiennent de l’argent payé qui attend votre décision. Remboursez chacune ou clôturez son examen avec « Aucun remboursement n’est dû »."
 
 #. translators: 1: order id, 2: amount still refundable, 3: booking id.
 msgid "Cancelled order #%1$d holds paid money (%2$s); booking #%3$d could not be put up for refund review now. The hourly check will pick it up."

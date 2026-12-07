@@ -77,8 +77,13 @@ final class CancelledOrderRefundReview {
 	private static int $batch = self::BATCH;
 
 	public static function register(): void {
-		add_action( self::HOOK, array( self::class, 'reconcile' ) );
+		add_action( self::HOOK, array( self::class, 'run_hourly' ) );
 		add_action( 'init', array( self::class, 'maybe_schedule' ), 100 );
+	}
+
+	/** The cron callback: one run, nothing returned to the event. */
+	public static function run_hourly(): void {
+		self::reconcile();
 	}
 
 	/**
@@ -287,7 +292,11 @@ final class CancelledOrderRefundReview {
 
 		$ids = wc_get_orders( $args );
 
-		return is_array( $ids ) ? array_values( array_map( 'intval', $ids ) ) : array();
+		if ( ! is_array( $ids ) ) {
+			return array();
+		}
+
+		return array_values( array_map( static fn( $id ): int => $id instanceof \WC_Order ? (int) $id->get_id() : (int) $id, $ids ) );
 	}
 
 	/**

@@ -75,6 +75,28 @@ final class DeadlineSingleSourceTest extends WP_UnitTestCase
 		$this->assert_deadline_near($this->make_booking('stripe', 20), $before + 30 * 60, 'stripe');
 	}
 
+	public function test_a_deadline_lost_at_insert_is_written_by_the_fallback(): void
+	{
+		SettingsCore::set(PaymentDeadline::TRANSFER_SETTING, '1440');
+		$swallowed = false;
+		$swallow   = static function ($check, $object_id, $meta_key) use (&$swallowed) {
+			if (! $swallowed && '_mhmrentiva_payment_deadline' === $meta_key) {
+				$swallowed = true; // Once: the insert's meta_input loses it, the fallback writes it.
+				return false;
+			}
+			return $check;
+		};
+		add_filter('add_post_metadata', $swallow, 10, 3);
+
+		$before     = time();
+		$booking_id = $this->make_booking('bacs', 30);
+		remove_filter('add_post_metadata', $swallow, 10);
+
+		$this->assertTrue($swallowed, 'Premise: the insert lost its deadline.');
+		$this->assert_deadline_near($booking_id, $before + 1440 * 60, 'fallback');
+		$this->assertSame('1440', get_post_meta($booking_id, PaymentDeadline::WINDOW_META, true));
+	}
+
 	public function test_deadline_counts_from_creation_not_form_time(): void
 	{
 		$before     = time();

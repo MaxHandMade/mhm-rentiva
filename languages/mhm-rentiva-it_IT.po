@@ -17444,10 +17444,10 @@ msgstr[0] "I dati del plugin sono stati rimossi; %d prenotazione è stata conser
 msgstr[1] "I dati del plugin sono stati rimossi; %d prenotazioni sono state conservate con i propri registri fino al termine del loro periodo di conservazione."
 
 #. translators: %s: number of bookings.
-msgid "%s booking is waiting for a refund review: it was cancelled while it held paid money. Refund it, or close the review with \"No refund is due\"."
-msgid_plural "%s bookings are waiting for a refund review: they were cancelled while they held paid money. Refund each one, or close its review with \"No refund is due\"."
-msgstr[0] "%s prenotazione attende una verifica del rimborso: è stata annullata mentre deteneva denaro pagato. Rimborsala o chiudi la verifica con «Nessun rimborso dovuto»."
-msgstr[1] "%s prenotazioni attendono una verifica del rimborso: sono state annullate mentre detenevano denaro pagato. Rimborsa ciascuna o chiudi la sua verifica con «Nessun rimborso dovuto»."
+msgid "%s booking is waiting for a refund review: it holds paid money that needs your decision. Refund it, or close the review with \"No refund is due\"."
+msgid_plural "%s bookings are waiting for a refund review: they hold paid money that needs your decision. Refund each one, or close its review with \"No refund is due\"."
+msgstr[0] "%s prenotazione attende una verifica del rimborso: detiene denaro pagato che richiede la tua decisione. Rimborsala o chiudi la verifica con «Nessun rimborso dovuto»."
+msgstr[1] "%s prenotazioni attendono una verifica del rimborso: detengono denaro pagato che richiede la tua decisione. Rimborsa ciascuna o chiudi la sua verifica con «Nessun rimborso dovuto»."
 
 #. translators: 1: order id, 2: amount still refundable, 3: booking id.
 msgid "Cancelled order #%1$d holds paid money (%2$s); booking #%3$d could not be put up for refund review now. The hourly check will pick it up."
