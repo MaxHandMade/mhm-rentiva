@@ -175,6 +175,16 @@ final class CancelSettleRaceTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * A wait well past a commitAfter(1): with a one-second wait the commit and
+	 * the timeout land together and a slow runner reports the booking busy.
+	 * Added last, so it wins over wait_one_second().
+	 */
+	private function wait_past_the_commit(): void
+	{
+		$this->hook('mhmrentiva_booking_lock_wait', static fn() => 5, 20);
+	}
+
+	/**
 	 * A confirmed deposit booking owing 1,000: the deposit paid through
 	 * WooCommerce, the remaining-payment link built and unpaid.
 	 *
@@ -337,6 +347,7 @@ final class CancelSettleRaceTest extends WP_UnitTestCase
 
 		// It commits while the cancellation waits: the cancellation reads the
 		// cleared balance and leaves the booking alone.
+		$this->wait_past_the_commit();
 		$this->other->commitAfter(1);
 		$started = microtime(true);
 		$result  = $this->system_cancel($booking_id);
@@ -357,7 +368,7 @@ final class CancelSettleRaceTest extends WP_UnitTestCase
 
 		$this->require_orders_tables();
 		list($booking_id, $link_id) = $this->booking_with_link();
-		$this->wait_one_second();
+		$this->wait_past_the_commit();
 
 		// The settlement found the payment did not fit: it leaves the balance
 		// alone and writes only the flag. The order is paid all the same.
