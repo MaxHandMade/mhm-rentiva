@@ -63,14 +63,50 @@ final class EmailLogRetention {
 		// The entries of a booking kept for its legal retention period stay
 		// (user decision 2026-12-13: an automatic deletion respects the lock,
 		// as the privacy eraser does). A kept entry is marked to be looked at
-		// again in RECHECK_DAYS and left out until then, so kept entries never
-		// hold the purge back, today or on later days; the marks spread over
-		// time, so a run rechecks only a share of them. An entry that could not
-		// be marked or deleted is stepped over by offset within the run.
-		$now     = time();
+		// again in RECHECK_DAYS. Two passes, each with its own budget, so
+		// neither can hold the other back: entries never judged (deleted up
+		// to $limit, kept ones marked), then entries whose mark is due
+		// (at most $limit looked at again).
+		$now    = time();
+		$count  = self::pass( $threshold, $limit, $now, false );
+		$count += self::pass( $threshold, $limit, $now, true );
+		wp_reset_postdata();
+
+		return $count;
+	}
+
+	/**
+	 * One purge pass. Fresh entries: until $limit are deleted. Due entries:
+	 * until $limit have been looked at. An entry that could not be marked or
+	 * deleted is stepped over by offset within the pass.
+	 *
+	 * @param string $threshold GMT date; entries written before it are old.
+	 * @param int    $limit     Budget.
+	 * @param int    $now       Time of the run.
+	 * @param bool   $due       False: entries never judged; true: marks due.
+	 * @return int Entries deleted.
+	 */
+	private static function pass( string $threshold, int $limit, int $now, bool $due ): int {
+		$meta = $due
+			? array(
+				array(
+					'key'     => self::RECHECK_META,
+					'value'   => $now,
+					'compare' => '<=',
+					'type'    => 'NUMERIC',
+				),
+			)
+			: array(
+				array(
+					'key'     => self::RECHECK_META,
+					'compare' => 'NOT EXISTS',
+				),
+			);
+
 		$count   = 0;
+		$seen    = 0;
 		$skipped = 0;
-		for ( $batch = 0; $batch < self::MAX_BATCHES && $count < $limit; $batch++ ) {
+		for ( $batch = 0; $batch < self::MAX_BATCHES && $count < $limit && $seen < $limit * ( $due ? 1 : self::MAX_BATCHES ); $batch++ ) {
 			$q = new WP_Query(
 				array(
 					'post_type'      => 'mhmrentiva_email_log',
@@ -89,19 +125,7 @@ final class EmailLogRetention {
 						),
 					),
 					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded daily batch; the mark is what keeps kept entries out of it.
-					'meta_query'     => array(
-						'relation' => 'OR',
-						array(
-							'key'     => self::RECHECK_META,
-							'compare' => 'NOT EXISTS',
-						),
-						array(
-							'key'     => self::RECHECK_META,
-							'value'   => $now,
-							'compare' => '<=',
-							'type'    => 'NUMERIC',
-						),
-					),
+					'meta_query'     => $meta,
 				)
 			);
 
@@ -109,6 +133,7 @@ final class EmailLogRetention {
 			if ( array() === $ids ) {
 				break;
 			}
+			$seen += count( $ids );
 
 			$kept  = \MHMRentiva\Admin\Privacy\EmailLogPersonalData::retained_ids( $ids );
 			$until = $now + self::RECHECK_DAYS * DAY_IN_SECONDS;
@@ -134,7 +159,6 @@ final class EmailLogRetention {
 				break;
 			}
 		}
-		wp_reset_postdata();
 
 		return $count;
 	}

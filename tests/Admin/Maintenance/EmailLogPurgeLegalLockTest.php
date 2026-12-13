@@ -206,6 +206,29 @@ final class EmailLogPurgeLegalLockTest extends WP_UnitTestCase
 		}
 	}
 
+	public function test_rechecking_kept_entries_never_holds_back_a_deletable_one(): void
+	{
+		$locked = $this->booking(true);
+		$kept   = array();
+		for ($i = 0; $i < 25; $i++) {
+			$kept[] = $this->doc_log($locked);
+		}
+		// Every kept entry was marked long ago and is due again today.
+		foreach ($kept as $id) {
+			update_post_meta($id, EmailLogRetention::RECHECK_META, time() - 1);
+		}
+		$gone = $this->old_log(array());
+
+		// limit 1: the 25 due rechecks sit in front of the deletable entry.
+		$deleted = EmailLogRetention::purge(30, 1);
+
+		$this->assertNull(get_post($gone));
+		$this->assertSame(1, $deleted);
+		foreach ($kept as $id) {
+			$this->assertNotNull(get_post($id));
+		}
+	}
+
 	public function test_only_deleted_entries_are_counted(): void
 	{
 		$entry = $this->old_log(array());
