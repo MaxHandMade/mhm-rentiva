@@ -17228,6 +17228,10 @@ msgstr "par %s"
 msgid "Intermediary platform"
 msgstr "Plateforme intermédiaire"
 
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:140
+msgid "Vehicle owner"
+msgstr "Propriétaire du véhicule"
+
 #: src/Admin/Booking/Handover/HandoverRenderer.php:73
 msgid "Contactless return: left by the renter at"
 msgstr "Retour sans contact : laissé par le locataire le"

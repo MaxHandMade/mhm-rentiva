@@ -21295,6 +21295,10 @@ msgstr "%s tarafından"
 msgid "Intermediary platform"
 msgstr "Aracı platform"
 
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:140
+msgid "Vehicle owner"
+msgstr "Araç sahibi"
+
 #: src/Admin/Booking/Handover/HandoverRenderer.php:73
 msgid "Contactless return: left by the renter at"
 msgstr "Temassız iade: kiracının bıraktığı zaman"
