@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Admin\Privacy;
 
+use MHMRentiva\Admin\Booking\Legal\LegalLock;
 use MHMRentiva\Admin\Booking\Legal\LegalRecord;
 use MHMRentiva\Admin\Privacy\BookingExporter;
 use WP_UnitTestCase;
@@ -101,6 +102,32 @@ final class BookingExporterLegalTest extends WP_UnitTestCase
 
 		$this->assertStringNotContainsString('staff_user_id', $value);
 		$this->assertStringContainsString('acceptance.method: wet_signature', $value);
+	}
+
+	/**
+	 * A document sealed with a retention period carries the date that period
+	 * would end. The export states it only while the booking is kept: an
+	 * unpaid or cancelled booking is not locked and can be deleted with its
+	 * documents, so "kept until" would be a promise nobody keeps.
+	 */
+	public function test_export_states_the_keep_date_only_while_the_booking_is_kept(): void
+	{
+		update_option('mhmrentiva_settings', array( 'mhmrentiva_legal_retention_years' => 5 ));
+		update_post_meta($this->booking, '_mhmrentiva_status', 'pending');
+		update_post_meta($this->booking, '_mhmrentiva_payment_status', 'unpaid');
+		$doc = LegalRecord::seal($this->booking, 'handover_pickup', $this->pickup_payload(), 'req-1');
+		$this->assertNotEmpty($doc['retain_until'], 'The document carries a keep date.');
+		$this->assertFalse(LegalLock::is_locked($this->booking));
+
+		$this->assertStringNotContainsString('Kept until', $this->exported()['Booking document: Vehicle handover record (version 1)']);
+
+		update_post_meta($this->booking, '_mhmrentiva_status', 'confirmed');
+		update_post_meta($this->booking, '_mhmrentiva_payment_status', 'paid');
+		$this->assertTrue(LegalLock::is_locked($this->booking));
+
+		$this->assertStringContainsString('Kept until: ' . $doc['retain_until'], $this->exported()['Booking document: Vehicle handover record (version 1)']);
+
+		delete_option('mhmrentiva_settings');
 	}
 
 	public function test_booking_without_documents_exports_none(): void
