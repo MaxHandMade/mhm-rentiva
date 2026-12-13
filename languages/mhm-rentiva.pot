@@ -1989,6 +1989,10 @@ msgstr ""
 msgid "Intermediary platform"
 msgstr ""
 
+#: src/Admin/Booking/Legal/LegalDocRenderer.php:140
+msgid "Vehicle owner"
+msgstr ""
+
 #. translators: 1: document version number, 2: date and time the document was sealed
 #: src/Admin/Booking/Handover/HandoverRenderer.php:59
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:36

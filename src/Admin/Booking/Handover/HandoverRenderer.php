@@ -49,7 +49,7 @@ final class HandoverRenderer {
 		$r      = is_array( $p['renter'] ?? null ) ? $p['renter'] : array();
 		$label  = 'electric' === ( $p['energy']['type'] ?? '' ) ? __( 'Charge level', 'mhm-rentiva' ) : __( 'Fuel level', 'mhm-rentiva' );
 
-		$business_title = in_array( (string) ( $b['source'] ?? 'site' ), array( 'site', '' ), true ) ? __( 'Business', 'mhm-rentiva' ) : __( 'Intermediary platform', 'mhm-rentiva' );
+		$business_title = \MHMRentiva\Admin\Booking\Legal\BusinessIdentity::heading( $b );
 
 		$html  = '<div class="mhm-legal-doc">';
 		$html .= '<h2>' . esc_html( \MHMRentiva\Admin\Booking\Legal\LegalDocRenderer::type_label( (string) $doc['doc_type'] ) ) . '</h2>';
@@ -63,9 +63,10 @@ final class HandoverRenderer {
 		) . '</p>';
 
 		$rows = array(
-			$business_title                => self::join( array( $b['legal_name'] ?? '', $b['address'] ?? '', $b['tax_id'] ?? '', $b['registry_id'] ?? '', $b['phone'] ?? '', $b['email'] ?? '' ) ),
-			__( 'Renter', 'mhm-rentiva' )  => self::join( array( $r['name'] ?? '', $r['email'] ?? '', $r['phone'] ?? '' ) ),
-			__( 'Vehicle', 'mhm-rentiva' ) => self::join( array( $v['plate'] ?? '', self::join( array( $v['brand'] ?? '', $v['model'] ?? '' ), ' ' ), $v['year'] ?? '', self::label( 'get_transmission_label', $v['transmission'] ?? '' ), self::label( 'get_fuel_type_label', $v['fuel_type'] ?? '' ) ) ),
+			$business_title                      => self::join( array( $b['legal_name'] ?? '', $b['address'] ?? '', $b['tax_id'] ?? '', $b['registry_id'] ?? '', $b['phone'] ?? '', $b['email'] ?? '' ) ),
+			__( 'Vehicle owner', 'mhm-rentiva' ) => \MHMRentiva\Admin\Booking\Legal\BusinessIdentity::owner_note( $b ),
+			__( 'Renter', 'mhm-rentiva' )        => self::join( array( $r['name'] ?? '', $r['email'] ?? '', $r['phone'] ?? '' ) ),
+			__( 'Vehicle', 'mhm-rentiva' )       => self::join( array( $v['plate'] ?? '', self::join( array( $v['brand'] ?? '', $v['model'] ?? '' ), ' ' ), $v['year'] ?? '', self::label( 'get_transmission_label', $v['transmission'] ?? '' ), self::label( 'get_fuel_type_label', $v['fuel_type'] ?? '' ) ) ),
 		);
 		if ( $return ) {
 			$rows[ __( 'Taken back at', 'mhm-rentiva' ) ] = self::when( (int) ( $p['received_at'] ?? 0 ) );

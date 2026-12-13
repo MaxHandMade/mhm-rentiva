@@ -136,7 +136,8 @@ final class LegalDocRenderer {
 		$rental   = is_array( $p['rental'] ?? null ) ? $p['rental'] : array();
 
 		$rows = array(
-			__( 'Business', 'mhm-rentiva' )         => self::join( array( $business['legal_name'] ?? '', $business['address'] ?? '', $business['tax_id'] ?? '', $business['registry_id'] ?? '', $business['phone'] ?? '', $business['email'] ?? '' ) ),
+			BusinessIdentity::heading( $business )  => self::join( array( $business['legal_name'] ?? '', $business['address'] ?? '', $business['tax_id'] ?? '', $business['registry_id'] ?? '', $business['phone'] ?? '', $business['email'] ?? '' ) ),
+			__( 'Vehicle owner', 'mhm-rentiva' )    => BusinessIdentity::owner_note( $business ),
 			__( 'Renter', 'mhm-rentiva' )           => self::join( array( $renter['name'] ?? '', $renter['email'] ?? '', $renter['phone'] ?? '' ) ),
 			__( 'Vehicle', 'mhm-rentiva' )          => self::join( array( $vehicle['title'] ?? '', $vehicle['plate'] ?? '', $vehicle['year'] ?? '', self::label( 'get_transmission_label', $vehicle['transmission'] ?? '' ), self::label( 'get_fuel_type_label', $vehicle['fuel_type'] ?? '' ) ) ),
 			__( 'Pickup', 'mhm-rentiva' )           => self::join( array( self::when( (int) ( $rental['start_ts'] ?? 0 ) ), $rental['pickup_place'] ?? '' ) ),
