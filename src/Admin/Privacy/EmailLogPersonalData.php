@@ -260,8 +260,25 @@ final class EmailLogPersonalData {
 
 			return $out;
 		}
+		// The found bookings' document lists, read fresh and checked: a list
+		// not read is not "this document is not theirs".
+		$bookings = array_map( 'intval', $bookings );
 		foreach ( $bookings as $booking_id ) {
-			foreach ( \MHMRentiva\Admin\Booking\Legal\LegalRecord::all( (int) $booking_id ) as $doc ) {
+			wp_cache_delete( $booking_id, 'post_meta' );
+		}
+		$wpdb->last_error = '';
+		update_meta_cache( 'post', $bookings );
+		if ( self::query_failed() ) {
+			foreach ( $by_doc as $log_ids ) {
+				foreach ( $log_ids as $id ) {
+					$out[ $id ] = self::UNKNOWN_BOOKING;
+				}
+			}
+
+			return $out;
+		}
+		foreach ( $bookings as $booking_id ) {
+			foreach ( \MHMRentiva\Admin\Booking\Legal\LegalRecord::all( $booking_id ) as $doc ) {
 				foreach ( $by_doc[ $doc['doc_id'] ] ?? array() as $id ) {
 					$out[ $id ] = (int) $booking_id;
 				}

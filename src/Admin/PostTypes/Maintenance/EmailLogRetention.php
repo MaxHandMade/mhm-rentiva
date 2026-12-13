@@ -20,6 +20,12 @@ final class EmailLogRetention {
 	/** At most this many batches per purge, however many entries are kept. */
 	private const MAX_BATCHES = 20;
 
+	/** On a kept entry: when the purge looks at it again (Unix time). */
+	public const RECHECK_META = '_mhmrentiva_purge_recheck_at';
+
+	/** Days before a kept entry is looked at again. */
+	private const RECHECK_DAYS = 30;
+
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'maybe_schedule' ) );
 		add_action( self::EVENT, array( self::class, 'run' ) );
@@ -56,9 +62,12 @@ final class EmailLogRetention {
 
 		// The entries of a booking kept for its legal retention period stay
 		// (user decision 2026-12-13: an automatic deletion respects the lock,
-		// as the privacy eraser does). They are skipped by offset, oldest
-		// first, so they never hold the purge back; the number of batches
-		// is bounded.
+		// as the privacy eraser does). A kept entry is marked to be looked at
+		// again in RECHECK_DAYS and left out until then, so kept entries never
+		// hold the purge back, today or on later days; the marks spread over
+		// time, so a run rechecks only a share of them. An entry that could not
+		// be marked or deleted is stepped over by offset within the run.
+		$now     = time();
 		$count   = 0;
 		$skipped = 0;
 		for ( $batch = 0; $batch < self::MAX_BATCHES && $count < $limit; $batch++ ) {
@@ -79,6 +88,20 @@ final class EmailLogRetention {
 							'inclusive' => true,
 						),
 					),
+					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded daily batch; the mark is what keeps kept entries out of it.
+					'meta_query'     => array(
+						'relation' => 'OR',
+						array(
+							'key'     => self::RECHECK_META,
+							'compare' => 'NOT EXISTS',
+						),
+						array(
+							'key'     => self::RECHECK_META,
+							'value'   => $now,
+							'compare' => '<=',
+							'type'    => 'NUMERIC',
+						),
+					),
 				)
 			);
 
@@ -87,15 +110,25 @@ final class EmailLogRetention {
 				break;
 			}
 
-			$kept = \MHMRentiva\Admin\Privacy\EmailLogPersonalData::retained_ids( $ids );
+			$kept  = \MHMRentiva\Admin\Privacy\EmailLogPersonalData::retained_ids( $ids );
+			$until = $now + self::RECHECK_DAYS * DAY_IN_SECONDS;
+			foreach ( $kept as $pid ) {
+				update_post_meta( $pid, self::RECHECK_META, $until );
+				wp_cache_delete( $pid, 'post_meta' );
+				if ( (int) get_post_meta( $pid, self::RECHECK_META, true ) !== $until ) {
+					++$skipped;
+				}
+			}
 			foreach ( array_diff( $ids, $kept ) as $pid ) {
 				if ( $count >= $limit ) {
 					break;
 				}
-				wp_delete_post( $pid, true );
-				++$count;
+				if ( wp_delete_post( $pid, true ) ) {
+					++$count;
+				} else {
+					++$skipped;
+				}
 			}
-			$skipped += count( $kept );
 
 			if ( count( $ids ) < $limit ) {
 				break;

@@ -156,6 +156,68 @@ final class EmailLogPurgeLegalLockTest extends WP_UnitTestCase
 		$this->assertNotNull(get_post($kept));
 	}
 
+	public function test_a_failed_read_of_the_bookings_documents_keeps_the_entry(): void
+	{
+		$booking = $this->booking(true);
+		$kept    = $this->doc_log($booking, false);
+		// The booking is found by its document; reading its document list then fails.
+		wp_cache_delete($booking, 'post_meta');
+		$fail = static fn( $query ) => preg_match('/meta_key, meta_value FROM .* IN \(\s*' . $booking . '\s*\)/', $query) ? 'SELECT ID FROM mhm_no_such_table_purge' : $query;
+		global $wpdb;
+		$quiet = $wpdb->suppress_errors(true);
+		add_filter('query', $fail);
+
+		EmailLogRetention::purge(30, 50);
+
+		remove_filter('query', $fail);
+		$wpdb->suppress_errors($quiet);
+		wp_cache_delete($booking, 'post_meta');
+		$this->assertNotNull(get_post($kept));
+	}
+
+	public function test_a_document_of_no_existing_booking_is_purged(): void
+	{
+		// The booking was deleted (after its lock ended): nothing to keep.
+		$entry = $this->old_log(array( 'legal_doc' => 'rental_agreement', 'doc_id' => 'gone-' . wp_generate_uuid4() ));
+
+		EmailLogRetention::purge(30, 50);
+
+		$this->assertNull(get_post($entry));
+	}
+
+	public function test_many_kept_entries_do_not_stall_later_runs(): void
+	{
+		$locked = $this->booking(true);
+		$kept   = array();
+		for ($i = 0; $i < 25; $i++) {
+			$kept[] = $this->doc_log($locked);
+		}
+		$gone = $this->old_log(array());
+
+		// limit 1: one run reads at most 20 batches of one; 25 kept entries
+		// sit in front. Runs must make progress across days, not start over.
+		EmailLogRetention::purge(30, 1);
+		EmailLogRetention::purge(30, 1);
+
+		$this->assertNull(get_post($gone));
+		foreach ($kept as $id) {
+			$this->assertNotNull(get_post($id));
+			$this->assertGreaterThan(time(), (int) get_post_meta($id, EmailLogRetention::RECHECK_META, true));
+		}
+	}
+
+	public function test_only_deleted_entries_are_counted(): void
+	{
+		$entry = $this->old_log(array());
+		$block = static fn( $check, $post ) => $post instanceof \WP_Post && $post->ID === $entry ? false : $check;
+		add_filter('pre_delete_post', $block, 10, 2);
+
+		$deleted = EmailLogRetention::purge(30, 50);
+
+		remove_filter('pre_delete_post', $block, 10);
+		$this->assertSame(0, $deleted);
+	}
+
 	public function test_the_entry_is_purged_once_the_lock_is_lifted(): void
 	{
 		$booking = $this->booking(true);
