@@ -157,7 +157,7 @@ final class LegalLockBulkTest extends WP_UnitTestCase
 		LegalLockBulk::notice();
 		$html = (string) ob_get_clean();
 
-		$this->assertStringContainsString('2 bookings kept until the legal retention period ends', $html);
+		$this->assertStringContainsString('2 bookings kept until the retention period you set ends', $html);
 		$this->assertStringContainsString(\MHMRentiva\Admin\Booking\Legal\LegalLockGuard::date((string) LegalLock::retain_until($first)), $html);
 
 		ob_start();

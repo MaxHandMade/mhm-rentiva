@@ -17549,10 +17549,10 @@ msgid "This booking's personal data was erased; no new document can be issued."
 msgstr "Os dados pessoais desta reserva foram apagados; nenhum documento novo pode ser emitido."
 
 #. translators: 1: number of bookings, 2: date the earliest retention period ends
-msgid "%1$d booking kept until the legal retention period ends (earliest: %2$s)."
-msgid_plural "%1$d bookings kept until the legal retention period ends (earliest: %2$s)."
-msgstr[0] "%1$d reserva mantida até o fim do prazo legal de retenção (o mais próximo: %2$s)."
-msgstr[1] "%1$d reservas mantidas até o fim do prazo legal de retenção (o mais próximo: %2$s)."
+msgid "%1$d booking kept until the retention period you set ends (earliest: %2$s)."
+msgid_plural "%1$d bookings kept until the retention period you set ends (earliest: %2$s)."
+msgstr[0] "%1$d reserva mantida até o fim do prazo de retenção que você definiu (o mais próximo: %2$s)."
+msgstr[1] "%1$d reservas mantidas até o fim do prazo de retenção que você definiu (o mais próximo: %2$s)."
 
 msgid "The erasure stopped: a booking could not be marked as busy."
 msgstr "A exclusão foi interrompida: não foi possível marcar uma reserva como ocupada."

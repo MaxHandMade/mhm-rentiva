@@ -21577,10 +21577,10 @@ msgid "This booking's personal data was erased; no new document can be issued."
 msgstr "Bu rezervasyonun kişisel verileri silindi; yeni belge düzenlenemez."
 
 #. translators: 1: number of bookings, 2: date the earliest retention period ends
-msgid "%1$d booking kept until the legal retention period ends (earliest: %2$s)."
-msgid_plural "%1$d bookings kept until the legal retention period ends (earliest: %2$s)."
-msgstr[0] "%1$d rezervasyon yasal saklama süresi bitene kadar tutuldu (en erken: %2$s)."
-msgstr[1] "%1$d rezervasyon yasal saklama süresi bitene kadar tutuldu (en erken: %2$s)."
+msgid "%1$d booking kept until the retention period you set ends (earliest: %2$s)."
+msgid_plural "%1$d bookings kept until the retention period you set ends (earliest: %2$s)."
+msgstr[0] "%1$d rezervasyon ayarladığınız saklama süresi bitene kadar tutuldu (en erken: %2$s)."
+msgstr[1] "%1$d rezervasyon ayarladığınız saklama süresi bitene kadar tutuldu (en erken: %2$s)."
 
 msgid "The erasure stopped: a booking could not be marked as busy."
 msgstr "Silme işlemi durduruldu: bir rezervasyon meşgul olarak işaretlenemedi."

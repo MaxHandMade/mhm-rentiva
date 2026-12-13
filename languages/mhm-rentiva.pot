@@ -2824,8 +2824,8 @@ msgstr ""
 #. translators: 1: number of bookings, 2: date the earliest retention period ends
 #: src/Admin/Booking/Legal/LegalLockBulk.php:175
 #, php-format
-msgid "%1$d booking kept until the legal retention period ends (earliest: %2$s)."
-msgid_plural "%1$d bookings kept until the legal retention period ends (earliest: %2$s)."
+msgid "%1$d booking kept until the retention period you set ends (earliest: %2$s)."
+msgid_plural "%1$d bookings kept until the retention period you set ends (earliest: %2$s)."
 msgstr[0] ""
 msgstr[1] ""
 
