@@ -104,6 +104,18 @@ final class EmailLogLegalLockTest extends WP_UnitTestCase
 		$this->assertTrue($result['items_retained']);
 	}
 
+	public function test_an_ordinary_booking_email_is_kept_by_its_nested_booking_id(): void
+	{
+		// Decision A covers every e-mail log row of a locked booking, not only document e-mails.
+		$kept = $this->log(array( 'booking' => array( 'id' => $this->booking(true) ) ));
+		$gone = $this->log(array( 'booking' => array( 'id' => $this->booking(false) ) ));
+
+		EmailLogPersonalData::erase(self::EMAIL, 1);
+
+		$this->assertNotNull(get_post($kept));
+		$this->assertNull(get_post($gone));
+	}
+
 	public function test_old_row_is_mapped_by_doc_id(): void
 	{
 		$log = $this->doc_log($this->booking(true), false);
