@@ -88,6 +88,18 @@ final class EmailLogPurgeLegalLockTest extends WP_UnitTestCase
 		$this->assertSame(2, $deleted);
 	}
 
+	public function test_an_ordinary_booking_email_of_a_locked_booking_is_kept(): void
+	{
+		// Mailer::getBookingContext() stores the ID under booking.id (confirmations, status changes).
+		$kept = $this->old_log(array( 'booking' => array( 'id' => $this->booking(true), 'status' => 'confirmed' ) ));
+		$gone = $this->old_log(array( 'booking' => array( 'id' => $this->booking(false) ) ));
+
+		EmailLogRetention::purge(30, 50);
+
+		$this->assertNotNull(get_post($kept));
+		$this->assertNull(get_post($gone));
+	}
+
 	public function test_an_entry_found_by_its_document_only_is_kept(): void
 	{
 		$kept = $this->doc_log($this->booking(true), false);

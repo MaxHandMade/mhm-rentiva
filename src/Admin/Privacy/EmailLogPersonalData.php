@@ -216,6 +216,10 @@ final class EmailLogPersonalData {
 			}
 			if ( isset( $context['booking_id'] ) && (int) $context['booking_id'] > 0 ) {
 				$out[ $id ] = (int) $context['booking_id'];
+			} elseif ( isset( $context['booking']['id'] ) && (int) $context['booking']['id'] > 0 ) {
+				// Ordinary booking e-mails (Mailer::getBookingContext()): decision A
+				// keeps every e-mail log row of a locked booking, not only documents.
+				$out[ $id ] = (int) $context['booking']['id'];
 			} elseif ( isset( $context['doc_id'] ) && is_string( $context['doc_id'] ) && '' !== $context['doc_id'] ) {
 				$by_doc[ $context['doc_id'] ][] = $id;
 			}
