@@ -14,7 +14,7 @@
       "Eklendi: bir bayiye (MHM Rentiva Pro) ait aracın belgeleri siteyi aracı platform olarak anar ve araç sahibini listeler.",
       "Eklendi: kişisel veri dışa aktarımı her rezervasyon belgesini mühür anı, saklama tarihi, parmak izi ve teslim satırlarıyla listeler.",
       "Değişti: yönetici WooCommerce'te ödenmiş bir siparişi iptal edince rezervasyon da iptal olur ve iade incelemesine alınır (tek operatör e-postası, sipariş notu, geçmiş satırı); saatlik bir denetim eskiler dahil hâlâ para tutan iptal edilmiş siparişleri bulur ve rezervasyonun durumunu asla değiştirmez. Bir bildirim iade incelemesi bekleyen rezervasyonları listeler.",
-      "Değişti: yeni ayar Havale ödeme penceresi (dakika); ödeme süresi rezervasyon anından sayılır ve rezervasyona kaydedilir. Güncellemeden önce açılmış rezervasyonlar bir kereliğine birkaç dakika erken iptal olabilir.",
+      "Değişti: yeni ayar Banka havalesi ödeme süresi (dakika); ödeme süresi rezervasyon anından sayılır ve rezervasyona kaydedilir. Güncellemeden önce açılmış rezervasyonlar bir kereliğine birkaç dakika erken iptal olabilir.",
       "Düzeltildi: WordPress'in güncelleme, bakım ve PHP sürümü uyarıları MHM Rentiva ekranlarında yine görünür; panodaki Ek hizmetler kısayolu hizmetler ekranını açar.",
       "Düzeltildi: araç galerisi kutusu gerçek görsel sınırını (varsayılan 50) yazar.",
       "Düzeltildi: ödeme kutusu ve rezervasyon listesi siparişin gerçek ödeme yöntemini gösterir; WooCommerce sipariş ekranı iç anahtarları göstermez ve rezervasyona bağlantı verir.",
