@@ -119,7 +119,7 @@ final class FrontendColorsSectionTest extends WP_UnitTestCase
 			'elementor primary'  => array( array( 'source' => 'elementor', 'label' => 'primary', 'is_default' => false ), 'Elementor global color (Primary)' ),
 			'theme.json button'  => array( array( 'source' => 'theme_json', 'label' => 'button', 'is_default' => false ), "the theme's button color" ),
 			'theme.json palette' => array( array( 'source' => 'theme_json', 'label' => 'primary', 'is_default' => false ), 'theme color palette (theme.json: primary)' ),
-			'default'            => array( array( 'source' => 'default', 'label' => '', 'is_default' => false ), 'Rentiva default' ),
+			'default'            => array( array( 'source' => 'default', 'label' => '', 'is_default' => false ), 'MHM Rentiva default' ),
 			'custom'             => array( array( 'source' => 'custom', 'label' => '', 'is_default' => false ), 'Custom color' ),
 			'filter'             => array( array( 'source' => 'filter', 'label' => '', 'is_default' => false ), 'developer filter (mhmrentiva_accent_color)' ),
 			'third party label'  => array( array( 'source' => 'mine', 'label' => 'Mine', 'is_default' => false ), 'Mine' ),

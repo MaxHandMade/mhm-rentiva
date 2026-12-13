@@ -29,7 +29,7 @@ final class AutoComplete {
 		if (! isset($schedules['mhmrentiva_15min'])) {
 			$schedules['mhmrentiva_15min'] = array(
 				'interval' => 900, // 15 dakika
-				'display'  => __('Every 15 Minutes (Rentiva)', 'mhm-rentiva'),
+				'display'  => __('Every 15 Minutes (MHM Rentiva)', 'mhm-rentiva'),
 			);
 		}
 

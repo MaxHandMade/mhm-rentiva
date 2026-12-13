@@ -667,7 +667,7 @@ final class Service {
 				array(
 					'order_id'       => $orderId,
 					'amount'         => Money::toMajor( $leg ),
-					'reason'         => '' !== $reason ? $reason : __( 'Refund processed from Rentiva panel', 'mhm-rentiva' ),
+					'reason'         => '' !== $reason ? $reason : __( 'Refund processed from MHM Rentiva panel', 'mhm-rentiva' ),
 					'refund_payment' => RefundValidator::MODE_AUTO === $mode,
 				)
 			);

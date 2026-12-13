@@ -8,7 +8,7 @@ use WP_Block_Type_Registry;
 use WP_UnitTestCase;
 
 /**
- * Lite's blocks live in a single "Rentiva" inserter category (spec §2.1);
+ * Lite's blocks live in a single "MHM Rentiva" inserter category (spec §2.1);
  * block names, and therefore saved content, are unchanged.
  *
  * @package MHMRentiva\Tests\Blocks
@@ -31,7 +31,7 @@ class BlockCategoryTest extends WP_UnitTestCase
         );
 
         $this->assertCount(1, $matches);
-        $this->assertSame('Rentiva', $matches[0]['title']);
+        $this->assertSame('MHM Rentiva', $matches[0]['title']);
     }
 
     public function test_register_category_does_not_duplicate(): void
@@ -39,7 +39,7 @@ class BlockCategoryTest extends WP_UnitTestCase
         $input  = array(
             array(
                 'slug'  => 'rentiva',
-                'title' => 'Rentiva',
+                'title' => 'MHM Rentiva',
                 'icon'  => null,
             ),
         );

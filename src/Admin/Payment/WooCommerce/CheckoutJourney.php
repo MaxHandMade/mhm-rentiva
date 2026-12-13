@@ -424,7 +424,7 @@ final class CheckoutJourney {
 
 		printf(
 			'<div class="notice notice-info"><p>%1$s</p><p><a class="button" href="%2$s">%3$s</a></p></div>',
-			esc_html__('Your cart or checkout page uses a WooCommerce block. Rentiva shows the classic cart, and the classic checkout whenever a booking is in the cart, so the booking steps and the payment-type choice keep working. An order without a booking still uses the Checkout block. To keep the Cart block, turn off "Classic cart page" in the Payment tab of the Rentiva settings.', 'mhm-rentiva'),
+			esc_html__('Your cart or checkout page uses a WooCommerce block. MHM Rentiva shows the classic cart, and the classic checkout whenever a booking is in the cart, so the booking steps and the payment-type choice keep working. An order without a booking still uses the Checkout block. To keep the Cart block, turn off "Classic cart page" in the Payment tab of the MHM Rentiva settings.', 'mhm-rentiva'),
 			esc_url($dismiss),
 			esc_html__('Got it, do not show this again', 'mhm-rentiva')
 		);

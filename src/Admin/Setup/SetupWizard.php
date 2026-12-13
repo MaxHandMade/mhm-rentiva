@@ -159,7 +159,7 @@ final class SetupWizard {
 		echo '<div class="wrap mhm-setup-wrapper">';
 		$this->render_admin_header($title, $buttons);
 
-		echo '<p>' . esc_html__('Follow the steps below to prepare Rentiva on a fresh WordPress installation. You can re-open this wizard later from the MHM Rentiva menu.', 'mhm-rentiva') . '</p>';
+		echo '<p>' . esc_html__('Follow the steps below to prepare MHM Rentiva on a fresh WordPress installation. You can re-open this wizard later from the MHM Rentiva menu.', 'mhm-rentiva') . '</p>';
 
 		self::render_saved_notice();
 		self::render_step_navigation($steps, $current_step);
@@ -224,7 +224,7 @@ final class SetupWizard {
 		$checks = self::get_system_checks();
 		?>
 		<h2><?php esc_html_e('Step 1: System Requirements', 'mhm-rentiva'); ?></h2>
-		<p><?php esc_html_e('We scanned your WordPress environment to ensure Rentiva can run reliably. Resolve any item marked as required before continuing.', 'mhm-rentiva'); ?></p>
+		<p><?php esc_html_e('We scanned your WordPress environment to ensure MHM Rentiva can run reliably. Resolve any item marked as required before continuing.', 'mhm-rentiva'); ?></p>
 		<div class="mhm-setup-table-wrap">
 		<table class="mhm-setup-table mhm-system-table">
 			<thead>
@@ -267,7 +267,7 @@ final class SetupWizard {
 		$required_pages = self::get_required_pages();
 		?>
 		<h2><?php esc_html_e('Step 2: Required Pages', 'mhm-rentiva'); ?></h2>
-		<p><?php esc_html_e('Rentiva uses dedicated WordPress pages for booking, confirmation and customer account screens. Create missing pages automatically or link existing ones.', 'mhm-rentiva'); ?></p>
+		<p><?php esc_html_e('MHM Rentiva uses dedicated WordPress pages for booking, confirmation and customer account screens. Create missing pages automatically or link existing ones.', 'mhm-rentiva'); ?></p>
 		<div class="mhm-setup-table-wrap">
 		<table class="mhm-setup-table">
 			<thead>

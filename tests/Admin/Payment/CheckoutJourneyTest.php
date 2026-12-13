@@ -468,7 +468,7 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 	{
 		// R19: the block no longer breaks the journey (R4), so the notice says what
 		// the customer gets instead of asking for the shortcode.
-		$warning = 'Rentiva shows the classic cart';
+		$warning = 'MHM Rentiva shows the classic cart';
 
 		$cart_page = self::factory()->post->create(array( 'post_type' => 'page', 'post_status' => 'publish', 'post_content' => '[woocommerce_cart]' ));
 		update_option('woocommerce_cart_page_id', $cart_page);
@@ -506,7 +506,7 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 	 */
 	public function test_block_checkout_notice_can_be_dismissed_per_user(): void
 	{
-		$warning = 'Rentiva shows the classic cart';
+		$warning = 'MHM Rentiva shows the classic cart';
 		$this->use_checkout_page('<!-- wp:woocommerce/checkout /-->');
 		$first  = self::factory()->user->create(array( 'role' => 'administrator' ));
 		$second = self::factory()->user->create(array( 'role' => 'administrator' ));

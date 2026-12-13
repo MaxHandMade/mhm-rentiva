@@ -539,7 +539,7 @@ class BlockRegistry {
 			$categories,
 			array(
 				'slug'  => 'rentiva',
-				'title' => __('Rentiva', 'mhm-rentiva'),
+				'title' => __( 'MHM Rentiva', 'mhm-rentiva'),
 				'icon'  => null,
 			)
 		);
