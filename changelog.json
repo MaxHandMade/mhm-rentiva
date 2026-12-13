@@ -1,5 +1,29 @@
 [
   {
+    "version": "6.6.0",
+    "date": "2026-12-14",
+    "type": "minor",
+    "title": "Rental documents: business details, prepayment notice, sealed agreement, pickup and return records and a retention period",
+    "summary": "6.6.0 adds optional rental documents and record keeping: your business details, a prepayment notice at checkout, the rental agreement sealed when the customer accepts it, pickup and return records from the booking screen and a retention period that keeps a booking's documents whole. Everything new starts empty or off, so a site behaves as before until you turn it on. It also puts paid orders cancelled in WooCommerce up for refund review. No database step runs on update. MHM Rentiva Pro users: update Pro to 6.8.0 together with this release; Pro 6.8.0 needs Lite 6.6.0.",
+    "changes": [
+      "Added: Settings > Booking Management > Business details and booking records: legal name, address (several lines), tax number, registry number, phone, e-mail and an incident contact, which the booking documents name; a document retention period in years (0-10, default 0 = off); a country profile selector that appears only when an add-on registers a profile. All empty or off by default.",
+      "Added: an optional prepayment notice on the checkout page, above the button that places the order, as text or as a box the customer must tick. It also shows on the pay-for-order page of a booking paid later, not when paying the remainder. Each display is recorded on the booking (page, text version, amount, currency, mode, consent, and whether the page really showed it).",
+      "Added: with the rental agreement on, the text the customer accepts at checkout is sealed on the booking as a document (business, renter, vehicle, dates and places, services, totals, deposit note, cancellation terms) with a fingerprint. A Documents box on the booking screen lists every record; staff give the renter a copy by e-mail (\"Give copy\") or on paper (\"Print\", \"Mark as handed over\"). When the vehicle, dates or total change after acceptance, the copy carries an addendum. New e-mail template: Rental Agreement Copy (Customer).",
+      "Added: vehicle pickup and return records from the booking screen's Handover and return box: time and place, odometer, fuel or charge level, damage and faults already on the vehicle, equipment checked against the vehicle's list, drivers (name and licence seen), staff and a note; on return, new damage, contactless return and items left in the vehicle. Issued by e-mail and/or printed; a correction opens a new version. Two new e-mail templates: Vehicle Handover Record (Customer) and Vehicle Return Record (Customer).",
+      "Added: retention lock. While the retention period you set runs, a booking with a delivered document, or paid and confirmed, in progress or completed, cannot be trashed, deleted or anonymised; a personal data erasure request reports it as kept, bulk actions skip it, and the daily e-mail log clean-up keeps its e-mails. An administrator can lift the lock with a reason, which is recorded. Removing the plugin with its data leaves locked bookings and their records.",
+      "Added: documents for a vehicle that belongs to a vendor (MHM Rentiva Pro) name the site as the intermediary platform and list the vehicle owner.",
+      "Added: the personal data export lists each booking document with its seal time, retention date, fingerprint and delivery rows.",
+      "Changed: when an administrator cancels a paid order in WooCommerce, the booking is cancelled and put up for refund review (one operator e-mail, an order note, a history row); an hourly check finds cancelled orders that still hold money, including older ones, and never changes a booking's status. A notice lists bookings waiting for refund review. After the update, the first checks also go through older cancelled orders that still hold money, so you may receive one refund-review e-mail for each of them.",
+      "Changed: new setting Bank transfer payment window (minutes); the payment window is counted from the moment of booking and stored on it. Bookings opened before the update may be cancelled a few minutes early once.",
+      "Fixed: WordPress update, maintenance and PHP version notices show on MHM Rentiva screens again; the dashboard's Additional services shortcut opens the services screen.",
+      "Fixed: the vehicle gallery box states the real image limit (50 by default).",
+      "Fixed: the payment box and bookings list show the order's actual payment method; the WooCommerce order screen no longer shows internal keys and links to the booking.",
+      "Fixed: screens, notes and category titles name the product in full, MHM Rentiva.",
+      "Tested up to WordPress 7.2.",
+      "Developer: filters mhmrentiva_business_identity, mhmrentiva_country_profiles, mhmrentiva_prepayment_notice_text, mhmrentiva_legal_doc_render, mhmrentiva_legal_doc_type_labels, mhmrentiva_legal_doc_export_payload, mhmrentiva_handover_validate, mhmrentiva_handover_notice, mhmrentiva_legal_lock_allows_delete, mhmrentiva_transfer_payment_methods; actions mhmrentiva_legal_doc_sealed, mhmrentiva_agreement_frozen, mhmrentiva_handover_sealed, mhmrentiva_handover_delivered."
+    ]
+  },
+  {
     "version": "6.5.2",
     "date": "2026-12-03",
     "type": "patch",

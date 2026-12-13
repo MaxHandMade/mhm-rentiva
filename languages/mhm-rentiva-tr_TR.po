@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Rentiva 6.5.2\n"
+"Project-Id-Version: MHM Rentiva 6.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mhm-rentiva\n"
 "POT-Creation-Date: 2026-11-24T18:36:41+00:00\n"
 "PO-Revision-Date: 2026-11-11 15:00+0000\n"
@@ -21368,6 +21368,10 @@ msgstr "sınıf kontrol edilmedi"
 msgid "Not yet — issued from the Handover and return box."
 msgstr "Henüz yok — Teslim ve iade kutusundan düzenlenir."
 
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:125
+msgid "Save the booking first: documents are issued for a saved booking."
+msgstr "Önce rezervasyonu kaydedin: belgeler kaydedilmiş bir rezervasyon için düzenlenir."
+
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:154
 msgid "The booking changed after the renter accepted the agreement, and the list of changes could not be stored. Do not hand over this copy; try again."
 msgstr "Kiracı sözleşmeyi kabul ettikten sonra rezervasyon değişti ve değişiklik listesi saklanamadı. Bu nüshayı vermeyin; yeniden deneyin."
@@ -21577,10 +21581,10 @@ msgid "This booking's personal data was erased; no new document can be issued."
 msgstr "Bu rezervasyonun kişisel verileri silindi; yeni belge düzenlenemez."
 
 #. translators: 1: number of bookings, 2: date the earliest retention period ends
-msgid "%1$d booking kept until the legal retention period ends (earliest: %2$s)."
-msgid_plural "%1$d bookings kept until the legal retention period ends (earliest: %2$s)."
-msgstr[0] "%1$d rezervasyon yasal saklama süresi bitene kadar tutuldu (en erken: %2$s)."
-msgstr[1] "%1$d rezervasyon yasal saklama süresi bitene kadar tutuldu (en erken: %2$s)."
+msgid "%1$d booking kept until the retention period you set ends (earliest: %2$s)."
+msgid_plural "%1$d bookings kept until the retention period you set ends (earliest: %2$s)."
+msgstr[0] "%1$d rezervasyon ayarladığınız saklama süresi bitene kadar tutuldu (en erken: %2$s)."
+msgstr[1] "%1$d rezervasyon ayarladığınız saklama süresi bitene kadar tutuldu (en erken: %2$s)."
 
 msgid "The erasure stopped: a booking could not be marked as busy."
 msgstr "Silme işlemi durduruldu: bir rezervasyon meşgul olarak işaretlenemedi."

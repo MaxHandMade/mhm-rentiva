@@ -1,5 +1,29 @@
 [
   {
+    "version": "6.6.0",
+    "date": "2026-12-14",
+    "type": "minor",
+    "title": "Kira belgeleri: işletme bilgileri, ön ödeme bildirimi, mühürlü sözleşme, teslim ve iade tutanakları ve saklama süresi",
+    "summary": "6.6.0 isteğe bağlı kira belgeleri ve kayıt tutma ekler: işletme bilgileriniz, ödeme sayfasında ön ödeme bildirimi, müşteri kabul edince mühürlenen kira sözleşmesi, rezervasyon ekranından teslim ve iade tutanakları ve rezervasyonun belgelerini bütün tutan bir saklama süresi. Yeni olan her şey boş ya da kapalı başlar; siz açana kadar site eskisi gibi çalışır. WooCommerce'te iptal edilen ödenmiş siparişleri de iade incelemesine alır. Güncellemede veritabanı adımı çalışmaz. MHM Rentiva Pro kullanıcıları: Pro'yu bu sürümle birlikte 6.8.0'a güncelleyin; Pro 6.8.0, Lite 6.6.0 ister.",
+    "changes": [
+      "Eklendi: Ayarlar > Rezervasyon yönetimi > İşletme bilgileri ve rezervasyon kayıtları: resmî unvan, adres (çok satırlı), vergi numarası, ticaret sicil numarası, telefon, e-posta ve arıza ve kaza iletişimi (rezervasyon belgeleri işletmeyi bunlarla anar); yıl olarak belge saklama süresi (0-10, varsayılan 0 = kapalı); yalnız bir eklenti profil kaydedince görünen ülke profili seçicisi. Hepsi varsayılan olarak boş ya da kapalı.",
+      "Eklendi: ödeme sayfasında, siparişi veren düğmenin üstünde isteğe bağlı ön ödeme (kapora) bildirimi; metin olarak ya da müşterinin işaretlemesi gereken kutu olarak. Sonradan ödenen rezervasyonun ödeme sayfasında da görünür, kalan tutar ödenirken görünmez. Her gösterim rezervasyona kaydedilir (sayfa, metin sürümü, tutar, para birimi, kip, onay ve sayfanın bildirimi gerçekten gösterip göstermediği).",
+      "Eklendi: sözleşme onayı açıkken müşterinin ödeme sırasında kabul ettiği metin, rezervasyonda belge olarak mühürlenir (işletme, kiracı, araç, tarih ve yerler, hizmetler, tutarlar, depozito notu, iptal koşulu) ve parmak izi taşır. Rezervasyon ekranındaki Belgeler kutusu her kaydı listeler; personel kiracıya nüshayı e-postayla (\"Nüshayı ver\") ya da kâğıt üzerinde (\"Yazdır\", \"Elden verildi olarak işaretle\") verir. Kabulden sonra araç, tarih ya da toplam değişirse nüsha bir değişiklik eki taşır. Yeni e-posta şablonu: Kira Sözleşmesi Nüshası (Müşteri).",
+      "Eklendi: rezervasyon ekranındaki Teslim ve iade kutusundan araç teslim ve iade tutanakları: an ve yer, kilometre, yakıt ya da şarj düzeyi, araçta önceden bulunan hasar ve arızalar, aracın listesine göre ekipman, sürücüler (ad ve ehliyet görüldü), personel ve not; iadede yeni hasar, temassız iade ve araçta kalan eşya. E-postayla ve/veya basılı verilir; düzeltme yeni sürüm açar. İki yeni e-posta şablonu: Araç Teslim Tutanağı ve Araç İade Tutanağı (Müşteri).",
+      "Eklendi: saklama kilidi. Ayarladığınız saklama süresi boyunca, kiracıya belgesi verilmiş ya da ödenip onaylanmış, devam eden veya tamamlanmış rezervasyon çöpe atılamaz, silinemez, anonimleştirilemez; kişisel veri silme isteği onu tutuldu diye raporlar, toplu işlemler onu atlar, günlük e-posta günlüğü temizliği e-postalarını tutar. Yönetici kilidi gerekçe yazarak kaldırabilir; gerekçe kaydedilir. Eklenti verileriyle birlikte kaldırılınca kilitli rezervasyonlar ve kayıtları kalır.",
+      "Eklendi: bir bayiye (MHM Rentiva Pro) ait aracın belgeleri siteyi aracı platform olarak anar ve araç sahibini listeler.",
+      "Eklendi: kişisel veri dışa aktarımı her rezervasyon belgesini mühür anı, saklama tarihi, parmak izi ve teslim satırlarıyla listeler.",
+      "Değişti: yönetici WooCommerce'te ödenmiş bir siparişi iptal edince rezervasyon da iptal olur ve iade incelemesine alınır (tek operatör e-postası, sipariş notu, geçmiş satırı); saatlik bir denetim eskiler dahil hâlâ para tutan iptal edilmiş siparişleri bulur ve rezervasyonun durumunu asla değiştirmez. Bir bildirim iade incelemesi bekleyen rezervasyonları listeler. Güncellemeden sonraki ilk denetimler hâlâ para tutan eski iptal edilmiş siparişleri de tarar; her biri için bir iade incelemesi e-postası alabilirsiniz.",
+      "Değişti: yeni ayar Banka havalesi ödeme süresi (dakika); ödeme süresi rezervasyon anından sayılır ve rezervasyona kaydedilir. Güncellemeden önce açılmış rezervasyonlar bir kereliğine birkaç dakika erken iptal olabilir.",
+      "Düzeltildi: WordPress'in güncelleme, bakım ve PHP sürümü uyarıları MHM Rentiva ekranlarında yine görünür; panodaki Ek hizmetler kısayolu hizmetler ekranını açar.",
+      "Düzeltildi: araç galerisi kutusu gerçek görsel sınırını (varsayılan 50) yazar.",
+      "Düzeltildi: ödeme kutusu ve rezervasyon listesi siparişin gerçek ödeme yöntemini gösterir; WooCommerce sipariş ekranı iç anahtarları göstermez ve rezervasyona bağlantı verir.",
+      "Düzeltildi: ekranlar, notlar ve kategori başlıkları ürünü tam adıyla, MHM Rentiva diye anar.",
+      "WordPress 7.2 ile test edildi.",
+      "Geliştirici: süzgeçler mhmrentiva_business_identity, mhmrentiva_country_profiles, mhmrentiva_prepayment_notice_text, mhmrentiva_legal_doc_render, mhmrentiva_legal_doc_type_labels, mhmrentiva_legal_doc_export_payload, mhmrentiva_handover_validate, mhmrentiva_handover_notice, mhmrentiva_legal_lock_allows_delete, mhmrentiva_transfer_payment_methods; eylemler mhmrentiva_legal_doc_sealed, mhmrentiva_agreement_frozen, mhmrentiva_handover_sealed, mhmrentiva_handover_delivered."
+    ]
+  },
+  {
     "version": "6.5.2",
     "date": "2026-12-03",
     "type": "patch",

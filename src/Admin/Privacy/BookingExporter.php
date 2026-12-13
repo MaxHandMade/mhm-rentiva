@@ -162,6 +162,10 @@ final class BookingExporter {
 	private static function legal_documents( int $id ): array {
 		$format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 		$out    = array();
+		// A document carries the date its retention period would end, but only
+		// a locked booking is really kept that long: an unlocked one (unpaid,
+		// cancelled) can be deleted with its documents at any time.
+		$kept = LegalLock::is_locked( $id );
 		foreach ( LegalRecord::all( $id ) as $doc ) {
 			$payload = self::legal_payload( $doc['payload'] );
 
@@ -179,7 +183,7 @@ final class BookingExporter {
 				/* translators: %s: date and time */
 				sprintf( __( 'Sealed: %s', 'mhm-rentiva' ), (string) wp_date( $format, (int) ( $doc['created_at'] ?? 0 ) ) ),
 			);
-			if ( ! empty( $doc['retain_until'] ) ) {
+			if ( $kept && ! empty( $doc['retain_until'] ) ) {
 				/* translators: %s: date */
 				$lines[] = sprintf( __( 'Kept until: %s', 'mhm-rentiva' ), (string) $doc['retain_until'] );
 			}

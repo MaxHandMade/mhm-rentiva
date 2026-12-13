@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Rentiva 6.5.2\n"
+"Project-Id-Version: MHM Rentiva 6.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mhm-rentiva\n"
 "POT-Creation-Date: 2026-11-24T18:36:41+00:00\n"
 "PO-Revision-Date: 2026-11-21 01:21+0000\n"
@@ -17339,6 +17339,10 @@ msgstr "categoria non verificata"
 msgid "Not yet — issued from the Handover and return box."
 msgstr "Non ancora — emesso dal riquadro «Consegna e restituzione»."
 
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:125
+msgid "Save the booking first: documents are issued for a saved booking."
+msgstr "Salva prima la prenotazione: i documenti vengono emessi per una prenotazione salvata."
+
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:154
 msgid "The booking changed after the renter accepted the agreement, and the list of changes could not be stored. Do not hand over this copy; try again."
 msgstr "La prenotazione è cambiata dopo che il locatario ha accettato il contratto e non è stato possibile salvare l'elenco delle modifiche. Non consegnare questa copia; riprova."
@@ -17548,10 +17552,10 @@ msgid "This booking's personal data was erased; no new document can be issued."
 msgstr "I dati personali di questa prenotazione sono stati cancellati; non è possibile emettere nuovi documenti."
 
 #. translators: 1: number of bookings, 2: date the earliest retention period ends
-msgid "%1$d booking kept until the legal retention period ends (earliest: %2$s)."
-msgid_plural "%1$d bookings kept until the legal retention period ends (earliest: %2$s)."
-msgstr[0] "%1$d prenotazione conservata fino al termine del periodo legale di conservazione (il primo: %2$s)."
-msgstr[1] "%1$d prenotazioni conservate fino al termine del periodo legale di conservazione (il primo: %2$s)."
+msgid "%1$d booking kept until the retention period you set ends (earliest: %2$s)."
+msgid_plural "%1$d bookings kept until the retention period you set ends (earliest: %2$s)."
+msgstr[0] "%1$d prenotazione conservata fino al termine del periodo di conservazione che hai impostato (il primo: %2$s)."
+msgstr[1] "%1$d prenotazioni conservate fino al termine del periodo di conservazione che hai impostato (il primo: %2$s)."
 
 msgid "The erasure stopped: a booking could not be marked as busy."
 msgstr "La cancellazione si è interrotta: non è stato possibile contrassegnare una prenotazione come occupata."

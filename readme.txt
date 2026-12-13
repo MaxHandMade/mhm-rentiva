@@ -5,7 +5,7 @@ Requires at least: 7.0
 Tested up to:      7.2
 Requires PHP:      8.1
 Requires Plugins:  woocommerce
-Stable tag:        6.5.2
+Stable tag:        6.6.0
 License:           GPLv2 or later
 License URI:       http://www.gnu.org/licenses/gpl-2.0.html
 Plugin URI:        https://wpalemi.com/rentiva/
@@ -30,6 +30,7 @@ Everything described below works in full. There are no vehicle, booking or listi
 *   **16 Shortcodes:** (one of them, the customer dashboard, retired in 6.2.0 and now only points to My Account) Search, results, vehicle grids and lists, vehicle details, booking form, availability calendar, comparison, testimonials, ratings, contact form, and the customer account views.
 *   **16 Gutenberg Blocks:** One for each frontend shortcode, built on a Render Parity architecture — a block, its Elementor widget and its shortcode all delegate to the same renderer, so they produce identical output.
 *   **17 Elementor Widgets:** The same components as Elementor widgets, with Elementor's own controls and live preview. (Two of the seventeen — Vehicle Card and Vehicles List — render the same underlying component with different presets, so the seventeen widgets cover sixteen distinct components.)
+*   **Rental documents and record keeping:** Record your business details, show an optional prepayment notice at checkout, seal the rental agreement the customer accepts, issue pickup and return records from the booking screen and keep a booking's documents for a retention period you set. All of it is off until you turn it on. These tools give you fields, settings and documents; meeting your legal obligations remains your business's responsibility.
 *   **REST API:** Endpoints under `mhm-rentiva/v1` for availability checks, customer records and admin dashboard data.
 *   **Translations:** Ships fully translated into Turkish, German, Spanish, French, Italian and Brazilian Portuguese; translation-ready for any other language.
 
@@ -214,34 +215,29 @@ ordinary visitors can also send re-opens the bypass this default closes.
 
 WordPress.org shows at most 5,000 characters of this section, so it lists what a site owner needs for the release since the version in the directory. The complete history, in English and Turkish, ships with the plugin as changelog.json and changelog-tr.json.
 
+= 6.6.0 =
+* MHM Rentiva Pro users: update Pro to 6.8.0 together with this release (Pro 6.8.0 needs Lite 6.6.0). No database step runs on this update. Every new setting below starts empty or off, so your site behaves as before until you turn it on.
+* New: business details and document retention (Settings > Booking Management): legal name, address, tax and registry numbers, an incident contact, and a retention period in years (0 = off).
+* New: an optional prepayment notice on the checkout page, as text or a box the customer must tick; each display is recorded on the booking.
+* New: the rental agreement the customer accepts is sealed on the booking. Staff give the renter a copy by e-mail or on paper, with an addendum when the booking changes after acceptance. A Documents box on the booking screen lists every record.
+* New: vehicle pickup and return records from the booking screen (time and place, odometer, fuel or charge level, damage and faults, equipment, drivers), by e-mail or printed; a correction opens a new version.
+* New: while the retention period you set runs, a booking with a delivered document, or paid and under way, cannot be trashed, deleted or anonymised; erasure requests report it as kept and automatic clean-ups keep it. An administrator can lift the lock with a recorded reason.
+* Changed: when an administrator cancels a paid order in WooCommerce, the booking is cancelled and put up for refund review; an hourly check finds cancelled orders that still hold money. After the update, the first checks also go through older cancelled orders that still hold money, so you may receive one refund-review e-mail for each of them. New setting: bank-transfer payment window (minutes). Bookings opened before the update may be cancelled a few minutes early once.
+* Fixed: WordPress update notices show on MHM Rentiva screens again; the vehicle gallery box states the real image limit (50); the payment box shows the order's actual payment method; screens and notes name the product in full.
+
 = 6.5.2 =
-* Rentiva Pro users: update Pro to 6.7.2 together with this release (Pro 6.7.2 needs Lite 6.5.2). No database step runs on this update.
-* Security: values that placeholders put into an e-mail body (a customer's name, a vehicle title, a message) are printed as text, so a link or markup typed into a name no longer reaches the e-mail as a link.
-* New: with automatic cancellation on, a bank-transfer customer sees the time to send the transfer by on the thank-you page and at the end of the booking e-mail.
-* New: on the search results page, the pickup location filter lists locations under their city ("Ankara (2)"); the city of a selected location opens. A site with one city keeps the flat list.
-* Fixed: a booking whose deposit has not been taken yet no longer offers "Pay remaining amount"; the customer is told the site will contact them.
-* Fixed: a bank-transfer receipt upload is limited to 5 MB (or the server's lower limit), with a clear message.
-* Fixed: Payment history and booking e-mails show "Offline Payment" instead of the raw method key. The search bar's default rental days stay within the minimum and maximum. "Cancel without refund" needs a reason on the server too.
-* Fixed: in the pickup location filter, a long location name no longer squeezes its checkbox, numbered locations read in natural order and long city names wrap.
-* Developer: new filter mhmrentiva_booking_vehicle_move_refusal lets an extension refuse moving a booking with money committed to another vehicle; new filter mhmrentiva_receipt_max_bytes.
+* Prints e-mail placeholder values as text (security), shows bank-transfer customers the time to pay by, groups the pickup location filter by city and fixes several booking and account details. The complete list is in changelog.json.
 
 = 6.5.1 =
-* Orders the Vehicles and Bookings calendars by next pickup, opens the search bar on Settings > Booking > Default Rental Days, matches vehicle cards' per-day price to the total and fixes several admin and booking-form details. The complete list is in changelog.json.
+* Orders the Vehicles and Bookings calendars by next pickup, opens the search bar on Settings > Booking Management > Default Rental Days, matches vehicle cards' per-day price to the total and fixes several admin and booking-form details. The complete list is in changelog.json.
 
 = 6.5.0 =
-* Adds an optional online payment of the remaining amount (Settings > Booking > Remaining payment; At pickup stays the default), five bundled translations (German, French, Italian, Brazilian Portuguese, Spanish) and formula escaping in the customer CSV. Clear your page cache after updating from 6.4.x, and update template overrides of the booking card and account booking pages. The complete list is in changelog.json.
-
-= 6.4.1 =
-* Fixed: a customer whose account WooCommerce creates, at checkout or in My Account, gets one welcome e-mail, WooCommerce's own new-account e-mail, instead of that and Rentiva's welcome. If that WooCommerce e-mail is switched off (WooCommerce > Settings > Emails), Rentiva's welcome is still sent.
-* Fixed: the bookings calendar summary shows the pickup and return times, the total with your shop's currency, formatted as in the bookings list, and dates in your site's date and time format.
-* Fixed: Upcoming Operations on the dashboard shows dates in your admin language instead of your browser's, and no longer a day early when your browser is west of UTC.
-* Fixed: the blocked-days list on the vehicle editor no longer stops working for an admin whose language is Portuguese (AO90).
-* Fixed: a fresh install no longer writes a "Table ... doesn't exist" database error to the log.
-
-= 6.4.0 =
-* Requires WordPress 7.0. A new search strip, results page, vehicle card and My Account design; an optional rental agreement on the booking form; taxes come only from WooCommerce > Settings > Tax, and the booking form quotes exactly what is charged. Coming from 6.3.x: clear your page cache after updating, and update template overrides. The complete list is in changelog.json.
+* Adds an optional online payment of the remaining amount (Settings > Booking Management > Remaining payment; At pickup stays the default), five bundled translations (German, French, Italian, Brazilian Portuguese, Spanish) and formula escaping in the customer CSV. Clear your page cache after updating from 6.4.x, and update template overrides of the booking card and account booking pages. The complete list is in changelog.json.
 
 == Upgrade Notice ==
+
+= 6.6.0 =
+Adds optional rental documents: business details, a prepayment notice, the sealed rental agreement, pickup and return records and a retention period, all off until you turn them on. MHM Rentiva Pro: update Pro to 6.8.0 together with this.
 
 = 6.5.2 =
 Prints e-mail placeholder values as text (security), shows bank-transfer customers the time to pay by, groups the pickup location filter by city and fixes several booking and account details. Rentiva Pro: update Pro to 6.7.2 together with this.
@@ -250,7 +246,7 @@ Prints e-mail placeholder values as text (security), shows bank-transfer custome
 Orders calendar vehicles by next pickup, opens the search bar on your Default Rental Days setting and fixes several admin and booking-form details. Rentiva Pro: update Pro to 6.7.1 after this.
 
 = 6.5.0 =
-Adds an optional online payment of the remaining amount (Settings > Booking > Remaining payment; At pickup stays the default) and five bundled translations, and escapes formulas in the customer CSV. Rentiva Pro: update Pro to 6.7.0 after this.
+Adds an optional online payment of the remaining amount (Settings > Booking Management > Remaining payment; At pickup stays the default) and five bundled translations, and escapes formulas in the customer CSV. Rentiva Pro: update Pro to 6.7.0 after this.
 
 = 6.4.1 =
 Fixes the bookings calendar summary (times, prices, dates) and dashboard dates, and sends one welcome e-mail when WooCommerce creates the customer's account.

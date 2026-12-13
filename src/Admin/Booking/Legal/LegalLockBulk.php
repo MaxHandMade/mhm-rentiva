@@ -173,8 +173,8 @@ final class LegalLockBulk {
 				sprintf(
 					/* translators: 1: number of bookings, 2: date the earliest retention period ends */
 					_n(
-						'%1$d booking kept until the legal retention period ends (earliest: %2$s).',
-						'%1$d bookings kept until the legal retention period ends (earliest: %2$s).',
+						'%1$d booking kept until the retention period you set ends (earliest: %2$s).',
+						'%1$d bookings kept until the retention period you set ends (earliest: %2$s).',
 						$count,
 						'mhm-rentiva'
 					),

@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Rentiva 6.5.2\n"
+"Project-Id-Version: MHM Rentiva 6.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mhm-rentiva\n"
 "POT-Creation-Date: 2026-11-24T18:36:41+00:00\n"
 "PO-Revision-Date: 2026-11-20 23:31+0000\n"
@@ -17338,6 +17338,10 @@ msgstr "Klasse nicht geprüft"
 msgid "Not yet — issued from the Handover and return box."
 msgstr "Noch nicht — wird im Feld „Übergabe und Rückgabe“ ausgestellt."
 
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:125
+msgid "Save the booking first: documents are issued for a saved booking."
+msgstr "Speichere zuerst die Buchung: Dokumente werden für eine gespeicherte Buchung ausgestellt."
+
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:154
 msgid "The booking changed after the renter accepted the agreement, and the list of changes could not be stored. Do not hand over this copy; try again."
 msgstr "Die Buchung hat sich geändert, nachdem der Mieter den Vertrag angenommen hat, und die Liste der Änderungen konnte nicht gespeichert werden. Übergeben Sie diese Kopie nicht; versuchen Sie es erneut."
@@ -17547,10 +17551,10 @@ msgid "This booking's personal data was erased; no new document can be issued."
 msgstr "Die personenbezogenen Daten dieser Buchung wurden gelöscht; es kann kein neues Dokument ausgestellt werden."
 
 #. translators: 1: number of bookings, 2: date the earliest retention period ends
-msgid "%1$d booking kept until the legal retention period ends (earliest: %2$s)."
-msgid_plural "%1$d bookings kept until the legal retention period ends (earliest: %2$s)."
-msgstr[0] "%1$d Buchung bis zum Ende der gesetzlichen Aufbewahrungsfrist behalten (frühestens: %2$s)."
-msgstr[1] "%1$d Buchungen bis zum Ende der gesetzlichen Aufbewahrungsfrist behalten (frühestens: %2$s)."
+msgid "%1$d booking kept until the retention period you set ends (earliest: %2$s)."
+msgid_plural "%1$d bookings kept until the retention period you set ends (earliest: %2$s)."
+msgstr[0] "%1$d Buchung bis zum Ende der von dir festgelegten Aufbewahrungsfrist behalten (frühestens: %2$s)."
+msgstr[1] "%1$d Buchungen bis zum Ende der von dir festgelegten Aufbewahrungsfrist behalten (frühestens: %2$s)."
 
 msgid "The erasure stopped: a booking could not be marked as busy."
 msgstr "Die Löschung wurde abgebrochen: Eine Buchung konnte nicht als belegt markiert werden."

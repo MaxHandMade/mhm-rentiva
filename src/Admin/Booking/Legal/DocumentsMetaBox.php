@@ -111,7 +111,23 @@ final class DocumentsMetaBox {
 	/**
 	 * The box's content (without its outer wrapper), every part escaped.
 	 */
+	/**
+	 * A booking not saved yet (the "Add new" screen's auto-draft). A document
+	 * sealed there would lock a draft WordPress could never clean up, so the
+	 * boxes ask to save first and the endpoints refuse.
+	 */
+	public static function unsaved( int $booking_id ): bool {
+		return 'auto-draft' === get_post_status( $booking_id );
+	}
+
+	public static function unsaved_notice(): string {
+		return __( 'Save the booking first: documents are issued for a saved booking.', 'mhm-rentiva' );
+	}
+
 	public static function render_html( int $booking_id ): string {
+		if ( self::unsaved( $booking_id ) ) {
+			return '<p class="mhm-legal-docs__small">' . esc_html( self::unsaved_notice() ) . '</p>';
+		}
 		$html = '<p class="mhm-legal-docs__msg" role="status" aria-live="polite"></p>';
 		if ( ErasedBooking::is_erased( $booking_id ) ) {
 			$html .= '<p class="mhm-legal-docs__warn">' . esc_html( ErasedBooking::notice() ) . '</p>';
@@ -140,6 +156,9 @@ final class DocumentsMetaBox {
 		$booking_id = BookingActionGuard::authorize( self::NONCE );
 		if ( $booking_id <= 0 || ! current_user_can( 'edit_post', $booking_id ) ) {
 			return;
+		}
+		if ( self::unsaved( $booking_id ) ) {
+			wp_send_json_error( array( 'message' => self::unsaved_notice() ) );
 		}
 		$request = \MHMRentiva\Admin\Core\Security\VerifiedRequest::from( $_POST );
 		$method  = sanitize_key( $request->text( 'method' ) );
@@ -179,6 +198,9 @@ final class DocumentsMetaBox {
 		$booking_id = BookingActionGuard::authorize( self::NONCE );
 		if ( $booking_id <= 0 || ! current_user_can( 'edit_post', $booking_id ) ) {
 			return;
+		}
+		if ( self::unsaved( $booking_id ) ) {
+			wp_send_json_error( array( 'message' => self::unsaved_notice() ) );
 		}
 
 		// Before seal_online(): a refusal is not a sealing failure to report.
@@ -250,7 +272,7 @@ final class DocumentsMetaBox {
 
 		$body  = '<p class="mhm-legal-docs__line">' . esc_html( $how . ' · ' . self::when( (int) ( $acceptance['at'] ?? 0 ) ) ) . '</p>';
 		$body .= self::delivery_badge( $booking_id, $doc );
-		$body .= self::fingerprint( $doc );
+		$body .= self::fingerprint( $doc, $booking_id );
 
 		$changes  = AgreementCopy::diff_since_acceptance( $booking_id, $doc );
 		$addenda  = AgreementCopy::addenda_of( $booking_id, $doc );
@@ -305,7 +327,7 @@ final class DocumentsMetaBox {
 
 		$body  = '<p class="mhm-legal-docs__line">' . esc_html( self::when( (int) $doc['created_at'] ) ) . '</p>';
 		$body .= self::delivery_badge( $booking_id, $doc );
-		$body .= self::fingerprint( $doc );
+		$body .= self::fingerprint( $doc, $booking_id );
 		$body .= '<p class="mhm-legal-docs__actions"><a class="button" href="' . esc_url( LegalPrintEndpoint::url( $booking_id, (string) $doc['doc_id'] ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Print', 'mhm-rentiva' ) . '</a></p>';
 
 		/* translators: %d: document version number */
@@ -350,13 +372,18 @@ final class DocumentsMetaBox {
 		return $text;
 	}
 
-	private static function fingerprint( array $doc ): string {
+	/**
+	 * The document's fingerprint, and the date it is kept until only while the
+	 * booking really is kept: an unlocked booking (unpaid, cancelled) can be
+	 * deleted and its documents erased, whatever date the document carries.
+	 */
+	private static function fingerprint( array $doc, int $booking_id ): string {
 		$text = sprintf(
 			/* translators: %s: short document fingerprint */
 			__( 'Fingerprint %s', 'mhm-rentiva' ),
 			LegalRecord::short_hash( $doc )
 		);
-		if ( is_string( $doc['retain_until'] ?? null ) && '' !== $doc['retain_until'] ) {
+		if ( is_string( $doc['retain_until'] ?? null ) && '' !== $doc['retain_until'] && LegalLock::is_locked( $booking_id ) ) {
 			$ts    = strtotime( $doc['retain_until'] . ' 00:00:00' );
 			$text .= ' · ' . sprintf(
 				/* translators: %s: date until which the document is kept */
