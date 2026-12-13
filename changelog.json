@@ -1,7 +1,7 @@
 [
   {
     "version": "6.6.0",
-    "date": "2026-12-13",
+    "date": "2026-12-14",
     "type": "minor",
     "title": "Rental documents: business details, prepayment notice, sealed agreement, pickup and return records and a retention period",
     "summary": "6.6.0 adds optional rental documents and record keeping: your business details, a prepayment notice at checkout, the rental agreement sealed when the customer accepts it, pickup and return records from the booking screen and a retention period that keeps a booking's documents whole. Everything new starts empty or off, so a site behaves as before until you turn it on. It also puts paid orders cancelled in WooCommerce up for refund review. No database step runs on update. MHM Rentiva Pro users: update Pro to 6.8.0 together with this release; Pro 6.8.0 needs Lite 6.6.0.",

@@ -1,7 +1,7 @@
 [
   {
     "version": "6.6.0",
-    "date": "2026-12-13",
+    "date": "2026-12-14",
     "type": "minor",
     "title": "Kira belgeleri: işletme bilgileri, ön ödeme bildirimi, mühürlü sözleşme, teslim ve iade tutanakları ve saklama süresi",
     "summary": "6.6.0 isteğe bağlı kira belgeleri ve kayıt tutma ekler: işletme bilgileriniz, ödeme sayfasında ön ödeme bildirimi, müşteri kabul edince mühürlenen kira sözleşmesi, rezervasyon ekranından teslim ve iade tutanakları ve rezervasyonun belgelerini bütün tutan bir saklama süresi. Yeni olan her şey boş ya da kapalı başlar; siz açana kadar site eskisi gibi çalışır. WooCommerce'te iptal edilen ödenmiş siparişleri de iade incelemesine alır. Güncellemede veritabanı adımı çalışmaz. MHM Rentiva Pro kullanıcıları: Pro'yu bu sürümle birlikte 6.8.0'a güncelleyin; Pro 6.8.0, Lite 6.6.0 ister.",
