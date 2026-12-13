@@ -17,6 +17,9 @@ final class EmailLogRetention {
 
 	public const EVENT = 'mhmrentiva_email_log_purge_event';
 
+	/** At most this many batches per purge, however many entries are kept. */
+	private const MAX_BATCHES = 20;
+
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'maybe_schedule' ) );
 		add_action( self::EVENT, array( self::class, 'run' ) );
@@ -51,31 +54,55 @@ final class EmailLogRetention {
 		$thresholdTs = time() - ( $days * 86400 );
 		$threshold   = gmdate( 'Y-m-d H:i:s', $thresholdTs );
 
-		$q = new WP_Query(
-			array(
-				'post_type'      => 'mhmrentiva_email_log',
-				'post_status'    => 'any',
-				'fields'         => 'ids',
-				'posts_per_page' => $limit,
-				'no_found_rows'  => true,
-				'date_query'     => array(
-					array(
-						'column'    => 'post_date_gmt',
-						'before'    => $threshold,
-						'inclusive' => true,
+		// The entries of a booking kept for its legal retention period stay
+		// (user decision 2026-12-13: an automatic deletion respects the lock,
+		// as the privacy eraser does). They are skipped by offset, oldest
+		// first, so they never hold the purge back; the number of batches
+		// is bounded.
+		$count   = 0;
+		$skipped = 0;
+		for ( $batch = 0; $batch < self::MAX_BATCHES && $count < $limit; $batch++ ) {
+			$q = new WP_Query(
+				array(
+					'post_type'      => 'mhmrentiva_email_log',
+					'post_status'    => 'any',
+					'fields'         => 'ids',
+					'posts_per_page' => $limit,
+					'offset'         => $skipped,
+					'orderby'        => 'ID',
+					'order'          => 'ASC',
+					'no_found_rows'  => true,
+					'date_query'     => array(
+						array(
+							'column'    => 'post_date_gmt',
+							'before'    => $threshold,
+							'inclusive' => true,
+						),
 					),
-				),
-			)
-		);
+				)
+			);
 
-		$count = 0;
-		if ( $q->have_posts() ) {
-			foreach ( $q->posts as $pid ) {
-				wp_delete_post( (int) $pid, true );
+			$ids = array_map( 'intval', $q->posts );
+			if ( array() === $ids ) {
+				break;
+			}
+
+			$kept = \MHMRentiva\Admin\Privacy\EmailLogPersonalData::retained_ids( $ids );
+			foreach ( array_diff( $ids, $kept ) as $pid ) {
+				if ( $count >= $limit ) {
+					break;
+				}
+				wp_delete_post( $pid, true );
 				++$count;
+			}
+			$skipped += count( $kept );
+
+			if ( count( $ids ) < $limit ) {
+				break;
 			}
 		}
 		wp_reset_postdata();
+
 		return $count;
 	}
 }

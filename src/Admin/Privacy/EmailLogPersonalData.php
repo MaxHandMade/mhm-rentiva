@@ -128,16 +128,53 @@ final class EmailLogPersonalData {
 	 * (by the map of the page being erased).
 	 */
 	private static function kept( int $log_id ): bool {
-		$booking_id = self::$page_bookings[ $log_id ] ?? 0;
+		return self::booking_kept( self::$page_bookings[ $log_id ] ?? 0 );
+	}
+
+	/**
+	 * The given log entries that must stay: those of a booking kept for its
+	 * legal retention period, and those whose booking could not be told.
+	 * Shared by the privacy eraser and the daily age purge
+	 * (EmailLogRetention).
+	 *
+	 * @param int[] $ids Log post IDs.
+	 * @return int[]
+	 */
+	public static function retained_ids( array $ids ): array {
+		$ids      = array_values( array_unique( array_map( 'intval', $ids ) ) );
+		$bookings = self::bookings_of( $ids );
+
+		return array_values( array_filter( $ids, static fn( int $id ): bool => self::booking_kept( $bookings[ $id ] ?? 0 ) ) );
+	}
+
+	/**
+	 * Whether an entry mapped to this booking stays. An unknown mapping, or a
+	 * lock check whose read failed, is not "not locked". Only the last query
+	 * of LegalLock::is_locked() shows its error here.
+	 *
+	 * @param int $booking_id Booking ID, 0 for none, UNKNOWN_BOOKING when not told.
+	 */
+	private static function booking_kept( int $booking_id ): bool {
+		global $wpdb;
+
 		if ( self::UNKNOWN_BOOKING === $booking_id ) {
 			return true;
 		}
+		if ( $booking_id <= 0 ) {
+			return false;
+		}
+		// A meta cache left empty by an earlier failed load would answer
+		// "not locked" without a query (same as BookingAnonymizer).
+		wp_cache_delete( $booking_id, 'post_meta' );
+		$wpdb->last_error = '';
 
-		return $booking_id > 0 && LegalLock::is_locked( $booking_id );
+		return LegalLock::is_locked( $booking_id ) || self::query_failed();
 	}
 
 	/**
 	 * Whether the last query reported an error.
+	 *
+	 * @phpstan-impure
 	 */
 	private static function query_failed(): bool {
 		global $wpdb;
@@ -154,10 +191,21 @@ final class EmailLogPersonalData {
 	 * @return array<int, int> Log ID => booking ID.
 	 */
 	private static function bookings_of( array $ids ): array {
+		global $wpdb;
+
 		if ( array() === $ids ) {
 			return array();
 		}
+		// Read the contexts fresh: a failed load caches "no meta", and an
+		// entry whose context is not read must not count as "no booking".
+		foreach ( $ids as $id ) {
+			wp_cache_delete( $id, 'post_meta' );
+		}
+		$wpdb->last_error = '';
 		update_meta_cache( 'post', $ids );
+		if ( self::query_failed() ) {
+			return array_fill_keys( $ids, self::UNKNOWN_BOOKING );
+		}
 
 		$out    = array();
 		$by_doc = array();
