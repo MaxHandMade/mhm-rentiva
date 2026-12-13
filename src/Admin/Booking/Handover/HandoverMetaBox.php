@@ -117,6 +117,9 @@ final class HandoverMetaBox {
 	 * The box's content (without its outer wrapper), every part escaped.
 	 */
 	public static function render_html( int $booking_id ): string {
+		if ( \MHMRentiva\Admin\Booking\Legal\DocumentsMetaBox::unsaved( $booking_id ) ) {
+			return '<p class="description">' . esc_html( \MHMRentiva\Admin\Booking\Legal\DocumentsMetaBox::unsaved_notice() ) . '</p>';
+		}
 		$pickup = LegalRecord::latest( $booking_id, HandoverRecord::PICKUP );
 		$return = LegalRecord::latest( $booking_id, HandoverRecord::RETURN );
 		$status = Status::get( $booking_id );

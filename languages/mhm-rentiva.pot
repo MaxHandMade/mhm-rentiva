@@ -2611,6 +2611,10 @@ msgstr ""
 msgid "Not yet — issued from the Handover and return box."
 msgstr ""
 
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:125
+msgid "Save the booking first: documents are issued for a saved booking."
+msgstr ""
+
 #: src/Admin/Booking/Legal/DocumentsMetaBox.php:319
 msgid "Copy not given"
 msgstr ""

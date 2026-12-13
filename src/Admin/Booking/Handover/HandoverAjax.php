@@ -72,6 +72,9 @@ final class HandoverAjax {
 		if ( $booking_id <= 0 || ! current_user_can( 'edit_post', $booking_id ) ) {
 			return;
 		}
+		if ( DocumentsMetaBox::unsaved( $booking_id ) ) {
+			wp_send_json_error( array( 'message' => DocumentsMetaBox::unsaved_notice() ) );
+		}
 		$request = VerifiedRequest::from( $_POST );
 		$raw     = (string) $request->raw( 'fields' );
 		if ( strlen( $raw ) > self::FIELDS_MAX_BYTES ) {
@@ -130,6 +133,9 @@ final class HandoverAjax {
 		$booking_id = BookingActionGuard::authorize( DocumentsMetaBox::NONCE );
 		if ( $booking_id <= 0 || ! current_user_can( 'edit_post', $booking_id ) ) {
 			return;
+		}
+		if ( DocumentsMetaBox::unsaved( $booking_id ) ) {
+			wp_send_json_error( array( 'message' => DocumentsMetaBox::unsaved_notice() ) );
 		}
 		$doc_ids = array_map( 'sanitize_key', array_filter( VerifiedRequest::from( $_POST )->arr( 'doc_ids' ), 'is_string' ) );
 

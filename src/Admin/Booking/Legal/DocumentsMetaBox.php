@@ -111,7 +111,23 @@ final class DocumentsMetaBox {
 	/**
 	 * The box's content (without its outer wrapper), every part escaped.
 	 */
+	/**
+	 * A booking not saved yet (the "Add new" screen's auto-draft). A document
+	 * sealed there would lock a draft WordPress could never clean up, so the
+	 * boxes ask to save first and the endpoints refuse.
+	 */
+	public static function unsaved( int $booking_id ): bool {
+		return 'auto-draft' === get_post_status( $booking_id );
+	}
+
+	public static function unsaved_notice(): string {
+		return __( 'Save the booking first: documents are issued for a saved booking.', 'mhm-rentiva' );
+	}
+
 	public static function render_html( int $booking_id ): string {
+		if ( self::unsaved( $booking_id ) ) {
+			return '<p class="mhm-legal-docs__small">' . esc_html( self::unsaved_notice() ) . '</p>';
+		}
 		$html = '<p class="mhm-legal-docs__msg" role="status" aria-live="polite"></p>';
 		if ( ErasedBooking::is_erased( $booking_id ) ) {
 			$html .= '<p class="mhm-legal-docs__warn">' . esc_html( ErasedBooking::notice() ) . '</p>';
@@ -140,6 +156,9 @@ final class DocumentsMetaBox {
 		$booking_id = BookingActionGuard::authorize( self::NONCE );
 		if ( $booking_id <= 0 || ! current_user_can( 'edit_post', $booking_id ) ) {
 			return;
+		}
+		if ( self::unsaved( $booking_id ) ) {
+			wp_send_json_error( array( 'message' => self::unsaved_notice() ) );
 		}
 		$request = \MHMRentiva\Admin\Core\Security\VerifiedRequest::from( $_POST );
 		$method  = sanitize_key( $request->text( 'method' ) );
@@ -179,6 +198,9 @@ final class DocumentsMetaBox {
 		$booking_id = BookingActionGuard::authorize( self::NONCE );
 		if ( $booking_id <= 0 || ! current_user_can( 'edit_post', $booking_id ) ) {
 			return;
+		}
+		if ( self::unsaved( $booking_id ) ) {
+			wp_send_json_error( array( 'message' => self::unsaved_notice() ) );
 		}
 
 		// Before seal_online(): a refusal is not a sealing failure to report.

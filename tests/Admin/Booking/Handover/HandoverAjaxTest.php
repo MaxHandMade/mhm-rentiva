@@ -93,6 +93,27 @@ final class HandoverAjaxTest extends WP_Ajax_UnitTestCase
 		$this->assertSame(array(), LegalRecord::all($this->booking));
 	}
 
+	/**
+	 * The "Add new" screen holds an auto-draft: a record sealed there would
+	 * lock a draft WordPress could then never clean up. The boxes ask to save
+	 * first and the endpoints refuse.
+	 */
+	public function test_unsaved_booking_is_refused_and_the_boxes_ask_to_save_first(): void
+	{
+		wp_update_post(array( 'ID' => $this->booking, 'post_status' => 'auto-draft' ));
+
+		$response = $this->issue_request('pickup-1', array( 'email' ));
+
+		$this->assertFalse($response['success']);
+		$this->assertStringContainsString('Save the booking first', (string) ( $response['data']['message'] ?? '' ));
+		$this->assertSame(array(), LegalRecord::all($this->booking));
+
+		$ho = \MHMRentiva\Admin\Booking\Handover\HandoverMetaBox::render_html($this->booking);
+		$this->assertStringContainsString('Save the booking first', $ho);
+		$this->assertStringNotContainsString('data-mhm-handover-form', $ho);
+		$this->assertStringContainsString('Save the booking first', DocumentsMetaBox::render_html($this->booking));
+	}
+
 	public function test_issue_over_ajax_seals_and_sends(): void
 	{
 		$response = $this->issue_request('pickup-1', array( 'email' ));

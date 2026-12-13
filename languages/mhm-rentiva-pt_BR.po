@@ -17340,6 +17340,10 @@ msgstr "categoria não verificada"
 msgid "Not yet — issued from the Handover and return box."
 msgstr "Ainda não — emitido na caixa «Entrega e devolução»."
 
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:125
+msgid "Save the booking first: documents are issued for a saved booking."
+msgstr "Salve a reserva primeiro: os documentos são emitidos para uma reserva salva."
+
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:154
 msgid "The booking changed after the renter accepted the agreement, and the list of changes could not be stored. Do not hand over this copy; try again."
 msgstr "A reserva mudou depois que o locatário aceitou o contrato e a lista de alterações não pôde ser salva. Não entregue esta cópia; tente novamente."
