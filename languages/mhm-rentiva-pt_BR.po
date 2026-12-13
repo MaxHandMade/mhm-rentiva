@@ -17,6 +17,7 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: mhm-rentiva.php mhm-rentiva.php:628 src/Admin/About/Tabs/GeneralTab.php:128 src/Admin/About/Tabs/GeneralTab.php:268 src/Admin/Utilities/Menu/Menu.php:30 src/Admin/Utilities/Menu/Menu.php:31 src-react/admin/dashboard/DashboardPage.jsx:71
+#: src/Admin/Frontend/Widgets/Elementor/ElementorIntegration.php:110 src/Blocks/BlockRegistry.php:542
 msgid "MHM Rentiva"
 msgstr "MHM Rentiva"
 
@@ -2222,8 +2223,10 @@ msgid "Customer Contact"
 msgstr "Contato com o cliente"
 
 #: src/Admin/Booking/Meta/BookingMeta.php:894
-msgid "Rentiva writes the status, payment and system rows itself."
-msgstr "O Rentiva registra automaticamente as linhas de status, pagamento e sistema."
+msgid "MHM Rentiva writes the status, payment and system rows itself."
+msgstr ""
+"O MHM Rentiva registra automaticamente as linhas de status, pagamento e "
+"sistema."
 
 #: src/Admin/Booking/Meta/BookingMeta.php:909 src/Admin/Privacy/BookingExporter.php:120
 msgid "History"
@@ -5968,8 +5971,15 @@ msgid "Preview: the notice a customer will see."
 msgstr "Pré-visualização: o aviso que o cliente verá."
 
 #: src/Admin/Frontend/Shortcodes/Account/UserDashboard.php:102
-msgid "Rentiva: this customer dashboard is deprecated and will be removed in 7.0. Remove the shortcode, block or widget from this page; customers use the WooCommerce account page instead. Only administrators see this notice."
-msgstr "Rentiva: este painel do cliente está obsoleto e será removido na versão 7.0. Remova o shortcode, bloco ou widget desta página; os clientes passam a usar a página de conta do WooCommerce. Somente administradores veem este aviso."
+msgid ""
+"MHM Rentiva: this customer dashboard is deprecated and will be removed in "
+"7.0. Remove the shortcode, block or widget from this page; customers use the "
+"WooCommerce account page instead. Only administrators see this notice."
+msgstr ""
+"MHM Rentiva: este painel do cliente está obsoleto e será removido na versão "
+"7.0. Remova o shortcode, bloco ou widget desta página; os clientes passam a "
+"usar a página de conta do WooCommerce. Somente administradores veem este "
+"aviso."
 
 #: src/Admin/Frontend/Shortcodes/Account/UserDashboard.php:139
 msgid "Your account has moved. Everything you had here — bookings, favorites and payments — is now on your account page."
@@ -8051,10 +8061,6 @@ msgstr "Cor do botão ao passar o mouse"
 msgid "Displays contact form."
 msgstr "Exibe o formulário de contato."
 
-#: src/Admin/Frontend/Widgets/Elementor/ElementorIntegration.php:110 src/Blocks/BlockRegistry.php:542
-msgid "Rentiva"
-msgstr "Rentiva"
-
 #: src/Admin/Frontend/Widgets/Elementor/FeaturedVehiclesWidget.php:28 src/Admin/Settings/ShortcodePages/ShortcodePageActions.php:121
 msgid "Featured Vehicles"
 msgstr "Veículos em destaque"
@@ -8544,8 +8550,8 @@ msgid "Refund not attempted: this request was not attributed to a user allowed t
 msgstr "Reembolso não tentado: esta solicitação não foi atribuída a um usuário com permissão para movimentar valores."
 
 #: src/Admin/Payment/Refunds/Service.php:386
-msgid "Refund processed from Rentiva panel"
-msgstr "Reembolso processado pelo painel do Rentiva"
+msgid "Refund processed from MHM Rentiva panel"
+msgstr "Reembolso processado pelo painel do MHM Rentiva"
 
 #: src/Admin/Payment/Refunds/Service.php:409
 msgid "Failed to create WooCommerce refund"
@@ -8838,8 +8844,20 @@ msgid "Your booking is received"
 msgstr "Sua reserva foi recebida"
 
 #: src/Admin/Payment/WooCommerce/CheckoutJourney.php:405
-msgid "Your cart or checkout page uses a WooCommerce block. Rentiva shows the classic cart, and the classic checkout whenever a booking is in the cart, so the booking steps and the payment-type choice keep working. An order without a booking still uses the Checkout block. To keep the Cart block, turn off \"Classic cart page\" in the Payment tab of the Rentiva settings."
-msgstr "Sua página de carrinho ou de finalização de compra usa um bloco do WooCommerce. O Rentiva exibe o carrinho clássico, e a finalização de compra clássica sempre que houver uma reserva no carrinho, para que as etapas da reserva e a escolha do tipo de pagamento continuem funcionando. Um pedido sem reserva continua usando o bloco de finalização de compra. Para manter o bloco do carrinho, desative \"Página de carrinho clássica\" na aba Pagamento das configurações do Rentiva."
+msgid ""
+"Your cart or checkout page uses a WooCommerce block. MHM Rentiva shows the "
+"classic cart, and the classic checkout whenever a booking is in the cart, so "
+"the booking steps and the payment-type choice keep working. An order without "
+"a booking still uses the Checkout block. To keep the Cart block, turn off "
+"\"Classic cart page\" in the Payment tab of the MHM Rentiva settings."
+msgstr ""
+"Sua página de carrinho ou de finalização de compra usa um bloco do "
+"WooCommerce. O MHM Rentiva exibe o carrinho clássico, e a finalização de "
+"compra clássica sempre que houver uma reserva no carrinho, para que as "
+"etapas da reserva e a escolha do tipo de pagamento continuem funcionando. Um "
+"pedido sem reserva continua usando o bloco de finalização de compra. Para "
+"manter o bloco do carrinho, desative \"Página de carrinho clássica\" na aba "
+"Pagamento das configurações do MHM Rentiva."
 
 #: src/Admin/Payment/WooCommerce/CheckoutJourney.php:407
 msgid "Got it, do not show this again"
@@ -9108,8 +9126,12 @@ msgid "Payment method refused: cash on delivery is not available for a booking. 
 msgstr "Método de pagamento recusado: o pagamento na entrega não está disponível para reservas. Nenhuma reserva foi feita e nenhum pagamento foi cobrado."
 
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2730
-msgid "Rentiva booking created from the block checkout. The customer could not change the payment type there."
-msgstr "Reserva do Rentiva criada a partir da finalização de compra em blocos. O cliente não pôde alterar o tipo de pagamento ali."
+msgid ""
+"MHM Rentiva booking created from the block checkout. The customer could not "
+"change the payment type there."
+msgstr ""
+"Reserva do MHM Rentiva criada a partir da finalização de compra em blocos. O "
+"cliente não pôde alterar o tipo de pagamento ali."
 
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2895
 msgid "Cash on delivery is not offered for rentals, and no other payment method is set up yet. Please contact us to complete your booking."
@@ -9406,12 +9428,12 @@ msgid "No logs found in Trash."
 msgstr "Nenhum registro encontrado na lixeira."
 
 #: src/Admin/PostTypes/Maintenance/AutoCancel.php:89
-msgid "Every 5 Minutes (Rentiva)"
-msgstr "A cada 5 minutos (Rentiva)"
+msgid "Every 5 Minutes (MHM Rentiva)"
+msgstr "A cada 5 minutos (MHM Rentiva)"
 
 #: src/Admin/PostTypes/Maintenance/AutoCancel.php:96 src/Admin/PostTypes/Maintenance/AutoComplete.php:32
-msgid "Every 15 Minutes (Rentiva)"
-msgstr "A cada 15 minutos (Rentiva)"
+msgid "Every 15 Minutes (MHM Rentiva)"
+msgstr "A cada 15 minutos (MHM Rentiva)"
 
 #. translators: 1: the custom cron schedule slug that is missing, 2: the schedule slugs that ARE registered.
 #: src/Admin/PostTypes/Maintenance/AutoCancel.php:122
@@ -10690,8 +10712,8 @@ msgid "theme color palette (theme.json: %s)"
 msgstr "paleta de cores do tema (theme.json: %s)"
 
 #: src/Admin/Settings/Groups/FrontendColorsSection.php:156
-msgid "Rentiva default"
-msgstr "Padrão do Rentiva"
+msgid "MHM Rentiva default"
+msgstr "Padrão do MHM Rentiva"
 
 #. translators: %s: filter hook name
 #: src/Admin/Settings/Groups/FrontendColorsSection.php:163
@@ -11886,16 +11908,26 @@ msgid "Setup Wizard"
 msgstr "Assistente de configuração"
 
 #: src/Admin/Setup/SetupWizard.php:162
-msgid "Follow the steps below to prepare Rentiva on a fresh WordPress installation. You can re-open this wizard later from the MHM Rentiva menu."
-msgstr "Siga as etapas abaixo para preparar o Rentiva em uma nova instalação do WordPress. Você pode reabrir este assistente mais tarde pelo menu MHM Rentiva."
+msgid ""
+"Follow the steps below to prepare MHM Rentiva on a fresh WordPress "
+"installation. You can re-open this wizard later from the MHM Rentiva menu."
+msgstr ""
+"Siga as etapas abaixo para preparar o MHM Rentiva em uma nova instalação do "
+"WordPress. Você pode reabrir este assistente mais tarde pelo menu MHM "
+"Rentiva."
 
 #: src/Admin/Setup/SetupWizard.php:226
 msgid "Step 1: System Requirements"
 msgstr "Etapa 1: Requisitos do sistema"
 
 #: src/Admin/Setup/SetupWizard.php:227
-msgid "We scanned your WordPress environment to ensure Rentiva can run reliably. Resolve any item marked as required before continuing."
-msgstr "Verificamos seu ambiente WordPress para garantir que o Rentiva funcione de forma confiável. Resolva qualquer item marcado como obrigatório antes de continuar."
+msgid ""
+"We scanned your WordPress environment to ensure MHM Rentiva can run "
+"reliably. Resolve any item marked as required before continuing."
+msgstr ""
+"Verificamos seu ambiente WordPress para garantir que o MHM Rentiva funcione "
+"de forma confiável. Resolva qualquer item marcado como obrigatório antes de "
+"continuar."
 
 #: src/Admin/Setup/SetupWizard.php:232
 msgid "Requirement"
@@ -11922,8 +11954,14 @@ msgid "Step 2: Required Pages"
 msgstr "Etapa 2: Páginas obrigatórias"
 
 #: src/Admin/Setup/SetupWizard.php:270
-msgid "Rentiva uses dedicated WordPress pages for booking, confirmation and customer account screens. Create missing pages automatically or link existing ones."
-msgstr "O Rentiva usa páginas dedicadas do WordPress para as telas de reserva, confirmação e conta do cliente. Crie automaticamente as páginas ausentes ou vincule páginas existentes."
+msgid ""
+"MHM Rentiva uses dedicated WordPress pages for booking, confirmation and "
+"customer account screens. Create missing pages automatically or link "
+"existing ones."
+msgstr ""
+"O MHM Rentiva usa páginas dedicadas do WordPress para as telas de reserva, "
+"confirmação e conta do cliente. Crie automaticamente as páginas ausentes ou "
+"vincule páginas existentes."
 
 #: src/Admin/Setup/SetupWizard.php:275 src-react/admin/contact-messages/ContactMessagesList.jsx:262 src-react/admin/customers/components/Pagination.jsx:17 src-react/admin/shortcode-pages/components/ShortcodeTable.jsx:14
 msgid "Page"

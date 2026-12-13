@@ -99,7 +99,7 @@ final class UserDashboard {
 		if (! is_admin() && current_user_can('manage_options')) {
 			$html .= sprintf(
 				'<div class="mhm-rentiva-retired-dashboard__admin"><p>%s</p></div>',
-				esc_html__('Rentiva: this customer dashboard is deprecated and will be removed in 7.0. Remove the shortcode, block or widget from this page; customers use the WooCommerce account page instead. Only administrators see this notice.', 'mhm-rentiva')
+				esc_html__('MHM Rentiva: this customer dashboard is deprecated and will be removed in 7.0. Remove the shortcode, block or widget from this page; customers use the WooCommerce account page instead. Only administrators see this notice.', 'mhm-rentiva')
 			);
 			$role  = 'admin';
 		}

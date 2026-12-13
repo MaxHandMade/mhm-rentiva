@@ -22,6 +22,8 @@ msgstr ""
 #: src/Admin/Utilities/Menu/Menu.php:30
 #: src/Admin/Utilities/Menu/Menu.php:31
 #: src-react/admin/dashboard/DashboardPage.jsx:63
+#: src/Admin/Frontend/Widgets/Elementor/ElementorIntegration.php:110
+#: src/Blocks/BlockRegistry.php:542
 msgid "MHM Rentiva"
 msgstr ""
 
@@ -3998,7 +4000,7 @@ msgid "Customer Contact"
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingMeta.php:894
-msgid "Rentiva writes the status, payment and system rows itself."
+msgid "MHM Rentiva writes the status, payment and system rows itself."
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingMeta.php:909
@@ -8296,7 +8298,10 @@ msgid "Preview: the notice a customer will see."
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/Account/UserDashboard.php:102
-msgid "Rentiva: this customer dashboard is deprecated and will be removed in 7.0. Remove the shortcode, block or widget from this page; customers use the WooCommerce account page instead. Only administrators see this notice."
+msgid ""
+"MHM Rentiva: this customer dashboard is deprecated and will be removed in "
+"7.0. Remove the shortcode, block or widget from this page; customers use the "
+"WooCommerce account page instead. Only administrators see this notice."
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/Account/UserDashboard.php:139
@@ -10861,11 +10866,6 @@ msgstr ""
 msgid "Displays contact form."
 msgstr ""
 
-#: src/Admin/Frontend/Widgets/Elementor/ElementorIntegration.php:110
-#: src/Blocks/BlockRegistry.php:542
-msgid "Rentiva"
-msgstr ""
-
 #: src/Admin/Frontend/Widgets/Elementor/FeaturedVehiclesWidget.php:28
 #: src/Admin/Settings/ShortcodePages/ShortcodePageActions.php:121
 msgid "Featured Vehicles"
@@ -11534,7 +11534,7 @@ msgid "Refund not attempted: this request was not attributed to a user allowed t
 msgstr ""
 
 #: src/Admin/Payment/Refunds/Service.php:670
-msgid "Refund processed from Rentiva panel"
+msgid "Refund processed from MHM Rentiva panel"
 msgstr ""
 
 #: src/Admin/Payment/Refunds/Service.php:693
@@ -11865,7 +11865,12 @@ msgid "Your booking is received"
 msgstr ""
 
 #: src/Admin/Payment/WooCommerce/CheckoutJourney.php:427
-msgid "Your cart or checkout page uses a WooCommerce block. Rentiva shows the classic cart, and the classic checkout whenever a booking is in the cart, so the booking steps and the payment-type choice keep working. An order without a booking still uses the Checkout block. To keep the Cart block, turn off \"Classic cart page\" in the Payment tab of the Rentiva settings."
+msgid ""
+"Your cart or checkout page uses a WooCommerce block. MHM Rentiva shows the "
+"classic cart, and the classic checkout whenever a booking is in the cart, so "
+"the booking steps and the payment-type choice keep working. An order without "
+"a booking still uses the Checkout block. To keep the Cart block, turn off "
+"\"Classic cart page\" in the Payment tab of the MHM Rentiva settings."
 msgstr ""
 
 #: src/Admin/Payment/WooCommerce/CheckoutJourney.php:429
@@ -12168,7 +12173,9 @@ msgid "Payment method refused: cash on delivery is not available for a booking. 
 msgstr ""
 
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3065
-msgid "Rentiva booking created from the block checkout. The customer could not change the payment type there."
+msgid ""
+"MHM Rentiva booking created from the block checkout. The customer could not "
+"change the payment type there."
 msgstr ""
 
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3230
@@ -12493,12 +12500,12 @@ msgid "No logs found in Trash."
 msgstr ""
 
 #: src/Admin/PostTypes/Maintenance/AutoCancel.php:89
-msgid "Every 5 Minutes (Rentiva)"
+msgid "Every 5 Minutes (MHM Rentiva)"
 msgstr ""
 
 #: src/Admin/PostTypes/Maintenance/AutoCancel.php:96
 #: src/Admin/PostTypes/Maintenance/AutoComplete.php:32
-msgid "Every 15 Minutes (Rentiva)"
+msgid "Every 15 Minutes (MHM Rentiva)"
 msgstr ""
 
 #. translators: 1: the custom cron schedule slug that is missing, 2: the schedule slugs that ARE registered.
@@ -14038,7 +14045,7 @@ msgid "theme color palette (theme.json: %s)"
 msgstr ""
 
 #: src/Admin/Settings/Groups/FrontendColorsSection.php:156
-msgid "Rentiva default"
+msgid "MHM Rentiva default"
 msgstr ""
 
 #. translators: %s: filter hook name
@@ -15264,7 +15271,9 @@ msgid "Setup Wizard"
 msgstr ""
 
 #: src/Admin/Setup/SetupWizard.php:162
-msgid "Follow the steps below to prepare Rentiva on a fresh WordPress installation. You can re-open this wizard later from the MHM Rentiva menu."
+msgid ""
+"Follow the steps below to prepare MHM Rentiva on a fresh WordPress "
+"installation. You can re-open this wizard later from the MHM Rentiva menu."
 msgstr ""
 
 #: src/Admin/Setup/SetupWizard.php:226
@@ -15272,7 +15281,9 @@ msgid "Step 1: System Requirements"
 msgstr ""
 
 #: src/Admin/Setup/SetupWizard.php:227
-msgid "We scanned your WordPress environment to ensure Rentiva can run reliably. Resolve any item marked as required before continuing."
+msgid ""
+"We scanned your WordPress environment to ensure MHM Rentiva can run "
+"reliably. Resolve any item marked as required before continuing."
 msgstr ""
 
 #: src/Admin/Setup/SetupWizard.php:232
@@ -15300,7 +15311,10 @@ msgid "Step 2: Required Pages"
 msgstr ""
 
 #: src/Admin/Setup/SetupWizard.php:270
-msgid "Rentiva uses dedicated WordPress pages for booking, confirmation and customer account screens. Create missing pages automatically or link existing ones."
+msgid ""
+"MHM Rentiva uses dedicated WordPress pages for booking, confirmation and "
+"customer account screens. Create missing pages automatically or link "
+"existing ones."
 msgstr ""
 
 #: src/Admin/Setup/SetupWizard.php:275

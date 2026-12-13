@@ -86,14 +86,14 @@ final class AutoCancel {
 		if (! isset($schedules['mhmrentiva_5min'])) {
 			$schedules['mhmrentiva_5min'] = array(
 				'interval' => 300, // 5 min
-				'display'  => __('Every 5 Minutes (Rentiva)', 'mhm-rentiva'),
+				'display'  => __('Every 5 Minutes (MHM Rentiva)', 'mhm-rentiva'),
 			);
 		}
 
 		if (! isset($schedules['mhmrentiva_15min'])) {
 			$schedules['mhmrentiva_15min'] = array(
 				'interval' => 900, // 15 min
-				'display'  => __('Every 15 Minutes (Rentiva)', 'mhm-rentiva'),
+				'display'  => __('Every 15 Minutes (MHM Rentiva)', 'mhm-rentiva'),
 			);
 		}
 

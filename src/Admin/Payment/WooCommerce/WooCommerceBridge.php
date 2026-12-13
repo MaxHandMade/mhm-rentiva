@@ -3062,7 +3062,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			$order->update_meta_data('_mhmrentiva_wc_payment_type', reset($types));
 			$order->update_meta_data('_mhmrentiva_booking_payment_type', reset($types));
 		}
-		$order->add_order_note(__('Rentiva booking created from the block checkout. The customer could not change the payment type there.', 'mhm-rentiva'));
+		$order->add_order_note(__('MHM Rentiva booking created from the block checkout. The customer could not change the payment type there.', 'mhm-rentiva'));
 		$order->save();
 	}
 

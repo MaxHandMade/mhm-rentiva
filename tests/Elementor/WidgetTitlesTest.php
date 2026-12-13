@@ -63,7 +63,7 @@ final class WidgetTitlesTest extends WP_UnitTestCase
 			public function add_category( string $slug, array $args, int $pos = 0 ): void { $this->cats[ $slug ] = $args; }
 		};
 		\MHMRentiva\Admin\Frontend\Widgets\Elementor\ElementorIntegration::register_category( $mgr );
-		$this->assertSame( 'Rentiva', $mgr->cats['mhm-rentiva']['title'] ?? null );
+		$this->assertSame( 'MHM Rentiva', $mgr->cats['mhm-rentiva']['title'] ?? null );
 	}
 
 	public function test_order_label_uses_sort_direction_context_in_js_blocks(): void

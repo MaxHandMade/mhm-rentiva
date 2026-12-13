@@ -153,7 +153,7 @@ final class FrontendColorsSection {
 				return sprintf( __( 'theme color palette (theme.json: %s)', 'mhm-rentiva' ), $label );
 
 			case 'default':
-				return __( 'Rentiva default', 'mhm-rentiva' );
+				return __( 'MHM Rentiva default', 'mhm-rentiva' );
 
 			case 'custom':
 				return __( 'Custom color', 'mhm-rentiva' );

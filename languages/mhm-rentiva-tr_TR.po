@@ -20,6 +20,8 @@ msgstr ""
 #: src/Admin/About/Tabs/GeneralTab.php:268 src/Admin/Utilities/Menu/Menu.php:30
 #: src/Admin/Utilities/Menu/Menu.php:31
 #: src-react/admin/dashboard/DashboardPage.jsx:71
+#: src/Admin/Frontend/Widgets/Elementor/ElementorIntegration.php:110
+#: src/Blocks/BlockRegistry.php:542
 msgid "MHM Rentiva"
 msgstr "MHM Rentiva"
 
@@ -3001,8 +3003,8 @@ msgid "Customer Contact"
 msgstr "Müşteri iletişimi"
 
 #: src/Admin/Booking/Meta/BookingMeta.php:894
-msgid "Rentiva writes the status, payment and system rows itself."
-msgstr "Durum, ödeme ve sistem satırlarını Rentiva kendisi yazar."
+msgid "MHM Rentiva writes the status, payment and system rows itself."
+msgstr "Durum, ödeme ve sistem satırlarını MHM Rentiva kendisi yazar."
 
 #: src/Admin/Booking/Meta/BookingMeta.php:909
 #: src/Admin/Privacy/BookingExporter.php:120
@@ -7487,12 +7489,12 @@ msgstr "Önizleme: müşterinin göreceği bildirim."
 
 #: src/Admin/Frontend/Shortcodes/Account/UserDashboard.php:102
 msgid ""
-"Rentiva: this customer dashboard is deprecated and will be removed in 7.0. "
-"Remove the shortcode, block or widget from this page; customers use the "
+"MHM Rentiva: this customer dashboard is deprecated and will be removed in "
+"7.0. Remove the shortcode, block or widget from this page; customers use the "
 "WooCommerce account page instead. Only administrators see this notice."
 msgstr ""
-"Rentiva: bu müşteri başlangıç ekranı kullanımdan kaldırılmıştır ve 7.0'da "
-"silinecektir. Kısa kodu, bloğu ya da bileşeni bu sayfadan kaldırın; "
+"MHM Rentiva: bu müşteri başlangıç ekranı kullanımdan kaldırılmıştır ve "
+"7.0'da silinecektir. Kısa kodu, bloğu ya da bileşeni bu sayfadan kaldırın; "
 "müşteriler bunun yerine WooCommerce hesap sayfasını kullanır. Bu uyarıyı "
 "yalnız yöneticiler görür."
 
@@ -10089,11 +10091,6 @@ msgstr "Düğme vurgu rengi"
 msgid "Displays contact form."
 msgstr "İletişim formunu görüntüler."
 
-#: src/Admin/Frontend/Widgets/Elementor/ElementorIntegration.php:110
-#: src/Blocks/BlockRegistry.php:542
-msgid "Rentiva"
-msgstr "Rentiva"
-
 #: src/Admin/Frontend/Widgets/Elementor/FeaturedVehiclesWidget.php:28
 #: src/Admin/Settings/ShortcodePages/ShortcodePageActions.php:121
 msgid "Featured Vehicles"
@@ -10691,8 +10688,8 @@ msgstr ""
 "atfedilmedi."
 
 #: src/Admin/Payment/Refunds/Service.php:386
-msgid "Refund processed from Rentiva panel"
-msgstr "Rentiva panosundan işlenen iade"
+msgid "Refund processed from MHM Rentiva panel"
+msgstr "MHM Rentiva panosundan işlenen iade"
 
 #: src/Admin/Payment/Refunds/Service.php:409
 msgid "Failed to create WooCommerce refund"
@@ -10730,17 +10727,18 @@ msgstr "Rezervasyonunuz alındı"
 
 #: src/Admin/Payment/WooCommerce/CheckoutJourney.php:405
 msgid ""
-"Your cart or checkout page uses a WooCommerce block. Rentiva shows the "
+"Your cart or checkout page uses a WooCommerce block. MHM Rentiva shows the "
 "classic cart, and the classic checkout whenever a booking is in the cart, so "
 "the booking steps and the payment-type choice keep working. An order without "
 "a booking still uses the Checkout block. To keep the Cart block, turn off "
-"\"Classic cart page\" in the Payment tab of the Rentiva settings."
+"\"Classic cart page\" in the Payment tab of the MHM Rentiva settings."
 msgstr ""
 "Sepet veya ödeme sayfanız bir WooCommerce bloğu kullanıyor. Rezervasyon "
-"adımları ve ödeme türü seçimi çalışsın diye Rentiva klasik sepeti, sepette "
-"rezervasyon olduğunda da klasik ödeme sayfasını gösterir. Rezervasyonsuz bir "
-"sipariş yine Ödeme bloğunu kullanır. Sepet bloğunu korumak için Rentiva "
-"ayarlarının Ödeme sekmesinde \"Klasik sepet sayfası\" seçeneğini kapatın."
+"adımları ve ödeme türü seçimi çalışsın diye MHM Rentiva klasik sepeti, "
+"sepette rezervasyon olduğunda da klasik ödeme sayfasını gösterir. "
+"Rezervasyonsuz bir sipariş yine Ödeme bloğunu kullanır. Sepet bloğunu "
+"korumak için MHM Rentiva ayarlarının Ödeme sekmesinde \"Klasik sepet "
+"sayfası\" seçeneğini kapatın."
 
 #: src/Admin/Payment/WooCommerce/CheckoutJourney.php:407
 msgid "Got it, do not show this again"
@@ -11075,10 +11073,10 @@ msgstr ""
 
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2730
 msgid ""
-"Rentiva booking created from the block checkout. The customer could not "
+"MHM Rentiva booking created from the block checkout. The customer could not "
 "change the payment type there."
 msgstr ""
-"Rentiva rezervasyonu blok ödeme sayfasından oluşturuldu. Müşteri ödeme "
+"MHM Rentiva rezervasyonu blok ödeme sayfasından oluşturuldu. Müşteri ödeme "
 "türünü orada değiştiremedi."
 
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2895
@@ -11442,13 +11440,13 @@ msgid "No logs found in Trash."
 msgstr "Çöp kutusunda günlük bulunamadı."
 
 #: src/Admin/PostTypes/Maintenance/AutoCancel.php:89
-msgid "Every 5 Minutes (Rentiva)"
-msgstr "Her 5 dakikada bir (Rentiva)"
+msgid "Every 5 Minutes (MHM Rentiva)"
+msgstr "Her 5 dakikada bir (MHM Rentiva)"
 
 #: src/Admin/PostTypes/Maintenance/AutoCancel.php:96
 #: src/Admin/PostTypes/Maintenance/AutoComplete.php:32
-msgid "Every 15 Minutes (Rentiva)"
-msgstr "Her 15 dakikada bir (Rentiva)"
+msgid "Every 15 Minutes (MHM Rentiva)"
+msgstr "Her 15 dakikada bir (MHM Rentiva)"
 
 #. translators: 1: the custom cron schedule slug that is missing, 2: the schedule slugs that ARE registered.
 #: src/Admin/PostTypes/Maintenance/AutoCancel.php:122
@@ -12975,8 +12973,8 @@ msgid "theme color palette (theme.json: %s)"
 msgstr "tema renk paleti (theme.json: %s)"
 
 #: src/Admin/Settings/Groups/FrontendColorsSection.php:156
-msgid "Rentiva default"
-msgstr "Rentiva varsayılanı"
+msgid "MHM Rentiva default"
+msgstr "MHM Rentiva varsayılanı"
 
 #. translators: %s: filter hook name
 #: src/Admin/Settings/Groups/FrontendColorsSection.php:163
@@ -14317,11 +14315,11 @@ msgstr "Kurulum sihirbazı"
 
 #: src/Admin/Setup/SetupWizard.php:162
 msgid ""
-"Follow the steps below to prepare Rentiva on a fresh WordPress installation. "
-"You can re-open this wizard later from the MHM Rentiva menu."
+"Follow the steps below to prepare MHM Rentiva on a fresh WordPress "
+"installation. You can re-open this wizard later from the MHM Rentiva menu."
 msgstr ""
-"Yeni bir WordPress kurulumunda Rentiva'yı hazırlamak için aşağıdaki adımları "
-"izleyin. Bu sihirbazı daha sonra MHM Rentiva menüsünden yeniden "
+"Yeni bir WordPress kurulumunda MHM Rentiva'yı hazırlamak için aşağıdaki "
+"adımları izleyin. Bu sihirbazı daha sonra MHM Rentiva menüsünden yeniden "
 "açabilirsiniz."
 
 #: src/Admin/Setup/SetupWizard.php:226
@@ -14330,11 +14328,12 @@ msgstr "Adım 1: sistem gereksinimleri"
 
 #: src/Admin/Setup/SetupWizard.php:227
 msgid ""
-"We scanned your WordPress environment to ensure Rentiva can run reliably. "
-"Resolve any item marked as required before continuing."
+"We scanned your WordPress environment to ensure MHM Rentiva can run "
+"reliably. Resolve any item marked as required before continuing."
 msgstr ""
-"Rentiva'nın güvenilir bir şekilde çalışabilmesi için WordPress ortamınızı "
-"taradık. Devam etmeden önce gerekli olarak işaretlenmiş tüm ögeleri çözün."
+"MHM Rentiva'nın güvenilir bir şekilde çalışabilmesi için WordPress "
+"ortamınızı taradık. Devam etmeden önce gerekli olarak işaretlenmiş tüm "
+"ögeleri çözün."
 
 #: src/Admin/Setup/SetupWizard.php:232
 msgid "Requirement"
@@ -14362,13 +14361,13 @@ msgstr "Adım 2: gerekli sayfalar"
 
 #: src/Admin/Setup/SetupWizard.php:270
 msgid ""
-"Rentiva uses dedicated WordPress pages for booking, confirmation and "
+"MHM Rentiva uses dedicated WordPress pages for booking, confirmation and "
 "customer account screens. Create missing pages automatically or link "
 "existing ones."
 msgstr ""
-"Rentiva, rezervasyon, onay ve müşteri hesabı ekranları için özel WordPress "
-"sayfaları kullanır. Eksik sayfaları otomatik olarak oluşturun veya mevcut "
-"sayfalara bağlantı verin."
+"MHM Rentiva, rezervasyon, onay ve müşteri hesabı ekranları için özel "
+"WordPress sayfaları kullanır. Eksik sayfaları otomatik olarak oluşturun veya "
+"mevcut sayfalara bağlantı verin."
 
 #: src/Admin/Setup/SetupWizard.php:275
 #: src-react/admin/contact-messages/ContactMessagesList.jsx:262
