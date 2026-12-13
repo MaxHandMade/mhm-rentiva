@@ -229,6 +229,41 @@ final class EmailLogPurgeLegalLockTest extends WP_UnitTestCase
 		}
 	}
 
+	public function test_due_rechecks_go_oldest_mark_first(): void
+	{
+		$locked = $this->booking(true);
+		$kept   = array();
+		for ($i = 0; $i < 3; $i++) {
+			$kept[] = $this->doc_log($locked);
+			update_post_meta(end($kept), EmailLogRetention::RECHECK_META, time() - 10);
+		}
+		// Its lock has ended since it was marked, longest ago of all.
+		$freed = $this->doc_log($this->booking(false));
+		update_post_meta($freed, EmailLogRetention::RECHECK_META, time() - 100);
+
+		// limit 1: pass two looks at one due entry; by ID it would be a kept one.
+		EmailLogRetention::purge(30, 1);
+
+		$this->assertNull(get_post($freed));
+	}
+
+	public function test_an_entry_that_cannot_be_deleted_moves_to_the_back_of_the_queue(): void
+	{
+		$stuck = $this->old_log(array());
+		update_post_meta($stuck, EmailLogRetention::RECHECK_META, time() - 100);
+		$next = $this->old_log(array());
+		update_post_meta($next, EmailLogRetention::RECHECK_META, time() - 50);
+		$block = static fn( $check, $post ) => $post instanceof \WP_Post && $post->ID === $stuck ? false : $check;
+		add_filter('pre_delete_post', $block, 10, 2);
+
+		EmailLogRetention::purge(30, 1);
+		EmailLogRetention::purge(30, 1);
+
+		remove_filter('pre_delete_post', $block, 10);
+		$this->assertNotNull(get_post($stuck));
+		$this->assertNull(get_post($next), 'the stuck entry does not hold the head of the queue');
+	}
+
 	public function test_only_deleted_entries_are_counted(): void
 	{
 		$entry = $this->old_log(array());

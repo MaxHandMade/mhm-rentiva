@@ -398,6 +398,8 @@ final class DatabaseCleaner {
 			'_mhmrentiva_privacy_erase_failed',
 			'_mhmrentiva_privacy_retained_at',
 			'_mhmrentiva_privacy_subject',
+			// E-mail log entry kept for a locked booking: when the age purge looks again.
+			'_mhmrentiva_purge_recheck_at',
 			'_mhmrentiva_read_at',
 			'_mhmrentiva_receipt_attachment_id',
 			'_mhmrentiva_receipt_note',

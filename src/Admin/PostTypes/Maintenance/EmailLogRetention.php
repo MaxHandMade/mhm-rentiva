@@ -77,8 +77,11 @@ final class EmailLogRetention {
 
 	/**
 	 * One purge pass. Fresh entries: until $limit are deleted. Due entries:
-	 * until $limit have been looked at. An entry that could not be marked or
-	 * deleted is stepped over by offset within the pass.
+	 * until $limit have been looked at, the longest-due first, so a recheck
+	 * sends an entry to the back of the queue and every due entry gets its
+	 * turn. An entry not deleted -- kept, or its deletion refused -- is
+	 * marked again and leaves the pass; one whose mark cannot be written is
+	 * stepped over by offset within the pass.
 	 *
 	 * @param string $threshold GMT date; entries written before it are old.
 	 * @param int    $limit     Budget.
@@ -89,7 +92,7 @@ final class EmailLogRetention {
 	private static function pass( string $threshold, int $limit, int $now, bool $due ): int {
 		$meta = $due
 			? array(
-				array(
+				'due' => array(
 					'key'     => self::RECHECK_META,
 					'value'   => $now,
 					'compare' => '<=',
@@ -106,6 +109,7 @@ final class EmailLogRetention {
 		$count   = 0;
 		$seen    = 0;
 		$skipped = 0;
+		$until   = $now + self::RECHECK_DAYS * DAY_IN_SECONDS;
 		for ( $batch = 0; $batch < self::MAX_BATCHES && $count < $limit && $seen < $limit * ( $due ? 1 : self::MAX_BATCHES ); $batch++ ) {
 			$q = new WP_Query(
 				array(
@@ -114,8 +118,10 @@ final class EmailLogRetention {
 					'fields'         => 'ids',
 					'posts_per_page' => $limit,
 					'offset'         => $skipped,
-					'orderby'        => 'ID',
-					'order'          => 'ASC',
+					'orderby'        => $due ? array(
+						'due' => 'ASC',
+						'ID'  => 'ASC',
+					) : array( 'ID' => 'ASC' ),
 					'no_found_rows'  => true,
 					'date_query'     => array(
 						array(
@@ -135,14 +141,9 @@ final class EmailLogRetention {
 			}
 			$seen += count( $ids );
 
-			$kept  = \MHMRentiva\Admin\Privacy\EmailLogPersonalData::retained_ids( $ids );
-			$until = $now + self::RECHECK_DAYS * DAY_IN_SECONDS;
+			$kept = \MHMRentiva\Admin\Privacy\EmailLogPersonalData::retained_ids( $ids );
 			foreach ( $kept as $pid ) {
-				update_post_meta( $pid, self::RECHECK_META, $until );
-				wp_cache_delete( $pid, 'post_meta' );
-				if ( (int) get_post_meta( $pid, self::RECHECK_META, true ) !== $until ) {
-					++$skipped;
-				}
+				$skipped += self::mark( $pid, $until ) ? 0 : 1;
 			}
 			foreach ( array_diff( $ids, $kept ) as $pid ) {
 				if ( $count >= $limit ) {
@@ -151,7 +152,8 @@ final class EmailLogRetention {
 				if ( wp_delete_post( $pid, true ) ) {
 					++$count;
 				} else {
-					++$skipped;
+					// Refused (a filter, a database error): to the back of the queue.
+					$skipped += self::mark( $pid, $until ) ? 0 : 1;
 				}
 			}
 
@@ -161,5 +163,18 @@ final class EmailLogRetention {
 		}
 
 		return $count;
+	}
+
+	/**
+	 * Mark an entry to be looked at again at $until; true when the mark reads back.
+	 *
+	 * @param int $post_id Log entry ID.
+	 * @param int $until   Unix time.
+	 */
+	private static function mark( int $post_id, int $until ): bool {
+		update_post_meta( $post_id, self::RECHECK_META, $until );
+		wp_cache_delete( $post_id, 'post_meta' );
+
+		return (int) get_post_meta( $post_id, self::RECHECK_META, true ) === $until;
 	}
 }
