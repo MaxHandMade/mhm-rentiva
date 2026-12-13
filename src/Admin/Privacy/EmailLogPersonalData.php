@@ -243,14 +243,14 @@ final class EmailLogPersonalData {
 		}
 		$bookings = get_posts(
 			array(
-				'post_type'        => 'mhmrentiva_booking',
-				'post_status'      => array_keys( get_post_stati() ),
-				'fields'           => 'ids',
-				'posts_per_page'   => -1,
-				'no_found_rows'    => true,
-				'suppress_filters' => true,
+				'post_type'      => 'mhmrentiva_booking',
+				'post_status'    => array_keys( get_post_stati() ),
+				'fields'         => 'ids',
+				'posts_per_page' => -1,
+				'no_found_rows'  => true,
+				// get_posts() already suppresses query filters by default.
 				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded: at most one page of document IDs, read once per eraser page.
-				'meta_query'       => $meta_query,
+				'meta_query'     => $meta_query,
 			)
 		);
 		if ( self::query_failed() ) {

@@ -530,16 +530,16 @@ final class RemainingSchedule {
 
 		$ids = get_posts(
 			array(
-				'post_type'        => 'mhmrentiva_booking',
-				'post_status'      => 'any',
-				'fields'           => 'ids',
-				'posts_per_page'   => -1,
-				'orderby'          => 'ID',
-				'order'            => 'ASC',
-				'suppress_filters' => true,
-				'no_found_rows'    => true,
+				'post_type'      => 'mhmrentiva_booking',
+				'post_status'    => 'any',
+				'fields'         => 'ids',
+				'posts_per_page' => -1,
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+				// get_posts() already suppresses query filters by default.
+				'no_found_rows'  => true,
 				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Once a day, from cron.
-				'meta_query'       => $query,
+				'meta_query'     => $query,
 			)
 		);
 
