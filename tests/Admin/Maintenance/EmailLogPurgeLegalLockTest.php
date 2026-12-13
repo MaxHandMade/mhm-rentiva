@@ -116,7 +116,7 @@ final class EmailLogPurgeLegalLockTest extends WP_UnitTestCase
 	public function test_an_entry_whose_document_cannot_be_mapped_is_kept(): void
 	{
 		$kept = $this->doc_log($this->booking(true), false);
-		$fail = static fn( $query ) => str_contains($query, '"doc_id":') ? 'SELECT ID FROM mhm_no_such_table_purge' : $query;
+		$fail = static fn( $query ) => str_contains($query, '"doc_id":') ? 'SELECT ID FROM mhmrentiva_no_such_table_purge' : $query;
 		global $wpdb;
 		$quiet = $wpdb->suppress_errors(true);
 		add_filter('query', $fail);
@@ -132,7 +132,7 @@ final class EmailLogPurgeLegalLockTest extends WP_UnitTestCase
 	{
 		$kept = $this->doc_log($this->booking(true));
 		wp_cache_delete($kept, 'post_meta');
-		$fail = static fn( $query ) => preg_match('/meta_key, meta_value FROM .* IN \(\s*' . $kept . '\s*\)/', $query) ? 'SELECT ID FROM mhm_no_such_table_purge' : $query;
+		$fail = static fn( $query ) => preg_match('/meta_key, meta_value FROM .* IN \(\s*' . $kept . '\s*\)/', $query) ? 'SELECT ID FROM mhmrentiva_no_such_table_purge' : $query;
 		global $wpdb;
 		$quiet = $wpdb->suppress_errors(true);
 		add_filter('query', $fail);
@@ -162,7 +162,7 @@ final class EmailLogPurgeLegalLockTest extends WP_UnitTestCase
 		$kept    = $this->doc_log($booking, false);
 		// The booking is found by its document; reading its document list then fails.
 		wp_cache_delete($booking, 'post_meta');
-		$fail = static fn( $query ) => preg_match('/meta_key, meta_value FROM .* IN \(\s*' . $booking . '\s*\)/', $query) ? 'SELECT ID FROM mhm_no_such_table_purge' : $query;
+		$fail = static fn( $query ) => preg_match('/meta_key, meta_value FROM .* IN \(\s*' . $booking . '\s*\)/', $query) ? 'SELECT ID FROM mhmrentiva_no_such_table_purge' : $query;
 		global $wpdb;
 		$quiet = $wpdb->suppress_errors(true);
 		add_filter('query', $fail);
