@@ -69,6 +69,22 @@ describe( 'customer table semantics', () => {
 		} );
 	} );
 
+	// K4 (K2 PR 5): the row opens with the mouse only; the name is the
+	// keyboard's way in -- a real button that says whether the panel is open.
+	test( 'the customer name is a button that opens the row panel', () => {
+		const { onRowClick } = renderTable( { panelId: 2 } );
+
+		const ayse = screen.getByRole( 'button', { name: 'Ayşe Kaya' } );
+		expect( ayse.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
+		expect( screen.getByRole( 'button', { name: 'Burak Demir' } ).getAttribute( 'aria-expanded' ) ).toBe( 'true' );
+
+		ayse.focus();
+		expect( ayse.ownerDocument.activeElement ).toBe( ayse );
+		fireEvent.click( ayse );
+		expect( onRowClick ).toHaveBeenCalledTimes( 1 );
+		expect( onRowClick ).toHaveBeenCalledWith( 1 );
+	} );
+
 	test( 'the sort control is a button that asks for its column', () => {
 		const { onSort } = renderTable();
 		fireEvent.click( screen.getByRole( 'button', { name: 'Customer' } ) );

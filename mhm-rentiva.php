@@ -634,19 +634,30 @@ add_action(
 	}
 );
 
-// When new blog is created in Multisite
-add_action(
-	'wpmu_new_blog',
-	function ($blog_id) {
-		if (is_plugin_active_for_network('mhm-rentiva/mhm-rentiva.php')) {
-			switch_to_blog($blog_id);
-			mhmrentiva_single_site_activation();
-			restore_current_blog();
-		}
-	},
-	10,
-	1
-);
+/**
+ * Set up a new site of the network when the plugin is network-active.
+ *
+ * On wp_initialize_site at priority 11: core creates the site's tables at 10
+ * (ms-default-filters.php). Replaces the wpmu_new_blog listener, deprecated
+ * since WordPress 5.1.0 (K3, K2 PR 5).
+ *
+ * @param WP_Site       $new_site The site just inserted.
+ * @param callable|null $set_up   The per-site set-up; tests inject one (the hook passes one argument).
+ */
+function mhmrentiva_on_new_site($new_site, ?callable $set_up = null): void
+{
+	if (! $new_site instanceof WP_Site || ! is_plugin_active_for_network('mhm-rentiva/mhm-rentiva.php')) {
+		return;
+	}
+
+	switch_to_blog( (int) $new_site->blog_id);
+	try {
+		null === $set_up ? mhmrentiva_single_site_activation() : $set_up();
+	} finally {
+		restore_current_blog();
+	}
+}
+add_action('wp_initialize_site', 'mhmrentiva_on_new_site', 11, 1);
 
 // Register ShortcodeServiceProvider (Singleton)
 if (class_exists('MHMRentiva\\Admin\\Core\\ShortcodeServiceProvider')) {

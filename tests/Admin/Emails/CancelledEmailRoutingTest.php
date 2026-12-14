@@ -216,6 +216,50 @@ final class CancelledEmailRoutingTest extends WP_UnitTestCase
         );
     }
 
+    /** @return array<int, string> Subjects of every mail that reached the admin. */
+    private function admin_subjects(): array
+    {
+        $admin    = (string) get_option('admin_email');
+        $subjects = array();
+        foreach ($this->mails as $m) {
+            if (in_array($admin, (array) $m['to'], true)) {
+                $subjects[] = (string) $m['subject'];
+            }
+        }
+        return $subjects;
+    }
+
+    /**
+     * G11b (K2 PR 5): one cancellation through the handler tells the admin
+     * once -- its own "[ADMIN] Booking Cancelled" copy, not that plus the
+     * generic "status changed" e-mail.
+     */
+    public function test_cancel_booking_tells_the_admin_once(): void
+    {
+        $id = $this->booking(Status::CONFIRMED);
+
+        CancellationHandler::cancel_booking($id, 0, '', true, false, 'admin_deposit');
+
+        $this->assertNotContains('booking_status_changed_admin', $this->admin_keys());
+        $this->assertCount(1, $this->admin_subjects(), implode(' | ', $this->admin_subjects()));
+    }
+
+    /**
+     * The handler's admin copy has gates of its own (no customer address on
+     * the booking): when it does not go out, the generic admin notice still
+     * does -- the admin is never left with nothing.
+     */
+    public function test_cancel_booking_without_the_handler_copy_still_tells_the_admin(): void
+    {
+        $id = $this->booking(Status::CONFIRMED);
+        delete_post_meta($id, '_mhmrentiva_customer_email');
+
+        CancellationHandler::cancel_booking($id, 0, '', true, false, 'admin_deposit');
+
+        $this->assertContains('booking_status_changed_admin', $this->admin_keys());
+        $this->assertCount(1, $this->admin_subjects(), implode(' | ', $this->admin_subjects()));
+    }
+
     // --- Path 3: AutoCancel sweep ---
 
     private function expired_unpaid_booking(): int

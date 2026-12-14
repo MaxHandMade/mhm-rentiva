@@ -75,6 +75,22 @@ final class HandoverMetaBoxTest extends WP_UnitTestCase
 		$this->assertStringContainsString('(opens version 2)', $html);
 	}
 
+	/**
+	 * K2 (K2 PR 5): the four fuel shortcuts wrap as one group, so "Full" is
+	 * never left alone on the next line of a narrow column.
+	 */
+	public function test_the_fuel_shortcuts_wrap_as_one_group(): void
+	{
+		$html = HandoverMetaBox::render_html($this->booking);
+
+		$this->assertMatchesRegularExpression(
+			'#<span class="mhm-handover__energy-quick">(\s*<button[^>]*data-mhm-handover-energy="(25|50|75|100)"[^>]*>[^<]*</button>){4}\s*</span>#',
+			$html
+		);
+		// Survives the screen's kses list.
+		$this->assertStringContainsString('mhm-handover__energy-quick', wp_kses($html, HandoverMetaBox::allowed_html()));
+	}
+
 	public function test_without_email_only_print_is_offered(): void
 	{
 		delete_post_meta($this->booking, '_mhmrentiva_customer_email');

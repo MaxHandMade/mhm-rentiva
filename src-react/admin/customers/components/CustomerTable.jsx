@@ -105,7 +105,19 @@ export default function CustomerTable( { items, sort, isSelected, selectState, p
 										</span>
 										<span className="rv-cust-who__text">
 											<span className="rv-cust-who__name">
-												{ c.name }
+												{ /* The keyboard's way into the row panel; the row
+												     itself opens on a click (K4, K2 PR 5). */ }
+												<button
+													type="button"
+													className="rv-cust-who__open"
+													aria-expanded={ panelId === c.id }
+													onClick={ ( e ) => {
+														e.stopPropagation();
+														onRowClick( c.id );
+													} }
+												>
+													{ c.name }
+												</button>
 												<CustomerBadges badges={ c.badges } />
 											</span>
 											<span className="rv-cust-who__email">{ c.email }</span>

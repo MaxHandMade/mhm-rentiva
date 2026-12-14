@@ -394,7 +394,13 @@ final class CancellationHandler {
 			update_post_meta( $booking_id, '_mhmrentiva_cancellation_data', wp_slash( $cancellation_data ) );
 
 			// Update booking status to cancelled (fires mhmrentiva_booking_status_changed)
-			$status_updated = Status::update_status( $booking_id, Status::CANCELLED, $user_id );
+			// The admin copy this handler sends after the commit owns the admin's
+			// notice, so the status change does not add the generic one (G11b).
+			// Only when that copy will go out: otherwise the generic one stays.
+			$transition     = static fn() => Status::update_status( $booking_id, Status::CANCELLED, $user_id );
+			$status_updated = self::admin_copy_goes_out( $booking_id )
+				? \MHMRentiva\Admin\Emails\Notifications\BookingNotifications::with_admin_cancel_notice_owned( $booking_id, $transition )
+				: $transition();
 
 			// The listeners of the status change have run, and their writes
 			// are not checked by anyone: ask before going on.
@@ -890,6 +896,26 @@ final class CancellationHandler {
 	}
 
 	/**
+	 * Will send_cancellation_email() send the admin copy? The same gates, read
+	 * before the status change so it can own the admin's notice (G11b).
+	 */
+	private static function admin_copy_goes_out( int $booking_id ): bool {
+		// Check if cancellation emails are enabled
+		if ( ! SettingsCore::get( 'mhmrentiva_booking_send_confirmation_emails', '1' ) ) {
+			return false;
+		}
+
+		// Unchanged gate: the admin copy has always gone out only for a
+		// booking with a customer address on it.
+		if ( empty( get_post_meta( $booking_id, '_mhmrentiva_customer_email', true ) ) ) {
+			return false;
+		}
+
+		// Send copy to admin if admin notifications are enabled
+		return '1' === SettingsCore::get( 'mhmrentiva_booking_admin_notifications', '1' );
+	}
+
+	/**
 	 * Send the admin copy of a cancellation.
 	 *
 	 * This used to mail the customer too, with its own raw wp_mail() -- on top
@@ -906,22 +932,11 @@ final class CancellationHandler {
 	 * @return bool True if the admin copy was sent, false otherwise
 	 */
 	private static function send_cancellation_email( int $booking_id, string $reason = '', int $user_id = 0 ): bool {
-		// Check if cancellation emails are enabled
-		if ( ! SettingsCore::get( 'mhmrentiva_booking_send_confirmation_emails', '1' ) ) {
+		if ( ! self::admin_copy_goes_out( $booking_id ) ) {
 			return false;
 		}
 
-		// Unchanged gate: the admin copy has always gone out only for a
-		// booking with a customer address on it.
 		$customer_email = get_post_meta( $booking_id, '_mhmrentiva_customer_email', true );
-		if ( empty( $customer_email ) ) {
-			return false;
-		}
-
-		// Send copy to admin if admin notifications are enabled
-		if ( '1' !== SettingsCore::get( 'mhmrentiva_booking_admin_notifications', '1' ) ) {
-			return false;
-		}
 
 		$vehicle_id = (int) get_post_meta( $booking_id, '_mhmrentiva_vehicle_id', true );
 		$actor      = $user_id > 0 ? get_userdata( $user_id ) : false;

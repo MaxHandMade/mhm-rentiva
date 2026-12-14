@@ -76,14 +76,9 @@ final class CustomersCacheTypeTest extends WP_UnitTestCase
 			$this->markTestSkipped( 'Per-site cache scoping only has meaning on a network.' );
 		}
 
-		// 🔴 KNOWN DEBT, not noise. Creating a site fires this plugin's own
-		// listener at mhm-rentiva.php:519, which is still hooked to
-		// `wpmu_new_blog` -- deprecated since WordPress 5.1.0 in favour of
-		// `wp_initialize_site`. Core only still fires it for back-compat. This
-		// is declared rather than fixed here because moving the network
-		// activation path is its own change with its own test and browser
-		// verification; the declaration keeps the debt visible and named
-		// instead of letting a bare deprecation notice fail an unrelated test.
+		// Elementor (loaded by the test bootstrap) still hooks wpmu_new_blog,
+		// deprecated since 5.1 (includes/maintenance.php); creating a site
+		// fires it. The plugin itself moved to wp_initialize_site (K3).
 		$this->setExpectedDeprecated( 'wpmu_new_blog' );
 
 		$other_blog = (int) self::factory()->blog->create();
