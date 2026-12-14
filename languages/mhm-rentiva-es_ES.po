@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: MHM Rentiva 6.6.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mhm-rentiva\n"
 "POT-Creation-Date: 2026-11-24T18:36:41+00:00\n"
-"PO-Revision-Date: 2026-11-21 10:55+0000\n"
+"PO-Revision-Date: 2026-12-14 21:18+0000\n"
 "Last-Translator: machine translation (Claude), pending native review\n"
 "Language-Team: Spanish (Spain)\n"
 "Language: es_ES\n"
@@ -1425,7 +1425,7 @@ msgstr[1] "%d días"
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:601
 msgid "Transfer"
-msgstr "Transferencia"
+msgstr "Traslado"
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:603 src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:161
 msgid "Rental"
@@ -13014,7 +13014,7 @@ msgstr "Kit de emergencia"
 
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:796
 msgid "Set in the Transfer settings box."
-msgstr "Se establece en la caja de ajustes de transferencia."
+msgstr "Se establece en la caja de ajustes de traslado."
 
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:800
 msgid "km/day"

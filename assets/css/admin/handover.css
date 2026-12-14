@@ -137,6 +137,13 @@
 	flex: 0 0 auto;
 }
 
+/* The four shortcuts move together: never "Full" alone on the next line. */
+.mhm-handover__energy-quick {
+	display: inline-flex;
+	flex-wrap: nowrap;
+	gap: 4px;
+}
+
 .mhm-handover__rows {
 	margin: 0 0 8px;
 	padding: 0;

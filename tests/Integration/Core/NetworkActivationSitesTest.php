@@ -94,12 +94,9 @@ final class NetworkActivationSitesTest extends WP_UnitTestCase
     {
         $this->skip_unless_network();
 
-        // Creating a site fires the plugin's own wpmu_new_blog handler
-        // (mhm-rentiva.php), which core deprecated in 5.1 in favour of
-        // wp_initialize_site. Declared, not silenced: these are the first
-        // tests that create sites at runtime, so they are also the first to
-        // exercise that handler, and the declaration is where the open debt
-        // is visible rather than hidden.
+        // Elementor (loaded by the test bootstrap) still hooks wpmu_new_blog,
+        // deprecated since 5.1 (includes/maintenance.php); creating a site
+        // fires it. The plugin itself moved to wp_initialize_site (K3).
         $this->setExpectedDeprecated('wpmu_new_blog');
 
         $public_id     = self::factory()->blog->create();
@@ -120,12 +117,9 @@ final class NetworkActivationSitesTest extends WP_UnitTestCase
     {
         $this->skip_unless_network();
 
-        // Creating a site fires the plugin's own wpmu_new_blog handler
-        // (mhm-rentiva.php), which core deprecated in 5.1 in favour of
-        // wp_initialize_site. Declared, not silenced: these are the first
-        // tests that create sites at runtime, so they are also the first to
-        // exercise that handler, and the declaration is where the open debt
-        // is visible rather than hidden.
+        // Elementor (loaded by the test bootstrap) still hooks wpmu_new_blog,
+        // deprecated since 5.1 (includes/maintenance.php); creating a site
+        // fires it. The plugin itself moved to wp_initialize_site (K3).
         $this->setExpectedDeprecated('wpmu_new_blog');
 
         $live_id    = self::factory()->blog->create();
@@ -153,5 +147,40 @@ final class NetworkActivationSitesTest extends WP_UnitTestCase
         foreach ($ids as $id) {
             $this->assertIsInt($id, 'switch_to_blog() is given these directly.');
         }
+    }
+
+    /**
+     * K3 (K2 PR 5): the new-site listener is on wp_initialize_site at 11
+     * (core creates the site's tables at 10), takes the WP_Site it is given,
+     * runs the set-up on that site and switches back. The set-up itself is
+     * injected: in the test database its tables are temporary and the real
+     * one stops at its table check.
+     */
+    public function test_a_new_site_is_set_up_on_wp_initialize_site(): void
+    {
+        $this->skip_unless_network();
+        $this->setExpectedDeprecated('wpmu_new_blog');
+
+        $this->assertSame(11, has_action('wp_initialize_site', 'mhmrentiva_on_new_site'));
+
+        $blog = (int) self::factory()->blog->create();
+        $home = get_current_blog_id();
+        $seen = array();
+        $spy  = static function () use (&$seen): void {
+            $seen[] = get_current_blog_id();
+        };
+
+        $basename = 'mhm-rentiva/mhm-rentiva.php';
+        $active   = (array) get_site_option('active_sitewide_plugins', array());
+        update_site_option('active_sitewide_plugins', array_merge($active, array( $basename => time() )));
+        try {
+            mhmrentiva_on_new_site(get_site($blog), $spy);
+        } finally {
+            update_site_option('active_sitewide_plugins', $active);
+        }
+        mhmrentiva_on_new_site(get_site($blog), $spy); // Not network-active: nothing.
+
+        $this->assertSame(array( $blog ), $seen, 'Set up once, on the new site, only while network-active.');
+        $this->assertSame($home, get_current_blog_id(), 'Switched back.');
     }
 }

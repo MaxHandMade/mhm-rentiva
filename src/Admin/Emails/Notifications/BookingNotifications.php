@@ -28,6 +28,14 @@ final class BookingNotifications {
 	 */
 	private static array $customer_cancel_notice_owned = array();
 
+	/**
+	 * Bookings whose cancellation notice to the admin is being sent by the
+	 * caller that cancels them (see with_admin_cancel_notice_owned()).
+	 *
+	 * @var array<int, true>
+	 */
+	private static array $admin_cancel_notice_owned = array();
+
 	public static function register(): void {
 		add_action( 'mhmrentiva_booking_created', array( self::class, 'on_created' ) );
 		add_action( 'mhmrentiva_booking_status_changed', array( self::class, 'on_status_changed' ), 10, 3 );
@@ -130,12 +138,41 @@ final class BookingNotifications {
 	 * @return T
 	 */
 	public static function with_customer_cancel_notice_owned( int $booking_id, callable $cancel ) {
-		self::$customer_cancel_notice_owned[ $booking_id ] = true;
+		return self::owned( self::$customer_cancel_notice_owned, $booking_id, $cancel );
+	}
+
+	/**
+	 * Run $cancel -- a call that moves $booking_id to CANCELLED -- with the
+	 * admin's cancellation notice left to the caller.
+	 *
+	 * For CancellationHandler, which sends its own "[ADMIN] Booking Cancelled"
+	 * copy after the commit: the admin gets that one, not it plus the generic
+	 * `booking_status_changed_admin` (G11b, K2 PR 5). The caller owns the
+	 * notice only when its copy will actually go out.
+	 *
+	 * @template T
+	 * @param int          $booking_id Booking being cancelled.
+	 * @param callable():T $cancel     The status change.
+	 * @return T
+	 */
+	public static function with_admin_cancel_notice_owned( int $booking_id, callable $cancel ) {
+		return self::owned( self::$admin_cancel_notice_owned, $booking_id, $cancel );
+	}
+
+	/**
+	 * @template T
+	 * @param array<int, true> $owners     One of the two ownership maps.
+	 * @param int              $booking_id Booking being cancelled.
+	 * @param callable():T     $cancel     The status change.
+	 * @return T
+	 */
+	private static function owned( array &$owners, int $booking_id, callable $cancel ) {
+		$owners[ $booking_id ] = true;
 
 		try {
 			return $cancel();
 		} finally {
-			unset( self::$customer_cancel_notice_owned[ $booking_id ] );
+			unset( $owners[ $booking_id ] );
 		}
 	}
 
@@ -223,7 +260,9 @@ final class BookingNotifications {
 		}
 
 		$send_admin = SettingsCore::get( 'mhmrentiva_booking_admin_notifications', '1' ) === '1';
-		if ( $send_admin ) {
+		// A canceller that sends the admin its own copy owns the notice (G11b).
+		$admin_owned = $new_status === Status::CANCELLED && isset( self::$admin_cancel_notice_owned[ $booking_id ] );
+		if ( $send_admin && ! $admin_owned ) {
 			Mailer::sendBookingEmail( 'booking_status_changed_admin', $booking_id, 'admin', $additional_context );
 		}
 	}

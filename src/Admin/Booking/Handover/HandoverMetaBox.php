@@ -425,16 +425,19 @@ final class HandoverMetaBox {
 	private static function energy( string $id, string $fuel, $level ): string {
 		$html  = '<div class="mhm-handover__field"><label for="' . esc_attr( $id . '-energy' ) . '">' . esc_html( self::energy_label( $fuel ) ) . '</label>';
 		$html .= '<span class="mhm-handover__energy"><input type="number" min="0" max="100" id="' . esc_attr( $id . '-energy' ) . '" data-field="energy_pct" value="' . esc_attr( null === $level ? '' : (string) $level ) . '"> %';
+		// The shortcuts wrap as one group: in a narrow column "Full" alone fell
+		// to the next line (K2, K2 PR 5).
+		$html .= ' <span class="mhm-handover__energy-quick">';
 		foreach ( array(
 			25  => '¼',
 			50  => '½',
 			75  => '¾',
 			100 => __( 'Full', 'mhm-rentiva' ),
 		) as $pct => $label ) {
-			$html .= ' <button type="button" class="button button-small" data-mhm-handover-energy="' . esc_attr( (string) $pct ) . '">' . esc_html( $label ) . '</button>';
+			$html .= '<button type="button" class="button button-small" data-mhm-handover-energy="' . esc_attr( (string) $pct ) . '">' . esc_html( $label ) . '</button>';
 		}
 
-		return $html . '</span></div>';
+		return $html . '</span></span></div>';
 	}
 
 	/**

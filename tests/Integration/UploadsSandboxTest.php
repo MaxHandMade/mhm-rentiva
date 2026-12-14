@@ -67,9 +67,9 @@ final class UploadsSandboxTest extends WP_UnitTestCase {
 			$this->markTestSkipped( 'multisite only (composer test:multisite)' );
 		}
 
-		// Known debt, declared as in CustomersCacheTypeTest: creating a site fires
-		// the plugin's own wpmu_new_blog listener (mhm-rentiva.php), deprecated
-		// since WordPress 5.1.0 in favour of wp_initialize_site.
+		// Elementor (loaded by the test bootstrap) still hooks wpmu_new_blog,
+		// deprecated since 5.1; creating a site fires it. The plugin itself
+		// moved to wp_initialize_site (K3).
 		$this->setExpectedDeprecated( 'wpmu_new_blog' );
 
 		$main = wp_upload_bits( 'mhm-rentiva-sandbox-same-name.txt', null, 'main' );
