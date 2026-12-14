@@ -5,7 +5,7 @@ Requires at least: 7.0
 Tested up to:      7.2
 Requires PHP:      8.1
 Requires Plugins:  woocommerce
-Stable tag:        6.6.0
+Stable tag:        6.6.1
 License:           GPLv2 or later
 License URI:       http://www.gnu.org/licenses/gpl-2.0.html
 Plugin URI:        https://wpalemi.com/rentiva/
@@ -215,6 +215,13 @@ ordinary visitors can also send re-opens the bypass this default closes.
 
 WordPress.org shows at most 5,000 characters of this section, so it lists what a site owner needs for the release since the version in the directory. The complete history, in English and Turkish, ships with the plugin as changelog.json and changelog-tr.json.
 
+= 6.6.1 =
+* MHM Rentiva Pro users: update Pro to 6.8.1 as well. No database step runs on this update.
+* Fixed: "Process Remaining Amount" and "Mark Payment Received" no longer re-confirm a cancelled, refunded, no-show or trashed booking; recording the remainder on a confirmed booking keeps its status; "Mark Payment Received" also shows while a booking awaits payment; a refund that only partly went through shows as a warning with the amount returned.
+* Fixed: money paid through a remaining-payment link that a re-price replaced is counted and refunded with the booking, and staff see a warning about it.
+* Fixed: opening a rental agreement's print page no longer saves anything or brings back a lifted retention lock; "Save and print" saves the list of changes. A paper copy is confirmed only with its current changes. A booking in the trash gets no document or delivery record.
+* Fixed: a cancellation through MHM Rentiva's cancel flow sends the admin one notice instead of two; the handover form's fuel shortcuts wrap together on narrow screens; customer rows open from the keyboard; Spanish "Transfer" (vehicle transfer) is now "Traslado".
+
 = 6.6.0 =
 * MHM Rentiva Pro users: update Pro to 6.8.0 together with this release (Pro 6.8.0 needs Lite 6.6.0). No database step runs on this update. Every new setting below starts empty or off, so your site behaves as before until you turn it on.
 * New: business details and document retention (Settings > Booking Management): legal name, address, tax and registry numbers, an incident contact, and a retention period in years (0 = off).
@@ -235,6 +242,9 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 * Adds an optional online payment of the remaining amount (Settings > Booking Management > Remaining payment; At pickup stays the default), five bundled translations (German, French, Italian, Brazilian Portuguese, Spanish) and formula escaping in the customer CSV. Clear your page cache after updating from 6.4.x, and update template overrides of the booking card and account booking pages. The complete list is in changelog.json.
 
 == Upgrade Notice ==
+
+= 6.6.1 =
+Stops payment buttons from re-confirming cancelled bookings, counts money paid through a replaced remaining-payment link and stops the agreement print page from saving. MHM Rentiva Pro: update Pro to 6.8.1 as well.
 
 = 6.6.0 =
 Adds optional rental documents: business details, a prepayment notice, the sealed rental agreement, pickup and return records and a retention period, all off until you turn them on. MHM Rentiva Pro: update Pro to 6.8.0 together with this.

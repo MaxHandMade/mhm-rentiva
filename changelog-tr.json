@@ -1,5 +1,26 @@
 [
   {
+    "version": "6.6.1",
+    "date": "2026-12-15",
+    "type": "patch",
+    "title": "Kapanmış rezervasyonda ödeme düğmeleri, değiştirilen kalan ödeme bağlantısından gelen para, hiçbir şey kaydetmeyen yazdırma sayfası ve tek iptal bildirimi",
+    "summary": "6.6.1 iptal edilmiş ve kapanmış rezervasyonda ödeme kaydını düzeltir, yeniden fiyatlamanın değiştirdiği kalan ödeme bağlantısından ödenen parayı sayar, kira sözleşmesinin yazdırma sayfasının kayıt yapmasını durdurur ve her iptalde yöneticiye tek bildirim gönderir. Güncellemede veritabanı adımı çalışmaz. MHM Rentiva Pro kullanıcıları: Pro'yu da 6.8.1'e güncelleyin; Pro 6.8.1, Lite 6.6.0 ya da sonrasını ister.",
+    "changes": [
+      "Düzeltildi: \"Kalan tutarı işle\" ve \"Ödeme alındı olarak işaretle\" iptal edilmiş, iade edilmiş, gelmedi ya da çöpteki rezervasyonda görünmez; yine de gönderilen istek reddedilir (önce rezervasyonu yeniden açın). Onaylı, teslim edilmiş ya da tamamlanmış rezervasyonda kalan tutar işlenince durum artık değişmez; yalnız bekleyen rezervasyon onaylanır, o da araç o tarihlerde hâlâ boşsa.",
+      "Düzeltildi: \"Ödeme alındı olarak işaretle\" ödeme bekleyen rezervasyonda ve dekont doğrulaması bekleyen ödemede de görünür; rezervasyon teslim edilince ya da kapanınca görünmez.",
+      "Düzeltildi: birden çok siparişli iade kısmen gerçekleşirse ekran kırmızı hata yerine dönen tutarla sarı uyarı gösterir ve sayfa kendiliğinden yenilenmez.",
+      "Düzeltildi: yeniden fiyatlama kalan ödeme bağlantısını değiştirdiğinde, eski bağlantıdan başlamış ve sonra tamamlanmış ödeme rezervasyonun ödenen ve iade edilebilir tutarına girer; personel siparişi adıyla anan bir uyarı görür. WooCommerce'te iki siparişi de iade etmek toplamı kaydeder. Ödenmemiş, terk edilmiş eski bağlantı artık araç ya da bayi değişikliğini engellemez; havale bekleyen eski sipariş yine engeller. Hesabım'daki rezervasyon zaman çizelgesi kalan ödeme siparişlerini \"Kalan ödendi\" olarak gösterir.",
+      "Düzeltildi: kiracı sözleşmeyi kabul ettikten sonra araç, tarih ya da toplam değiştiyse ve değişiklik listesi henüz kaydedilmediyse yazdırma sayfası listeyi kendiliğinden kaydetmez: \"Bu nüshayı vermeyin\" uyarısı ve \"Kaydet ve yazdır\" düğmesi çıkar. Sayfayı açmak artık kaldırılmış saklama kilidini geri getirmez; kaydetmenin getireceğini düğme söyler.",
+      "Düzeltildi: basılı nüshanın elden verildiğini onaylamak, değişiklik listesi kaydedilmemişse ya da nüsha değişiklikten önce basıldıysa reddedilir. E-postayla verilen nüsha listeyi eskisi gibi kendisi kaydeder.",
+      "Düzeltildi: çöpteki rezervasyona teslim/iade tutanağı, sözleşme nüshası ya da teslim kaydı düzenlenmez; önce geri yükleyin.",
+      "Düzeltildi: MHM Rentiva'nın iptal akışıyla (Hesabım, kapora ekranı, iade incelemesi) yapılan iptalde yönetici yalnız iptal bildirimini alır, \"Durum değişikliği (yönetici)\" postasını ayrıca almaz. Düzenleme ekranından durum değişikliği, otomatik iptal ve iptal edilen WooCommerce siparişi bu postayı göndermeye devam eder.",
+      "Düzeltildi: teslim formundaki çeyrek, yarım, üç çeyrek ve dolu yakıt kısayolları dar ekranda birlikte alt satıra iner.",
+      "Düzeltildi: Müşteriler sayfasında müşteri adı ayrıntı panelini klavyeyle açar (Tab, sonra Enter).",
+      "Düzeltildi: multisite: eklenti yeni siteyi wp_initialize_site ile kurar.",
+      "Düzeltildi: İspanyolca: rezervasyon tipindeki ve araç ayar kutusundaki \"Transfer\" (araç transfer hizmeti) artık \"Traslado\"."
+    ]
+  },
+  {
     "version": "6.6.0",
     "date": "2026-12-14",
     "type": "minor",

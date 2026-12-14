@@ -1,5 +1,26 @@
 [
   {
+    "version": "6.6.1",
+    "date": "2026-12-15",
+    "type": "patch",
+    "title": "Payment buttons on closed bookings, money from a replaced remaining-payment link, a print page that saves nothing and one cancellation notice",
+    "summary": "6.6.1 fixes payment recording on cancelled and closed bookings, counts money paid through a remaining-payment link that a re-price replaced, stops the rental agreement's print page from saving and sends the admin one notice per cancellation. No database step runs on update. MHM Rentiva Pro users: update Pro to 6.8.1 as well; Pro 6.8.1 needs Lite 6.6.0 or later.",
+    "changes": [
+      "Fixed: \"Process Remaining Amount\" and \"Mark Payment Received\" are hidden on a cancelled, refunded, no-show or trashed booking, and a request sent anyway is refused (reopen the booking first). Recording the remainder on a confirmed, delivered or completed booking no longer changes its status; only a pending booking is confirmed, and only while the vehicle is still free for its dates.",
+      "Fixed: \"Mark Payment Received\" also shows while a booking awaits payment and while a payment receipt waits for verification; it is hidden once the booking is delivered or closed.",
+      "Fixed: when a refund across several orders only partly goes through, the screen shows a yellow warning with the amount returned instead of a red failure, and the page does not reload on its own.",
+      "Fixed: when a re-price replaces a remaining-payment link, a payment already started through the old link and completed later counts toward the booking's paid and refundable amount, and staff see a warning naming the order. Refunding both orders in WooCommerce records the total. An unpaid, abandoned old link no longer blocks a vehicle or vendor change; an old order waiting for a bank transfer still does. My Account's booking timeline lists remaining-payment orders as \"Balance paid\".",
+      "Fixed: when the vehicle, dates or total changed after the renter accepted the agreement and the list of changes is not saved yet, the print page no longer saves it on its own: it warns not to hand over this copy and offers \"Save and print\". Opening the page no longer brings back a lifted retention lock; the button says when saving will.",
+      "Fixed: confirming a paper copy as handed over is refused while the list of changes is unsaved or the copy was printed before the change. A copy sent by e-mail saves the list itself, as before.",
+      "Fixed: a booking in the trash gets no pickup or return record, agreement copy or delivery record; restore it first.",
+      "Fixed: a cancellation through MHM Rentiva's cancel flow (My Account, the deposit screen, refund review) sends the admin only the cancellation notice, not also the \"Status Change (Admin)\" e-mail. A status change from the edit screen, automatic cancellation and a cancelled WooCommerce order still send it.",
+      "Fixed: the handover form's quarter, half, three-quarter and full fuel shortcuts wrap to the next line together on narrow screens.",
+      "Fixed: on the Customers page a customer's name opens the details panel from the keyboard (Tab, then Enter).",
+      "Fixed: multisite: the plugin sets up a new site through wp_initialize_site.",
+      "Fixed: Spanish: \"Transfer\" (the vehicle transfer service) in the booking type and the vehicle settings box is now \"Traslado\"."
+    ]
+  },
+  {
     "version": "6.6.0",
     "date": "2026-12-14",
     "type": "minor",
