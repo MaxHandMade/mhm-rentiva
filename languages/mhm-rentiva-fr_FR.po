@@ -17343,10 +17343,6 @@ msgstr "Pas encore — émis depuis la zone « Remise et retour »."
 msgid "Save the booking first: documents are issued for a saved booking."
 msgstr "Enregistrez d’abord la réservation : les documents sont établis pour une réservation enregistrée."
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:154
-msgid "The booking changed after the renter accepted the agreement, and the list of changes could not be stored. Do not hand over this copy; try again."
-msgstr "La réservation a changé après l'acceptation du contrat par le locataire, et la liste des modifications n'a pas pu être enregistrée. Ne remettez pas cet exemplaire ; réessayez."
-
 #: src/Admin/Emails/Core/Templates.php:119
 msgid "Vehicle handover record — booking #{{booking.order_id}}"
 msgstr "Procès-verbal de remise du véhicule — réservation #{{booking.order_id}}"

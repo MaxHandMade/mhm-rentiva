@@ -17342,10 +17342,6 @@ msgstr "Noch nicht — wird im Feld „Übergabe und Rückgabe“ ausgestellt."
 msgid "Save the booking first: documents are issued for a saved booking."
 msgstr "Speichere zuerst die Buchung: Dokumente werden für eine gespeicherte Buchung ausgestellt."
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:154
-msgid "The booking changed after the renter accepted the agreement, and the list of changes could not be stored. Do not hand over this copy; try again."
-msgstr "Die Buchung hat sich geändert, nachdem der Mieter den Vertrag angenommen hat, und die Liste der Änderungen konnte nicht gespeichert werden. Übergeben Sie diese Kopie nicht; versuchen Sie es erneut."
-
 #: src/Admin/Emails/Core/Templates.php:119
 msgid "Vehicle handover record — booking #{{booking.order_id}}"
 msgstr "Fahrzeug-Übergabeprotokoll — Buchung #{{booking.order_id}}"

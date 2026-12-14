@@ -17343,10 +17343,6 @@ msgstr "Non ancora — emesso dal riquadro «Consegna e restituzione»."
 msgid "Save the booking first: documents are issued for a saved booking."
 msgstr "Salva prima la prenotazione: i documenti vengono emessi per una prenotazione salvata."
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:154
-msgid "The booking changed after the renter accepted the agreement, and the list of changes could not be stored. Do not hand over this copy; try again."
-msgstr "La prenotazione è cambiata dopo che il locatario ha accettato il contratto e non è stato possibile salvare l'elenco delle modifiche. Non consegnare questa copia; riprova."
-
 #: src/Admin/Emails/Core/Templates.php:119
 msgid "Vehicle handover record — booking #{{booking.order_id}}"
 msgstr "Verbale di consegna del veicolo — prenotazione #{{booking.order_id}}"

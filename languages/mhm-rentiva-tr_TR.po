@@ -21372,10 +21372,6 @@ msgstr "Henüz yok — Teslim ve iade kutusundan düzenlenir."
 msgid "Save the booking first: documents are issued for a saved booking."
 msgstr "Önce rezervasyonu kaydedin: belgeler kaydedilmiş bir rezervasyon için düzenlenir."
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:154
-msgid "The booking changed after the renter accepted the agreement, and the list of changes could not be stored. Do not hand over this copy; try again."
-msgstr "Kiracı sözleşmeyi kabul ettikten sonra rezervasyon değişti ve değişiklik listesi saklanamadı. Bu nüshayı vermeyin; yeniden deneyin."
-
 #: src/Admin/Emails/Core/Templates.php:119
 msgid "Vehicle handover record — booking #{{booking.order_id}}"
 msgstr "Araç teslim tutanağı — rezervasyon #{{booking.order_id}}"
