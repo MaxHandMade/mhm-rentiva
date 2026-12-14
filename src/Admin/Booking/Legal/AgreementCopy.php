@@ -211,8 +211,8 @@ final class AgreementCopy {
 		}
 		// Before the copy goes out: the renter of a trashed booking gets no
 		// e-mail, and its delivery could not be recorded.
-		if ( TrashedBooking::is_trashed( $booking_id ) ) {
-			return TrashedBooking::error();
+		if ( LiveBooking::is_trashed( $booking_id ) ) {
+			return LiveBooking::trashed_error();
 		}
 
 		$agreement = LegalRecord::latest( $booking_id, AgreementSeal::DOC_TYPE );
@@ -239,6 +239,13 @@ final class AgreementCopy {
 				'deliveries' => array_values( array_filter( $done, static fn ( array $row ): bool => $row['doc_id'] === $agreement['doc_id'] ) ),
 				'recorded'   => true,
 			);
+		}
+
+		// A printed copy is confirmed only as it was printed: the print page
+		// seals the current changes ("Save and print") before the paper that
+		// carries them exists. An e-mail carries them, so it seals them here.
+		if ( in_array( 'printed', $methods, true ) && self::has_unsaved_changes( $booking_id, $agreement ) ) {
+			return self::unsaved_changes_error();
 		}
 
 		// Sealed here, so a repeated request finds the same addendum (its key
@@ -354,6 +361,28 @@ final class AgreementCopy {
 		$changes = self::diff_since_acceptance( $booking_id, $agreement );
 
 		return array() === $changes ? null : self::sealed_addendum( $booking_id, $agreement, $changes );
+	}
+
+	/**
+	 * Whether the booking changed since acceptance and the list of those
+	 * changes is not sealed yet: a printed agreement does not carry them,
+	 * and the print page says not to hand that copy over. Seals nothing.
+	 *
+	 * @since 6.6.1
+	 */
+	public static function has_unsaved_changes( int $booking_id, array $agreement ): bool {
+		return array() !== self::diff_since_acceptance( $booking_id, $agreement )
+			&& null === self::sealed_addendum_for_now( $booking_id, $agreement );
+	}
+
+	/**
+	 * The refusal of a paper handover that would record the agreement as
+	 * given without its current changes.
+	 *
+	 * @since 6.6.1
+	 */
+	public static function unsaved_changes_error(): WP_Error {
+		return new WP_Error( 'mhmrentiva_addendum_unsaved', __( 'The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Open Print, choose "Save and print", hand over that copy, then confirm.', 'mhm-rentiva' ), array( 'status' => 409 ) );
 	}
 
 	/**

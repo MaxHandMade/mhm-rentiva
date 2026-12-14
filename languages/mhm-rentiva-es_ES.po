@@ -17667,3 +17667,7 @@ msgstr "Se levantó el bloqueo de conservación de esta reserva. Guardar un docu
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php
 msgid "Save and print"
 msgstr "Guardar e imprimir"
+
+#: src/Admin/Booking/Handover/HandoverAjax.php
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Open Print, choose \"Save and print\", hand over that copy, then confirm."
+msgstr "La reserva cambió después de que el arrendatario aceptara el contrato y la lista de cambios aún no se ha guardado. Abre Imprimir, elige \"Guardar e imprimir\", entrega esa copia y luego confirma."

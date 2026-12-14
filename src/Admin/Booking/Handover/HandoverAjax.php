@@ -16,7 +16,7 @@ use MHMRentiva\Admin\Booking\Legal\LegalDelivery;
 use MHMRentiva\Admin\Booking\Legal\LegalDocRenderer;
 use MHMRentiva\Admin\Booking\Legal\LegalPrintEndpoint;
 use MHMRentiva\Admin\Booking\Legal\LegalRecord;
-use MHMRentiva\Admin\Booking\Legal\TrashedBooking;
+use MHMRentiva\Admin\Booking\Legal\LiveBooking;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Core\Helpers\Sanitizer;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
@@ -177,8 +177,8 @@ final class HandoverAjax {
 		}
 		// Before the agreement copy goes out: a trashed booking gets no
 		// e-mail and no record. The seal checks again under the lock.
-		if ( TrashedBooking::is_trashed( $booking_id ) ) {
-			return TrashedBooking::error();
+		if ( LiveBooking::is_trashed( $booking_id ) ) {
+			return LiveBooking::trashed_error();
 		}
 		if ( self::closed( Status::get( $booking_id ) ) ) {
 			return self::closed_error();
@@ -265,8 +265,8 @@ final class HandoverAjax {
 		if ( ErasedBooking::is_erased( $booking_id ) ) {
 			return ErasedBooking::error();
 		}
-		if ( TrashedBooking::is_trashed( $booking_id ) ) {
-			return TrashedBooking::error();
+		if ( LiveBooking::is_trashed( $booking_id ) ) {
+			return LiveBooking::trashed_error();
 		}
 
 		$docs = array();
@@ -284,6 +284,16 @@ final class HandoverAjax {
 			$latest = LegalRecord::latest( $booking_id, (string) $doc['doc_type'] );
 			if ( in_array( $doc['doc_type'], HandoverRecord::TYPES, true ) && null !== $latest && $latest['doc_id'] !== $doc['doc_id'] ) {
 				return new WP_Error( 'mhmrentiva_handover_stale', __( 'A newer version of this record exists. Reload the page.', 'mhm-rentiva' ), array( 'status' => 409 ) );
+			}
+		}
+
+		// The renter must not be recorded as holding an agreement that lacks
+		// the booking's current changes: when those changes are not sealed
+		// yet, the print page told staff not to hand the copy over. Nothing
+		// is recorded until they save and print the copy with the changes.
+		foreach ( $docs as $doc ) {
+			if ( AgreementSeal::DOC_TYPE === $doc['doc_type'] && AgreementCopy::has_unsaved_changes( $booking_id, $doc ) ) {
+				return AgreementCopy::unsaved_changes_error();
 			}
 		}
 

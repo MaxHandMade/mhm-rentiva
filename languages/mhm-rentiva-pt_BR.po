@@ -17669,3 +17669,7 @@ msgstr "O bloqueio de retenção desta reserva foi removido. Salvar um novo docu
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php
 msgid "Save and print"
 msgstr "Salvar e imprimir"
+
+#: src/Admin/Booking/Handover/HandoverAjax.php
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Open Print, choose \"Save and print\", hand over that copy, then confirm."
+msgstr "A reserva mudou depois que o locatário aceitou o contrato e a lista de alterações ainda não foi salva. Abra Imprimir, escolha \"Salvar e imprimir\", entregue essa cópia e depois confirme."

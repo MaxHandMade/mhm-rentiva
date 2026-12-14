@@ -21697,3 +21697,7 @@ msgstr "Bu rezervasyonun saklama kilidi kaldırılmıştı. Yeni bir belge kayde
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php
 msgid "Save and print"
 msgstr "Kaydet ve yazdır"
+
+#: src/Admin/Booking/Handover/HandoverAjax.php
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Open Print, choose \"Save and print\", hand over that copy, then confirm."
+msgstr "Kiracı sözleşmeyi kabul ettikten sonra rezervasyon değişti ve değişiklik listesi henüz kaydedilmedi. Yazdır'ı açın, \"Kaydet ve yazdır\"ı seçin, o nüshayı verin, sonra onaylayın."

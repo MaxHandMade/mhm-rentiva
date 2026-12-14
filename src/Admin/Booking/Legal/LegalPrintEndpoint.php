@@ -194,8 +194,8 @@ final class LegalPrintEndpoint {
 		if ( DocumentsMetaBox::unsaved( $booking_id ) ) {
 			return new WP_Error( 'mhmrentiva_booking_unsaved', DocumentsMetaBox::unsaved_notice(), array( 'status' => 409 ) );
 		}
-		if ( TrashedBooking::is_trashed( $booking_id ) ) {
-			return TrashedBooking::error();
+		if ( LiveBooking::is_trashed( $booking_id ) ) {
+			return LiveBooking::trashed_error();
 		}
 
 		foreach ( $docs as $doc ) {
@@ -273,22 +273,24 @@ final class LegalPrintEndpoint {
 		echo '<p class="mhm-legal-print__bar"><button type="button" onclick="window.print()">' . esc_html__( 'Print', 'mhm-rentiva' ) . '</button></p>';
 		echo '<p>' . esc_html( get_bloginfo( 'name' ) ) . ' · ' . esc_html( $title ) . '</p>';
 
-		$types = array_column( $docs, 'doc_type' );
-		$ids   = array_map( 'strval', array_column( $docs, 'doc_id' ) );
+		$ids = array_map( 'strval', array_column( $docs, 'doc_id' ) );
 		foreach ( $docs as $doc ) {
 			echo wp_kses_post( LegalDocRenderer::html( $doc, 'print' ) );
 			// The agreement's copy carries what changed since the renter
 			// accepted it, as the booking stands now: the addendum already
 			// sealed for the current changes. This page seals nothing; when
 			// that addendum does not exist yet, the copy is not to be handed
-			// over until staff save it. A package that lists the addendum
-			// itself prints it in its own place.
-			if ( AgreementSeal::DOC_TYPE !== $doc['doc_type'] || in_array( AgreementCopy::ADDENDUM_TYPE, $types, true ) ) {
+			// over until staff save it. A package that lists the current
+			// addendum itself prints it in its own place; an earlier addendum
+			// listed there does not describe the booking now.
+			if ( AgreementSeal::DOC_TYPE !== $doc['doc_type'] ) {
 				continue;
 			}
 			$addendum = AgreementCopy::sealed_addendum_for_now( $booking_id, $doc );
 			if ( null !== $addendum ) {
-				echo wp_kses_post( LegalDocRenderer::html( $addendum, 'print' ) );
+				if ( ! in_array( (string) $addendum['doc_id'], $ids, true ) ) {
+					echo wp_kses_post( LegalDocRenderer::html( $addendum, 'print' ) );
+				}
 			} elseif ( array() !== AgreementCopy::diff_since_acceptance( $booking_id, $doc ) ) {
 				self::print_unsaved_changes( $booking_id, $ids );
 			}
@@ -306,8 +308,8 @@ final class LegalPrintEndpoint {
 		echo '<div class="mhm-legal-print__warn">';
 		echo '<p><strong>' . esc_html__( 'The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Do not hand over this copy.', 'mhm-rentiva' ) . '</strong></p>';
 
-		if ( TrashedBooking::is_trashed( $booking_id, false ) ) {
-			echo '<p class="mhm-legal-print__bar">' . esc_html( TrashedBooking::error()->get_error_message() ) . '</p></div>';
+		if ( LiveBooking::is_trashed( $booking_id, false ) ) {
+			echo '<p class="mhm-legal-print__bar">' . esc_html( LiveBooking::trashed_error()->get_error_message() ) . '</p></div>';
 			return;
 		}
 

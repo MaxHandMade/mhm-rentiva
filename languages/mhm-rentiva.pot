@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-14T14:15:16+00:00\n"
+"POT-Creation-Date: 2026-12-14T14:50:25+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -1494,7 +1494,7 @@ msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverAjax.php:187
 #: src/Admin/Booking/Legal/AgreementCopy.php:223
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:304
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:307
 msgid "This booking has no e-mail address. Give a printed copy."
 msgstr ""
 
@@ -1503,7 +1503,7 @@ msgid "The e-mail was sent; the booking's personal data was erased meanwhile, so
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverAjax.php:276
-#: src/Admin/Booking/Legal/LegalDelivery.php:74
+#: src/Admin/Booking/Legal/LegalDelivery.php:76
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:111
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:192
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:233
@@ -1511,23 +1511,23 @@ msgid "The document was not found on this booking."
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverAjax.php:286
-#: src/Admin/Booking/Handover/HandoverAjax.php:594
+#: src/Admin/Booking/Handover/HandoverAjax.php:604
 msgid "A newer version of this record exists. Reload the page."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:390
+#: src/Admin/Booking/Handover/HandoverAjax.php:400
 msgid "The renter has not received a handover record for this booking. Give a reason to issue the return record without one."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:395
+#: src/Admin/Booking/Handover/HandoverAjax.php:405
 msgid "Enter the date and time."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:402
+#: src/Admin/Booking/Handover/HandoverAjax.php:412
 msgid "Some details are empty. Fill them in, or give a reason to issue the record without them."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:477
+#: src/Admin/Booking/Handover/HandoverAjax.php:487
 #: src/Admin/Booking/Legal/AgreementCopy.php:139
 #: src/Admin/Booking/Legal/LegalDelivery.php:55
 #: src/Admin/Booking/Legal/LegalRecord.php:74
@@ -1535,76 +1535,76 @@ msgid "This booking is being changed in another window. Try again in a moment."
 msgstr ""
 
 #. translators: 1: document name, 2: version number
-#: src/Admin/Booking/Handover/HandoverAjax.php:492
+#: src/Admin/Booking/Handover/HandoverAjax.php:502
 #, php-format
 msgid "%1$s version %2$d issued."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:502
+#: src/Admin/Booking/Handover/HandoverAjax.php:512
 msgid "The handover was made in test mode; the agreement copy did not reach the renter."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:591
+#: src/Admin/Booking/Handover/HandoverAjax.php:601
 msgid "This record was already issued. To change it, make a correction."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:600
+#: src/Admin/Booking/Handover/HandoverAjax.php:610
 msgid "The handover record changed. Reload the page."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:662
+#: src/Admin/Booking/Handover/HandoverAjax.php:672
 #: src/Admin/Booking/Legal/AgreementCopy.php:181
 msgid "The e-mail was sent, but its delivery could not be recorded because the booking is busy. Check the booking's documents before sending again."
 msgstr ""
 
 #. translators: 1: document name, 2: staff member's name
-#: src/Admin/Booking/Handover/HandoverAjax.php:750
+#: src/Admin/Booking/Handover/HandoverAjax.php:760
 #, php-format
 msgid "%1$s: printed copy handed to the renter (confirmed by %2$s)."
 msgstr ""
 
 #. translators: %s: document name
-#: src/Admin/Booking/Handover/HandoverAjax.php:753
+#: src/Admin/Booking/Handover/HandoverAjax.php:763
 #, php-format
 msgid "%s: sent in test mode; it did not reach the renter."
 msgstr ""
 
 #. translators: %s: document name
-#: src/Admin/Booking/Handover/HandoverAjax.php:756
+#: src/Admin/Booking/Handover/HandoverAjax.php:766
 #, php-format
 msgid "%s: sent to the renter by e-mail."
 msgstr ""
 
 #. translators: %s: document name
-#: src/Admin/Booking/Handover/HandoverAjax.php:759
+#: src/Admin/Booking/Handover/HandoverAjax.php:769
 #, php-format
 msgid "%s: the e-mail could not be sent."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:782
+#: src/Admin/Booking/Handover/HandoverAjax.php:792
 msgid "Print the copy, hand it to the renter, then confirm it below."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:785
+#: src/Admin/Booking/Handover/HandoverAjax.php:795
 msgid "The e-mail is being sent by another request, or could not be started. Check again in a moment."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:789
-#: src/Admin/Booking/Legal/AgreementCopy.php:298
+#: src/Admin/Booking/Handover/HandoverAjax.php:799
+#: src/Admin/Booking/Legal/AgreementCopy.php:305
 #: src/Admin/Booking/Legal/DocumentsMetaBox.php:178
 msgid "The e-mail could not be sent. Hand over a printed copy or try again."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:792
+#: src/Admin/Booking/Handover/HandoverAjax.php:802
 #: src/Admin/Booking/Legal/DocumentsMetaBox.php:180
 msgid "Sent in test mode — it did not reach the renter."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:796
+#: src/Admin/Booking/Handover/HandoverAjax.php:806
 msgid "The record was sent to the renter by e-mail."
 msgstr ""
 
-#: src/Admin/Booking/Handover/HandoverAjax.php:804
+#: src/Admin/Booking/Handover/HandoverAjax.php:814
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:136
 msgid "This booking is cancelled or refunded; no record can be issued for it."
 msgstr ""
@@ -1725,8 +1725,8 @@ msgid "version %1$d · fingerprint %2$s"
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:233
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:300
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:331
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:303
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:334
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:273
 msgid "Print"
 msgstr ""
@@ -2092,9 +2092,9 @@ msgid "Report damage or a fault to"
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverRenderer.php:96
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:254
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:266
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:311
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:257
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:269
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:314
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:91
 #: src/Admin/Booking/Meta/BookingPortalMetaBox.php:135
 #: src/Admin/Settings/Groups/BookingSettings.php:300
@@ -2546,12 +2546,16 @@ msgstr ""
 msgid "This booking has no agreement acceptance record (the agreement was switched off, or the booking was entered by staff)."
 msgstr ""
 
-#: src/Admin/Booking/Legal/AgreementCopy.php:252
+#: src/Admin/Booking/Legal/AgreementCopy.php:259
 msgid "This request is still being processed. Try again in a few seconds."
 msgstr ""
 
-#: src/Admin/Booking/Legal/AgreementCopy.php:278
+#: src/Admin/Booking/Legal/AgreementCopy.php:285
 msgid "Give a reason to continue without it."
+msgstr ""
+
+#: src/Admin/Booking/Legal/AgreementCopy.php:385
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Open Print, choose \"Save and print\", hand over that copy, then confirm."
 msgstr ""
 
 #: src/Admin/Booking/Legal/BusinessIdentity.php:78
@@ -2586,135 +2590,135 @@ msgstr ""
 msgid "The copy was sent by e-mail."
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:211
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:214
 msgid "The agreement text could not be sealed. Please try again."
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:217
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:220
 msgid "The accepted agreement text was sealed."
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:232
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:235
 msgid "Shown on the payment page"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:233
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:236
 msgid "Confirmed; showing it on the page was not verified"
 msgstr ""
 
 #. translators: 1: amount, 2: short version code of the notice text
 #. translators: 1: date and time of acceptance, 2: short version code of the agreement text.
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:240
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:243
 #: src/Helpers/AgreementText.php:102
 #, php-format
 msgid "%1$s · version %2$s"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:247
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:250
 #: src/Admin/Settings/Groups/BookingSettings.php:334
 msgid "Prepayment notice"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:260
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:263
 msgid "The agreement text could not be sealed when the booking was made. The accepted text is on the booking; seal it now."
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:262
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:265
 msgid "Seal"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:264
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:298
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:299
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:267
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:301
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:302
 msgid "Give copy"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:271
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:274
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:119
 msgid "Signed on paper"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:271
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:274
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:120
 msgid "Accepted online"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:281
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:284
 msgid "The vehicle, dates or total changed after acceptance. The copy carries the changes as an addendum."
 msgstr ""
 
 #. translators: 1: version number, 2: short fingerprint
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:287
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:290
 #, php-format
 msgid "Changes after acceptance: version %1$d · fingerprint %2$s"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:298
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:301
 msgid "Send again"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:301
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:304
 msgid "Mark as handed over"
 msgstr ""
 
 #. translators: %d: document version number
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:313
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:334
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:316
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:337
 #, php-format
 msgid "version %d"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:325
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:328
 msgid "Not yet — issued from the Handover and return box."
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:341
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:344
 msgid "Copy not given"
 msgstr ""
 
 #. translators: 1: date and time, 2: staff member's name
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:360
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:363
 #, php-format
 msgid "Handed over on paper %1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: date and time
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:362
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:365
 #, php-format
 msgid "Handed over on paper %s"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:364
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:367
 msgid "Sent in test mode — it did not reach the renter"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:366
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:369
 msgid "The e-mail could not be sent — hand over a printed copy or try again"
 msgstr ""
 
 #. translators: 1: date and time, 2: masked e-mail address
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:369
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:372
 #, php-format
 msgid "Sent by e-mail %1$s → %2$s"
 msgstr ""
 
 #. translators: %s: short document fingerprint
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:383
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:386
 #, php-format
 msgid "Fingerprint %s"
 msgstr ""
 
 #. translators: %s: date until which the document is kept
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:390
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:393
 #, php-format
 msgid "kept until %s"
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:407
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:410
 msgid "This vehicle belongs to a vendor. The business details on its documents are the site's own."
 msgstr ""
 
-#: src/Admin/Booking/Legal/DocumentsMetaBox.php:420
+#: src/Admin/Booking/Legal/DocumentsMetaBox.php:423
 msgid "No record."
 msgstr ""
 
@@ -2722,11 +2726,11 @@ msgstr ""
 msgid "This booking's personal data was erased; no new document can be issued."
 msgstr ""
 
-#: src/Admin/Booking/Legal/LegalDelivery.php:79
+#: src/Admin/Booking/Legal/LegalDelivery.php:81
 msgid "Unknown delivery method."
 msgstr ""
 
-#: src/Admin/Booking/Legal/LegalDelivery.php:100
+#: src/Admin/Booking/Legal/LegalDelivery.php:102
 msgid "The delivery could not be recorded."
 msgstr ""
 
@@ -2950,37 +2954,37 @@ msgstr ""
 msgid "%1$s — booking #%2$d"
 msgstr ""
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:307
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:309
 msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Do not hand over this copy."
 msgstr ""
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:319
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:321
 msgid "Save the list of changes, then print the agreement with it."
 msgstr ""
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:322
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:324
 msgid "The retention lock of this booking was lifted. Saving a new document brings back the retention lock: the booking is kept again for the retention period."
 msgstr ""
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:324
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:326
 msgid "Save and print"
 msgstr ""
 
 #: src/Admin/Booking/Legal/LegalRecord.php:160
-#: src/Admin/Booking/Legal/LegalRecord.php:221
-#: src/Admin/Booking/Legal/LegalRecord.php:229
+#: src/Admin/Booking/Legal/LegalRecord.php:222
+#: src/Admin/Booking/Legal/LegalRecord.php:230
 msgid "The document could not be stored."
 msgstr ""
 
-#: src/Admin/Booking/Legal/LegalRecord.php:188
+#: src/Admin/Booking/Legal/LegalRecord.php:189
 msgid "This request was already used for another document."
 msgstr ""
 
-#: src/Admin/Booking/Legal/LegalRecord.php:199
+#: src/Admin/Booking/Legal/LegalRecord.php:200
 msgid "The document to correct was not found on this booking."
 msgstr ""
 
-#: src/Admin/Booking/Legal/TrashedBooking.php:39
+#: src/Admin/Booking/Legal/LiveBooking.php:64
 msgid "This booking is in the trash. Restore it before issuing or recording its documents."
 msgstr ""
 

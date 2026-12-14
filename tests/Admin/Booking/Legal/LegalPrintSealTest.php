@@ -124,6 +124,26 @@ final class LegalPrintSealTest extends WP_UnitTestCase
 		$this->assertStringContainsString('brings back the retention lock', $first, 'The button says what saving does to a lifted lock.');
 	}
 
+	/**
+	 * A booking not under the lock yet: opening the page starts nothing (no
+	 * start date, no retention date), even though it reads the lock.
+	 */
+	public function test_get_starts_no_lock_on_a_booking_not_yet_under_it(): void
+	{
+		update_post_meta($this->booking, '_mhmrentiva_status', 'pending');
+		update_post_meta($this->booking, '_mhmrentiva_payment_status', 'pending');
+		delete_post_meta($this->booking, LegalLock::STARTED_META);
+		delete_post_meta($this->booking, LegalLock::RETAIN_META);
+		update_post_meta($this->booking, '_mhmrentiva_end_ts', 1799031600);
+		$before = $this->lock_state();
+		$this->assertSame('', $before['started']);
+
+		$this->page(array( $this->agreement ));
+		$this->page(array( $this->agreement ));
+
+		$this->assertSame($before, $this->lock_state());
+	}
+
 	public function test_no_lock_warning_once_the_lock_is_back(): void
 	{
 		LegalLock::lift($this->booking, get_current_user_id(), 'Court order');
@@ -161,6 +181,23 @@ final class LegalPrintSealTest extends WP_UnitTestCase
 
 		$listed = $this->page(array( $this->agreement, $addendum ));
 		$this->assertSame(1, substr_count($listed, $addendum['hash']), 'A package that lists the addendum prints it once, in its place.');
+	}
+
+	/**
+	 * A package that lists an earlier addendum still warns when the booking
+	 * changed again: that addendum does not describe the booking now.
+	 */
+	public function test_an_earlier_addendum_in_the_package_does_not_hide_new_changes(): void
+	{
+		update_post_meta($this->booking, '_mhmrentiva_end_ts', 1799031600);
+		$earlier = AgreementCopy::addendum($this->booking, $this->agreement);
+		update_post_meta($this->booking, '_mhmrentiva_total_price', '2600.00');
+
+		$page = $this->page(array( $this->agreement, $earlier ));
+
+		$this->assertStringContainsString('Do not hand over this copy', $page);
+		$this->assertSame(1, substr_count($page, $earlier['hash']), 'The earlier addendum prints once, in its place.');
+		$this->assertCount(1, LegalRecord::all($this->booking, AgreementCopy::ADDENDUM_TYPE), 'Nothing sealed.');
 	}
 
 	public function test_post_without_a_valid_nonce_is_refused(): void

@@ -7,6 +7,7 @@ namespace MHMRentiva\Tests\Admin\Booking\Legal;
 use MHMRentiva\Admin\Booking\Handover\HandoverAjax;
 use MHMRentiva\Admin\Booking\Handover\HandoverRecord;
 use MHMRentiva\Admin\Booking\Legal\AgreementCopy;
+use MHMRentiva\Admin\Booking\Legal\AgreementSeal;
 use MHMRentiva\Admin\Booking\Legal\LegalDelivery;
 use MHMRentiva\Admin\Booking\Legal\LegalLock;
 use MHMRentiva\Admin\Booking\Legal\LegalRecord;
@@ -19,13 +20,13 @@ use WP_UnitTestCase;
  * lock, and it could no longer be deleted. Each gate reads the post status
  * fresh under the booking's lock.
  *
- * @covers \MHMRentiva\Admin\Booking\Legal\TrashedBooking
+ * @covers \MHMRentiva\Admin\Booking\Legal\LiveBooking
  * @covers \MHMRentiva\Admin\Booking\Legal\LegalRecord
  * @covers \MHMRentiva\Admin\Booking\Legal\LegalDelivery
  * @covers \MHMRentiva\Admin\Booking\Handover\HandoverAjax
  * @covers \MHMRentiva\Admin\Booking\Legal\AgreementCopy
  */
-final class TrashedBookingDocumentsTest extends WP_UnitTestCase
+final class LiveBookingDocumentsTest extends WP_UnitTestCase
 {
 	use HandoverFixtures;
 
@@ -121,6 +122,44 @@ final class TrashedBookingDocumentsTest extends WP_UnitTestCase
 		$this->trash();
 
 		$this->assert_trashed_error(AgreementCopy::issue($this->booking, array( 'printed' ), 'copy-1'));
+		$this->assertSame(array(), get_post_meta($this->booking, LegalDelivery::META, false));
+	}
+
+	/**
+	 * Sealing the accepted agreement on a trashed booking is a refusal, not
+	 * a failure: no "could not be sealed" mark is left on the booking.
+	 */
+	public function test_agreement_seal_on_a_trashed_booking_leaves_no_failure_mark(): void
+	{
+		update_post_meta($this->booking, '_mhmrentiva_terms_accepted_at', '2026-12-03 09:50:00');
+		update_post_meta($this->booking, '_mhmrentiva_terms_version', hash('sha256', self::agreement_text()));
+		update_post_meta($this->booking, '_mhmrentiva_terms_text', self::agreement_text());
+		$this->trash();
+
+		$this->assertNull(AgreementSeal::seal_online($this->booking));
+		$this->assertSame(array(), LegalRecord::all($this->booking));
+		$this->assertSame('', get_post_meta($this->booking, AgreementSeal::FAILED_META, true));
+	}
+
+	/**
+	 * A booking not saved yet (auto-draft) takes no document and no delivery
+	 * at the gates themselves, not only at the screens' endpoints.
+	 */
+	public function test_auto_draft_takes_no_document_at_the_gates(): void
+	{
+		global $wpdb;
+		$doc = LegalRecord::seal($this->booking, 'handover_return', array( 'note' => 'x' ), 'req-6');
+		$this->assertIsArray($doc);
+		$wpdb->update($wpdb->posts, array( 'post_status' => 'auto-draft' ), array( 'ID' => $this->booking ));
+
+		$sealed   = LegalRecord::seal($this->booking, 'handover_return', array( 'note' => 'y' ), 'req-7', $doc['doc_id']);
+		$recorded = LegalDelivery::record($this->booking, $doc['doc_id'], array( 'method' => 'printed', 'handed_by' => 1 ));
+
+		foreach (array( $sealed, $recorded ) as $result) {
+			$this->assertWPError($result);
+			$this->assertSame('mhmrentiva_booking_unsaved', $result->get_error_code());
+		}
+		$this->assertCount(1, LegalRecord::all($this->booking));
 		$this->assertSame(array(), get_post_meta($this->booking, LegalDelivery::META, false));
 	}
 

@@ -17668,3 +17668,7 @@ msgstr "Le verrou de conservation de cette réservation a été levé. Enregistr
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php
 msgid "Save and print"
 msgstr "Enregistrer et imprimer"
+
+#: src/Admin/Booking/Handover/HandoverAjax.php
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Open Print, choose \"Save and print\", hand over that copy, then confirm."
+msgstr "La réservation a changé après l'acceptation du contrat par le locataire, et la liste des modifications n'est pas encore enregistrée. Ouvrez Imprimer, choisissez « Enregistrer et imprimer », remettez cet exemplaire, puis confirmez."

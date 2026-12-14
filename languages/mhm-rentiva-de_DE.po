@@ -17667,3 +17667,7 @@ msgstr "Die Aufbewahrungssperre dieser Buchung wurde aufgehoben. Wenn du ein neu
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php
 msgid "Save and print"
 msgstr "Speichern und drucken"
+
+#: src/Admin/Booking/Handover/HandoverAjax.php
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Open Print, choose \"Save and print\", hand over that copy, then confirm."
+msgstr "Die Buchung hat sich geändert, nachdem der Mieter den Vertrag angenommen hat, und die Liste der Änderungen ist noch nicht gespeichert. Öffne „Drucken“, wähle „Speichern und drucken“, übergib diese Kopie und bestätige dann."

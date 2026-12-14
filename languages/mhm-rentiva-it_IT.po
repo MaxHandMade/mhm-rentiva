@@ -17668,3 +17668,7 @@ msgstr "Il blocco di conservazione di questa prenotazione è stato rimosso. Salv
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php
 msgid "Save and print"
 msgstr "Salva e stampa"
+
+#: src/Admin/Booking/Handover/HandoverAjax.php
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Open Print, choose \"Save and print\", hand over that copy, then confirm."
+msgstr "La prenotazione è cambiata dopo che il locatario ha accettato il contratto e l'elenco delle modifiche non è ancora stato salvato. Apri Stampa, scegli \"Salva e stampa\", consegna quella copia, poi conferma."

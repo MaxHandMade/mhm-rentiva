@@ -65,6 +65,11 @@ final class AgreementSeal {
 			if ( null === $acceptance || null === $acceptance['text'] ) {
 				return null;
 			}
+			// A trashed booking takes no document (LegalRecord refuses it):
+			// a refusal, not a sealing failure to mark on the booking.
+			if ( LiveBooking::is_trashed( $booking_id ) ) {
+				return null;
+			}
 
 			$doc = LegalRecord::seal( $booking_id, self::DOC_TYPE, self::payload( $booking_id, $acceptance ), self::REQUEST_KEY );
 		} catch ( \Throwable $e ) {
