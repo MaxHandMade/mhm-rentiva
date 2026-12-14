@@ -5715,14 +5715,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$state = PaymentState::forBooking($booking_id);
 
 		if (in_array($order_id, $state->orders(), true)) {
-			// Beside a live offline channel -- money taken by hand, next to a
-			// remaining-payment order that is no longer the link -- the meta
-			// is that channel's own refund record, read back by refunded():
-			// it keeps its value, and this order's refund is read from the
-			// order itself.
-			$recorded_refunded = $state->isOfflineChannelOpen()
-				? null
-				: $state->refunded();
+			$recorded_refunded = $state->refunded();
 			$fully_refunded    = $state->isFullyRefunded();
 		} else {
 			// This order reached the booking through get_booking_id_from_order()
@@ -5806,9 +5799,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				: $state->isFullyRefunded();
 		}
 
-		if (null !== $recorded_refunded) {
-			update_post_meta($booking_id, '_mhmrentiva_refunded_amount', $recorded_refunded);
-		}
+		update_post_meta($booking_id, '_mhmrentiva_refunded_amount', $recorded_refunded);
 		update_post_meta($booking_id, '_mhmrentiva_payment_currency', $currency);
 
 		if ($fully_refunded) {

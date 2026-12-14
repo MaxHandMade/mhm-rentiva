@@ -37,11 +37,8 @@ if (! defined('ABSPATH')) {
  *    SQL; no query anywhere filters on an amount.
  * 3. The offline channel's base IS derived -- from booking meta, total minus
  *    remaining -- but only once payment_status proves the money actually
- *    arrived. It is live only when the booking has no paid WooCommerce order
- *    that closes it -- any paid order for a booking whose remainder is
- *    collected online, a pointed-at one for a booking collected at pickup
- *    (a remaining-payment order that is no longer the link counts as money
- *    but does not settle money taken by hand) -- and both directions, paid and refunded, share that same liveness gate
+ *    arrived. It is live only when the booking has no paid WooCommerce order,
+ *    and both directions, paid and refunded, share that same liveness gate
  *    (see resolveOfflineChannel()): a payment_status outside the proof set
  *    now zeroes both legs together, instead of only one going dark while the
  *    other stays lit. This does NOT make refunded() <= paid() a general
@@ -70,7 +67,6 @@ final class PaymentState {
 		private readonly int    $wc_paid_tax = 0,
 		private readonly bool   $unattributable = false,
 		private readonly int    $wc_retained = 0,
-		private readonly bool   $offline_open = false,
 	) {
 	}
 
@@ -111,14 +107,6 @@ final class PaymentState {
 		}
 
 		$order_ids = self::resolvePaidOrders($booking_id, $online, $candidates);
-
-		// What closes the offline channel: for a booking collected at pickup, a
-		// paid order it points at -- not a remaining-payment order that is no
-		// longer its link, which counts as money but cannot say that money
-		// taken by hand, or a refund owed by hand, is settled.
-		$closing_orders = $online
-			? $order_ids
-			: array_values(array_intersect($order_ids, array_map('intval', self::pointerOrders($booking_id))));
 
 		$unattributable = false;
 
@@ -177,7 +165,7 @@ final class PaymentState {
 			$currency = function_exists('get_woocommerce_currency') ? (string) get_woocommerce_currency() : '';
 		}
 
-		list( $offline_paid, $offline_refunded, $offline_open ) = self::resolveOfflineChannel($booking_id, $closing_orders);
+		list( $offline_paid, $offline_refunded ) = self::resolveOfflineChannel($booking_id, $order_ids);
 
 		return new self(
 			$order_ids,
@@ -190,8 +178,7 @@ final class PaymentState {
 			$mixed,
 			$paid_tax,
 			$unattributable,
-			$retained,
-			$offline_open
+			$retained
 		);
 	}
 
@@ -320,7 +307,11 @@ final class PaymentState {
 	 * re-pricing builds a new link and leaves the old order as it is, and a
 	 * payment already started on it can still complete. Money that arrived
 	 * through such an order is this booking's, counted and refunded with the
-	 * rest; the order-status handler still reports it for a human, and the
+	 * rest. Like any paid order it closes the offline channel: a booking is
+	 * never read as order money and money taken by hand at once, the shape the
+	 * refund flow, the re-pricing and the refund writer all rule out. The
+	 * order-status handler flags such a payment for a human
+	 * (`_mhmrentiva_payment_mismatch`, reason `not_link`), and the
 	 * checkout still refuses a new payment on it
 	 * (WooCommerceBridge::stale_remaining_order_notice()). Any other paid order
 	 * that is not the booking's link -- one without the remaining-payment mark
@@ -425,9 +416,11 @@ final class PaymentState {
 	 * it does not change them.
 	 *
 	 * For a booking collected at pickup, a remaining-payment order that is no
-	 * longer its link counts only once paid: re-pricing leaves the old order
-	 * unpaid and unpayable (the checkout refuses it), and waiting on it would
-	 * hold the booking's vehicle and side for ever.
+	 * longer its link counts once paid, or while on hold: a bank transfer the
+	 * customer was told to make can still arrive, and an operator who knows it
+	 * will not cancels the order. Pending or failed, it waits for nothing --
+	 * the checkout refuses a new payment on it -- and holding the booking's
+	 * vehicle and side for it would hold them for ever.
 	 */
 	public static function hasOrderMoneyCommitted(int $booking_id): bool
 	{
@@ -453,8 +446,10 @@ final class PaymentState {
 			if (null !== $order->get_date_paid() || $order->is_paid()) {
 				return true;
 			}
-			$waits = $online || in_array($order_id, $pointers, true);
-			if ($waits && $order->has_status(array( 'pending', 'on-hold', 'failed' ))) {
+			$waiting = $online || in_array($order_id, $pointers, true)
+				? array( 'pending', 'on-hold', 'failed' )
+				: array( 'on-hold' );
+			if ($order->has_status($waiting)) {
 				return true;
 			}
 		}
@@ -706,57 +701,28 @@ final class PaymentState {
 	 * liveness parity: a status outside the proof set now zeroes both legs
 	 * together, rather than only one of them.
 	 *
-	 * @param int[] $closing_orders The paid orders that close the channel: all
-	 *                              of them for a booking whose remainder is
-	 *                              collected online, the pointed-at ones for
-	 *                              one collected at pickup.
-	 * @return array{0: int, 1: int, 2: bool} paid, refunded -- both in minor
-	 *                                        units -- and whether the channel is open.
+	 * @param int[] $order_ids
+	 * @return array{0: int, 1: int} paid, refunded -- both in minor units.
 	 */
-	private static function resolveOfflineChannel(int $booking_id, array $closing_orders): array
+	private static function resolveOfflineChannel(int $booking_id, array $order_ids): array
 	{
 		// With a paid WooCommerce order present, WooCommerce is the authority
 		// and the offline channel is not live at all.
-		if (! empty($closing_orders)) {
-			return array( 0, 0, false );
+		if (! empty($order_ids)) {
+			return array( 0, 0 );
 		}
 
 		$status = (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true);
 
 		if (! in_array($status, array( 'paid', 'partially_refunded', 'refunded' ), true)) {
-			return array( 0, 0, false );
+			return array( 0, 0 );
 		}
 
 		$total     = Money::toMinor( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true));
 		$remaining = Money::toMinor( (float) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true));
 		$refunded  = max(0, (int) get_post_meta($booking_id, '_mhmrentiva_refunded_amount', true));
 
-		return array( max(0, $total - $remaining), $refunded, true );
-	}
-
-	/**
-	 * Is the offline channel live -- money proven taken outside WooCommerce,
-	 * with no paid order the booking points at?
-	 *
-	 * While it is, _mhmrentiva_refunded_amount is that channel's own record of
-	 * what was given back by hand: refunded() reads it back as such. Beside a
-	 * paid remaining-payment order that is no longer the link, an order
-	 * refund must therefore not write its booking-wide figure there, or the
-	 * record would read itself back and grow on every refund event.
-	 */
-	public function isOfflineChannelOpen(): bool
-	{
-		return $this->offline_open;
-	}
-
-	/**
-	 * Money taken outside WooCommerce, in minor units, whatever the orders
-	 * hold. Not zeroed for a mixed currency: it is the question "was money
-	 * taken by hand", asked before building an order (the hybrid guard).
-	 */
-	public function paidOffline(): int
-	{
-		return $this->offline_paid;
+		return array( max(0, $total - $remaining), $refunded );
 	}
 
 	/**

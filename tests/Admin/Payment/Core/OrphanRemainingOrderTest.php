@@ -22,8 +22,9 @@ use WP_UnitTestCase;
  * _mhmrentiva_refunded_amount from whichever order fired last.
  *
  * The rule now: an order carrying both this booking's id and the
- * remaining-payment mark is this booking's money when it was paid. It does
- * not close the offline channel, and while unpaid it holds nothing.
+ * remaining-payment mark is this booking's money when it was paid, and like
+ * any paid order it closes the offline channel. Unpaid, it holds nothing
+ * unless it is on hold for a bank transfer.
  *
  * @covers \MHMRentiva\Admin\Payment\Core\PaymentState
  */
@@ -178,36 +179,63 @@ final class OrphanRemainingOrderTest extends WP_UnitTestCase
 	}
 
 	/**
-	 * The offline channel is closed by a paid order the booking points at, not
-	 * by one it no longer does: money taken by hand and its refund record stay.
+	 * A paid superseded order closes the offline channel as a pointed-at
+	 * order does: a booking is never read as order money and money taken by
+	 * hand at once. That is not silent -- its payment is flagged for a human.
 	 */
-	public function test_a_remaining_order_does_not_close_the_offline_channel(): void
+	public function test_a_paid_superseded_order_closes_the_offline_channel_and_is_flagged(): void
 	{
-		// Collected by hand: 140 total, 40 still owed -> 100 offline, 5 of it
-		// given back by hand.
-		update_post_meta($this->booking, '_mhmrentiva_refunded_amount', Money::toMinor('5'));
+		// Collected by hand: 140 total, 40 still owed -> 100 offline.
+		$this->assertSame(Money::toMinor('100'), PaymentState::forBooking($this->booking, true)->paid(), 'PREMISE: money taken by hand');
+
 		$r1 = $this->pay($this->remaining_order('10'));
 
 		$state = PaymentState::forBooking($this->booking, true);
 		$this->assertSame(array( $r1->get_id() ), $state->orders());
-		$this->assertSame(Money::toMinor('110'), $state->paid());
-		$this->assertSame(Money::toMinor('95'), $state->refundableManual(), 'the hand refund obligation stays open');
-		$this->assertSame(Money::toMinor('10'), $state->refundableAuto());
-		$this->assertTrue(RemainingPaymentHandler::is_hybrid_booking($this->booking), 'money taken by hand still refuses a link');
+		$this->assertSame(Money::toMinor('10'), $state->paid(), 'never order money and offline money at once');
+		$this->assertSame(0, $state->refundableManual());
 
-		wc_create_refund(array(
-			'order_id' => $r1->get_id(),
-			'amount'   => '10',
-		));
+		wp_cache_delete($this->booking, 'post_meta');
+		$flag = get_post_meta($this->booking, '_mhmrentiva_payment_mismatch', true);
+		$this->assertIsArray($flag, 'the payment through an order that is not the link is flagged for a human');
+		$this->assertSame('not_link', $flag['reason']);
+		$this->assertSame($r1->get_id(), (int) $flag['order_id']);
+	}
 
-		$this->assertSame(Money::toMinor('5'), $this->refunded_meta(), 'the hand refund record is not overwritten by the order refund');
+	/**
+	 * The link was paid, then the booking was re-priced upwards: the paid
+	 * order is no longer the link and a new one asks for the difference. The
+	 * first payment counts once.
+	 */
+	public function test_a_paid_link_superseded_by_a_reprice_counts_once(): void
+	{
+		update_post_meta($this->booking, '_mhmrentiva_payment_status', 'pending');
+		$r1 = $this->reprice('40');
+		$r1 = $this->pay(wc_get_order($r1->get_id()));
+		$this->assertSame(Money::toMinor('40'), PaymentState::forBooking($this->booking, true)->paid(), 'PREMISE: the link paid');
+
+		$r2 = $this->reprice('15');
+		$this->assertNotSame($r1->get_id(), $r2->get_id(), 'PREMISE: a paid link is not handed out again');
+
 		$state = PaymentState::forBooking($this->booking, true);
-		$this->assertSame(Money::toMinor('15'), $state->refunded());
-		$this->assertSame(Money::toMinor('95'), $state->refundableManual());
+		$this->assertSame(array( $r1->get_id() ), $state->orders());
+		$this->assertSame(Money::toMinor('40'), $state->paid(), 'counted once, not again inside total less remaining');
+	}
 
-		// A second order refund event must not grow the record from itself.
-		do_action('woocommerce_order_refunded', $r1->get_id(), 0);
-		$this->assertSame(Money::toMinor('5'), $this->refunded_meta());
+	/**
+	 * With no money taken by hand, a paid superseded order is the only money
+	 * there is: it counts, and the offline channel is closed.
+	 */
+	public function test_without_money_taken_by_hand_a_superseded_order_counts_alone(): void
+	{
+		update_post_meta($this->booking, '_mhmrentiva_payment_status', 'pending');
+		$r1 = $this->pay($this->remaining_order('10'));
+
+		$state = PaymentState::forBooking($this->booking, true);
+		$this->assertSame(array( $r1->get_id() ), $state->orders());
+		$this->assertSame(Money::toMinor('10'), $state->paid(), 'order money only: total less remaining is not added');
+		$this->assertSame(0, $state->refundableManual());
+		$this->assertFalse(RemainingPaymentHandler::is_hybrid_booking($this->booking));
 	}
 
 	public function test_an_abandoned_unpaid_remaining_order_commits_nothing(): void
@@ -218,11 +246,34 @@ final class OrphanRemainingOrderTest extends WP_UnitTestCase
 
 		$this->assertFalse(PaymentState::hasOrderMoneyCommitted($this->booking), 'an order no longer the link waits for nothing');
 
-		$abandoned->update_status('on-hold');
-		$this->assertFalse(PaymentState::hasOrderMoneyCommitted($this->booking), 'not on hold either: it can no longer take money');
+		$abandoned->update_status('failed');
+		$this->assertFalse(PaymentState::hasOrderMoneyCommitted($this->booking), 'failed: it cannot be retried, the checkout refuses it');
 
-		$this->pay(wc_get_order($abandoned->get_id()));
-		$this->assertTrue(PaymentState::hasOrderMoneyCommitted($this->booking), 'once paid it holds money');
+		$abandoned = wc_get_order($abandoned->get_id());
+		$abandoned->update_status('on-hold');
+		$this->assertTrue(PaymentState::hasOrderMoneyCommitted($this->booking), 'on hold: a bank transfer the customer was told to make can still arrive');
+
+		$abandoned = wc_get_order($abandoned->get_id());
+		$abandoned->update_status('cancelled');
+		$this->assertFalse(PaymentState::hasOrderMoneyCommitted($this->booking), 'cancelled by the operator: nothing waits');
+	}
+
+	public function test_a_paid_superseded_order_commits(): void
+	{
+		update_post_meta($this->booking, '_mhmrentiva_payment_status', 'pending');
+		$this->pay($this->remaining_order('10'));
+
+		$this->assertTrue(PaymentState::hasOrderMoneyCommitted($this->booking));
+	}
+
+	public function test_the_timeline_calls_a_superseded_order_a_balance(): void
+	{
+		update_post_meta($this->booking, '_mhmrentiva_payment_status', 'pending');
+		$this->pay($this->remaining_order('10'));
+
+		$keys = array_column(\MHMRentiva\Admin\Frontend\Account\BookingTimeline::for_booking($this->booking), 'key');
+		$this->assertContains('balance_paid', $keys);
+		$this->assertNotContains('deposit_paid', $keys, 'the first paid order is not a deposit when it paid a balance');
 	}
 
 	public function test_the_link_itself_still_commits_while_unpaid(): void
