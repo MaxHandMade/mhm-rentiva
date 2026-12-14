@@ -300,8 +300,50 @@ final class HandSettledPaymentGuardTest extends WP_Ajax_UnitTestCase
 		$reply = $this->ajax('mhmrentiva_process_remaining_payment', $booking_id);
 
 		$this->assertFalse($reply['success'] ?? null);
-		$this->assertSame(500.0, (float) $this->meta($booking_id, '_mhmrentiva_remaining_amount'), 'No transaction here: the values written are put back.');
+		$this->assertSame(500.0, (float) $this->meta($booking_id, '_mhmrentiva_remaining_amount'), 'Rolled back with the status.');
+		$this->assertSame('paid', $this->meta($booking_id, '_mhmrentiva_payment_status'));
+		$this->assertSame('confirmed', $this->meta($booking_id, '_mhmrentiva_status'));
 		$this->assertSame(array(), $this->logs($booking_id));
+	}
+
+	public function test_a_read_back_that_fails_without_a_vehicle_rolls_everything_back(): void
+	{
+		// The status write leaves a second, different payment-status row
+		// behind, so reading it back throws (BookingMetaReader refuses two
+		// values) after every write has been made.
+		$booking_id = $this->booking('confirmed', 'paid', 500.0, -3, 2);
+		delete_post_meta($booking_id, '_mhmrentiva_vehicle_id');
+		add_filter(
+			'update_post_metadata',
+			static function ($check, $object_id, $meta_key) use ($booking_id) {
+				if ('_mhmrentiva_status' === $meta_key && (int) $object_id === $booking_id) {
+					add_post_meta($booking_id, '_mhmrentiva_payment_status', 'pending');
+				}
+				return $check;
+			},
+			10,
+			3
+		);
+
+		$reply = $this->ajax('mhmrentiva_process_remaining_payment', $booking_id);
+
+		$this->assertFalse($reply['success'] ?? null);
+		$this->assertSame('confirmed', $this->meta($booking_id, '_mhmrentiva_status'));
+		$this->assertSame(500.0, (float) $this->meta($booking_id, '_mhmrentiva_remaining_amount'));
+		$this->assertSame(array( 'paid' ), get_post_meta($booking_id, '_mhmrentiva_payment_status', false), 'The stray row went with the rollback.');
+		$this->assertSame(array(), $this->logs($booking_id));
+	}
+
+	public function test_a_pending_booking_whose_vehicle_was_deleted_is_refused(): void
+	{
+		$booking_id = $this->booking('pending', 'paid', 500.0);
+		wp_delete_post($this->vehicle_id, true);
+
+		$reply = $this->ajax('mhmrentiva_process_remaining_payment', $booking_id);
+
+		$this->assertFalse($reply['success'] ?? null, 'Its dates cannot be checked against a vehicle that is gone.');
+		$this->assertSame('pending', $this->meta($booking_id, '_mhmrentiva_status'));
+		$this->assertSame(500.0, (float) $this->meta($booking_id, '_mhmrentiva_remaining_amount'));
 	}
 
 	public function test_a_booking_whose_vehicle_was_deleted_can_still_have_its_balance_settled(): void

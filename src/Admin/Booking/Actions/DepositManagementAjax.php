@@ -418,19 +418,35 @@ final class DepositManagementAjax {
 			}
 		} else {
 			// No vehicle to lock (a booking that keeps its status, or ends its
-			// rental): no transaction either, so what was written is read back
-			// and, if any of it did not stick, the values found are put back.
-			$remaining_was = BookingMetaReader::one( $booking_id, '_mhmrentiva_remaining_amount' );
-			$payment_was   = BookingMetaReader::one( $booking_id, '_mhmrentiva_payment_status' );
-			$write();
-			if ( ! $written( false ) ) {
-				update_post_meta( $booking_id, '_mhmrentiva_remaining_amount', $remaining_was );
-				update_post_meta( $booking_id, '_mhmrentiva_payment_status', $payment_was );
-				if ( $moves ) {
-					update_post_meta( $booking_id, '_mhmrentiva_status', $from );
-				}
-				wp_cache_delete( $booking_id, 'post_meta' );
+			// rental): the same single transaction, on the booking's row alone.
+			try {
+				$outcome = Locker::withBookingLock(
+					$booking_id,
+					static function () use ( $booking_id, $from, $write, $written ): string {
+						if ( BookingMetaReader::one( $booking_id, '_mhmrentiva_status', true ) !== $from ) {
+							return 'moved';
+						}
 
+						$write();
+						if ( ! $written( true ) ) {
+							// Rolls the transaction back.
+							throw new \RuntimeException( 'mhmrentiva_booking_write_failed' );
+						}
+
+						return 'written';
+					}
+				);
+			} catch ( BookingMutexBusy $e ) {
+				throw $e;
+			} catch ( \RuntimeException $e ) {
+				$outcome = 'failed';
+			}
+			wp_cache_delete( $booking_id, 'post_meta' );
+
+			if ( 'moved' === $outcome ) {
+				return $refuse( __( 'The status of this booking changed meanwhile, so nothing was recorded. Reload the page.', 'mhm-rentiva' ) );
+			}
+			if ( 'written' !== $outcome ) {
 				return $refuse( __( 'The payment could not be saved. Please try again in a moment.', 'mhm-rentiva' ) );
 			}
 		}
