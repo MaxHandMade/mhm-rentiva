@@ -484,14 +484,12 @@
         // not in the deposit box any more.
         showMessage(type, message, $from) {
             const dismissText = (mhmDepositManagement.strings && mhmDepositManagement.strings.dismiss) || 'Dismiss this notice';
-            const $notice = $(`
-                <div class="notice notice-${type} is-dismissible">
-                    <p>${message}</p>
-                    <button type="button" class="notice-dismiss">
-                        <span class="screen-reader-text">${dismissText}</span>
-                    </button>
-                </div>
-            `);
+            // Text, never markup: the message can carry a payment gateway's
+            // own error text.
+            const $notice = $('<div class="is-dismissible"></div>').addClass(`notice notice-${type}`);
+            $('<p></p>').text(String(message || '')).appendTo($notice);
+            const $dismiss = $('<button type="button" class="notice-dismiss"></button>').appendTo($notice);
+            $('<span class="screen-reader-text"></span>').text(dismissText).appendTo($dismiss);
 
             const $home = $from && $from.length ? $from.closest('.postbox').find('.inside').first() : $();
             ($home.length ? $home : $('.deposit-management-metabox')).prepend($notice);

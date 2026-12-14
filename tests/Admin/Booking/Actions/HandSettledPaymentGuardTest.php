@@ -291,6 +291,49 @@ final class HandSettledPaymentGuardTest extends WP_Ajax_UnitTestCase
 		$this->assertSame(array(), $this->logs($booking_id));
 	}
 
+	public function test_a_completion_that_could_not_be_written_without_a_vehicle_restores_the_balance(): void
+	{
+		$booking_id = $this->booking('confirmed', 'paid', 500.0, -3, 2);
+		delete_post_meta($booking_id, '_mhmrentiva_vehicle_id');
+		$this->refuse_write_of('_mhmrentiva_status');
+
+		$reply = $this->ajax('mhmrentiva_process_remaining_payment', $booking_id);
+
+		$this->assertFalse($reply['success'] ?? null);
+		$this->assertSame(500.0, (float) $this->meta($booking_id, '_mhmrentiva_remaining_amount'), 'No transaction here: the values written are put back.');
+		$this->assertSame(array(), $this->logs($booking_id));
+	}
+
+	public function test_a_booking_whose_vehicle_was_deleted_can_still_have_its_balance_settled(): void
+	{
+		// It keeps its status, so no availability check is needed -- but the
+		// vehicle lock cannot be taken on a vehicle that no longer exists.
+		$booking_id = $this->booking('confirmed', 'paid', 500.0);
+		wp_delete_post($this->vehicle_id, true);
+
+		$reply = $this->ajax('mhmrentiva_process_remaining_payment', $booking_id);
+
+		$this->assertTrue($reply['success'] ?? null, (string) ( $reply['data']['message'] ?? '' ));
+		$this->assertSame(0.0, (float) $this->meta($booking_id, '_mhmrentiva_remaining_amount'));
+	}
+
+	public function test_a_listener_that_throws_after_the_settlement_does_not_turn_it_into_nothing(): void
+	{
+		$booking_id = $this->booking('confirmed', 'paid', 500.0, -3, 2);
+		add_action(
+			'mhmrentiva_booking_status_changed',
+			static function (): void {
+				throw new \RuntimeException('listener failed on purpose');
+			}
+		);
+
+		$reply = $this->ajax('mhmrentiva_process_remaining_payment', $booking_id);
+
+		$this->assertTrue($reply['success'] ?? null, 'The money was recorded; saying "nothing was changed" would be false.');
+		$this->assertSame('completed', $this->meta($booking_id, '_mhmrentiva_status'));
+		$this->assertSame(0.0, (float) $this->meta($booking_id, '_mhmrentiva_remaining_amount'));
+	}
+
 	// -- Mark Payment Received --------------------------------------------
 
 	public function test_cancelled_unpaid_booking_is_not_approved(): void

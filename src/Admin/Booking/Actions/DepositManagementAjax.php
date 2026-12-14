@@ -168,8 +168,6 @@ final class DepositManagementAjax {
 				'message' => $message,
 			)
 		);
-
-		return $message; // Not reached: wp_send_json_error() ends the request.
 	}
 
 	public static function process_remaining_payment(): void {
@@ -351,6 +349,12 @@ final class DepositManagementAjax {
 		$takes_dates = $moves && in_array( $from, array( Status::PENDING_PAYMENT, Status::PENDING ), true );
 
 		list( $vehicle_id, $start_ts, $end_ts ) = WooCommerceBridge::booking_window( $booking_id );
+		// A vehicle that no longer exists cannot be locked (Locker finds no
+		// row). A booking that keeps its status needs no lock on it, so it is
+		// settled as one without a vehicle; one that takes dates back cannot be.
+		if ( $vehicle_id > 0 && ! get_post( $vehicle_id ) instanceof \WP_Post ) {
+			$vehicle_id = 0;
+		}
 		if ( $takes_dates && $vehicle_id <= 0 ) {
 			// The booking takes its dates back: the vehicle must still be free,
 			// and without a vehicle and dates nothing can say so.
@@ -413,10 +417,20 @@ final class DepositManagementAjax {
 				return $refuse( __( 'The availability of this booking could not be checked, so nothing was changed. Please try again in a moment.', 'mhm-rentiva' ) );
 			}
 		} else {
-			// No vehicle to lock (an incomplete booking that keeps its status):
-			// the writes are checked one by one instead.
+			// No vehicle to lock (a booking that keeps its status, or ends its
+			// rental): no transaction either, so what was written is read back
+			// and, if any of it did not stick, the values found are put back.
+			$remaining_was = BookingMetaReader::one( $booking_id, '_mhmrentiva_remaining_amount' );
+			$payment_was   = BookingMetaReader::one( $booking_id, '_mhmrentiva_payment_status' );
 			$write();
 			if ( ! $written( false ) ) {
+				update_post_meta( $booking_id, '_mhmrentiva_remaining_amount', $remaining_was );
+				update_post_meta( $booking_id, '_mhmrentiva_payment_status', $payment_was );
+				if ( $moves ) {
+					update_post_meta( $booking_id, '_mhmrentiva_status', $from );
+				}
+				wp_cache_delete( $booking_id, 'post_meta' );
+
 				return $refuse( __( 'The payment could not be saved. Please try again in a moment.', 'mhm-rentiva' ) );
 			}
 		}
@@ -444,7 +458,23 @@ final class DepositManagementAjax {
 			if ( $vehicle_id > 0 && class_exists( '\MHMRentiva\Admin\Booking\Helpers\Cache' ) ) {
 				\MHMRentiva\Admin\Booking\Helpers\Cache::invalidateVehicle( $vehicle_id );
 			}
-			do_action( 'mhmrentiva_booking_status_changed', $booking_id, $from, $target );
+			// The money is recorded and committed: a listener that fails now
+			// (a mail, a sync) does not undo it, so it must not turn the reply
+			// into "nothing was changed". It is logged instead.
+			try {
+				do_action( 'mhmrentiva_booking_status_changed', $booking_id, $from, $target );
+			} catch ( \Throwable $e ) {
+				AdvancedLogger::error(
+					'A listener failed after a payment was recorded by hand',
+					array(
+						'booking_id' => $booking_id,
+						'from'       => $from,
+						'to'         => $target,
+						'error'      => $e->getMessage(),
+					),
+					AdvancedLogger::CATEGORY_PAYMENT
+				);
+			}
 		}
 
 		return array(
@@ -735,8 +765,9 @@ final class DepositManagementAjax {
 			$moved   = (int) ( $result['mhmrentiva_refunded_minor'] ?? 0 );
 
 			// Part of the money went back before a later leg failed: the
-			// service recorded partial_failure and told the customer about the
-			// amount that moved. Said as a warning, with what moved -- not as a
+			// service asked for partial_failure (a booking already in a final
+			// refund status keeps it) and told the customer about the amount
+			// that moved. Said as a warning, with what moved -- not as a
 			// refund that moved nothing, which an operator would simply retry.
 			if ( $moved > 0 ) {
 				self::add_booking_log(
