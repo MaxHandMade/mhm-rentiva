@@ -10,6 +10,7 @@ use MHMRentiva\Admin\Booking\Legal\AgreementCopy;
 use MHMRentiva\Admin\Booking\Legal\AgreementSeal;
 use MHMRentiva\Admin\Booking\Legal\DocumentsMetaBox;
 use MHMRentiva\Admin\Booking\Legal\LegalDelivery;
+use MHMRentiva\Admin\Booking\Legal\LegalPrintEndpoint;
 use MHMRentiva\Admin\Booking\Legal\LegalRecord;
 use MHMRentiva\Tests\Support\HandoverFixtures;
 use WP_Ajax_UnitTestCase;
@@ -186,7 +187,12 @@ final class HandoverAjaxTest extends WP_Ajax_UnitTestCase
 		$this->assertNotSame('', get_post_meta($this->booking, '_mhmrentiva_handover_pickup_delivered_at', true));
 	}
 
-	public function test_confirming_after_the_booking_changed_marks_no_unprinted_addendum(): void
+	/**
+	 * The booking changed after the package was printed: the paper does not
+	 * hold the current changes, so the confirmation records nothing and asks
+	 * for the copy with the changes ("Save and print"), which it then marks.
+	 */
+	public function test_confirming_after_the_booking_changed_asks_for_the_current_copy(): void
 	{
 		$agreement = $this->accept_agreement();
 		$printed   = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $this->pickup_fields(), array( 'printed' ), 'pickup-1', false, array());
@@ -194,11 +200,44 @@ final class HandoverAjaxTest extends WP_Ajax_UnitTestCase
 
 		// The booking changes after the package was printed.
 		update_post_meta($this->booking, '_mhmrentiva_total_price', '4800.00');
-		$this->assertTrue(HandoverAjax::mark_printed($this->booking, $printed['print_doc_ids']));
+		$refused = HandoverAjax::mark_printed($this->booking, $printed['print_doc_ids']);
 
+		$this->assertInstanceOf(WP_Error::class, $refused);
+		$this->assertSame('mhmrentiva_addendum_unsaved', $refused->get_error_code());
+		$this->assertSame(409, $refused->get_error_data()['status']);
 		$this->assertNull(LegalRecord::latest($this->booking, AgreementCopy::ADDENDUM_TYPE), 'nothing sealed at confirmation');
-		$this->assertTrue(LegalDelivery::was_delivered($this->booking, $agreement['doc_id']));
-		$this->assertFalse(AgreementCopy::copy_is_with_renter($this->booking, $agreement), 'the paper does not hold the new changes');
+		$this->assertSame(array(), LegalDelivery::all($this->booking), 'nothing recorded as handed over');
+
+		// "Save and print" on the print page, then the same confirmation.
+		$this->assertIsString(LegalPrintEndpoint::process_seal_for($this->booking, array( $agreement['doc_id'], $printed['doc']['doc_id'] )));
+		$this->assertTrue(HandoverAjax::mark_printed($this->booking, $printed['print_doc_ids']));
+		$this->assertTrue(AgreementCopy::copy_is_with_renter($this->booking, $agreement), 'the agreement and the current changes are with the renter');
+		$this->assertTrue(LegalDelivery::was_delivered($this->booking, $printed['doc']['doc_id']));
+	}
+
+	/**
+	 * The handover box draws its package without sealing (its Print link
+	 * opens a page that only warns): confirming that package before "Save
+	 * and print" records nothing.
+	 */
+	public function test_box_package_with_unsaved_changes_is_not_marked(): void
+	{
+		$agreement = $this->accept_agreement();
+		update_post_meta($this->booking, '_mhmrentiva_end_ts', 1796551200);
+		$sealed = HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $this->pickup_fields(), array( 'email' ), 'pickup-2', false, array());
+		$this->assertIsArray($sealed);
+		// A change after the issue: the box draws its package without
+		// sealing the new list of changes.
+		update_post_meta($this->booking, '_mhmrentiva_total_price', '5100.00');
+		$package = HandoverAjax::print_package($this->booking, $sealed['doc'], false);
+		$this->assertContains($agreement['doc_id'], $package);
+
+		$result = HandoverAjax::mark_printed($this->booking, $package);
+
+		$this->assertInstanceOf(WP_Error::class, $result);
+		$this->assertSame('mhmrentiva_addendum_unsaved', $result->get_error_code());
+		$printed_rows = array_filter(LegalDelivery::all($this->booking), static fn (array $row): bool => 'printed' === $row['method']);
+		$this->assertSame(array(), $printed_rows, 'No printed copy is recorded as handed over.');
 	}
 
 	public function test_mark_printed_on_foreign_doc_is_404(): void

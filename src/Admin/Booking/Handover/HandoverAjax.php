@@ -16,6 +16,7 @@ use MHMRentiva\Admin\Booking\Legal\LegalDelivery;
 use MHMRentiva\Admin\Booking\Legal\LegalDocRenderer;
 use MHMRentiva\Admin\Booking\Legal\LegalPrintEndpoint;
 use MHMRentiva\Admin\Booking\Legal\LegalRecord;
+use MHMRentiva\Admin\Booking\Legal\LiveBooking;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Core\Helpers\Sanitizer;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
@@ -174,6 +175,11 @@ final class HandoverAjax {
 		if ( ErasedBooking::is_erased( $booking_id ) ) {
 			return ErasedBooking::error();
 		}
+		// Before the agreement copy goes out: a trashed booking gets no
+		// e-mail and no record. The seal checks again under the lock.
+		if ( LiveBooking::is_trashed( $booking_id ) ) {
+			return LiveBooking::trashed_error();
+		}
 		if ( self::closed( Status::get( $booking_id ) ) ) {
 			return self::closed_error();
 		}
@@ -259,6 +265,9 @@ final class HandoverAjax {
 		if ( ErasedBooking::is_erased( $booking_id ) ) {
 			return ErasedBooking::error();
 		}
+		if ( LiveBooking::is_trashed( $booking_id ) ) {
+			return LiveBooking::trashed_error();
+		}
 
 		$docs = array();
 		foreach ( $doc_ids as $doc_id ) {
@@ -278,8 +287,19 @@ final class HandoverAjax {
 			}
 		}
 
-		// A printed agreement carries the changes after acceptance that its
-		// print page sealed. Only an addendum already sealed for the booking as
+		// The renter must not be recorded as holding an agreement that lacks
+		// the booking's current changes: when those changes are not sealed
+		// yet, the print page told staff not to hand the copy over. Nothing
+		// is recorded until they save and print the copy with the changes.
+		foreach ( $docs as $doc ) {
+			if ( AgreementSeal::DOC_TYPE === $doc['doc_type'] && AgreementCopy::has_unsaved_changes( $booking_id, $doc ) ) {
+				return AgreementCopy::unsaved_changes_error();
+			}
+		}
+
+		// A printed agreement carries the changes after acceptance sealed
+		// before it was printed (by this box's issue, or the print page's
+		// "Save and print"). Only an addendum already sealed for the booking as
 		// it stands now goes with it: when the booking changed after printing,
 		// the paper does not hold the new changes and none is marked.
 		foreach ( $docs as $doc ) {
@@ -321,9 +341,10 @@ final class HandoverAjax {
 	 * them, then the record.
 	 *
 	 * Without `$seal_addendum` (a screen being drawn) the changes after
-	 * acceptance are not sealed here; the print page seals them, and the
-	 * confirmation marks only an addendum already sealed for the booking as
-	 * it stands.
+	 * acceptance are not sealed here; the print page then warns the copy is
+	 * not to be handed over and seals them only through its "Save and print"
+	 * form. The confirmation marks only an addendum already sealed for the
+	 * booking as it stands.
 	 *
 	 * @return string[]|WP_Error
 	 */

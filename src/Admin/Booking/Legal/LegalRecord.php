@@ -170,6 +170,13 @@ final class LegalRecord {
 		if ( ErasedBooking::is_erased( $booking_id ) ) {
 			return ErasedBooking::error();
 		}
+		// Only a live booking takes a document: in the trash it would lock
+		// the booking there, and an auto-draft is deleted by WordPress. Before
+		// the replay too: a repeated request does not seal there either.
+		$not_live = LiveBooking::refusal( $booking_id );
+		if ( null !== $not_live ) {
+			return $not_live;
+		}
 
 		$version = 0;
 		$found   = false;

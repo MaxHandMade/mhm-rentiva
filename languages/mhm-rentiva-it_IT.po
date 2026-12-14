@@ -17343,10 +17343,6 @@ msgstr "Non ancora — emesso dal riquadro «Consegna e restituzione»."
 msgid "Save the booking first: documents are issued for a saved booking."
 msgstr "Salva prima la prenotazione: i documenti vengono emessi per una prenotazione salvata."
 
-#: src/Admin/Booking/Legal/LegalPrintEndpoint.php:154
-msgid "The booking changed after the renter accepted the agreement, and the list of changes could not be stored. Do not hand over this copy; try again."
-msgstr "La prenotazione è cambiata dopo che il locatario ha accettato il contratto e non è stato possibile salvare l'elenco delle modifiche. Non consegnare questa copia; riprova."
-
 #: src/Admin/Emails/Core/Templates.php:119
 msgid "Vehicle handover record — booking #{{booking.order_id}}"
 msgstr "Verbale di consegna del veicolo — prenotazione #{{booking.order_id}}"
@@ -17644,3 +17640,31 @@ msgstr "Questa prenotazione è nel cestino. Ripristinala prima di registrare un 
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:314
 msgid "This booking is not waiting for a payment to be approved: it is cancelled, handed over or closed."
 msgstr "Questa prenotazione non è in attesa dell’approvazione di un pagamento: è annullata, consegnata o chiusa."
+
+#: src/Admin/Booking/Legal/TrashedBooking.php
+msgid "This booking is in the trash. Restore it before issuing or recording its documents."
+msgstr "Questa prenotazione è nel cestino. Ripristinala prima di emettere i suoi documenti o registrarne la consegna."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "This action needs the form."
+msgstr "Questa azione richiede il modulo."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Do not hand over this copy."
+msgstr "La prenotazione è cambiata dopo che il locatario ha accettato il contratto e l'elenco delle modifiche non è ancora stato salvato. Non consegnare questa copia."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "Save the list of changes, then print the agreement with it."
+msgstr "Salva l'elenco delle modifiche, poi stampa il contratto insieme a esso."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "The retention lock of this booking was lifted. Saving a new document brings back the retention lock: the booking is kept again for the retention period."
+msgstr "Il blocco di conservazione di questa prenotazione è stato rimosso. Salvare un nuovo documento ripristina il blocco di conservazione: la prenotazione viene di nuovo conservata per il periodo di conservazione."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "Save and print"
+msgstr "Salva e stampa"
+
+#: src/Admin/Booking/Handover/HandoverAjax.php
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Open Print, choose \"Save and print\", hand over that copy, then confirm."
+msgstr "La prenotazione è cambiata dopo che il locatario ha accettato il contratto e l'elenco delle modifiche non è ancora stato salvato. Apri Stampa, scegli \"Salva e stampa\", consegna quella copia, poi conferma."

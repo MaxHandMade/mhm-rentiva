@@ -207,6 +207,9 @@ final class DocumentsMetaBox {
 		if ( ErasedBooking::is_erased( $booking_id ) ) {
 			wp_send_json_error( array( 'message' => ErasedBooking::notice() ) );
 		}
+		if ( LiveBooking::is_trashed( $booking_id ) ) {
+			wp_send_json_error( array( 'message' => LiveBooking::trashed_error()->get_error_message() ) );
+		}
 		if ( null === AgreementSeal::seal_online( $booking_id ) ) {
 			wp_send_json_error( array( 'message' => __( 'The agreement text could not be sealed. Please try again.', 'mhm-rentiva' ) ) );
 		}

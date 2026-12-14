@@ -55,6 +55,7 @@ src/Admin/Booking/Legal/LegalLockGuard.php
 src/Admin/Booking/Legal/LegalLockUnlock.php
 src/Admin/Booking/Legal/LegalPrintEndpoint.php
 src/Admin/Booking/Legal/LegalRecord.php
+src/Admin/Booking/Legal/LiveBooking.php
 src/Admin/Booking/ListTable/BookingColumns.php
 src/Admin/Booking/Meta/BookingDepositMetaBox.php
 src/Admin/Booking/Meta/BookingEditLayout.php

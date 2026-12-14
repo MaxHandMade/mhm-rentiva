@@ -65,6 +65,13 @@ final class LegalDelivery {
 		if ( ErasedBooking::is_erased( $booking_id ) ) {
 			return ErasedBooking::error();
 		}
+		// A delivery qualifies the booking for the retention lock: in the
+		// trash that would keep it from being deleted; an auto-draft has no
+		// copy to give.
+		$not_live = LiveBooking::refusal( $booking_id );
+		if ( null !== $not_live ) {
+			return $not_live;
+		}
 		if ( null === LegalRecord::find( $booking_id, $doc_id ) ) {
 			return new WP_Error( 'mhmrentiva_legal_unknown_doc', __( 'The document was not found on this booking.', 'mhm-rentiva' ), array( 'status' => 404 ) );
 		}
