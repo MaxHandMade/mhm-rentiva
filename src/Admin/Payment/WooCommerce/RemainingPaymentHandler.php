@@ -410,12 +410,15 @@ final class RemainingPaymentHandler {
 	 * money for such a booking to lose, so building the order for the whole
 	 * balance is honest. See HybridBookingGuardTest::
 	 * test_a_no_deposit_booking_with_total_equal_to_remaining_leaves_the_guard_silent().
+	 *
+	 * Asked as paidOffline() > 0 since 6.6.1: a paid remaining-payment order
+	 * that is no longer the link now counts in orders(), but does not close the
+	 * offline channel, so "no order and money paid" would let a link through
+	 * beside money taken by hand. Without such an order the two read the same.
 	 */
 	public static function is_hybrid_booking(int $booking_id): bool
 	{
-		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id);
-
-		return $state->orders() === array() && $state->paid() > 0;
+		return \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id)->paidOffline() > 0;
 	}
 
 	/**

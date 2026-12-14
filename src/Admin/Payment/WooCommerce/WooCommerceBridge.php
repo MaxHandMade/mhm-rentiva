@@ -1808,7 +1808,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// collect the balance twice. An order whose pointer was never
 			// written is refused the same way; sending a new link is the safe
 			// recovery, and accepting a missing pointer would let every
-			// superseded order through.
+			// superseded order through. A superseded order that took money
+			// before this check could stop it -- a payment already started --
+			// is still the booking's money: PaymentState counts it.
 			if ($link !== (int) $order->get_id()) {
 				return $stale;
 			}
@@ -5713,14 +5715,22 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$state = PaymentState::forBooking($booking_id);
 
 		if (in_array($order_id, $state->orders(), true)) {
-			$recorded_refunded = $state->refunded();
+			// Beside a live offline channel -- money taken by hand, next to a
+			// remaining-payment order that is no longer the link -- the meta
+			// is that channel's own refund record, read back by refunded():
+			// it keeps its value, and this order's refund is read from the
+			// order itself.
+			$recorded_refunded = $state->isOfflineChannelOpen()
+				? null
+				: $state->refunded();
 			$fully_refunded    = $state->isFullyRefunded();
 		} else {
 			// This order reached the booking through get_booking_id_from_order()
 			// (order meta, or an item's), but PaymentState::resolvePaidOrders()
-			// -- which only follows _mhmrentiva_woocommerce_order_id and
-			// _mhmrentiva_remaining_order_id -- does not know this order
-			// exists, so it is never in $state->orders() and never
+			// -- which for a booking collected at pickup follows
+			// _mhmrentiva_woocommerce_order_id, _mhmrentiva_remaining_order_id
+			// and the booking's remaining-payment orders only -- does not know
+			// this order exists, so it is never in $state->orders() and never
 			// contributes to $state->refunded(). Substituting this order's
 			// own figure for $state->refunded() (as an earlier version of
 			// this fallback did) discarded every OTHER order's refund --
@@ -5796,7 +5806,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				: $state->isFullyRefunded();
 		}
 
-		update_post_meta($booking_id, '_mhmrentiva_refunded_amount', $recorded_refunded);
+		if (null !== $recorded_refunded) {
+			update_post_meta($booking_id, '_mhmrentiva_refunded_amount', $recorded_refunded);
+		}
 		update_post_meta($booking_id, '_mhmrentiva_payment_currency', $currency);
 
 		if ($fully_refunded) {
