@@ -75,10 +75,10 @@ final class PaymentWriterInventoryTest extends TestCase
 		'BookingEditVehicleMove::reevaluate'                   => array( self::START, self::ONLINE_AS_IS ),
 		// Edit-screen re-price; its online branch writes the order-channel due.
 		'BookingMeta::recalculate_booking_costs'               => array( self::REPRICING, self::ONLINE_ORDER_DUE ),
-		// "Remaining paid" by hand: remainder 0 and paid.
-		'DepositManagementAjax::process_remaining_payment'     => array( self::ORDER_LESS, self::ONLINE_REFUSED ),
-		// Bank receipt approval: paid.
-		'DepositManagementAjax::approve_payment'               => array( self::ORDER_LESS, self::ONLINE_REFUSED ),
+		// Money received by hand, under the booking lock: "Remaining paid" (remainder 0
+		// and paid) and bank receipt approval (paid). Both handlers refuse an online
+		// booking first; the writer checks the policy again under the lock.
+		'DepositManagementAjax::settle_under_lock'             => array( self::ORDER_LESS, self::ONLINE_REFUSED ),
 		// Manual booking: pending, remainder from the deposit rule.
 		'ManualBookingMetaBox::ajax_create_booking'            => array( self::START, self::ONLINE_AS_IS ),
 		// Offline refund channel: refunded / partially refunded.

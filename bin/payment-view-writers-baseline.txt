@@ -1,8 +1,7 @@
 writer AutoCancel::cancel_booking_with_orders
 writer BookingEditVehicleMove::reevaluate
 writer BookingMeta::recalculate_booking_costs
-writer DepositManagementAjax::approve_payment
-writer DepositManagementAjax::process_remaining_payment
+writer DepositManagementAjax::settle_under_lock
 writer Service::finish
 writer WooCommerceBridge::ajax_update_payment_type
 writer WooCommerceBridge::apply_order_refund_to_booking

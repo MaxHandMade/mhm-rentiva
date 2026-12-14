@@ -59,7 +59,9 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 
 	/** @var array<string, array{0: string, 1: int}> */
 	private const LITE = array(
-		'Admin/Booking/Actions/DepositManagementAjax::process_remaining_payment'       => array( self::LIFECYCLE, 1 ), // Status after a manual payment; refused on an online booking.
+		'Admin/Booking/Actions/DepositManagementAjax::(file scope)'                    => array( self::LIFECYCLE, 1 ), // REMAINING_FROM: the booking statuses whose balance may be settled by hand.
+		'Admin/Booking/Actions/DepositManagementAjax::may_settle_remaining'            => array( self::LIFECYCLE, 1 ), // REMAINING_FROM for the screen: may the balance be settled by hand.
+		'Admin/Booking/Actions/DepositManagementAjax::settle_under_lock'               => array( self::META, 4 ), // Money by hand, refused on an online booking: a legacy 'completed' payment status reads as paid (as PaymentView); the booking status three times (REMAINING_FROM, a handed-over or returned booking keeps it, an ended rental completes).
 		'Admin/Booking/Addons/AddonBooking::get_addon_revenue_report'                  => array( self::BOOKED, 1 ),
 		'Admin/Booking/Core/Hooks::handle_status_automation'                           => array( self::LIFECYCLE, 1 ),
 		'Admin/Booking/Core/PaymentView::(file scope)'                                 => array( self::META, 1 ), // Legacy 'completed' payment status reads as paid.

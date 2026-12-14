@@ -51,6 +51,11 @@ final class PaymentHistoryScopesTest extends WP_Ajax_UnitTestCase
 		update_post_meta($id, '_mhmrentiva_total_price', 1000);
 		update_post_meta($id, '_mhmrentiva_dropoff_date', gmdate('Y-m-d', time() + 5 * DAY_IN_SECONDS));
 		update_post_meta($id, '_mhmrentiva_dropoff_time', '10:00');
+		// A pending booking that is approved takes its dates back, so the
+		// approval checks the vehicle: give it one and a window to count.
+		update_post_meta($id, '_mhmrentiva_vehicle_id', (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle' )));
+		update_post_meta($id, '_mhmrentiva_start_ts', time() + 3 * DAY_IN_SECONDS);
+		update_post_meta($id, '_mhmrentiva_end_ts', time() + 5 * DAY_IN_SECONDS);
 		return $id;
 	}
 

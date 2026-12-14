@@ -52,7 +52,8 @@ final class RemainingPaymentCompletesOnDropoffTimeTest extends WP_Ajax_UnitTestC
 
 		update_post_meta($booking_id, '_mhmrentiva_status', 'confirmed');
 		update_post_meta($booking_id, '_mhmrentiva_payment_type', 'deposit');
-		update_post_meta($booking_id, '_mhmrentiva_payment_status', 'partially_paid');
+		// Stored as 'paid'; 'partially_paid' is only PaymentView's derived reading.
+		update_post_meta($booking_id, '_mhmrentiva_payment_status', 'paid');
 		update_post_meta($booking_id, '_mhmrentiva_remaining_amount', 500);
 		update_post_meta($booking_id, '_mhmrentiva_total_price', 1000);
 		update_post_meta($booking_id, '_mhmrentiva_dropoff_date', $dropoff_date);

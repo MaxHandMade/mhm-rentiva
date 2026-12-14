@@ -829,9 +829,14 @@ final class Service {
 				)
 			);
 
+			// What THIS operation moved, in minor units: a caller tells a
+			// partial refund from none by it (the message alone is prose).
 			return array(
-				'mhmrentiva_refund'     => '0',
-				'mhmrentiva_refund_msg' => $message,
+				'mhmrentiva_refund'                => '0',
+				'mhmrentiva_refund_msg'            => $message,
+				'mhmrentiva_refunded_minor'        => (int) $operation['refunded'],
+				'mhmrentiva_auto_refunded_minor'   => (int) $operation['auto_refunded'],
+				'mhmrentiva_manual_refunded_minor' => (int) $operation['manual_refunded'],
 			);
 		}
 

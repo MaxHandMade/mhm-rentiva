@@ -9,7 +9,12 @@ if (!defined('ABSPATH')) {
 
 use MHMRentiva\Admin\Booking\Core\PaymentView;
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Helpers\BookingMetaReader;
+use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
+use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
 use MHMRentiva\Admin\Booking\Helpers\CancellationHandler;
+use MHMRentiva\Admin\Booking\Helpers\Locker;
+use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Booking\Meta\BookingDepositMetaBox;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
@@ -21,6 +26,7 @@ use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler;
+use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Admin\Emails\Core\Mailer;
 use MHMRentiva\Admin\Emails\Notifications\RefundNotifications;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
@@ -44,6 +50,30 @@ if ( ! defined( 'ABSPATH' ) ) {
  * make the protection visible where the endpoint is.
  */
 final class DepositManagementAjax {
+
+	/** Settling the balance of a deposit booking ("Process Remaining Amount"). */
+	private const SETTLE_REMAINING = 'remaining';
+
+	/** Recording a transfer that arrived ("Mark Payment Received"). */
+	private const SETTLE_APPROVAL = 'approval';
+
+	/**
+	 * Booking statuses whose balance a person may settle by hand. A cancelled,
+	 * refunded or no-show booking is not settled: Status lets cancelled go to
+	 * confirmed (the re-booking edge), and settling used to take that edge,
+	 * bringing the booking back paid with nobody checking the vehicle.
+	 */
+	private const REMAINING_FROM = array( Status::PENDING, Status::CONFIRMED, Status::IN_PROGRESS, Status::COMPLETED );
+
+	/**
+	 * Booking statuses on which a transfer may be approved. Confirmed is one: a
+	 * booking can be confirmed while its transfer is still on the way. A booking
+	 * already handed over or returned is settled with the balance, not here.
+	 */
+	private const APPROVAL_FROM = array( Status::PENDING_PAYMENT, Status::PENDING, Status::CONFIRMED );
+
+	/** Payment statuses that are still waiting for the money. */
+	private const AWAITING_PAYMENT = array( 'pending', 'unpaid', 'pending_verification', '' );
 
 	/**
 	 * Single entry guard for every deposit action.
@@ -114,20 +144,28 @@ final class DepositManagementAjax {
 	 * The refusal points at the payment link; where no link can be made for
 	 * the booking either, it gives that reason instead, so the administrator
 	 * is never sent to a control that would refuse in turn.
+	 *
+	 * With $reply false nothing is sent: the refusal is returned (null when
+	 * the booking is not online), for a check repeated under the booking lock.
 	 */
-	private static function refuse_when_remainder_is_online( int $booking_id ): void {
+	private static function refuse_when_remainder_is_online( int $booking_id, bool $reply = true ): ?string {
 		if ( RemainingPolicy::ONLINE !== RemainingPolicy::of_booking( $booking_id ) ) {
-			return;
+			return null;
 		}
 
 		$link_refusal = RemainingPaymentHandler::online_link_refusal( $booking_id );
+		$message      = $link_refusal instanceof \WP_Error
+			? $link_refusal->get_error_message()
+			: __( 'On this booking the remainder can only be paid online. Send the customer a payment link.', 'mhm-rentiva' );
+
+		if ( ! $reply ) {
+			return $message;
+		}
 
 		wp_send_json_error(
 			array(
 				'code'    => 'mhmrentiva_remaining_online_only',
-				'message' => $link_refusal instanceof \WP_Error
-					? $link_refusal->get_error_message()
-					: __( 'On this booking the remainder can only be paid online. Send the customer a payment link.', 'mhm-rentiva' ),
+				'message' => $message,
 			)
 		);
 	}
@@ -144,50 +182,320 @@ final class DepositManagementAjax {
 
 		self::refuse_when_remainder_is_online( $booking_id );
 
-		// Payment history scope (PaymentView): the success reply comes after
+		// Payment history scope (PaymentView): the reply comes after
 		// `finally`, so the row is written before wp_die() ends the request.
 		$scope = PaymentView::begin( $booking_id );
 		try {
-			// Deposit system check
-			$payment_type = get_post_meta( $booking_id, '_mhmrentiva_payment_type', true );
-			if ( $payment_type !== 'deposit' ) {
-				wp_send_json_error( array( 'message' => __( 'This booking does not use deposit system.', 'mhm-rentiva' ) ) );
-			}
-
-			$remaining_amount = floatval( get_post_meta( $booking_id, '_mhmrentiva_remaining_amount', true ) );
-			if ( $remaining_amount <= 0 ) {
-				wp_send_json_error( array( 'message' => __( 'No remaining amount found.', 'mhm-rentiva' ) ) );
-			}
-
-			// Reset remaining amount
-			update_post_meta( $booking_id, '_mhmrentiva_remaining_amount', 0 );
-
-			// Update payment status
-			update_post_meta( $booking_id, '_mhmrentiva_payment_status', 'paid' );
-
-			// If the rental period has actually ended, mark as completed; otherwise
-			// confirmed. Uses the drop-off time, not just the date -- see
-			// Util::rental_has_ended().
-			$target_status = \MHMRentiva\Admin\Booking\Helpers\Util::rental_has_ended( $booking_id ) ? 'completed' : 'confirmed';
-			Status::update_status( $booking_id, $target_status, get_current_user_id() );
-
-			// Add log
-			self::add_booking_log(
-				$booking_id,
-				'remaining_payment_processed',
-				array(
-					'amount'       => $remaining_amount,
-					'processed_by' => get_current_user_id(),
-				)
-			);
+			$result = self::settle_by_hand( $booking_id, self::SETTLE_REMAINING, get_current_user_id() );
 		} finally {
 			PaymentView::end( $scope );
+		}
+
+		if ( ! $result['ok'] ) {
+			wp_send_json_error( array( 'message' => $result['message'] ) );
 		}
 
 		wp_send_json_success(
 			array(
 				'message' => __( 'Remaining amount processed successfully.', 'mhm-rentiva' ),
 			)
+		);
+	}
+
+	/**
+	 * Whether a person may settle the balance of a booking in this status
+	 * ("Process Remaining Amount"); the screen asks the handler's own rule.
+	 */
+	public static function may_settle_remaining( string $booking_status ): bool {
+		return in_array( $booking_status, self::REMAINING_FROM, true );
+	}
+
+	/**
+	 * Whether a transfer may be approved on this booking ("Mark Payment
+	 * Received"); the screen asks the handler's own rule.
+	 */
+	public static function may_approve_payment( string $booking_status, string $payment_status ): bool {
+		return in_array( $booking_status, self::APPROVAL_FROM, true )
+			&& in_array( $payment_status, self::AWAITING_PAYMENT, true );
+	}
+
+	/**
+	 * Records money a person received by hand, under the booking's lock.
+	 *
+	 * The status is read fresh, under the lock cancellation also takes
+	 * (BookingMutex), so a booking cancelled a moment ago is seen as
+	 * cancelled. A booking whose status already says what it is keeps it;
+	 * only a booking that is still pending moves, and then only after the
+	 * vehicle is checked under its own lock, because a pending booking past
+	 * its payment deadline holds nothing and its dates may have gone to
+	 * somebody else (BookingConflicts). The lock order is the one every
+	 * booking lock is taken in (LatePayment::reopen()): booking mutex,
+	 * vehicle lock, booking row.
+	 *
+	 * @return array{ok: bool, message: string}
+	 */
+	private static function settle_by_hand( int $booking_id, string $kind, int $actor_id ): array {
+		try {
+			return BookingMutex::run(
+				$booking_id,
+				static function () use ( $booking_id, $kind, $actor_id ): array {
+					return self::settle_under_lock( $booking_id, $kind, $actor_id );
+				},
+				BookingMutex::waitSeconds( $booking_id )
+			);
+		} catch ( BookingMutexBusy $e ) {
+			return array(
+				'ok'      => false,
+				'message' => __( 'This booking is being changed by another request. Please try again in a moment.', 'mhm-rentiva' ),
+			);
+		} catch ( \RuntimeException $e ) {
+			return array(
+				'ok'      => false,
+				'message' => __( 'This booking could not be read, so nothing was changed. Please try again in a moment.', 'mhm-rentiva' ),
+			);
+		}
+	}
+
+	/**
+	 * @return array{ok: bool, message: string}
+	 */
+	private static function settle_under_lock( int $booking_id, string $kind, int $actor_id ): array {
+		$refuse = static function ( string $message ): array {
+			return array(
+				'ok'      => false,
+				'message' => $message,
+			);
+		};
+
+		clean_post_cache( $booking_id );
+		wp_cache_delete( $booking_id, 'post_meta' );
+
+		// The online policy again, under the lock (the handler refused first).
+		$online = self::refuse_when_remainder_is_online( $booking_id, false );
+		if ( null !== $online ) {
+			return $refuse( $online );
+		}
+
+		if ( 'trash' === get_post_status( $booking_id ) ) {
+			return $refuse( __( 'This booking is in the trash. Restore it before recording a payment.', 'mhm-rentiva' ) );
+		}
+
+		$from    = BookingMetaReader::one( $booking_id, '_mhmrentiva_status' );
+		$payment = BookingMetaReader::one( $booking_id, '_mhmrentiva_payment_status' );
+		if ( 'completed' === $payment ) {
+			$payment = 'paid'; // The legacy spelling, as PaymentView reads it.
+		}
+
+		$remaining = 0.0;
+		if ( self::SETTLE_REMAINING === $kind ) {
+			if ( ! in_array( $from, self::REMAINING_FROM, true ) ) {
+				return $refuse( __( 'This booking is cancelled, refunded or closed, so its balance cannot be settled. Reopen the booking first if the customer still rents the vehicle.', 'mhm-rentiva' ) );
+			}
+			if ( 'deposit' !== BookingMetaReader::one( $booking_id, '_mhmrentiva_payment_type' ) ) {
+				return $refuse( __( 'This booking does not use deposit system.', 'mhm-rentiva' ) );
+			}
+			$remaining = (float) BookingMetaReader::one( $booking_id, '_mhmrentiva_remaining_amount' );
+			if ( $remaining <= 0 ) {
+				return $refuse( __( 'No remaining amount found.', 'mhm-rentiva' ) );
+			}
+			if ( 'paid' !== $payment ) {
+				return $refuse( __( 'The deposit of this booking has not been received yet. Mark the payment received first.', 'mhm-rentiva' ) );
+			}
+
+			// A booking already handed over or returned keeps its status: a
+			// payment does not end a rental, nor undo one that has ended.
+			$target = in_array( $from, array( Status::IN_PROGRESS, Status::COMPLETED ), true )
+				? $from
+				: ( Util::rental_has_ended( $booking_id ) ? Status::COMPLETED : Status::CONFIRMED );
+		} else {
+			if ( ! in_array( $from, self::APPROVAL_FROM, true ) ) {
+				return $refuse( __( 'This booking is not waiting for a payment to be approved: it is cancelled, handed over or closed.', 'mhm-rentiva' ) );
+			}
+			if ( ! in_array( $payment, self::AWAITING_PAYMENT, true ) ) {
+				return $refuse( __( 'This booking is not awaiting payment.', 'mhm-rentiva' ) );
+			}
+			$target = Status::CONFIRMED;
+		}
+
+		$moves = $target !== $from;
+		if ( $moves && ! Status::can_transition( $from, $target ) ) {
+			return $refuse( __( 'The status of this booking cannot change that way, so nothing was recorded. Reload the page.', 'mhm-rentiva' ) );
+		}
+
+		$write = static function () use ( $booking_id, $kind, $moves, $target ): void {
+			if ( self::SETTLE_REMAINING === $kind ) {
+				update_post_meta( $booking_id, '_mhmrentiva_remaining_amount', 0 );
+			}
+			update_post_meta( $booking_id, '_mhmrentiva_payment_status', 'paid' );
+			if ( $moves ) {
+				update_post_meta( $booking_id, '_mhmrentiva_status', $target );
+			}
+		};
+
+		// Every value the decision wrote, read back: a write the database
+		// refused must not end in a success reply and a "processed" record.
+		$written = static function ( bool $locking ) use ( $booking_id, $kind, $moves, $target ): bool {
+			wp_cache_delete( $booking_id, 'post_meta' );
+			if ( 'paid' !== BookingMetaReader::one( $booking_id, '_mhmrentiva_payment_status', $locking ) ) {
+				return false;
+			}
+			if ( self::SETTLE_REMAINING === $kind && (float) BookingMetaReader::one( $booking_id, '_mhmrentiva_remaining_amount', $locking ) > 0 ) {
+				return false;
+			}
+
+			return ! $moves || BookingMetaReader::one( $booking_id, '_mhmrentiva_status', $locking ) === $target;
+		};
+
+		$takes_dates = $moves && in_array( $from, array( Status::PENDING_PAYMENT, Status::PENDING ), true );
+
+		list( $vehicle_id, $start_ts, $end_ts ) = WooCommerceBridge::booking_window( $booking_id );
+		// A vehicle that no longer exists cannot be locked (Locker finds no
+		// row). A booking that keeps its status needs no lock on it, so it is
+		// settled as one without a vehicle; one that takes dates back cannot be.
+		if ( $vehicle_id > 0 && ! get_post( $vehicle_id ) instanceof \WP_Post ) {
+			$vehicle_id = 0;
+		}
+		if ( $takes_dates && $vehicle_id <= 0 ) {
+			// The booking takes its dates back: the vehicle must still be free,
+			// and without a vehicle and dates nothing can say so.
+			return $refuse( __( 'This booking has no vehicle or dates that can be checked, so the payment was not recorded. Complete the booking\'s vehicle and dates first.', 'mhm-rentiva' ) );
+		}
+
+		if ( $vehicle_id > 0 ) {
+			// One transaction for the whole decision: the payment, the balance
+			// and the status are written together or not at all.
+			$locked = false;
+			try {
+				$outcome = Locker::withLock(
+					$vehicle_id,
+					static function () use ( $booking_id, $vehicle_id, $start_ts, $end_ts, $from, $takes_dates, $write, $written ): string {
+						BookingMetaReader::lockBookingRow( $booking_id );
+						if ( BookingMetaReader::one( $booking_id, '_mhmrentiva_status', true ) !== $from ) {
+							return 'moved';
+						}
+
+						if ( $takes_dates ) {
+							$overlaps = Util::count_overlaps_locked( $vehicle_id, $start_ts, $end_ts, $booking_id );
+							if ( null === $overlaps ) {
+								return 'unknown';
+							}
+							if ( $overlaps > 0 ) {
+								return 'taken';
+							}
+						}
+
+						$write();
+						if ( ! $written( true ) ) {
+							// Rolls the transaction back.
+							throw new \RuntimeException( 'mhmrentiva_booking_write_failed' );
+						}
+
+						return 'written';
+					},
+					$locked
+				);
+			} catch ( BookingMutexBusy $e ) {
+				throw $e;
+			} catch ( \RuntimeException $e ) {
+				$outcome = 'failed';
+			}
+			wp_cache_delete( $booking_id, 'post_meta' );
+
+			if ( true !== $locked || ! is_string( $outcome ) ) {
+				$outcome = 'unknown';
+			}
+			if ( 'taken' === $outcome ) {
+				return $refuse( __( 'The vehicle is booked or closed for these dates now, so the payment was not recorded. Move the booking to other dates first.', 'mhm-rentiva' ) );
+			}
+			if ( 'moved' === $outcome ) {
+				return $refuse( __( 'The status of this booking changed meanwhile, so nothing was recorded. Reload the page.', 'mhm-rentiva' ) );
+			}
+			if ( 'failed' === $outcome ) {
+				return $refuse( __( 'The payment could not be saved. Please try again in a moment.', 'mhm-rentiva' ) );
+			}
+			if ( 'written' !== $outcome ) {
+				return $refuse( __( 'The availability of this booking could not be checked, so nothing was changed. Please try again in a moment.', 'mhm-rentiva' ) );
+			}
+		} else {
+			// No vehicle to lock (a booking that keeps its status, or ends its
+			// rental): the same single transaction, on the booking's row alone.
+			try {
+				$outcome = Locker::withBookingLock(
+					$booking_id,
+					static function () use ( $booking_id, $from, $write, $written ): string {
+						if ( BookingMetaReader::one( $booking_id, '_mhmrentiva_status', true ) !== $from ) {
+							return 'moved';
+						}
+
+						$write();
+						if ( ! $written( true ) ) {
+							// Rolls the transaction back.
+							throw new \RuntimeException( 'mhmrentiva_booking_write_failed' );
+						}
+
+						return 'written';
+					}
+				);
+			} catch ( BookingMutexBusy $e ) {
+				throw $e;
+			} catch ( \RuntimeException $e ) {
+				$outcome = 'failed';
+			}
+			wp_cache_delete( $booking_id, 'post_meta' );
+
+			if ( 'moved' === $outcome ) {
+				return $refuse( __( 'The status of this booking changed meanwhile, so nothing was recorded. Reload the page.', 'mhm-rentiva' ) );
+			}
+			if ( 'written' !== $outcome ) {
+				return $refuse( __( 'The payment could not be saved. Please try again in a moment.', 'mhm-rentiva' ) );
+			}
+		}
+
+		if ( self::SETTLE_REMAINING === $kind ) {
+			self::add_booking_log(
+				$booking_id,
+				'remaining_payment_processed',
+				array(
+					'amount'       => $remaining,
+					'processed_by' => $actor_id,
+				)
+			);
+		} else {
+			self::add_booking_log(
+				$booking_id,
+				'payment_approved',
+				array(
+					'approved_by' => $actor_id,
+				)
+			);
+		}
+
+		if ( $moves ) {
+			if ( $vehicle_id > 0 && class_exists( '\MHMRentiva\Admin\Booking\Helpers\Cache' ) ) {
+				\MHMRentiva\Admin\Booking\Helpers\Cache::invalidateVehicle( $vehicle_id );
+			}
+			// The money is recorded and committed: a listener that fails now
+			// (a mail, a sync) does not undo it, so it must not turn the reply
+			// into "nothing was changed". It is logged instead.
+			try {
+				do_action( 'mhmrentiva_booking_status_changed', $booking_id, $from, $target );
+			} catch ( \Throwable $e ) {
+				AdvancedLogger::error(
+					'A listener failed after a payment was recorded by hand',
+					array(
+						'booking_id' => $booking_id,
+						'from'       => $from,
+						'to'         => $target,
+						'error'      => $e->getMessage(),
+					),
+					AdvancedLogger::CATEGORY_PAYMENT
+				);
+			}
+		}
+
+		return array(
+			'ok'      => true,
+			'message' => '',
 		);
 	}
 
@@ -295,29 +603,15 @@ final class DepositManagementAjax {
 
 		self::refuse_when_remainder_is_online( $booking_id );
 
-		$payment_status = get_post_meta( $booking_id, '_mhmrentiva_payment_status', true );
-		if ( ! in_array( $payment_status, array( 'pending', 'unpaid', 'pending_verification', '' ), true ) ) {
-			wp_send_json_error( array( 'message' => __( 'This booking is not awaiting payment.', 'mhm-rentiva' ) ) );
-		}
-
 		$scope = PaymentView::begin( $booking_id );
 		try {
-			// Update payment status to confirmed
-			update_post_meta( $booking_id, '_mhmrentiva_payment_status', 'paid' );
-
-			// Update booking status to confirmed
-			Status::update_status( $booking_id, 'confirmed', get_current_user_id() );
-
-			// Add log
-			self::add_booking_log(
-				$booking_id,
-				'payment_approved',
-				array(
-					'approved_by' => get_current_user_id(),
-				)
-			);
+			$result = self::settle_by_hand( $booking_id, self::SETTLE_APPROVAL, get_current_user_id() );
 		} finally {
 			PaymentView::end( $scope );
+		}
+
+		if ( ! $result['ok'] ) {
+			wp_send_json_error( array( 'message' => $result['message'] ) );
 		}
 
 		wp_send_json_success(
@@ -484,6 +778,34 @@ final class DepositManagementAjax {
 
 		if ( '1' !== ( $result['mhmrentiva_refund'] ?? '0' ) ) {
 			$message = (string) ( $result['mhmrentiva_refund_msg'] ?? '' );
+			$moved   = (int) ( $result['mhmrentiva_refunded_minor'] ?? 0 );
+
+			// Part of the money went back before a later leg failed: the
+			// service asked for partial_failure (a booking already in a final
+			// refund status keeps it) and told the customer about the amount
+			// that moved. Said as a warning, with what moved -- not as a
+			// refund that moved nothing, which an operator would simply retry.
+			if ( $moved > 0 ) {
+				self::add_booking_log(
+					$booking_id,
+					'refund_partial',
+					array(
+						'refund_amount'    => (float) Money::toMajor( $moved ),
+						'requested_amount' => $refund_amount_major,
+						'gateway_amount'   => (float) Money::toMajor( (int) ( $result['mhmrentiva_auto_refunded_minor'] ?? 0 ) ),
+						'manual_amount'    => (float) Money::toMajor( (int) ( $result['mhmrentiva_manual_refunded_minor'] ?? 0 ) ),
+						'processed_by'     => get_current_user_id(),
+						'reason'           => $message,
+					)
+				);
+
+				wp_send_json_success(
+					array(
+						'level'   => 'warning',
+						'message' => $message,
+					)
+				);
+			}
 
 			self::add_booking_log(
 				$booking_id,
