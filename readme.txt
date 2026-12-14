@@ -217,7 +217,7 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 
 = 6.6.1 =
 * MHM Rentiva Pro users: update Pro to 6.8.1 as well. No database step runs on this update.
-* Fixed: "Process Remaining Amount" and "Mark Payment Received" no longer re-confirm a cancelled, refunded, no-show or trashed booking; recording the remainder on a confirmed booking keeps its status; "Mark Payment Received" also shows while a booking awaits payment; a refund that only partly went through shows as a warning with the amount returned.
+* Fixed: "Process Remaining Amount" and "Mark Payment Received" no longer re-confirm a cancelled, refunded, no-show or trashed booking; recording the remainder no longer moves a delivered or completed booking back; "Mark Payment Received" also shows while a booking awaits payment; a refund that only partly went through shows as a warning with the amount returned.
 * Fixed: money paid through a remaining-payment link that a re-price replaced is counted and refunded with the booking, and staff see a warning about it.
 * Fixed: opening a rental agreement's print page no longer saves anything or brings back a lifted retention lock; "Save and print" saves the list of changes. A paper copy is confirmed only with its current changes. A booking in the trash gets no document or delivery record.
 * Fixed: a cancellation through MHM Rentiva's cancel flow sends the admin one notice instead of two; the handover form's fuel shortcuts wrap together on narrow screens; customer rows open from the keyboard; Spanish "Transfer" (vehicle transfer) is now "Traslado".
