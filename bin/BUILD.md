@@ -11,7 +11,7 @@ Bu proje için tek kanonik paketleme yolu Docker içindeki
 - ZIP içindeki tek kök: `mhm-rentiva/`
 - Kanonik host çıktısı:
   `C:\tmp\plugin-builds\mhm-rentiva.6.6.1.zip`
-- 13 Aralık 2026 tarihli allowlist ölçümü (6.6.0): `868` dosya (`bin/shipped-surface-final.txt` pini, `check-shipped-surface` kapısı)
+- 15 Aralık 2026 tarihli allowlist ölçümü (6.6.1): `869` dosya (`bin/shipped-surface-final.txt` pini, `check-shipped-surface` kapısı)
 
 Dosya sayısı sabit bir hedef değildir. Her paketlemeden hemen önce aşağıdaki
 komutla yeniden ölçülür; kaynak ağaç değiştiyse bu belge ve release ledger'ı
@@ -21,19 +21,19 @@ gerçek sonuçla güncellenir.
 docker run --rm -v "C:/projects/urunler/rentiva/mhm-rentiva-dev/plugins/mhm-rentiva:/src" -w /src python:3-slim python bin/build-release.py --list-shipped | Measure-Object -Line
 ```
 
-Güncel 837 dosyalık yüzey kaynak ağaçtan türetilmiştir:
+Güncel 869 dosyalık yüzey (15 Aralık 2026, 6.6.1) kaynak ağaçtan türetilmiştir:
 
 | Kök | Dosya |
 |---|---:|
-| `src/` | 373 |
-| `assets/` | 174 |
-| `templates/` | 75 |
+| `src/` | 399 |
+| `assets/` | 177 |
+| `templates/` | 78 |
 | `vendor/` | 37 |
 | `languages/` | 145 |
 | `build/` | 20 |
 | `src-react/` | 6 |
 | Kök dosyalar | 7 |
-| Toplam | 837 |
+| Toplam | 869 |
 
 `build/admin/` çalıştırma zamanı asset'lerini, `src-react/` bu asset'lerin
 kaynak ve paylaşılan stil yüzeyini, `vendor/mhm/ui-core/` ise eklentinin
