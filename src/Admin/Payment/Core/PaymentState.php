@@ -388,8 +388,9 @@ final class PaymentState {
 	 * flagged for a human.
 	 *
 	 * A payment date written with no status change runs no status handler, for
-	 * a pointed-at order as for these; WooCommerce's own payment paths always
-	 * change the status with it.
+	 * a pointed-at order as for these. WooCommerce's default payment
+	 * transitions (to processing or completed) change the status with it; a
+	 * filter that keeps an order's status on payment does not.
 	 *
 	 * @return int[]
 	 */

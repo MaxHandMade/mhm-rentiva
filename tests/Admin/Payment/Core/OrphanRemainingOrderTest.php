@@ -301,8 +301,8 @@ final class OrphanRemainingOrderTest extends WP_UnitTestCase
 	}
 
 	/**
-	 * Every WooCommerce path that pays an order changes its status, and every
-	 * one of them flags a superseded order's payment.
+	 * WooCommerce's default paying transitions each change the order's
+	 * status, and each flags a superseded order's payment.
 	 *
 	 * @dataProvider paying_transitions
 	 */
