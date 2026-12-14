@@ -334,34 +334,54 @@ final class DepositManagementAjax {
 			}
 		};
 
-		$vehicle_id = 0;
-		if ( $moves && in_array( $from, array( Status::PENDING_PAYMENT, Status::PENDING ), true ) ) {
-			// The booking takes its dates back: the vehicle must still be free.
-			list( $vehicle_id, $start_ts, $end_ts ) = WooCommerceBridge::booking_window( $booking_id );
-			if ( $vehicle_id <= 0 ) {
-				return $refuse( __( 'This booking has no vehicle or dates that can be checked, so the payment was not recorded. Complete the booking\'s vehicle and dates first.', 'mhm-rentiva' ) );
+		// Every value the decision wrote, read back: a write the database
+		// refused must not end in a success reply and a "processed" record.
+		$written = static function ( bool $locking ) use ( $booking_id, $kind, $moves, $target ): bool {
+			wp_cache_delete( $booking_id, 'post_meta' );
+			if ( 'paid' !== BookingMetaReader::one( $booking_id, '_mhmrentiva_payment_status', $locking ) ) {
+				return false;
+			}
+			if ( self::SETTLE_REMAINING === $kind && (float) BookingMetaReader::one( $booking_id, '_mhmrentiva_remaining_amount', $locking ) > 0 ) {
+				return false;
 			}
 
+			return ! $moves || BookingMetaReader::one( $booking_id, '_mhmrentiva_status', $locking ) === $target;
+		};
+
+		$takes_dates = $moves && in_array( $from, array( Status::PENDING_PAYMENT, Status::PENDING ), true );
+
+		list( $vehicle_id, $start_ts, $end_ts ) = WooCommerceBridge::booking_window( $booking_id );
+		if ( $takes_dates && $vehicle_id <= 0 ) {
+			// The booking takes its dates back: the vehicle must still be free,
+			// and without a vehicle and dates nothing can say so.
+			return $refuse( __( 'This booking has no vehicle or dates that can be checked, so the payment was not recorded. Complete the booking\'s vehicle and dates first.', 'mhm-rentiva' ) );
+		}
+
+		if ( $vehicle_id > 0 ) {
+			// One transaction for the whole decision: the payment, the balance
+			// and the status are written together or not at all.
 			$locked = false;
 			try {
 				$outcome = Locker::withLock(
 					$vehicle_id,
-					static function () use ( $booking_id, $vehicle_id, $start_ts, $end_ts, $from, $target, $write ): string {
+					static function () use ( $booking_id, $vehicle_id, $start_ts, $end_ts, $from, $takes_dates, $write, $written ): string {
 						BookingMetaReader::lockBookingRow( $booking_id );
 						if ( BookingMetaReader::one( $booking_id, '_mhmrentiva_status', true ) !== $from ) {
 							return 'moved';
 						}
 
-						$overlaps = Util::count_overlaps_locked( $vehicle_id, $start_ts, $end_ts, $booking_id );
-						if ( null === $overlaps ) {
-							return 'unknown';
-						}
-						if ( $overlaps > 0 ) {
-							return 'taken';
+						if ( $takes_dates ) {
+							$overlaps = Util::count_overlaps_locked( $vehicle_id, $start_ts, $end_ts, $booking_id );
+							if ( null === $overlaps ) {
+								return 'unknown';
+							}
+							if ( $overlaps > 0 ) {
+								return 'taken';
+							}
 						}
 
 						$write();
-						if ( BookingMetaReader::one( $booking_id, '_mhmrentiva_status', true ) !== $target ) {
+						if ( ! $written( true ) ) {
 							// Rolls the transaction back.
 							throw new \RuntimeException( 'mhmrentiva_booking_write_failed' );
 						}
@@ -373,7 +393,7 @@ final class DepositManagementAjax {
 			} catch ( BookingMutexBusy $e ) {
 				throw $e;
 			} catch ( \RuntimeException $e ) {
-				$outcome = 'unknown';
+				$outcome = 'failed';
 			}
 			wp_cache_delete( $booking_id, 'post_meta' );
 
@@ -386,15 +406,17 @@ final class DepositManagementAjax {
 			if ( 'moved' === $outcome ) {
 				return $refuse( __( 'The status of this booking changed meanwhile, so nothing was recorded. Reload the page.', 'mhm-rentiva' ) );
 			}
+			if ( 'failed' === $outcome ) {
+				return $refuse( __( 'The payment could not be saved. Please try again in a moment.', 'mhm-rentiva' ) );
+			}
 			if ( 'written' !== $outcome ) {
 				return $refuse( __( 'The availability of this booking could not be checked, so nothing was changed. Please try again in a moment.', 'mhm-rentiva' ) );
 			}
 		} else {
+			// No vehicle to lock (an incomplete booking that keeps its status):
+			// the writes are checked one by one instead.
 			$write();
-			wp_cache_delete( $booking_id, 'post_meta' );
-			if ( 'paid' !== BookingMetaReader::one( $booking_id, '_mhmrentiva_payment_status' )
-				|| ( $moves && BookingMetaReader::one( $booking_id, '_mhmrentiva_status' ) !== $target )
-			) {
+			if ( ! $written( false ) ) {
 				return $refuse( __( 'The payment could not be saved. Please try again in a moment.', 'mhm-rentiva' ) );
 			}
 		}

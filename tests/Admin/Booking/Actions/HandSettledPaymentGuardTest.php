@@ -240,6 +240,57 @@ final class HandSettledPaymentGuardTest extends WP_Ajax_UnitTestCase
 		$this->assertCount(1, $this->logs($booking_id));
 	}
 
+	/** Makes the database refuse one meta key's write, as a failed query would. */
+	private function refuse_write_of(string $key): void
+	{
+		add_filter(
+			'update_post_metadata',
+			static function ($check, $object_id, $meta_key) use ($key) {
+				return $key === $meta_key ? false : $check;
+			},
+			10,
+			3
+		);
+	}
+
+	public function test_a_balance_that_could_not_be_cleared_is_not_reported_settled(): void
+	{
+		$booking_id = $this->booking('confirmed', 'paid', 500.0);
+		$this->refuse_write_of('_mhmrentiva_remaining_amount');
+
+		$reply = $this->ajax('mhmrentiva_process_remaining_payment', $booking_id);
+
+		$this->assertFalse($reply['success'] ?? null, 'The balance is still owed: not a success.');
+		$this->assertSame(500.0, (float) $this->meta($booking_id, '_mhmrentiva_remaining_amount'));
+		$this->assertSame(array(), $this->logs($booking_id), 'No "remaining payment processed" record for money not recorded.');
+	}
+
+	public function test_a_balance_that_could_not_be_cleared_on_a_booking_without_a_vehicle_is_not_reported_settled(): void
+	{
+		$booking_id = $this->booking('confirmed', 'paid', 500.0);
+		delete_post_meta($booking_id, '_mhmrentiva_vehicle_id');
+		$this->refuse_write_of('_mhmrentiva_remaining_amount');
+
+		$reply = $this->ajax('mhmrentiva_process_remaining_payment', $booking_id);
+
+		$this->assertFalse($reply['success'] ?? null);
+		$this->assertSame(array(), $this->logs($booking_id));
+	}
+
+	public function test_a_completion_that_could_not_be_written_rolls_the_payment_back(): void
+	{
+		// Returned yesterday: settling completes it. The status write fails.
+		$booking_id = $this->booking('confirmed', 'paid', 500.0, -3, 2);
+		$this->refuse_write_of('_mhmrentiva_status');
+
+		$reply = $this->ajax('mhmrentiva_process_remaining_payment', $booking_id);
+
+		$this->assertFalse($reply['success'] ?? null);
+		$this->assertSame('confirmed', $this->meta($booking_id, '_mhmrentiva_status'));
+		$this->assertSame(500.0, (float) $this->meta($booking_id, '_mhmrentiva_remaining_amount'), 'Rolled back with the status: one decision, written whole or not at all.');
+		$this->assertSame(array(), $this->logs($booking_id));
+	}
+
 	// -- Mark Payment Received --------------------------------------------
 
 	public function test_cancelled_unpaid_booking_is_not_approved(): void
