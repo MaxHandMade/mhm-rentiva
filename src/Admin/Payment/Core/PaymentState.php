@@ -100,12 +100,13 @@ final class PaymentState {
 			wp_cache_delete($booking_id, 'post_meta');
 		}
 
-		$online = RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id);
+		$online     = RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id);
+		$candidates = self::candidateOrders($booking_id, $online);
 		if ($fresh && function_exists('wc_get_order')) {
-			self::forgetLoadedOrders(self::candidateOrders($booking_id, $online));
+			self::forgetLoadedOrders($candidates);
 		}
 
-		$order_ids = self::resolvePaidOrders($booking_id, $online);
+		$order_ids = self::resolvePaidOrders($booking_id, $online, $candidates);
 
 		$unattributable = false;
 
@@ -301,18 +302,30 @@ final class PaymentState {
 	 * remaining-payment order, which is why the refund subsystem never saw the
 	 * second half of a deposit booking's money.
 	 *
-	 * A booking collected at pickup reads its two pointers only: a paid order
-	 * that is not the booking's link (a stale link, an amount that no longer
-	 * fit) stays out, and the order-status handler reports it for a human. A
-	 * booking whose remainder is collected online is paid only through orders
-	 * built for it, so every order carrying its id -- on a line item or on the
-	 * order -- is its money and counts (still reported when it was not the
-	 * link). The pointers come first, so an order whose own booking id was
-	 * overwritten is still found, and each order counts once.
+	 * A booking collected at pickup reads its two pointers, and then the
+	 * remaining-payment orders built for it that are no longer its link:
+	 * re-pricing builds a new link and leaves the old order as it is, and a
+	 * payment already started on it can still complete. Money that arrived
+	 * through such an order is this booking's, counted and refunded with the
+	 * rest. Like any paid order it closes the offline channel: a booking is
+	 * never read as order money and money taken by hand at once, the shape the
+	 * refund flow, the re-pricing and the refund writer all rule out. The
+	 * order-status handler flags such a payment for a human
+	 * (`_mhmrentiva_payment_mismatch`, reason `not_link`), and the
+	 * checkout still refuses a new payment on it
+	 * (WooCommerceBridge::stale_remaining_order_notice()). Any other paid order
+	 * that is not the booking's link -- one without the remaining-payment mark
+	 * -- stays out, as before. A booking whose remainder is collected online is
+	 * paid only through orders built for it, so every order carrying its id --
+	 * on a line item or on the order -- is its money and counts (still
+	 * reported when it was not the link). The pointers come first, so an order
+	 * whose own booking id was overwritten is still found, and each order
+	 * counts once.
 	 *
+	 * @param int[]|null $candidates The orders to read; candidateOrders() when null.
 	 * @return int[]
 	 */
-	private static function resolvePaidOrders(int $booking_id, bool $online = false): array
+	private static function resolvePaidOrders(int $booking_id, bool $online = false, ?array $candidates = null): array
 	{
 		if (! function_exists('wc_get_order')) {
 			return array();
@@ -320,7 +333,8 @@ final class PaymentState {
 
 		$paid = array();
 
-		foreach (self::candidateOrders($booking_id, $online) as $order_id) {
+		foreach ($candidates ?? self::candidateOrders($booking_id, $online) as $order_id) {
+			$order_id = (int) $order_id;
 			if ($order_id <= 0 || in_array($order_id, $paid, true)) {
 				continue;
 			}
@@ -340,28 +354,56 @@ final class PaymentState {
 
 	/**
 	 * The orders that may hold this booking's money, paid or not: its two
-	 * pointers first, then -- for a booking whose remainder is collected
-	 * online -- every order carrying its id.
+	 * pointers first, then the orders found for it -- see foundOrders().
 	 *
 	 * @return int[]
 	 */
 	private static function candidateOrders(int $booking_id, bool $online): array
 	{
-		$candidates = array(
+		return array_merge(self::pointerOrders($booking_id), self::foundOrders($booking_id, $online));
+	}
+
+	/**
+	 * The booking's two pointers: its own order and its remaining-payment link.
+	 *
+	 * @return int[]
+	 */
+	private static function pointerOrders(int $booking_id): array
+	{
+		return array(
 			BookingQueryHelper::resolve_wc_order_id($booking_id),
 			(int) get_post_meta($booking_id, '_mhmrentiva_remaining_order_id', true),
 		);
+	}
 
-		if ($online) {
-			$found = array_values(array_unique(array_merge(
-				self::ordersWithBookingLine($booking_id),
-				self::ordersWithBookingMeta($booking_id)
-			)));
-			sort($found);
-			$candidates = array_merge($candidates, $found);
-		}
+	/**
+	 * The orders found for a booking besides its pointers, in id order. For a
+	 * booking whose remainder is collected online, every order carrying its id;
+	 * for one collected at pickup, its remaining-payment orders only -- both
+	 * marks on the order, its id and `_mhmrentiva_is_remaining_payment`, and
+	 * its id on a line item -- so a link that re-pricing replaced is still
+	 * seen. The line is required because the order-status handler reaches a
+	 * booking through its order lines only: an order it cannot reach would be
+	 * counted, and close the offline channel, without the payment being
+	 * flagged for a human.
+	 *
+	 * A payment date written with no status change runs no status handler, for
+	 * a pointed-at order as for these. WooCommerce's default payment
+	 * transitions (to processing or completed) change the status with it; a
+	 * filter that keeps an order's status on payment does not.
+	 *
+	 * @return int[]
+	 */
+	private static function foundOrders(int $booking_id, bool $online): array
+	{
+		$found = $online
+			? array_merge(self::ordersWithBookingLine($booking_id), self::ordersWithBookingMeta($booking_id))
+			: array_intersect(self::remainingOrdersOfBooking($booking_id), self::ordersWithBookingLine($booking_id));
 
-		return $candidates;
+		$found = array_values(array_unique(array_map('intval', $found)));
+		sort($found);
+
+		return $found;
 	}
 
 	/**
@@ -381,6 +423,13 @@ final class PaymentState {
 	 * A cancelled or refunded order nothing was paid through holds nothing.
 	 * Wider than forBooking()'s paid orders, which count only dated payments;
 	 * it does not change them.
+	 *
+	 * For a booking collected at pickup, a remaining-payment order that is no
+	 * longer its link counts once paid, or while on hold: a bank transfer the
+	 * customer was told to make can still arrive, and an operator who knows it
+	 * will not cancels the order. Pending or failed, it waits for nothing --
+	 * the checkout refuses a new payment on it -- and holding the booking's
+	 * vehicle and side for it would hold them for ever.
 	 */
 	public static function hasOrderMoneyCommitted(int $booking_id): bool
 	{
@@ -389,19 +438,27 @@ final class PaymentState {
 		}
 
 		wp_cache_delete($booking_id, 'post_meta');
-		$online     = RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id);
-		$candidates = array_values(array_unique(array_filter(
-			array_map('intval', self::candidateOrders($booking_id, $online)),
+		$online   = RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id);
+		$positive = static fn(array $ids): array => array_values(array_unique(array_filter(
+			array_map('intval', $ids),
 			static fn(int $order_id): bool => $order_id > 0
 		)));
-		self::forgetLoadedOrders($candidates);
+		$pointers = $positive(self::pointerOrders($booking_id));
+		$found    = $positive(self::foundOrders($booking_id, $online));
+		self::forgetLoadedOrders(array_merge($pointers, $found));
 
-		foreach ($candidates as $order_id) {
+		foreach ($positive(array_merge($pointers, $found)) as $order_id) {
 			$order = wc_get_order($order_id);
-			if ($order instanceof \WC_Order
-				&& ( null !== $order->get_date_paid()
-					|| $order->is_paid()
-					|| $order->has_status(array( 'pending', 'on-hold', 'failed' )) )) {
+			if (! $order instanceof \WC_Order) {
+				continue;
+			}
+			if (null !== $order->get_date_paid() || $order->is_paid()) {
+				return true;
+			}
+			$waiting = $online || in_array($order_id, $pointers, true)
+				? array( 'pending', 'on-hold', 'failed' )
+				: array( 'on-hold' );
+			if ($order->has_status($waiting)) {
 				return true;
 			}
 		}
@@ -519,6 +576,77 @@ final class PaymentState {
 				"SELECT p.ID FROM {$wpdb->posts} p
 				INNER JOIN {$wpdb->postmeta} b ON b.post_id = p.ID AND b.meta_key = '_mhmrentiva_booking_id' AND b.meta_value = %s
 				WHERE p.post_type = 'shop_order'",
+				(string) $booking_id
+			)
+		);
+
+		return array_map('intval', is_array($ids) ? $ids : array());
+	}
+
+	/**
+	 * This booking's remaining-payment orders -- its id and the
+	 * remaining-payment mark both on the order -- in either order storage, in
+	 * any status.
+	 *
+	 * @return int[]
+	 */
+	private static function remainingOrdersOfBooking(int $booking_id): array
+	{
+		$hpos = class_exists(\Automattic\WooCommerce\Utilities\OrderUtil::class)
+			&& \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+
+		if (! $hpos) {
+			return self::remainingOrdersInPosts($booking_id);
+		}
+
+		if (! function_exists('wc_get_orders')) {
+			return array();
+		}
+
+		/** @var array<int|string>|\stdClass $ids 'return' => 'ids': order IDs. */
+		$ids = wc_get_orders(
+			array(
+				'limit'      => -1,
+				'return'     => 'ids',
+				// 'all', not 'any': 'any' leaves trashed orders out.
+				'status'     => 'all',
+				'type'       => 'shop_order',
+				'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- one booking's orders.
+					array(
+						'key'   => '_mhmrentiva_booking_id',
+						'value' => (string) $booking_id,
+					),
+					array(
+						'key'   => '_mhmrentiva_is_remaining_payment',
+						'value' => '1',
+					),
+				),
+			)
+		);
+
+		return array_map('intval', is_array($ids) ? $ids : array());
+	}
+
+	/**
+	 * The posts-store half of remainingOrdersOfBooking(): the posts store drops
+	 * a caller's meta_query (see BookingEditPriceFloor::has_remaining_order()),
+	 * so the order posts are asked directly.
+	 *
+	 * @internal Public for its test only.
+	 * @return int[]
+	 */
+	public static function remainingOrdersInPosts(int $booking_id): array
+	{
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- money state, read from the database; one booking's orders.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT p.ID FROM {$wpdb->posts} p
+				INNER JOIN {$wpdb->postmeta} b ON b.post_id = p.ID AND b.meta_key = '_mhmrentiva_booking_id' AND b.meta_value = %s
+				INNER JOIN {$wpdb->postmeta} r ON r.post_id = p.ID AND r.meta_key = '_mhmrentiva_is_remaining_payment' AND r.meta_value = '1'
+				WHERE p.post_type = 'shop_order'
+				ORDER BY p.ID",
 				(string) $booking_id
 			)
 		);

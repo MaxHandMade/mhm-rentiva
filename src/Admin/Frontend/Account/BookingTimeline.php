@@ -226,7 +226,10 @@ final class BookingTimeline {
 
 			// Each order in its own currency (a deposit and a balance can differ).
 			$amount = wp_strip_all_tags(self::recorded_html(Money::toMinor($order->get_total()), (string) $order->get_currency()));
-			if ($remaining_id > 0 && $order_id === $remaining_id) {
+			// A remaining-payment order that is no longer the link paid a
+			// balance too, even when it is the first paid order.
+			if (( $remaining_id > 0 && $order_id === $remaining_id )
+				|| '1' === (string) $order->get_meta('_mhmrentiva_is_remaining_payment', true)) {
 				/* translators: %s: amount paid. */
 				$label = sprintf(__('Balance paid · %s', 'mhm-rentiva'), $amount);
 				$key   = 'balance_paid';
