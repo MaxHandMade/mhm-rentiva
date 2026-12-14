@@ -17643,3 +17643,27 @@ msgstr "Esta reserva está en la papelera. Restáurala antes de registrar un pag
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:314
 msgid "This booking is not waiting for a payment to be approved: it is cancelled, handed over or closed."
 msgstr "Esta reserva no está esperando la aprobación de un pago: está cancelada, entregada o cerrada."
+
+#: src/Admin/Booking/Legal/TrashedBooking.php
+msgid "This booking is in the trash. Restore it before issuing or recording its documents."
+msgstr "Esta reserva está en la papelera. Restáurala antes de emitir sus documentos o registrar su entrega."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "This action needs the form."
+msgstr "Esta acción requiere el formulario."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Do not hand over this copy."
+msgstr "La reserva cambió después de que el arrendatario aceptara el contrato y la lista de cambios aún no se ha guardado. No entregues esta copia."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "Save the list of changes, then print the agreement with it."
+msgstr "Guarda la lista de cambios y luego imprime el contrato con ella."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "The retention lock of this booking was lifted. Saving a new document brings back the retention lock: the booking is kept again for the retention period."
+msgstr "Se levantó el bloqueo de conservación de esta reserva. Guardar un documento nuevo restablece el bloqueo de conservación: la reserva vuelve a conservarse durante el periodo de conservación."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "Save and print"
+msgstr "Guardar e imprimir"

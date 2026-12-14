@@ -17643,3 +17643,27 @@ msgstr "Diese Buchung befindet sich im Papierkorb. Stelle sie wieder her, bevor 
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:314
 msgid "This booking is not waiting for a payment to be approved: it is cancelled, handed over or closed."
 msgstr "Für diese Buchung wartet keine Zahlung auf Freigabe: Sie ist storniert, übergeben oder abgeschlossen."
+
+#: src/Admin/Booking/Legal/TrashedBooking.php
+msgid "This booking is in the trash. Restore it before issuing or recording its documents."
+msgstr "Diese Buchung befindet sich im Papierkorb. Stelle sie wieder her, bevor du ihre Dokumente ausstellst oder deren Übergabe erfasst."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "This action needs the form."
+msgstr "Diese Aktion erfordert das Formular."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Do not hand over this copy."
+msgstr "Die Buchung hat sich geändert, nachdem der Mieter den Vertrag angenommen hat, und die Liste der Änderungen ist noch nicht gespeichert. Übergib diese Kopie nicht."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "Save the list of changes, then print the agreement with it."
+msgstr "Speichere die Liste der Änderungen und drucke dann den Vertrag mit ihr."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "The retention lock of this booking was lifted. Saving a new document brings back the retention lock: the booking is kept again for the retention period."
+msgstr "Die Aufbewahrungssperre dieser Buchung wurde aufgehoben. Wenn du ein neues Dokument speicherst, gilt die Aufbewahrungssperre wieder: Die Buchung wird erneut für die Aufbewahrungsfrist aufbewahrt."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "Save and print"
+msgstr "Speichern und drucken"

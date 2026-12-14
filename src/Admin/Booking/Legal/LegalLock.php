@@ -260,8 +260,10 @@ final class LegalLock {
 	 * since. Documents are only ever added to a kept booking, so the count
 	 * the lift was made against tells, even within the same second. (A lift
 	 * stored without that count is compared by time with the lock's base.)
+	 *
+	 * Reads only, so a page that must not write (the print page) may ask.
 	 */
-	private static function is_lifted( int $booking_id ): bool {
+	public static function is_lifted( int $booking_id ): bool {
 		$unlock = self::last_unlock( $booking_id );
 		if ( null === $unlock ) {
 			return false;

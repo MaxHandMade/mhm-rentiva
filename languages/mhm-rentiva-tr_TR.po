@@ -21673,3 +21673,27 @@ msgstr "Bu rezervasyon çöpte. Ödeme kaydetmeden önce geri yükleyin."
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:314
 msgid "This booking is not waiting for a payment to be approved: it is cancelled, handed over or closed."
 msgstr "Bu rezervasyon onaylanacak bir ödeme beklemiyor: iptal edilmiş, teslim edilmiş veya kapatılmış."
+
+#: src/Admin/Booking/Legal/TrashedBooking.php
+msgid "This booking is in the trash. Restore it before issuing or recording its documents."
+msgstr "Bu rezervasyon çöp kutusunda. Belgelerini düzenlemeden veya teslimini kaydetmeden önce geri yükleyin."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "This action needs the form."
+msgstr "Bu işlem form ile yapılır."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Do not hand over this copy."
+msgstr "Kiracı sözleşmeyi kabul ettikten sonra rezervasyon değişti ve değişiklik listesi henüz kaydedilmedi. Bu nüshayı vermeyin."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "Save the list of changes, then print the agreement with it."
+msgstr "Değişiklik listesini kaydedin, ardından sözleşmeyi bu listeyle birlikte yazdırın."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "The retention lock of this booking was lifted. Saving a new document brings back the retention lock: the booking is kept again for the retention period."
+msgstr "Bu rezervasyonun saklama kilidi kaldırılmıştı. Yeni bir belge kaydetmek saklama kilidini geri getirir: rezervasyon saklama süresi boyunca yeniden tutulur."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "Save and print"
+msgstr "Kaydet ve yazdır"

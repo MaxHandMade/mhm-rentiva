@@ -116,14 +116,23 @@ final class AgreementAddendumTest extends WP_UnitTestCase
 	}
 
 	/**
-	 * Print before any copy was given: the paper carries the current changes,
-	 * and a later change prints the later addendum, not the earlier one.
+	 * Print before any copy was given: the page seals nothing; "Save and
+	 * print" seals the current changes and the paper carries them. A later
+	 * change prints the warning again, and its save prints the later
+	 * addendum, not the earlier one.
 	 */
 	public function test_print_prepares_the_current_addendum(): void
 	{
 		$agreement = LegalRecord::latest($this->booking, 'rental_agreement');
 		update_post_meta($this->booking, '_mhmrentiva_end_ts', 1799031600);
 
+		ob_start();
+		LegalPrintEndpoint::render_page($this->booking, $agreement);
+		$unsaved = (string) ob_get_clean();
+		$this->assertSame(array(), LegalRecord::all($this->booking, 'agreement_addendum'), 'The print page seals nothing.');
+		$this->assertStringContainsString('Do not hand over this copy', $unsaved);
+
+		$this->assertIsString(LegalPrintEndpoint::process_seal_for($this->booking, array( $agreement['doc_id'] )));
 		ob_start();
 		LegalPrintEndpoint::render_page($this->booking, $agreement);
 		$first = (string) ob_get_clean();
@@ -134,6 +143,13 @@ final class AgreementAddendumTest extends WP_UnitTestCase
 		$this->assertSame(array(), get_post_meta($this->booking, LegalDelivery::META, false), 'Printing records no delivery.');
 
 		update_post_meta($this->booking, '_mhmrentiva_total_price', '2600.00');
+		ob_start();
+		LegalPrintEndpoint::render_page($this->booking, $agreement);
+		$stale = (string) ob_get_clean();
+		$this->assertStringContainsString('Do not hand over this copy', $stale);
+		$this->assertStringNotContainsString($addenda[0]['hash'], $stale, 'The earlier addendum does not describe the booking now.');
+
+		LegalPrintEndpoint::process_seal_for($this->booking, array( $agreement['doc_id'] ));
 		ob_start();
 		LegalPrintEndpoint::render_page($this->booking, $agreement);
 		$second = (string) ob_get_clean();

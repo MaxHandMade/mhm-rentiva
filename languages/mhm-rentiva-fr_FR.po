@@ -17644,3 +17644,27 @@ msgstr "Cette réservation est dans la corbeille. Restaurez-la avant d’enregis
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:314
 msgid "This booking is not waiting for a payment to be approved: it is cancelled, handed over or closed."
 msgstr "Cette réservation n’attend pas l’approbation d’un paiement : elle est annulée, remise ou clôturée."
+
+#: src/Admin/Booking/Legal/TrashedBooking.php
+msgid "This booking is in the trash. Restore it before issuing or recording its documents."
+msgstr "Cette réservation est dans la corbeille. Restaurez-la avant d’établir ses documents ou d’enregistrer leur remise."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "This action needs the form."
+msgstr "Cette action nécessite le formulaire."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Do not hand over this copy."
+msgstr "La réservation a changé après l'acceptation du contrat par le locataire, et la liste des modifications n'est pas encore enregistrée. Ne remettez pas cet exemplaire."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "Save the list of changes, then print the agreement with it."
+msgstr "Enregistrez la liste des modifications, puis imprimez le contrat avec elle."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "The retention lock of this booking was lifted. Saving a new document brings back the retention lock: the booking is kept again for the retention period."
+msgstr "Le verrou de conservation de cette réservation a été levé. Enregistrer un nouveau document rétablit le verrou de conservation : la réservation est de nouveau conservée pendant la durée de conservation."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "Save and print"
+msgstr "Enregistrer et imprimer"

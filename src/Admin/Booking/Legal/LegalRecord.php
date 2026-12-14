@@ -170,6 +170,12 @@ final class LegalRecord {
 		if ( ErasedBooking::is_erased( $booking_id ) ) {
 			return ErasedBooking::error();
 		}
+		// A trashed booking takes no document: it would lock the booking in
+		// the trash. Before the replay too: a repeated request does not seal
+		// there either.
+		if ( TrashedBooking::is_trashed( $booking_id ) ) {
+			return TrashedBooking::error();
+		}
 
 		$version = 0;
 		$found   = false;

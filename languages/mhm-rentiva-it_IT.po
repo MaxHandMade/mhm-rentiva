@@ -17644,3 +17644,27 @@ msgstr "Questa prenotazione è nel cestino. Ripristinala prima di registrare un 
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:314
 msgid "This booking is not waiting for a payment to be approved: it is cancelled, handed over or closed."
 msgstr "Questa prenotazione non è in attesa dell’approvazione di un pagamento: è annullata, consegnata o chiusa."
+
+#: src/Admin/Booking/Legal/TrashedBooking.php
+msgid "This booking is in the trash. Restore it before issuing or recording its documents."
+msgstr "Questa prenotazione è nel cestino. Ripristinala prima di emettere i suoi documenti o registrarne la consegna."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "This action needs the form."
+msgstr "Questa azione richiede il modulo."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Do not hand over this copy."
+msgstr "La prenotazione è cambiata dopo che il locatario ha accettato il contratto e l'elenco delle modifiche non è ancora stato salvato. Non consegnare questa copia."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "Save the list of changes, then print the agreement with it."
+msgstr "Salva l'elenco delle modifiche, poi stampa il contratto insieme a esso."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "The retention lock of this booking was lifted. Saving a new document brings back the retention lock: the booking is kept again for the retention period."
+msgstr "Il blocco di conservazione di questa prenotazione è stato rimosso. Salvare un nuovo documento ripristina il blocco di conservazione: la prenotazione viene di nuovo conservata per il periodo di conservazione."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "Save and print"
+msgstr "Salva e stampa"

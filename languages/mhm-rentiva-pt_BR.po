@@ -17645,3 +17645,27 @@ msgstr "Esta reserva está na lixeira. Restaure-a antes de registrar um pagament
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:314
 msgid "This booking is not waiting for a payment to be approved: it is cancelled, handed over or closed."
 msgstr "Esta reserva não está aguardando a aprovação de um pagamento: está cancelada, entregue ou encerrada."
+
+#: src/Admin/Booking/Legal/TrashedBooking.php
+msgid "This booking is in the trash. Restore it before issuing or recording its documents."
+msgstr "Esta reserva está na lixeira. Restaure-a antes de emitir os documentos dela ou registrar a entrega deles."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "This action needs the form."
+msgstr "Esta ação requer o formulário."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Do not hand over this copy."
+msgstr "A reserva mudou depois que o locatário aceitou o contrato e a lista de alterações ainda não foi salva. Não entregue esta cópia."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "Save the list of changes, then print the agreement with it."
+msgstr "Salve a lista de alterações e depois imprima o contrato com ela."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "The retention lock of this booking was lifted. Saving a new document brings back the retention lock: the booking is kept again for the retention period."
+msgstr "O bloqueio de retenção desta reserva foi removido. Salvar um novo documento restabelece o bloqueio de retenção: a reserva volta a ser mantida durante o período de retenção."
+
+#: src/Admin/Booking/Legal/LegalPrintEndpoint.php
+msgid "Save and print"
+msgstr "Salvar e imprimir"

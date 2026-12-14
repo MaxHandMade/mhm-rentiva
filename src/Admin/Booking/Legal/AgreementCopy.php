@@ -209,6 +209,11 @@ final class AgreementCopy {
 		if ( ErasedBooking::is_erased( $booking_id ) ) {
 			return ErasedBooking::error();
 		}
+		// Before the copy goes out: the renter of a trashed booking gets no
+		// e-mail, and its delivery could not be recorded.
+		if ( TrashedBooking::is_trashed( $booking_id ) ) {
+			return TrashedBooking::error();
+		}
 
 		$agreement = LegalRecord::latest( $booking_id, AgreementSeal::DOC_TYPE );
 		if ( null === $agreement ) {
