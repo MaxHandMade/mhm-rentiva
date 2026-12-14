@@ -69,7 +69,7 @@ final class OrphanRemainingOrderTest extends WP_UnitTestCase
 	 * A remaining-payment order built the way RemainingPaymentHandler builds
 	 * one, never made the booking's link.
 	 */
-	private function remaining_order(string $total, int $booking_id = 0, string $mark = '1'): \WC_Order
+	private function remaining_order(string $total, int $booking_id = 0, string $mark = '1', bool $line = true): \WC_Order
 	{
 		$booking_id = $booking_id > 0 ? $booking_id : $this->booking;
 		$order      = wc_create_order(array( 'status' => 'pending' ));
@@ -78,7 +78,9 @@ final class OrphanRemainingOrderTest extends WP_UnitTestCase
 		$item->set_quantity(1);
 		$item->set_subtotal((float) $total);
 		$item->set_total((float) $total);
-		$item->add_meta_data('_mhmrentiva_booking_id', $booking_id, true);
+		if ($line) {
+			$item->add_meta_data('_mhmrentiva_booking_id', $booking_id, true);
+		}
 		$order->add_item($item);
 		$order->update_meta_data('_mhmrentiva_booking_id', $booking_id);
 		if ('' !== $mark) {
@@ -283,6 +285,52 @@ final class OrphanRemainingOrderTest extends WP_UnitTestCase
 		update_post_meta($this->booking, '_mhmrentiva_remaining_order_id', $link->get_id());
 
 		$this->assertTrue(PaymentState::hasOrderMoneyCommitted($this->booking));
+	}
+
+	/**
+	 * The order-status handler reaches a booking through its order lines: an
+	 * order whose line does not carry the booking would be counted with no
+	 * flag, so it stays out.
+	 */
+	public function test_a_remaining_order_without_the_booking_on_its_line_does_not_count(): void
+	{
+		$deposit = $this->deposit();
+		$this->pay($this->remaining_order('10', 0, '1', false));
+
+		$this->assertSame(array( $deposit->get_id() ), PaymentState::forBooking($this->booking, true)->orders());
+	}
+
+	/**
+	 * Every WooCommerce path that pays an order changes its status, and every
+	 * one of them flags a superseded order's payment.
+	 *
+	 * @dataProvider paying_transitions
+	 */
+	public function test_every_paying_transition_flags_a_superseded_order(string $first, string $then): void
+	{
+		$order = $this->remaining_order('10');
+		$order->update_status($first);
+		if ('' !== $then) {
+			wc_get_order($order->get_id())->update_status($then);
+		}
+
+		$this->assertNotNull(wc_get_order($order->get_id())->get_date_paid(), 'PREMISE: paid');
+		$this->assertContains($order->get_id(), PaymentState::forBooking($this->booking, true)->orders());
+
+		wp_cache_delete($this->booking, 'post_meta');
+		$flag = get_post_meta($this->booking, '_mhmrentiva_payment_mismatch', true);
+		$this->assertIsArray($flag);
+		$this->assertSame('not_link', $flag['reason']);
+	}
+
+	/** @return array<string, array{0: string, 1: string}> */
+	public function paying_transitions(): array
+	{
+		return array(
+			'processing'               => array( 'processing', '' ),
+			'completed'                => array( 'completed', '' ),
+			'on hold, then processing' => array( 'on-hold', 'processing' ),
+		);
 	}
 
 	public function test_the_posts_store_finds_remaining_orders_by_both_marks(): void

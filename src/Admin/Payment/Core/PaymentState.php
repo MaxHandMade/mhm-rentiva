@@ -380,8 +380,16 @@ final class PaymentState {
 	 * The orders found for a booking besides its pointers, in id order. For a
 	 * booking whose remainder is collected online, every order carrying its id;
 	 * for one collected at pickup, its remaining-payment orders only -- both
-	 * marks on the order, its id and `_mhmrentiva_is_remaining_payment` -- so a
-	 * link that re-pricing replaced is still seen.
+	 * marks on the order, its id and `_mhmrentiva_is_remaining_payment`, and
+	 * its id on a line item -- so a link that re-pricing replaced is still
+	 * seen. The line is required because the order-status handler reaches a
+	 * booking through its order lines only: an order it cannot reach would be
+	 * counted, and close the offline channel, without the payment being
+	 * flagged for a human.
+	 *
+	 * A payment date written with no status change runs no status handler, for
+	 * a pointed-at order as for these; WooCommerce's own payment paths always
+	 * change the status with it.
 	 *
 	 * @return int[]
 	 */
@@ -389,7 +397,7 @@ final class PaymentState {
 	{
 		$found = $online
 			? array_merge(self::ordersWithBookingLine($booking_id), self::ordersWithBookingMeta($booking_id))
-			: self::remainingOrdersOfBooking($booking_id);
+			: array_intersect(self::remainingOrdersOfBooking($booking_id), self::ordersWithBookingLine($booking_id));
 
 		$found = array_values(array_unique(array_map('intval', $found)));
 		sort($found);
