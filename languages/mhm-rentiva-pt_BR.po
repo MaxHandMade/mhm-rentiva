@@ -17601,3 +17601,47 @@ msgstr "A exclusão foi interrompida: não foi possível marcar um item como man
 
 msgid "The e-mail was sent; the booking's personal data was erased meanwhile, so no delivery was recorded."
 msgstr "O e-mail foi enviado; nesse meio-tempo os dados pessoais da reserva foram apagados, então nenhuma entrega foi registrada."
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:342
+msgid "This booking has no vehicle or dates that can be checked, so the payment was not recorded. Complete the booking's vehicle and dates first."
+msgstr "Esta reserva não tem veículo ou datas que possam ser verificados, por isso o pagamento não foi registrado. Preencha primeiro o veículo e as datas da reserva."
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:304
+msgid "The deposit of this booking has not been received yet. Mark the payment received first."
+msgstr "O sinal desta reserva ainda não foi recebido. Marque primeiro o pagamento como recebido."
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:398
+msgid "The payment could not be saved. Please try again in a moment."
+msgstr "Não foi possível salvar o pagamento. Tente novamente em instantes."
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:324
+msgid "The status of this booking cannot change that way, so nothing was recorded. Reload the page."
+msgstr "O status desta reserva não pode mudar dessa forma, por isso nada foi registrado. Recarregue a página."
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:387
+msgid "The status of this booking changed meanwhile, so nothing was recorded. Reload the page."
+msgstr "O status desta reserva mudou nesse meio tempo, por isso nada foi registrado. Recarregue a página."
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:384
+msgid "The vehicle is booked or closed for these dates now, so the payment was not recorded. Move the booking to other dates first."
+msgstr "O veículo agora está reservado ou bloqueado para essas datas, por isso o pagamento não foi registrado. Mova primeiro a reserva para outras datas."
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:256
+msgid "This booking could not be read, so nothing was changed. Please try again in a moment."
+msgstr "Não foi possível ler esta reserva, por isso nada foi alterado. Tente novamente em instantes."
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:251
+msgid "This booking is being changed by another request. Please try again in a moment."
+msgstr "Esta reserva está sendo alterada por outra solicitação. Tente novamente em instantes."
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:294
+msgid "This booking is cancelled, refunded or closed, so its balance cannot be settled. Reopen the booking first if the customer still rents the vehicle."
+msgstr "Esta reserva está cancelada, reembolsada ou encerrada, por isso seu saldo não pode ser quitado. Reabra primeiro a reserva se o cliente ainda estiver alugando o veículo."
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:282
+msgid "This booking is in the trash. Restore it before recording a payment."
+msgstr "Esta reserva está na lixeira. Restaure-a antes de registrar um pagamento."
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:314
+msgid "This booking is not waiting for a payment to be approved: it is cancelled, handed over or closed."
+msgstr "Esta reserva não está aguardando a aprovação de um pagamento: está cancelada, entregue ou encerrada."

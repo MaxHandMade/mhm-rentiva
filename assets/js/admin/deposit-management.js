@@ -290,7 +290,11 @@
                 },
                 success: (response) => {
                     this.hideLoading($button);
-                    if (response.success) {
+                    if (response.success && response.data.level === 'warning') {
+                        // Part of the money went back, part did not: the
+                        // operator reads this before anything reloads.
+                        this.showMessage('warning', response.data.message, $button);
+                    } else if (response.success) {
                         this.showMessage('success', response.data.message, $button);
                         this.refreshPage();
                     } else {
@@ -492,10 +496,12 @@
             const $home = $from && $from.length ? $from.closest('.postbox').find('.inside').first() : $();
             ($home.length ? $home : $('.deposit-management-metabox')).prepend($notice);
 
-            // Otomatik kapatma
-            setTimeout(() => {
-                $notice.fadeOut();
-            }, 5000);
+            // Otomatik kapatma -- not a warning, which waits to be read.
+            if (type !== 'warning') {
+                setTimeout(() => {
+                    $notice.fadeOut();
+                }, 5000);
+            }
         }
 
         refreshPage() {

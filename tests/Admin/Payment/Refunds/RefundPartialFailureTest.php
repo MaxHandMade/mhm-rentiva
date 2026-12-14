@@ -269,6 +269,16 @@ final class RefundPartialFailureTest extends WP_UnitTestCase
             wc_format_decimal(wc_get_order($first->get_id())->get_total_refunded(), 0),
             'The successful leg is not rolled back -- WooCommerce cannot undo a refund.'
         );
+        $this->assertSame(
+            Money::toMinor('30'),
+            $result['mhmrentiva_refunded_minor'] ?? null,
+            'The failure reply carries what this operation moved, so a caller can tell a partial refund from none.'
+        );
+        $this->assertSame(
+            Money::toMinor('30'),
+            ( $result['mhmrentiva_auto_refunded_minor'] ?? 0 ) + ( $result['mhmrentiva_manual_refunded_minor'] ?? 0 ),
+            'Gateway and hand-record shares add up to the amount moved.'
+        );
     }
 
     public function test_a_first_leg_failure_records_failed(): void

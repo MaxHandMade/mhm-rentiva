@@ -432,8 +432,7 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		$online_remainder = \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking( $post_id );
 
 		// EFT/Havale: Mark deposit payment as received
-		if ( ! $online_remainder && in_array( $payment_status, array( 'pending', 'unpaid', '' ), true ) &&
-			in_array( $booking_status, array( 'pending', 'confirmed' ), true ) ) {
+		if ( ! $online_remainder && DepositManagementAjax::may_approve_payment( $booking_status, $payment_status ) ) {
 			echo '<button type="button" class="deposit-action-btn success" id="approve-payment" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
 			echo '<span class="dashicons dashicons-yes-alt"></span>';
 			echo esc_html__( 'Mark Payment Received', 'mhm-rentiva' );
@@ -444,7 +443,8 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		$link_refusal = $online_remainder ? \MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler::online_link_refusal( $post_id ) : null;
 		$has_debt     = $online_remainder
 			? null === $link_refusal
-			: ( $payment_type === 'deposit' && $remaining_amount > 0 && $payment_status === 'paid' );
+			: ( $payment_type === 'deposit' && $remaining_amount > 0 && $payment_status === 'paid'
+				&& DepositManagementAjax::may_settle_remaining( $booking_status ) );
 
 		// Handed over or returned with money still owed: no deadline acts on
 		// this booking any more, only a person can collect it.
