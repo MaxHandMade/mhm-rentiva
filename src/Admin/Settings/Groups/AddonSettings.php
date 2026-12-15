@@ -33,7 +33,6 @@ final class AddonSettings {
 	 */
 	public static function get_default_settings(): array {
 		return array(
-			'mhmrentiva_addon_require_confirmation'    => '0',
 			'mhmrentiva_addon_show_prices_in_calendar' => '1',
 			'mhmrentiva_addon_display_order'           => 'menu_order',
 		);
@@ -59,14 +58,6 @@ final class AddonSettings {
 			__( 'Additional Services Settings', 'mhm-rentiva' ),
 			array( self::class, 'render_section_description' ),
 			$page_slug
-		);
-
-		SettingsHelper::checkbox_field(
-			$page_slug,
-			'mhmrentiva_addon_require_confirmation',
-			__( 'Require Confirmation', 'mhm-rentiva' ),
-			__( 'Require manual confirmation when customers select additional services.', 'mhm-rentiva' ),
-			self::SECTION_ID
 		);
 
 		SettingsHelper::checkbox_field(
@@ -99,9 +90,6 @@ final class AddonSettings {
 	}
 
 	// Static Accessors
-	public static function require_confirmation(): bool {
-		return SettingsCore::get( 'mhmrentiva_addon_require_confirmation', '0' ) === '1';
-	}
 	public static function show_prices_in_calendar(): bool {
 		return SettingsCore::get( 'mhmrentiva_addon_show_prices_in_calendar', '1' ) === '1';
 	}

@@ -966,8 +966,9 @@ final class SettingsSanitizer {
 	 * Sanitize Addon Settings
 	 */
 	private static function sanitize_addon_settings( array $input, array $defaults ): array {
+		// "Require Confirmation" was removed (2026-12-15): saved and never read. A value
+		// an older site stored stays in the option, inert; nothing reads it.
 		return array(
-			'mhmrentiva_addon_require_confirmation'    => self::get_bool( $input, 'mhmrentiva_addon_require_confirmation' ),
 			'mhmrentiva_addon_show_prices_in_calendar' => self::get_bool( $input, 'mhmrentiva_addon_show_prices_in_calendar' ),
 			'mhmrentiva_addon_display_order'           => self::validate_enum( $input['mhmrentiva_addon_display_order'] ?? '', array( 'menu_order', 'title', 'price_asc', 'price_desc', 'date_created' ), 'menu_order' ),
 		);

@@ -828,15 +828,6 @@ final class AddonManager {
 
 
 	/**
-	 * Check if confirmation is required for addons.
-	 *
-	 * @return bool True if required.
-	 */
-	public static function require_confirmation_for_addons(): bool {
-		return (bool) self::get_setting( 'mhmrentiva_addon_require_confirmation', false );
-	}
-
-	/**
 	 * Check if addon prices should be shown in calendar.
 	 *
 	 * @return bool True if should show.

@@ -11955,14 +11955,6 @@ msgstr "Özel renk seçilmedi; ana renk Otomatik kalır."
 msgid "Additional Services Settings"
 msgstr "Ek hizmetler ayarları"
 
-#: src/Admin/Settings/Groups/AddonSettings.php:67
-msgid "Require Confirmation"
-msgstr "Onay iste"
-
-#: src/Admin/Settings/Groups/AddonSettings.php:68
-msgid "Require manual confirmation when customers select additional services."
-msgstr "Müşteriler ek hizmetleri seçtiğinde manuel onay gerektirin."
-
 #: src/Admin/Settings/Groups/AddonSettings.php:75
 msgid "Show Prices in Calendar"
 msgstr "Takvimde fiyatları göster"
