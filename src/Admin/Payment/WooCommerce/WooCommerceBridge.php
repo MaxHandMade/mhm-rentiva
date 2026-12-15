@@ -4535,7 +4535,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		if ('not_link' === ( $flag['reason'] ?? '' )) {
 			return sprintf(
 				/* translators: 1: the WooCommerce order id, 2: the amount the order collected, 3: the booking's current remaining amount. */
-				__('A payment arrived on this booking through order #%1$d, which is no longer its payment link (it collected %2$s; the remaining amount is %3$s). The remaining amount was left unchanged: check it and correct it by hand.', 'mhm-rentiva'),
+				__('A payment arrived on this booking through order #%1$d, which is no longer its payment link (it collected %2$s; the remaining amount is %3$s). The remaining amount was left unchanged: check it and correct it by hand. While this order stays paid, money recorded on the booking by hand is no longer counted, and a refund made on the order replaces any refund recorded by hand.', 'mhm-rentiva'),
 				(int) ( $flag['order_id'] ?? 0 ),
 				$collected,
 				$due

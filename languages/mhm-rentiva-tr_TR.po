@@ -11192,14 +11192,8 @@ msgstr "Bir rezervasyonun kalan tutarı, ödemesi (sipariş #%d) geldiğinde sı
 #. translators: 1: the WooCommerce order id, 2: the amount the order collected, 3: the booking's current remaining amount.
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3772
 #, php-format
-msgid ""
-"A payment arrived on this booking through order #%1$d, which is no longer "
-"its payment link (it collected %2$s; the remaining amount is %3$s). The "
-"remaining amount was left unchanged: check it and correct it by hand."
-msgstr ""
-"Bu rezervasyona, artık ödeme bağlantısı olmayan sipariş #%1$d üzerinden bir "
-"ödeme geldi (%2$s tahsil etti; kalan tutar %3$s). Kalan tutar "
-"değiştirilmedi: lütfen kontrol edin ve elle düzeltin."
+msgid "A payment arrived on this booking through order #%1$d, which is no longer its payment link (it collected %2$s; the remaining amount is %3$s). The remaining amount was left unchanged: check it and correct it by hand. While this order stays paid, money recorded on the booking by hand is no longer counted, and a refund made on the order replaces any refund recorded by hand."
+msgstr "Bu rezervasyona, artık ödeme bağlantısı olmayan sipariş #%1$d üzerinden bir ödeme geldi (%2$s tahsil etti; kalan tutar %3$s). Kalan tutar değiştirilmedi: lütfen kontrol edin ve elle düzeltin. Bu sipariş ödenmiş kaldıkça rezervasyona elle kaydedilen tutar artık sayılmaz ve siparişte yapılan bir iade, elle kaydedilen iadenin yerine geçer."
 
 #. translators: 1: the WooCommerce order id, 2: the amount the order collected, 3: the booking's current remaining amount.
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3781
@@ -11830,7 +11824,7 @@ msgstr ""
 
 #: src/Admin/Privacy/PostQueue.php:83
 msgid "The erasure stopped: an item could not be marked as failed."
-msgstr "Silme işlemi durdu: bir öğe başarısız olarak işaretlenemedi."
+msgstr "Silme işlemi durdu: bir öge başarısız olarak işaretlenemedi."
 
 #: src/Admin/Privacy/PrivacyRegistry.php:42
 #: src/Admin/Privacy/PrivacyRegistry.php:69
@@ -21214,7 +21208,7 @@ msgstr "Bu araç için listelenmiş ekipman yok."
 
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:467
 msgid "The list comes from the vehicle's equipment. An unticked item is recorded as missing at handover."
-msgstr "Liste aracın ekipmanından gelir. İşaretlenmemiş bir öğe, teslimde eksik olarak kaydedilir."
+msgstr "Liste aracın ekipmanından gelir. İşaretlenmemiş bir öge, teslimde eksik olarak kaydedilir."
 
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:495
 #: src/Admin/Booking/Handover/HandoverRenderer.php:200
@@ -21613,7 +21607,7 @@ msgstr[0] "%d e-posta günlüğü kaydı, bağlı rezervasyonun saklama süresi 
 msgstr[1] "%d e-posta günlüğü kaydı, bağlı rezervasyonların saklama süresi bitene kadar tutulur."
 
 msgid "The erasure stopped: an item could not be marked as kept."
-msgstr "Silme işlemi durduruldu: bir öğe tutuluyor olarak işaretlenemedi."
+msgstr "Silme işlemi durduruldu: bir öge tutuluyor olarak işaretlenemedi."
 
 msgid "The e-mail was sent; the booking's personal data was erased meanwhile, so no delivery was recorded."
 msgstr "E-posta gönderildi; bu arada rezervasyonun kişisel verileri silindiği için teslim kaydı tutulmadı."
