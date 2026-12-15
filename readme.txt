@@ -218,7 +218,7 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 = 6.6.2 =
 * MHM Rentiva Pro needs no update: Pro 6.8.1 works with this release. No database step runs on this update.
 * Changed: once a vehicle is chosen, the booking form's pickup and return calendars show the days another booking holds as unavailable, and a return date cannot cross a booked day.
-* Changed: the search bar groups pickup locations under their city when there are two or more cities; damage and fault notes in the pickup and return record are multi-line.
+* Changed: the search bar groups pickup locations under their city (locations without a city under "Other"; with a single group the list stays flat); damage and fault notes in the pickup and return record are multi-line.
 * Fixed: the notice for a payment through a replaced remaining-payment link says that money recorded by hand is no longer counted and a refund on that order replaces a refund recorded by hand.
 * Removed: the "Require Confirmation" option in Additional Services Settings; it was saved but never applied.
 
