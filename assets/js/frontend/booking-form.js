@@ -46,6 +46,9 @@
 
             // Blocked dates for the currently selected vehicle (populated via AJAX).
             this.blockedDates = [];
+            // Per-day states of the same vehicle (booked / closed / partial), the
+            // map the vehicle page paints; see dayRule().
+            this.dayStates = {};
 
             this.init();
         }
@@ -236,15 +239,8 @@
                         }, 50);
                     },
                     beforeShowDay: function (date) {
-                        // Disable any date that is in the blocked list for the selected vehicle.
-                        if ( self.blockedDates && self.blockedDates.length ) {
-                            const pad = function ( n ) { return n < 10 ? '0' + n : n; };
-                            const dateStr = date.getFullYear() + '-' + pad( date.getMonth() + 1 ) + '-' + pad( date.getDate() );
-                            if ( self.blockedDates.indexOf( dateStr ) !== -1 ) {
-                                return [ false, 'rv-blocked-date', '' ];
-                            }
-                        }
-                        return [ true, '', '' ];
+                        // jQuery UI calls this with the field being drawn as `this`.
+                        return self.dayRule( this, date );
                     },
                     beforeShow: function (input, inst) {
                         // The popup lives on <body>, outside the shell: it takes the
@@ -321,6 +317,7 @@
         fetchAndApplyBlockedDates( vehicleId ) {
             if ( ! vehicleId ) {
                 this.blockedDates = [];
+                this.dayStates = {};
                 this.refreshDatepickerBlockedDates();
                 return;
             }
@@ -330,6 +327,7 @@
                 : '';
             if ( ! restUrl ) {
                 this.blockedDates = [];
+                this.dayStates = {};
                 this.refreshDatepickerBlockedDates();
                 return;
             }
@@ -343,13 +341,120 @@
                     } else {
                         this.blockedDates = [];
                     }
+                    // PHP encodes an empty map as [], a filled one as an object.
+                    const states = response && response.success ? response.states : null;
+                    this.dayStates = ( states && typeof states === 'object' && ! Array.isArray( states ) ) ? states : {};
                     this.refreshDatepickerBlockedDates();
                 },
                 error: () => {
                     this.blockedDates = [];
+                    this.dayStates = {};
                     this.refreshDatepickerBlockedDates();
                 }
             } );
+        }
+
+        /**
+         * Whether a calendar day can be picked, for the field being drawn.
+         *
+         * A day is out when it is closed by hand (blockedDates) or another booking
+         * holds it (dayStates, the vehicle page's map). A day a booking STARTS on
+         * (partial with `until`) cannot be a pickup -- a rental of at least one day
+         * would run into it -- but can be the return. Once a pickup is chosen, the
+         * return stops at the first held day after it: past a booking the rental
+         * would cross it. The server's conflict check stays the last word; this
+         * only keeps the customer from picking what it would refuse.
+         *
+         * @param {HTMLElement} input The field jQuery UI is drawing.
+         * @param {Date}        date  The day.
+         * @return {Array} jQuery UI's [selectable, className, tooltip].
+         */
+        dayRule( input, date ) {
+            const OUT = [ false, 'rv-blocked-date', '' ];
+            // Free, but only reachable across a held day: plain disabled, not
+            // marked taken -- the customer can still rent it with another pickup.
+            const BEYOND = [ false, '', '' ];
+            const key = MHMRentivaBookingForm.localIso( date );
+            const isReturn = !! input && this.hook( 'dropoff-date' ).is( input );
+            const held = ( day ) => {
+                if ( this.blockedDates && this.blockedDates.indexOf( day ) !== -1 ) {
+                    return 'closed';
+                }
+                const st = this.dayStates ? this.dayStates[ day ] : null;
+                if ( ! st ) {
+                    return '';
+                }
+                if ( 'partial' === st.state ) {
+                    return st.until ? 'starts' : 'ends';
+                }
+                return 'booked' === st.state || 'closed' === st.state ? st.state : '';
+            };
+
+            if ( ! isReturn ) {
+                const own = held( key );
+                return ( 'closed' === own || 'booked' === own || 'starts' === own ) ? OUT : [ true, '', '' ];
+            }
+
+            // The return time follows the pickup time (syncDropoffTime; the
+            // request sends dropoff_time || pickup_time). Empty: not chosen yet,
+            // the server decides.
+            const returnTime = String( this.hook( 'dropoff-time' ).val() || this.hook( 'pickup-time' ).val() || '' ).slice( 0, 5 );
+
+            // For a return, a day a booking begins on can be the last day -- if
+            // the return is not later than that start. A day a booking starts on
+            // at `until` takes a return up to `until`. A booked day whose hold
+            // begins at its very start (the day before is free, or a hold ended
+            // on it) takes only a 00:00 return, which ends where the hold begins
+            // (the server's overlap check is half-open; Codex, PR 325). 'late':
+            // the day is not taken, but not at this return time.
+            const forReturn = ( day ) => {
+                const h = held( day );
+                if ( 'starts' === h ) {
+                    const until = String( ( this.dayStates[ day ] || {} ).until || '' );
+                    return ( returnTime && until && returnTime > until ) ? 'late' : 'starts';
+                }
+                if ( 'booked' !== h ) {
+                    return h;
+                }
+                const before = held( MHMRentivaBookingForm.addDays( day, -1 ) );
+                if ( '' !== before && 'ends' !== before ) {
+                    return 'booked';
+                }
+                return ( '' === returnTime || '00:00' === returnTime ) ? 'starts' : 'booked';
+            };
+            const own = forReturn( key );
+            if ( 'closed' === own || 'booked' === own ) {
+                return OUT;
+            }
+            if ( 'late' === own ) {
+                return BEYOND;
+            }
+
+            const pickup = this.hook( 'pickup-date' );
+            const pickupDate = pickup.length && pickup.hasClass( 'hasDatepicker' ) ? pickup.datepicker( 'getDate' ) : null;
+            if ( ! pickupDate || isNaN( pickupDate.getTime() ) ) {
+                return [ true, '', '' ];
+            }
+            const pickupKey = MHMRentivaBookingForm.localIso( pickupDate );
+            if ( key <= pickupKey ) {
+                return [ true, '', '' ];
+            }
+            // Walk the held days between pickup and this day.
+            const days = Object.keys( this.dayStates || {} ).concat( this.blockedDates || [] )
+                .filter( ( day ) => day > pickupKey && day <= key )
+                .sort();
+            for ( const day of days ) {
+                const h = forReturn( day );
+                if ( 'starts' === h ) {
+                    // The return may be that very day, not after it.
+                    if ( day < key ) {
+                        return BEYOND;
+                    }
+                } else if ( h ) {
+                    return BEYOND;
+                }
+            }
+            return [ true, '', '' ];
         }
 
         /**

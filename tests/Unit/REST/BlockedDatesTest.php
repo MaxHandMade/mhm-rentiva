@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Unit\REST;
 
+use MHMRentiva\Admin\Booking\Helpers\BookingConflicts;
+use MHMRentiva\Admin\Booking\Helpers\SiteTime;
 use MHMRentiva\Admin\REST\BlockedDates;
 use MHMRentiva\Admin\Vehicle\Meta\BlockedDatesMetaBox;
 use WP_REST_Request;
@@ -70,9 +72,84 @@ final class BlockedDatesTest extends WP_UnitTestCase
             array(
                 'success' => true,
                 'data'    => array( '2026-09-01', '2026-09-02' ),
+                // Both days are past: the day states start at the site's today.
+                'states'  => array(),
             ),
             $response->get_data()
         );
+    }
+
+    /**
+     * The booking form's calendar greys out what the vehicle page shows as taken:
+     * the same day states (BookingConflicts::calendar_day_states), from the site's
+     * today to the end of the advance-booking window.
+     */
+    public function test_route_serves_the_day_states_the_vehicle_page_shows(): void
+    {
+        $vehicle_id = $this->public_vehicle();
+        $today      = wp_date( 'Y-m-d' );
+        $day        = static fn ( int $n ): string => gmdate( 'Y-m-d', (int) strtotime( $today . ' +' . $n . ' days' ) );
+        $this->booking( $vehicle_id, 'confirmed', $day( 5 ), '10:00', $day( 8 ), '10:00' );
+        update_post_meta( $vehicle_id, '_mhmrentiva_blocked_dates', wp_json_encode( array( $day( 12 ) ) ) );
+        wp_set_current_user( 0 );
+
+        $states = $this->dispatch_states( $vehicle_id );
+
+        $this->assertSame( BookingConflicts::calendar_day_states( $vehicle_id, $today, $day( 365 ) ), $states );
+        $this->assertSame( 'booked', $states[ $day( 6 ) ]['state'] ?? null, 'A day inside the booking is taken.' );
+        $this->assertSame( 'closed', $states[ $day( 12 ) ]['state'] ?? null, 'A day blocked by hand is closed.' );
+        $this->assertArrayNotHasKey( $day( 3 ), $states, 'A free day is absent.' );
+    }
+
+    public function test_day_states_stop_at_the_advance_booking_window(): void
+    {
+        $vehicle_id = $this->public_vehicle();
+        $today      = wp_date( 'Y-m-d' );
+        $day        = static fn ( int $n ): string => gmdate( 'Y-m-d', (int) strtotime( $today . ' +' . $n . ' days' ) );
+        update_option( 'mhmrentiva_settings', array( 'mhmrentiva_vehicle_advance_booking_days' => 30 ) );
+        $this->booking( $vehicle_id, 'confirmed', $day( 20 ), '10:00', $day( 22 ), '10:00' );
+        $this->booking( $vehicle_id, 'confirmed', $day( 40 ), '10:00', $day( 42 ), '10:00' );
+
+        $states = $this->dispatch_states( $vehicle_id );
+
+        $this->assertArrayHasKey( $day( 21 ), $states );
+        $this->assertArrayNotHasKey( $day( 41 ), $states, 'Nothing past the window the form lets a customer pick.' );
+        foreach ( array_keys( $states ) as $date ) {
+            $this->assertGreaterThanOrEqual( $today, $date );
+            $this->assertLessThanOrEqual( $day( 30 ), $date );
+        }
+    }
+
+    private function public_vehicle(): int
+    {
+        $id = (int) self::factory()->post->create( array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'publish' ) );
+        update_post_meta( $id, '_mhmrentiva_vehicle_status', 'active' );
+        return $id;
+    }
+
+    private function booking( int $vehicle_id, string $status, string $from, string $from_time, string $to, string $to_time ): void
+    {
+        $id = (int) self::factory()->post->create( array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ) );
+        update_post_meta( $id, '_mhmrentiva_vehicle_id', $vehicle_id );
+        update_post_meta( $id, '_mhmrentiva_status', $status );
+        update_post_meta( $id, '_mhmrentiva_pickup_date', $from );
+        update_post_meta( $id, '_mhmrentiva_pickup_time', $from_time );
+        update_post_meta( $id, '_mhmrentiva_dropoff_date', $to );
+        update_post_meta( $id, '_mhmrentiva_dropoff_time', $to_time );
+        update_post_meta( $id, '_mhmrentiva_start_ts', (int) SiteTime::instant( $from, $from_time ) );
+        update_post_meta( $id, '_mhmrentiva_end_ts', (int) SiteTime::instant( $to, $to_time ) );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function dispatch_states( int $vehicle_id ): array
+    {
+        $response = self::$server->dispatch( new WP_REST_Request( 'GET', '/mhm-rentiva/v1/vehicles/' . $vehicle_id . '/blocked-dates' ) );
+        $this->assertSame( 200, $response->get_status() );
+        $data = $response->get_data();
+        $this->assertArrayHasKey( 'states', $data );
+        return (array) $data['states'];
     }
 
     public function test_route_rejects_an_id_that_is_not_a_vehicle(): void
