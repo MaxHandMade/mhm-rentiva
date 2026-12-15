@@ -387,11 +387,20 @@
                 if ( 'partial' === st.state ) {
                     return st.until ? 'starts' : 'ends';
                 }
+                // One short hold inside the day: free before free_until and
+                // after free_from (BookingConflicts::paint_hold, 6.6.2).
+                if ( 'booked' === st.state && ( st.free_until || st.free_from ) ) {
+                    return 'midday';
+                }
                 return 'booked' === st.state || 'closed' === st.state ? st.state : '';
             };
 
             if ( ! isReturn ) {
                 const own = held( key );
+                if ( 'midday' === own ) {
+                    // A pickup after the hold: the server checks the time.
+                    return this.dayStates[ key ].free_from ? [ true, '', '' ] : OUT;
+                }
                 return ( 'closed' === own || 'booked' === own || 'starts' === own ) ? OUT : [ true, '', '' ];
             }
 
@@ -409,6 +418,14 @@
             // the day is not taken, but not at this return time.
             const forReturn = ( day ) => {
                 const h = held( day );
+                if ( 'midday' === h ) {
+                    // Like a day a booking starts on, up to the hold's free_until.
+                    const freeUntil = String( this.dayStates[ day ].free_until || '' );
+                    if ( ! freeUntil ) {
+                        return 'booked';
+                    }
+                    return ( returnTime && returnTime > freeUntil ) ? 'late' : 'starts';
+                }
                 if ( 'starts' === h ) {
                     const until = String( ( this.dayStates[ day ] || {} ).until || '' );
                     return ( returnTime && until && returnTime > until ) ? 'late' : 'starts';

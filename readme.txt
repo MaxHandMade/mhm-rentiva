@@ -5,7 +5,7 @@ Requires at least: 7.0
 Tested up to:      7.2
 Requires PHP:      8.1
 Requires Plugins:  woocommerce
-Stable tag:        6.6.1
+Stable tag:        6.6.2
 License:           GPLv2 or later
 License URI:       http://www.gnu.org/licenses/gpl-2.0.html
 Plugin URI:        https://wpalemi.com/rentiva/
@@ -215,6 +215,13 @@ ordinary visitors can also send re-opens the bypass this default closes.
 
 WordPress.org shows at most 5,000 characters of this section, so it lists what a site owner needs for the release since the version in the directory. The complete history, in English and Turkish, ships with the plugin as changelog.json and changelog-tr.json.
 
+= 6.6.2 =
+* MHM Rentiva Pro needs no update: Pro 6.8.1 works with this release. No database step runs on this update.
+* Changed: once a vehicle is chosen, the booking form's pickup and return calendars show the days another booking holds as unavailable, and a return date cannot cross a booked day.
+* Changed: the search bar groups pickup locations under their city (locations without a city under "Other"; with a single group the list stays flat); damage and fault notes in the pickup and return record are multi-line.
+* Fixed: the notice for a payment through a replaced remaining-payment link says that money recorded by hand is no longer counted and a refund on that order replaces a refund recorded by hand.
+* Removed: the "Require Confirmation" option in Additional Services Settings; it was saved but never applied.
+
 = 6.6.1 =
 * MHM Rentiva Pro users: update Pro to 6.8.1 as well. No database step runs on this update.
 * Fixed: "Process Remaining Amount" and "Mark Payment Received" no longer re-confirm a cancelled, refunded, no-show or trashed booking; recording the remainder no longer moves a delivered or completed booking back; "Mark Payment Received" also shows while a booking awaits payment; a refund that only partly went through shows as a warning with the amount returned.
@@ -238,10 +245,10 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 = 6.5.1 =
 * Orders the Vehicles and Bookings calendars by next pickup, opens the search bar on Settings > Booking Management > Default Rental Days, matches vehicle cards' per-day price to the total and fixes several admin and booking-form details. The complete list is in changelog.json.
 
-= 6.5.0 =
-* Adds an optional online payment of the remaining amount (Settings > Booking Management > Remaining payment; At pickup stays the default), five bundled translations (German, French, Italian, Brazilian Portuguese, Spanish) and formula escaping in the customer CSV. Clear your page cache after updating from 6.4.x, and update template overrides of the booking card and account booking pages. The complete list is in changelog.json.
-
 == Upgrade Notice ==
+
+= 6.6.2 =
+Shows booked days in the booking form's date picker, groups search-bar pickup locations by city and makes damage notes multi-line. No Pro update needed.
 
 = 6.6.1 =
 Stops payment buttons from re-confirming cancelled bookings, counts money paid through a replaced remaining-payment link and stops the agreement print page from saving. MHM Rentiva Pro: update Pro to 6.8.1 as well.

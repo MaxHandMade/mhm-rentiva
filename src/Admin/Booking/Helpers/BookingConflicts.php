@@ -446,9 +446,12 @@ final class BookingConflicts {
 	 * accepts (VehicleDetailsView::window()): `from` rounds up, `until`
 	 * rounds down, so the calendar never offers a slot the server refuses.
 	 * A hold that leaves free time on both sides of one day marks it
-	 * booked: a day grid has no room for two times (2026-11-11).
+	 * booked: a day grid has no room for two times (2026-11-11). Such a day
+	 * also carries `free_until` / `free_from` (same rounding) for the booking
+	 * form, which may return before the hold or pick up after it (6.6.2);
+	 * a second hold on that day drops them.
 	 *
-	 * @return array<string, array{state: string, from?: string, until?: string}>
+	 * @return array<string, array{state: string, from?: string, until?: string, free_until?: string, free_from?: string}>
 	 */
 	public static function calendar_day_states(int $vehicle_id, string $from, string $to): array
 	{
@@ -481,7 +484,7 @@ final class BookingConflicts {
 	/**
 	 * Paint one hold [$hold_start, $hold_end) onto the day states.
 	 *
-	 * @param array<string, array{state: string, from?: string, until?: string}> $states
+	 * @param array<string, array{state: string, from?: string, until?: string, free_until?: string, free_from?: string}> $states
 	 */
 	private static function paint_hold(array &$states, int $hold_start, int $hold_end, string $from, string $to): void
 	{
@@ -523,6 +526,19 @@ final class BookingConflicts {
 						'state' => 'partial',
 						'from'  => self::hhmm($from_min),
 					);
+				}
+			} elseif ($free_early && $free_late) {
+				// One short hold inside the day stays `booked` for the calendars
+				// (they read state/from/until only), with its free edges under
+				// their own keys for the booking form: a return up to
+				// free_until and a pickup from free_from that day do not collide.
+				$until    = self::grid_minutes($busy_from, false);
+				$from_min = self::grid_minutes($busy_to, true);
+				if ($until > 0) {
+					$state['free_until'] = self::hhmm($until);
+				}
+				if ($from_min < 1440) {
+					$state['free_from'] = self::hhmm($from_min);
 				}
 			}
 

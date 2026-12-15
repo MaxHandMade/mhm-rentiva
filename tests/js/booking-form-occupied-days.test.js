@@ -174,6 +174,46 @@ describe( 'booking form: days another booking holds', () => {
 		expect( pickable( '#bf-return', 9 ) ).toBe( false );
 	} );
 
+	// Codex pre-ZIP 6.6.2: a short hold inside one day (e.g. 14:00-18:00, a
+	// manual or transfer booking) paints the day `booked`, and the form closed
+	// it entirely, though the server accepts a return before the hold and a
+	// pickup after it. The route now sends the free edges of such a day.
+	describe( 'a short hold inside one day', () => {
+		beforeEach( () => {
+			$.ajax = jest.fn( ( opts ) => opts.success( {
+				success: true,
+				data: [],
+				states: {
+					[ d( 10 ) ]: { state: 'booked', free_until: '13:00', free_from: '19:00' },
+					[ d( 16 ) ]: { state: 'booked' },
+				},
+			} ) );
+			form.fetchAndApplyBlockedDates( 7 );
+		} );
+
+		test( 'it is the last return day up to its free_until time, and a barrier beyond', () => {
+			choosePickup( 9 );
+			$( '#bf-time' ).val( '10:00' );
+			expect( pickable( '#bf-return', 10 ) ).toBe( true );
+			$( '#bf-time' ).val( '16:00' );
+			expect( pickable( '#bf-return', 10 ) ).toBe( false );
+			$( '#bf-time' ).val( '10:00' );
+			expect( pickable( '#bf-return', 11 ) ).toBe( false );
+		} );
+
+		test( 'it can be the pickup day (free from its free_from time)', () => {
+			expect( pickable( '#bf-pickup', 10 ) ).toBe( true );
+			choosePickup( 10 );
+			expect( pickable( '#bf-return', 12 ) ).toBe( true );
+		} );
+
+		test( 'a booked day without free edges stays closed', () => {
+			expect( pickable( '#bf-pickup', 16 ) ).toBe( false );
+			$( '#bf-time' ).val( '10:00' ); // without a time it is the 00:00-return case above
+			expect( pickable( '#bf-return', 16 ) ).toBe( false );
+		} );
+	} );
+
 	test( 'an answer without states keeps the old behaviour', () => {
 		$.ajax = jest.fn( ( opts ) => opts.success( { success: true, data: [ d( 20 ) ] } ) );
 		form.fetchAndApplyBlockedDates( 7 );

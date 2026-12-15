@@ -122,7 +122,30 @@ final class CalendarDayStatesTest extends WP_UnitTestCase
 		$v = $this->vehicle();
 		$this->booking($v, '2027-07-10', '12:00', '2027-07-10', '15:00');
 
-		$this->assertSame(array( '2027-07-10' => array( 'state' => 'booked' ) ), BookingConflicts::calendar_day_states($v, '2027-07-01', '2027-07-31'));
+		// Still `booked` for the calendars that read only state/from/until (one
+		// day cell has no room for two times), but the booking form needs the
+		// free edges: a return up to 11:00 and a pickup from 16:00 that day do
+		// not collide (Codex pre-ZIP 6.6.2). Hold 12:00-15:00 widened by the
+		// one-hour buffer.
+		$this->assertSame(
+			array(
+				'2027-07-10' => array(
+					'state'      => 'booked',
+					'free_until' => '11:00',
+					'free_from'  => '16:00',
+				),
+			),
+			BookingConflicts::calendar_day_states($v, '2027-07-01', '2027-07-31')
+		);
+	}
+
+	public function test_a_second_hold_on_a_short_hold_day_drops_its_free_edges(): void
+	{
+		$v = $this->vehicle();
+		$this->booking($v, '2027-07-10', '12:00', '2027-07-10', '15:00');
+		$this->booking($v, '2027-07-10', '18:00', '2027-07-12', '10:00');
+
+		$this->assertSame(array( 'state' => 'booked' ), BookingConflicts::calendar_day_states($v, '2027-07-01', '2027-07-31')['2027-07-10']);
 	}
 
 	public function test_a_blocked_day_is_closed_and_outranks_a_booking(): void
