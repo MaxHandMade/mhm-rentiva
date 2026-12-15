@@ -26,14 +26,14 @@
 	const BEYOND = [ false, '', '' ];
 	const OPEN = [ true, '', '' ];
 
+	// Calendar arithmetic in UTC, as booking-form.js's addDays: a local Date
+	// skips a day a time zone left out (Codex, 6.6.2 delta 2).
 	function addDays( iso, n ) {
 		const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec( String( iso ) );
 		if ( ! m ) {
 			return '';
 		}
-		const d = new Date( +m[ 1 ], +m[ 2 ] - 1, +m[ 3 ] + n );
-		const pad = ( v ) => String( v ).padStart( 2, '0' );
-		return d.getFullYear() + '-' + pad( d.getMonth() + 1 ) + '-' + pad( d.getDate() );
+		return new Date( Date.UTC( +m[ 1 ], +m[ 2 ] - 1, +m[ 3 ] + n ) ).toISOString().slice( 0, 10 );
 	}
 
 	/**
