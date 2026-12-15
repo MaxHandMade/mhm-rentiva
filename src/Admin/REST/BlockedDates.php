@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\REST;
 
+use MHMRentiva\Admin\Booking\Helpers\BookingConflicts;
+use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper;
 use MHMRentiva\Admin\Vehicle\Meta\BlockedDatesMetaBox;
 
@@ -81,8 +83,27 @@ final class BlockedDates {
 			array(
 				'success' => true,
 				'data'    => BlockedDatesMetaBox::get_blocked_dates( $vehicle_id ),
+				'states'  => self::day_states( $vehicle_id ),
 			),
 			200
 		);
+	}
+
+	/**
+	 * Per-day states the booking form's calendar greys out: the same map the
+	 * public vehicle page paints (BookingConflicts::calendar_day_states() --
+	 * booked, closed by hand, or partial with a time), so this route discloses
+	 * nothing that page does not already show. From the site's today to the end
+	 * of the advance-booking window the form's calendar offers (at most 365
+	 * days, the setting's own bound).
+	 *
+	 * @return array<string, array{state: string, from?: string, until?: string}>
+	 */
+	private static function day_states( int $vehicle_id ): array {
+		$days  = max( 1, min( 365, (int) SettingsCore::get( 'mhmrentiva_vehicle_advance_booking_days', 365 ) ) );
+		$today = wp_date( 'Y-m-d' );
+		$last  = ( new \DateTimeImmutable( $today . ' 12:00:00', wp_timezone() ) )->modify( '+' . $days . ' days' )->format( 'Y-m-d' );
+
+		return BookingConflicts::calendar_day_states( $vehicle_id, $today, $last );
 	}
 }
