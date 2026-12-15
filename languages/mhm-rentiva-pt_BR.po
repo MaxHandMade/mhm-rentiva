@@ -9849,14 +9849,6 @@ msgstr "Nenhuma cor personalizada foi escolhida, então a cor de destaque perman
 msgid "Additional Services Settings"
 msgstr "Configurações de serviços adicionais"
 
-#: src/Admin/Settings/Groups/AddonSettings.php:67
-msgid "Require Confirmation"
-msgstr "Exigir confirmação"
-
-#: src/Admin/Settings/Groups/AddonSettings.php:68
-msgid "Require manual confirmation when customers select additional services."
-msgstr "Exigir confirmação manual quando os clientes selecionarem serviços adicionais."
-
 #: src/Admin/Settings/Groups/AddonSettings.php:75
 msgid "Show Prices in Calendar"
 msgstr "Mostrar preços no calendário"

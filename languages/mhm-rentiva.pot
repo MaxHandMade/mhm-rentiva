@@ -13079,14 +13079,6 @@ msgstr ""
 msgid "Additional Services Settings"
 msgstr ""
 
-#: src/Admin/Settings/Groups/AddonSettings.php:67
-msgid "Require Confirmation"
-msgstr ""
-
-#: src/Admin/Settings/Groups/AddonSettings.php:68
-msgid "Require manual confirmation when customers select additional services."
-msgstr ""
-
 #: src/Admin/Settings/Groups/AddonSettings.php:75
 msgid "Show Prices in Calendar"
 msgstr ""
