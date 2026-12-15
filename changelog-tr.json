@@ -1,5 +1,21 @@
 [
   {
+    "version": "6.6.2",
+    "date": "2026-12-15",
+    "type": "patch",
+    "title": "Rezervasyon formunun tarih seçicisinde dolu günler, arama çubuğunda şehre göre gruplu teslim yerleri ve çok satırlı hasar notları",
+    "summary": "6.6.2 rezervasyon formunun tarih seçicisinde başka rezervasyonun tuttuğu günleri gösterir, arama çubuğundaki teslim yerlerini şehre göre gruplar, teslim formundaki hasar ve arıza notlarını çok satırlı yapar ve hiç uygulanmayan \"Onay iste\" ayarını kaldırır. Güncellemede veritabanı adımı çalışmaz. MHM Rentiva Pro güncellemesi gerekmez: Pro 6.8.1 bu sürümle çalışır.",
+    "changes": [
+      "Değişti: araç seçilince rezervasyon formunun alış ve dönüş takvimleri, araç sayfasındaki takvim gibi başka bir rezervasyonun tuttuğu ve elle kapatılan günleri seçilemez gösterir. Alış, başka bir kiralamanın başladığı güne denk gelemez. Alış seçildikten sonra dönüş tarihi dolu bir günü geçemez; ötesindeki boş günler gri görünür. Başka bir kiralamanın başladığı gün, dönüş saati o kiralamanın başlangıcından geç değilse son dönüş günü olabilir. Sunucunun çakışma denetimi değişmedi.",
+      "Değişti: arama çubuğu, iki ya da daha fazla şehir varsa teslim yerlerini şehre göre gruplar; tek şehirde liste düz kalır.",
+      "Değişti: teslim ve iade tutanağındaki hasar ve arıza notları çok satırlıdır; satır sonları kayıtta ve basılı kopyada korunur.",
+      "Düzeltildi: değiştirilen kalan ödeme bağlantısından gelen ödemenin uyarısı artık şunu da söyler: bu sipariş ödenmiş kaldıkça rezervasyona elle kaydedilen tutar sayılmaz ve siparişte yapılan iade, elle kaydedilen iadenin yerine geçer.",
+      "Kaldırıldı: Ayarlar'daki Ek hizmetler ayarları bölümünün \"Onay iste\" ayarı. Kaydediliyordu ama hiç uygulanmıyordu, yani hiçbir onay istemedi. Eski bir sitenin kaydettiği değer veritabanında kalır ve etkisizdir.",
+      "Geliştirici: REST vehicles/{id}/blocked-dates yolu ayrıca states döndürür: araç sayfasındaki takvimin boyadığı gün durumları, bugünden ileri rezervasyon sınırına kadar. Kullanılmayan VehicleSettings::update_global_vehicle_settings() kaldırıldı.",
+      "Türkçe: üç dizede \"öğe\" artık \"öge\" yazılır."
+    ]
+  },
+  {
     "version": "6.6.1",
     "date": "2026-12-15",
     "type": "patch",
