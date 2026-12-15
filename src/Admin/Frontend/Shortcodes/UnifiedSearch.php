@@ -90,6 +90,9 @@ final class UnifiedSearch extends AbstractShortcode {
 
 		return array(
 			'locations'             => $locations,
+			// Under their city, as the results page's filter groups them; the
+			// template keeps the list flat when there is one city only.
+			'location_groups'       => SearchResults::pickup_location_groups($locations),
 			'wrapper_id'            => uniqid('rv_unified_'),
 			'nonce'                 => wp_create_nonce('mhmrentiva_unified_search'),
 
