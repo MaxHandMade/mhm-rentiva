@@ -390,12 +390,27 @@
                 return 'booked' === st.state || 'closed' === st.state ? st.state : '';
             };
 
-            const own = held( key );
+            if ( ! isReturn ) {
+                const own = held( key );
+                return ( 'closed' === own || 'booked' === own || 'starts' === own ) ? OUT : [ true, '', '' ];
+            }
+
+            // For a return, a booked day whose hold BEGINS that day (the day
+            // before is free, or a hold ended on it) is where the hold starts: a
+            // return at that day's start -- 00:00 -- ends where the hold begins,
+            // and the server's overlap check is half-open. It is the last return
+            // day, like a day a booking starts on later (Codex, PR 325).
+            const forReturn = ( day ) => {
+                const h = held( day );
+                if ( 'booked' !== h ) {
+                    return h;
+                }
+                const before = held( MHMRentivaBookingForm.addDays( day, -1 ) );
+                return ( '' === before || 'ends' === before ) ? 'starts' : 'booked';
+            };
+            const own = forReturn( key );
             if ( 'closed' === own || 'booked' === own ) {
                 return OUT;
-            }
-            if ( ! isReturn ) {
-                return 'starts' === own ? OUT : [ true, '', '' ];
             }
 
             const pickup = this.hook( 'pickup-date' );
@@ -412,7 +427,7 @@
                 .filter( ( day ) => day > pickupKey && day <= key )
                 .sort();
             for ( const day of days ) {
-                const h = held( day );
+                const h = forReturn( day );
                 if ( 'starts' === h ) {
                     // The return may be that very day, not after it.
                     if ( day < key ) {

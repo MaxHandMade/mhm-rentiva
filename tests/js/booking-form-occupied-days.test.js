@@ -126,9 +126,9 @@ describe( 'booking form: days another booking holds', () => {
 	test( 'return after a pickup stops at the first held day', () => {
 		choosePickup( 2 );
 		expect( pickable( '#bf-return', 5 ) ).toBe( true );
-		expect( pickable( '#bf-return', 6 ) ).toBe( false );
+		expect( pickable( '#bf-return', 7 ) ).toBe( false );
 		expect( pickable( '#bf-return', 8 ) ).toBe( false ); // free, but past the booking on 6-7
-		expect( marked( '#bf-return', 6 ) ).toBe( true ); // the booked day reads as taken
+		expect( marked( '#bf-return', 7 ) ).toBe( true ); // a held day reads as taken
 		expect( marked( '#bf-return', 8 ) ).toBe( false ); // a free day past it does not
 	} );
 
@@ -137,6 +137,16 @@ describe( 'booking form: days another booking holds', () => {
 		expect( pickable( '#bf-return', 13 ) ).toBe( true );
 		expect( pickable( '#bf-return', 14 ) ).toBe( true );
 		expect( pickable( '#bf-return', 15 ) ).toBe( false );
+	} );
+
+	// Codex P2 (PR 325): a hold that starts at 00:00 marks its first day `booked`,
+	// not partial. A return at 00:00 that day ends where the hold begins (the
+	// server's overlap check is half-open), so that day stays the last return day.
+	test( 'the first day of a booking is still the last return day', () => {
+		choosePickup( 2 );
+		expect( pickable( '#bf-return', 6 ) ).toBe( true );
+		expect( pickable( '#bf-return', 7 ) ).toBe( false );
+		expect( pickable( '#bf-pickup', 6 ) ).toBe( false );
 	} );
 
 	test( 'a day a booking ends on is a barrier for a rental that starts before it', () => {
