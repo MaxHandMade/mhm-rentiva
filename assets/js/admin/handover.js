@@ -71,8 +71,13 @@
 	}
 
 	function textInput(key, label, value) {
-		const input = document.createElement('input');
-		input.type = 'text';
+		// A damage or fault note is multi-line, as the box draws it (HandoverMetaBox::rows).
+		const input = document.createElement('note' === key ? 'textarea' : 'input');
+		if ('note' === key) {
+			input.rows = 2;
+		} else {
+			input.type = 'text';
+		}
 		input.dataset.key = key;
 		input.setAttribute('aria-label', label);
 		input.value = value || '';

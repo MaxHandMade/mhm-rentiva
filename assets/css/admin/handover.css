@@ -169,6 +169,13 @@
 	min-width: 0;
 }
 
+/* A damage or fault note: multi-line, wider than "where", grows downwards only. */
+.mhm-handover__row textarea {
+	flex: 2 1 240px;
+	min-width: 0;
+	resize: vertical;
+}
+
 .mhm-handover__checks {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
