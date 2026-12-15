@@ -9218,8 +9218,8 @@ msgstr "El importe restante de una reserva se liquidó cuando llegó su pago (pe
 #. translators: 1: the WooCommerce order id, 2: the amount the order collected, 3: the booking's current remaining amount.
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3772
 #, php-format
-msgid "A payment arrived on this booking through order #%1$d, which is no longer its payment link (it collected %2$s; the remaining amount is %3$s). The remaining amount was left unchanged: check it and correct it by hand."
-msgstr "Ha llegado un pago para esta reserva a través del pedido #%1$d, que ya no es su enlace de pago (ha cobrado %2$s; el importe restante es %3$s). El importe restante no se ha modificado: compruébalo y corrígelo manualmente."
+msgid "A payment arrived on this booking through order #%1$d, which is no longer its payment link (it collected %2$s; the remaining amount is %3$s). The remaining amount was left unchanged: check it and correct it by hand. While this order stays paid, money recorded on the booking by hand is no longer counted, and a refund made on the order replaces any refund recorded by hand."
+msgstr "Ha llegado un pago para esta reserva a través del pedido #%1$d, que ya no es su enlace de pago (ha cobrado %2$s; el importe restante es %3$s). El importe restante no se ha modificado: compruébalo y corrígelo manualmente. Mientras este pedido siga pagado, el dinero registrado manualmente en la reserva ya no se cuenta, y un reembolso hecho en el pedido sustituye cualquier reembolso registrado manualmente."
 
 #. translators: 1: the WooCommerce order id, 2: the amount the order collected, 3: the booking's current remaining amount.
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3781

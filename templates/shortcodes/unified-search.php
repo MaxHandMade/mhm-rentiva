@@ -75,9 +75,23 @@ $time_options = static function (string $selected): void {
 				<label for="<?php echo esc_attr($uid); ?>-location"><?php esc_html_e('Pickup location', 'mhm-rentiva'); ?></label>
 				<select id="<?php echo esc_attr($uid); ?>-location" class="rvs-input rvs-input--lg" name="<?php echo esc_attr($mhmrentiva_qv('pickup_location')); ?>"<?php echo $location_required ? ' required' : ''; ?> data-rvs-pickup-location data-testid="search-pickup-location">
 					<option value=""><?php esc_html_e('City, airport or hotel', 'mhm-rentiva'); ?></option>
-					<?php foreach ($locations as $loc) : ?>
-						<option value="<?php echo esc_attr( (string) $loc->id); ?>"<?php selected( (string) ( $values['pickup_location'] ?? '' ), (string) $loc->id); ?>><?php echo esc_html($loc->name); ?></option>
-					<?php endforeach; ?>
+					<?php
+					$mhmrentiva_groups   = isset($location_groups) && is_array($location_groups) ? $location_groups : array();
+					$mhmrentiva_selected = (string) ( $values['pickup_location'] ?? '' );
+					?>
+					<?php if (count($mhmrentiva_groups) > 1) : ?>
+						<?php foreach ($mhmrentiva_groups as $mhmrentiva_group) : ?>
+							<optgroup label="<?php echo esc_attr( (string) $mhmrentiva_group['city']); ?>">
+								<?php foreach ($mhmrentiva_group['options'] as $mhmrentiva_id => $mhmrentiva_name) : ?>
+									<option value="<?php echo esc_attr( (string) $mhmrentiva_id); ?>"<?php selected($mhmrentiva_selected, (string) $mhmrentiva_id); ?>><?php echo esc_html( (string) $mhmrentiva_name); ?></option>
+								<?php endforeach; ?>
+							</optgroup>
+						<?php endforeach; ?>
+					<?php else : ?>
+						<?php foreach ($locations as $loc) : ?>
+							<option value="<?php echo esc_attr( (string) $loc->id); ?>"<?php selected($mhmrentiva_selected, (string) $loc->id); ?>><?php echo esc_html($loc->name); ?></option>
+						<?php endforeach; ?>
+					<?php endif; ?>
 				</select>
 			</div>
 		<?php endif; ?>

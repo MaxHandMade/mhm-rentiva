@@ -29,16 +29,6 @@ final class VehicleSettings {
 
 
 	/**
-	 * Safe sanitize text field that handles null values
-	 */
-	public static function sanitize_text_field_safe( $value ) {
-		if ( $value === null || $value === '' ) {
-			return '';
-		}
-		return sanitize_text_field( wp_unslash( (string) $value ) );
-	}
-
-	/**
 	 * Read a sanitized key from $_GET.
 	 */
 	private static function get_key( string $key, string $default = '' ): string {
@@ -61,56 +51,6 @@ final class VehicleSettings {
 
 		// Reset Settings
 		add_action( 'wp_ajax_mhmrentiva_reset_vehicle_settings', array( self::class, 'ajax_reset_settings' ) );
-	}
-
-	/**
-	 * ✅ Take responsibility for global setting updates from VehicleMeta
-	 */
-	public static function update_global_vehicle_settings( int $post_id, \WP_Post $post ): void {
-		// Nonce check
-		$nonce = sanitize_text_field( wp_unslash( $_POST['mhmrentiva_vehicle_meta_nonce'] ?? '' ) );
-		if ( ! wp_verify_nonce( $nonce, 'mhmrentiva_vehicle_meta_action' ) ) {
-			return;
-		}
-
-		// Permission check
-		if ( ! current_user_can( 'edit_post', $post_id ) ) {
-			return;
-		}
-
-		// Nothing hooks or calls this today (measured 2026-08-27), so it is unreachable.
-		// The check is here anyway: its signature is save_post-shaped, and the day someone
-		// hooks it the same defect arrives with it -- edit_post proves permission, never
-		// identity, and this writes global vehicle settings.
-		if ( 'mhmrentiva_vehicle' !== $post->post_type ) {
-			return;
-		}
-
-		// Autosave and revision check
-		if ( wp_is_post_autosave( $post_id ) || wp_is_post_revision( $post_id ) ) {
-			return;
-		}
-
-		// Sanitize and validate custom details array from POST
-		$custom_details = VerifiedRequest::from( $_POST )->arr( 'mhmrentiva_custom_details' );
-
-		if ( ! empty( $custom_details ) ) {
-			$available_details = get_option( 'mhmrentiva_vehicle_details', array() );
-			$option_updated    = false;
-
-			foreach ( $custom_details as $key => $detail_data ) {
-				if ( is_array( $detail_data ) && isset( $detail_data['label'] ) && isset( $detail_data['value'] ) ) {
-					// Add to global options
-					$available_details[ self::sanitize_text_field_safe( $key ) ] = Sanitizer::line( $detail_data['label'] );
-					$option_updated = true;
-				}
-			}
-
-			// Update option
-			if ( $option_updated ) {
-				update_option( 'mhmrentiva_vehicle_details', $available_details );
-			}
-		}
 	}
 
 	/**

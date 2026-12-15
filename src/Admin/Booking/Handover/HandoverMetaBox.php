@@ -466,7 +466,12 @@ final class HandoverMetaBox {
 			}
 			$html .= '<li class="mhm-handover__row">';
 			foreach ( $keys as $key ) {
-				$html .= '<input type="text" data-key="' . esc_attr( $key ) . '" aria-label="' . esc_attr( 'area' === $key ? __( 'Where on the vehicle', 'mhm-rentiva' ) : ( 'faults' === $list ? __( 'Fault', 'mhm-rentiva' ) : __( 'What it looks like', 'mhm-rentiva' ) ) ) . '" value="' . esc_attr( (string) ( $row[ $key ] ?? '' ) ) . '">';
+				$label = 'area' === $key ? __( 'Where on the vehicle', 'mhm-rentiva' ) : ( 'faults' === $list ? __( 'Fault', 'mhm-rentiva' ) : __( 'What it looks like', 'mhm-rentiva' ) );
+				// The note is multi-line: the record keeps its line breaks
+				// (HandoverRecord::text) and the printed copy shows them (nl2br).
+				$html .= 'note' === $key
+					? '<textarea rows="2" data-key="note" aria-label="' . esc_attr( $label ) . '">' . esc_textarea( (string) ( $row[ $key ] ?? '' ) ) . '</textarea>'
+					: '<input type="text" data-key="' . esc_attr( $key ) . '" aria-label="' . esc_attr( $label ) . '" value="' . esc_attr( (string) ( $row[ $key ] ?? '' ) ) . '">';
 			}
 			$html .= ' <button type="button" class="button-link" data-mhm-handover-remove>' . esc_html__( 'Remove', 'mhm-rentiva' ) . '</button></li>';
 		}

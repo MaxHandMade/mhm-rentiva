@@ -91,6 +91,28 @@ final class HandoverMetaBoxTest extends WP_UnitTestCase
 		$this->assertStringContainsString('mhm-handover__energy-quick', wp_kses($html, HandoverMetaBox::allowed_html()));
 	}
 
+	/**
+	 * break-ui (12-15): a damage or fault note is a multi-line field. The record
+	 * already keeps line breaks (HandoverRecord::text) and prints them (nl2br);
+	 * the one-line input dropped them as staff typed. "Where on the vehicle"
+	 * stays one line.
+	 */
+	public function test_damage_and_fault_notes_are_multi_line_fields(): void
+	{
+		$fields              = $this->pickup_fields();
+		$fields['damages'][0]['note'] = "5 cm çizik\nboya kalkmış";
+		$fields['faults']    = array( array( 'note' => "Klima zayıf\nfan sesli" ) );
+		HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $fields, array( 'printed' ), 'pickup-ml', false, array( 'agreement' => 'x' ));
+
+		$html = HandoverMetaBox::render_html($this->booking);
+
+		$this->assertMatchesRegularExpression('#<textarea[^>]*data-key="note"[^>]*>5 cm çizik\nboya kalkmış</textarea>#u', $html, 'The damage note keeps its line break in the correction form.');
+		$this->assertMatchesRegularExpression('#<textarea[^>]*data-key="note"[^>]*>Klima zayıf\nfan sesli</textarea>#u', $html, 'So does the fault note.');
+		$this->assertMatchesRegularExpression('#<input type="text" data-key="area"#', $html, 'Where on the vehicle stays one line.');
+		$this->assertDoesNotMatchRegularExpression('#<input[^>]*data-key="note"#', $html);
+		$this->assertSame(CanonicalHtml::of($html), CanonicalHtml::of(wp_kses($html, HandoverMetaBox::allowed_html())), 'The textarea survives the box kses list.');
+	}
+
 	public function test_without_email_only_print_is_offered(): void
 	{
 		delete_post_meta($this->booking, '_mhmrentiva_customer_email');
