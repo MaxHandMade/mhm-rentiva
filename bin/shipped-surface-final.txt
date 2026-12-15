@@ -139,6 +139,7 @@ assets/js/components/vehicle-meta.js
 assets/js/components/vehicle-quick-edit.js
 assets/js/core/core.js
 assets/js/core/datepicker-init.js
+assets/js/core/day-rule.js
 assets/js/core/i18n.js
 assets/js/core/module-loader.js
 assets/js/core/performance.js

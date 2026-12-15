@@ -305,6 +305,9 @@ final class VehicleDetails extends AbstractShortcode {
 				// The return moves to pickup + this many days when pickup passes it
 				// (the search strip's rule, Settings > Booking).
 				'min_days' => BookingForm::min_rental_days(),
+				// The card's calendars read the vehicle's day states from
+				// REST vehicles/{id}/blocked-dates (6.6.2), as the booking form does.
+				'rest_url' => rest_url( 'mhm-rentiva/v1/' ),
 				'i18n'     => array(
 					'error'     => __( 'Something went wrong. Please try again.', 'mhm-rentiva' ),
 					/* translators: %s: number of rental days. */

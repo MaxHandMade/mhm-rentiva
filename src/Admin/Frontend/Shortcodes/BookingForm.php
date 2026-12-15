@@ -225,7 +225,8 @@ final class BookingForm extends AbstractShortcode {
 		// booking-form.js calls MHMRentivaToast.* -- toast.js is only ever
 		// auto-loaded where a consumer's own deps declares it. The add-on
 		// quantity steppers are rvs-stepper.js's.
-		return array( 'jquery', 'jquery-ui-datepicker', 'mhm-rentiva-toast', 'mhm-rentiva-rvs-stepper' );
+		// mhm-rentiva-day-rule: the calendars' day rule, shared with the vehicle card (6.6.2).
+		return array( 'jquery', 'jquery-ui-datepicker', 'mhm-rentiva-toast', 'mhm-rentiva-rvs-stepper', 'mhm-rentiva-day-rule' );
 	}
 
 	/**

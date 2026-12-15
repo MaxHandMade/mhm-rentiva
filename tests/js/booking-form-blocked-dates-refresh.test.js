@@ -57,6 +57,7 @@ describe( 'booking form: blocked dates arriving while a calendar is open', () =>
 			},
 		};
 
+		require( '../../assets/js/core/day-rule.js' ); // a dependency of booking-form.js (6.6.2)
 		require( '../../assets/js/frontend/booking-form.js' );
 		const BookingForm = window.MHMRentivaBookingForm;
 		form = Object.create( BookingForm.prototype );
