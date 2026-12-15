@@ -134,7 +134,8 @@
 		if (empty && empty.previousElementSibling === rows) {
 			empty.hidden = true;
 		}
-		const first = row.querySelector('input');
+		// A fault row starts with its note, a textarea since 6.6.2.
+		const first = row.querySelector('input, textarea');
 		if (first) {
 			first.focus();
 		}
