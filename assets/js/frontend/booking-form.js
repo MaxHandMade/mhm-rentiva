@@ -395,22 +395,39 @@
                 return ( 'closed' === own || 'booked' === own || 'starts' === own ) ? OUT : [ true, '', '' ];
             }
 
-            // For a return, a booked day whose hold BEGINS that day (the day
-            // before is free, or a hold ended on it) is where the hold starts: a
-            // return at that day's start -- 00:00 -- ends where the hold begins,
-            // and the server's overlap check is half-open. It is the last return
-            // day, like a day a booking starts on later (Codex, PR 325).
+            // The return time follows the pickup time (syncDropoffTime; the
+            // request sends dropoff_time || pickup_time). Empty: not chosen yet,
+            // the server decides.
+            const returnTime = String( this.hook( 'dropoff-time' ).val() || this.hook( 'pickup-time' ).val() || '' ).slice( 0, 5 );
+
+            // For a return, a day a booking begins on can be the last day -- if
+            // the return is not later than that start. A day a booking starts on
+            // at `until` takes a return up to `until`. A booked day whose hold
+            // begins at its very start (the day before is free, or a hold ended
+            // on it) takes only a 00:00 return, which ends where the hold begins
+            // (the server's overlap check is half-open; Codex, PR 325). 'late':
+            // the day is not taken, but not at this return time.
             const forReturn = ( day ) => {
                 const h = held( day );
+                if ( 'starts' === h ) {
+                    const until = String( ( this.dayStates[ day ] || {} ).until || '' );
+                    return ( returnTime && until && returnTime > until ) ? 'late' : 'starts';
+                }
                 if ( 'booked' !== h ) {
                     return h;
                 }
                 const before = held( MHMRentivaBookingForm.addDays( day, -1 ) );
-                return ( '' === before || 'ends' === before ) ? 'starts' : 'booked';
+                if ( '' !== before && 'ends' !== before ) {
+                    return 'booked';
+                }
+                return ( '' === returnTime || '00:00' === returnTime ) ? 'starts' : 'booked';
             };
             const own = forReturn( key );
             if ( 'closed' === own || 'booked' === own ) {
                 return OUT;
+            }
+            if ( 'late' === own ) {
+                return BEYOND;
             }
 
             const pickup = this.hook( 'pickup-date' );

@@ -35,6 +35,7 @@ describe( 'booking form: days another booking holds', () => {
 			<div class="rvs-shell rvs-booking" data-rvs-booking-form data-vehicle-id="7">
 				<input id="bf-pickup" name="pickup_date" data-rvs-pickup-date value="" readonly>
 				<input id="bf-return" name="dropoff_date" data-rvs-dropoff-date value="" readonly>
+				<select id="bf-time" data-rvs-pickup-time><option value=""></option><option>00:00</option><option>10:00</option><option>16:00</option></select>
 				<button type="button" data-rvs-submit>Book</button>
 			</div>`;
 		$ = require( 'jquery' );
@@ -144,9 +145,28 @@ describe( 'booking form: days another booking holds', () => {
 	// server's overlap check is half-open), so that day stays the last return day.
 	test( 'the first day of a booking is still the last return day', () => {
 		choosePickup( 2 );
-		expect( pickable( '#bf-return', 6 ) ).toBe( true );
+		expect( pickable( '#bf-return', 6 ) ).toBe( true ); // no time chosen yet
 		expect( pickable( '#bf-return', 7 ) ).toBe( false );
 		expect( pickable( '#bf-pickup', 6 ) ).toBe( false );
+	} );
+
+	// The return time follows the pickup time. A day whose hold begins at its
+	// start can only be the return at 00:00; a day a booking starts on at 14:00
+	// only up to 14:00.
+	test( 'the return time decides whether the day a booking begins can be the return', () => {
+		choosePickup( 2 );
+		$( '#bf-time' ).val( '00:00' );
+		expect( pickable( '#bf-return', 6 ) ).toBe( true );
+		$( '#bf-time' ).val( '10:00' );
+		expect( pickable( '#bf-return', 6 ) ).toBe( false );
+		expect( marked( '#bf-return', 6 ) ).toBe( true );
+
+		choosePickup( 10 );
+		$( '#bf-time' ).val( '10:00' );
+		expect( pickable( '#bf-return', 14 ) ).toBe( true );
+		$( '#bf-time' ).val( '16:00' );
+		expect( pickable( '#bf-return', 14 ) ).toBe( false );
+		expect( pickable( '#bf-return', 13 ) ).toBe( true );
 	} );
 
 	test( 'a day a booking ends on is a barrier for a rental that starts before it', () => {
