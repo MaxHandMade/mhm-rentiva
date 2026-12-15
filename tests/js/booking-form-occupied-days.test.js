@@ -53,6 +53,7 @@ describe( 'booking form: days another booking holds', () => {
 			datepicker_options: { dateFormat: 'yy-mm-dd', minDate: 0, maxDate: 365 },
 		};
 
+		require( '../../assets/js/core/day-rule.js' ); // a dependency of booking-form.js (6.6.2)
 		require( '../../assets/js/frontend/booking-form.js' );
 		const BookingForm = window.MHMRentivaBookingForm;
 		form = Object.create( BookingForm.prototype );

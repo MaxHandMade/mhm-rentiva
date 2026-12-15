@@ -370,108 +370,29 @@
          * @return {Array} jQuery UI's [selectable, className, tooltip].
          */
         dayRule( input, date ) {
-            const OUT = [ false, 'rv-blocked-date', '' ];
-            // Free, but only reachable across a held day: plain disabled, not
-            // marked taken -- the customer can still rent it with another pickup.
-            const BEYOND = [ false, '', '' ];
-            const key = MHMRentivaBookingForm.localIso( date );
+            // The rule lives in assets/js/core/day-rule.js, shared with the
+            // vehicle page's booking card (6.6.2).
+            const rule = window.mhmRentivaDayRule;
+            if ( ! rule ) {
+                return [ true, '', '' ];
+            }
             const isReturn = !! input && this.hook( 'dropoff-date' ).is( input );
-            const held = ( day ) => {
-                if ( this.blockedDates && this.blockedDates.indexOf( day ) !== -1 ) {
-                    return 'closed';
-                }
-                const st = this.dayStates ? this.dayStates[ day ] : null;
-                if ( ! st ) {
-                    return '';
-                }
-                if ( 'partial' === st.state ) {
-                    return st.until ? 'starts' : 'ends';
-                }
-                // One short hold inside the day: free before free_until and
-                // after free_from (BookingConflicts::paint_hold, 6.6.2).
-                if ( 'booked' === st.state && ( st.free_until || st.free_from ) ) {
-                    return 'midday';
-                }
-                return 'booked' === st.state || 'closed' === st.state ? st.state : '';
-            };
-
-            if ( ! isReturn ) {
-                const own = held( key );
-                if ( 'midday' === own ) {
-                    // A pickup after the hold: the server checks the time.
-                    return this.dayStates[ key ].free_from ? [ true, '', '' ] : OUT;
-                }
-                return ( 'closed' === own || 'booked' === own || 'starts' === own ) ? OUT : [ true, '', '' ];
+            let pickupKey = '';
+            if ( isReturn ) {
+                const pickup = this.hook( 'pickup-date' );
+                const pickupDate = pickup.length && pickup.hasClass( 'hasDatepicker' ) ? pickup.datepicker( 'getDate' ) : null;
+                pickupKey = pickupDate && ! isNaN( pickupDate.getTime() ) ? MHMRentivaBookingForm.localIso( pickupDate ) : '';
             }
-
-            // The return time follows the pickup time (syncDropoffTime; the
-            // request sends dropoff_time || pickup_time). Empty: not chosen yet,
-            // the server decides.
-            const returnTime = String( this.hook( 'dropoff-time' ).val() || this.hook( 'pickup-time' ).val() || '' ).slice( 0, 5 );
-
-            // For a return, a day a booking begins on can be the last day -- if
-            // the return is not later than that start. A day a booking starts on
-            // at `until` takes a return up to `until`. A booked day whose hold
-            // begins at its very start (the day before is free, or a hold ended
-            // on it) takes only a 00:00 return, which ends where the hold begins
-            // (the server's overlap check is half-open; Codex, PR 325). 'late':
-            // the day is not taken, but not at this return time.
-            const forReturn = ( day ) => {
-                const h = held( day );
-                if ( 'midday' === h ) {
-                    // Like a day a booking starts on, up to the hold's free_until.
-                    const freeUntil = String( this.dayStates[ day ].free_until || '' );
-                    if ( ! freeUntil ) {
-                        return 'booked';
-                    }
-                    return ( returnTime && returnTime > freeUntil ) ? 'late' : 'starts';
-                }
-                if ( 'starts' === h ) {
-                    const until = String( ( this.dayStates[ day ] || {} ).until || '' );
-                    return ( returnTime && until && returnTime > until ) ? 'late' : 'starts';
-                }
-                if ( 'booked' !== h ) {
-                    return h;
-                }
-                const before = held( MHMRentivaBookingForm.addDays( day, -1 ) );
-                if ( '' !== before && 'ends' !== before ) {
-                    return 'booked';
-                }
-                return ( '' === returnTime || '00:00' === returnTime ) ? 'starts' : 'booked';
-            };
-            const own = forReturn( key );
-            if ( 'closed' === own || 'booked' === own ) {
-                return OUT;
-            }
-            if ( 'late' === own ) {
-                return BEYOND;
-            }
-
-            const pickup = this.hook( 'pickup-date' );
-            const pickupDate = pickup.length && pickup.hasClass( 'hasDatepicker' ) ? pickup.datepicker( 'getDate' ) : null;
-            if ( ! pickupDate || isNaN( pickupDate.getTime() ) ) {
-                return [ true, '', '' ];
-            }
-            const pickupKey = MHMRentivaBookingForm.localIso( pickupDate );
-            if ( key <= pickupKey ) {
-                return [ true, '', '' ];
-            }
-            // Walk the held days between pickup and this day.
-            const days = Object.keys( this.dayStates || {} ).concat( this.blockedDates || [] )
-                .filter( ( day ) => day > pickupKey && day <= key )
-                .sort();
-            for ( const day of days ) {
-                const h = forReturn( day );
-                if ( 'starts' === h ) {
-                    // The return may be that very day, not after it.
-                    if ( day < key ) {
-                        return BEYOND;
-                    }
-                } else if ( h ) {
-                    return BEYOND;
-                }
-            }
-            return [ true, '', '' ];
+            return rule.dayRule( {
+                key: MHMRentivaBookingForm.localIso( date ),
+                isReturn,
+                states: this.dayStates,
+                blocked: this.blockedDates,
+                // The return time follows the pickup time (syncDropoffTime; the
+                // request sends dropoff_time || pickup_time).
+                returnTime: isReturn ? String( this.hook( 'dropoff-time' ).val() || this.hook( 'pickup-time' ).val() || '' ) : '',
+                pickupKey,
+            } );
         }
 
         /**

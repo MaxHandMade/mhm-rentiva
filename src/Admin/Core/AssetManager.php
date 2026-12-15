@@ -290,8 +290,13 @@ final class AssetManager {
 		if (! wp_script_is('mhm-rentiva-vehicle-rating-form', 'registered')) {
 			wp_register_script('mhm-rentiva-vehicle-rating-form', MHMRENTIVA_PLUGIN_URL . 'assets/js/frontend/vehicle-rating-form.js', array( 'mhm-rentiva-rvs-dialog' ), self::get_file_version('assets/js/frontend/vehicle-rating-form.js'), true);
 		}
+		// Which calendar days a customer may pick: one rule for the booking form
+		// and the vehicle page's booking card (6.6.2).
+		if (! wp_script_is('mhm-rentiva-day-rule', 'registered')) {
+			wp_register_script('mhm-rentiva-day-rule', MHMRENTIVA_PLUGIN_URL . 'assets/js/core/day-rule.js', array(), self::get_file_version('assets/js/core/day-rule.js'), true);
+		}
 		if (! wp_script_is('mhm-rentiva-rvs-vehicle-js', 'registered')) {
-			wp_register_script('mhm-rentiva-rvs-vehicle-js', MHMRENTIVA_PLUGIN_URL . 'assets/js/frontend/rvs-vehicle.js', array( 'jquery', 'mhm-rentiva-rvs-dialog', 'mhm-rentiva-vehicle-interactions' ), self::get_file_version('assets/js/frontend/rvs-vehicle.js'), true);
+			wp_register_script('mhm-rentiva-rvs-vehicle-js', MHMRENTIVA_PLUGIN_URL . 'assets/js/frontend/rvs-vehicle.js', array( 'jquery', 'mhm-rentiva-rvs-dialog', 'mhm-rentiva-vehicle-interactions', 'mhm-rentiva-day-rule' ), self::get_file_version('assets/js/frontend/rvs-vehicle.js'), true);
 		}
 	}
 

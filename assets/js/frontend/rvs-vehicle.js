@@ -7,7 +7,7 @@
  * The gallery viewer and the phone's breakdown sheet are shared rvs dialogs
  * (rvs-dialog.js).
  *
- * Config: window.mhmRentivaVehicle = { ajax_url, nonce, min_days, i18n: { error, days_one, days_many } }.
+ * Config: window.mhmRentivaVehicle = { ajax_url, nonce, min_days, rest_url, i18n: { error, days_one, days_many } }.
  */
 ( function ( $ ) {
 	'use strict';
@@ -138,6 +138,71 @@
 		} else {
 			$field.val( iso );
 		}
+	}
+
+	/**
+	 * The card's calendars show the days another booking holds (6.6.2), with
+	 * the booking form's rule (assets/js/core/day-rule.js) and the same data:
+	 * REST vehicles/{id}/blocked-dates. Until the answer arrives -- or when it
+	 * fails -- every day stays open and the quote refuses a taken window, as
+	 * before.
+	 */
+	function occupiedDays( $root ) {
+		const rule = window.mhmRentivaDayRule;
+		const api = window.mhmRentivaDatepicker;
+		if ( ! rule || ! $.fn.datepicker ) {
+			return;
+		}
+		const state = stateOf( $root );
+		state.dayStates = {};
+		state.blocked = [];
+		const $form = $root.find( '[data-rvs-vd-window]' );
+		const $pickup = $form.find( '[data-rvs-pickup-date]' );
+		const $return = $form.find( '[data-rvs-return-date]' );
+
+		const draw = function ( date ) {
+			const pad = ( n ) => String( n ).padStart( 2, '0' );
+			const isReturn = $return.is( this );
+			return rule.dayRule( {
+				key: date.getFullYear() + '-' + pad( date.getMonth() + 1 ) + '-' + pad( date.getDate() ),
+				isReturn,
+				states: state.dayStates,
+				blocked: state.blocked,
+				// The card has one time: the return follows the pickup time.
+				returnTime: isReturn ? String( $form.find( '[data-rvs-pickup-time]' ).val() || '' ) : '',
+				pickupKey: isReturn && api ? api.value( $pickup ) : '',
+			} );
+		};
+		$pickup.add( $return ).each( function () {
+			const $field = $( this );
+			if ( api && api.init ) {
+				api.init( $field );
+			}
+			if ( $field.hasClass( 'hasDatepicker' ) ) {
+				$field.datepicker( 'option', 'beforeShowDay', draw );
+			}
+		} );
+
+		const base = String( config().rest_url || '' );
+		const id = parseInt( $root.attr( 'data-rvs-vehicle' ), 10 ) || 0;
+		if ( ! base || id <= 0 || typeof window.fetch !== 'function' ) {
+			return;
+		}
+		window.fetch( base + 'vehicles/' + id + '/blocked-dates' )
+			.then( ( response ) => ( response && response.ok ? response.json() : null ) )
+			.then( ( body ) => {
+				state.dayStates = rule.statesOf( body );
+				state.blocked = rule.blockedOf( body );
+				// Redraw only a calendar open on one of these fields: jQuery UI
+				// draws every field into one shared popup, and refreshing a field
+				// never opened paints "January 0" (see booking-form.js).
+				const dp = $.datepicker;
+				const showing = dp && dp._datepickerShowing && dp._curInst && dp._curInst.input ? dp._curInst.input[ 0 ] : null;
+				if ( showing && ( showing === $pickup[ 0 ] || showing === $return[ 0 ] ) ) {
+					$( showing ).datepicker( 'refresh' );
+				}
+			} )
+			.catch( () => {} );
 	}
 
 	/**
@@ -348,6 +413,7 @@
 		}
 		$root.data( 'rvsVehicleReady', true );
 		stateOf( $root );
+		occupiedDays( $root );
 
 		$root.on( 'click', '[data-rvs-month-nav]', function () {
 			shiftMonth( $root, parseInt( $( this ).attr( 'data-rvs-month-nav' ), 10 ) || 0 );
