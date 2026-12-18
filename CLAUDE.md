@@ -8,3 +8,9 @@
 @../../.claude/memory/hot.md
 @../../.claude/memory/MEMORY.md
 <!-- /mhm:pencere-karti -->
+
+## Code Review Rules
+
+Apply every rule in `REVIEW.md` at the repository root when reviewing a pull
+request to this repository. It defines what counts as Important, the evidence
+a finding must carry, and what to skip.

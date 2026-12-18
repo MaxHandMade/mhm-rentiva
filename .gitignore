@@ -625,7 +625,8 @@ tools/
 # holds the unit tests for bin/check-guarded-refs.php. Keep it tracked.
 !tests/Tools/
 !tests/Tools/**
-AGENTS.md
+# AGENTS.md is tracked since 2026-12-18: it mirrors CLAUDE.md and carries the
+# Code Review Rules section the Codex PR reviewer reads. .distignore keeps it out of the ZIP.
 build_debug.txt
 test_output.txt
 PROJECT_GUIDE.md
