@@ -143,6 +143,13 @@ phpunit.xml.dist
 .phpunit.result.cache
 
 # Documentation & Guidelines
+# Class rule, not a list: no Markdown file ships, at any depth. WordPress reads
+# readme.txt, never a .md, and every .md in this tree is for developers or
+# reviewers (README, CLAUDE.md, SHORTCODES.md, REVIEW.md, ...). Measured
+# 2026-12-18: the shipped surface held 0 .md files before this line, so it
+# changes nothing today; it stops the next one from needing its own line.
+# The named .md entries below predate it and are kept as history.
+*.md
 docs/
 specs/
 AGENTS.md
