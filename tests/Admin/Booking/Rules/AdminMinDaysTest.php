@@ -335,6 +335,49 @@ final class AdminMinDaysTest extends WP_Ajax_UnitTestCase
 	}
 
 	/**
+	 * Only the vehicle changes on a booking already outside the rule (made before
+	 * the minimum rose, or saved with the box): the edit does not put it there.
+	 */
+	public function test_vehicle_only_edit_of_rule_breaking_booking_saves_without_box(): void
+	{
+		$other      = $this->vehicle('Other Sedan');
+		$booking_id = $this->booking('confirmed', '2027-03-10', '2027-03-11');
+
+		$this->admin_save($booking_id, array( 'mhmrentiva_edit_vehicle_id' => (string) $other ));
+
+		$this->assertSame($other, (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true));
+		$this->assertSame('', $this->notice());
+		$this->assertTrue(BookingMeta::edit_availability_allowed($booking_id));
+		$this->assertSame(array(), $this->override_notes($booking_id));
+	}
+
+	public function test_vehicle_only_edit_old_and_new_vehicle_both_fail_saves_without_box(): void
+	{
+		$strict     = $this->vehicle('Strict Van');
+		$this->min_by_vehicle(array( $strict => 5 ));
+		$booking_id = $this->booking('confirmed', '2027-03-10', '2027-03-12');
+
+		$this->admin_save($booking_id, array( 'mhmrentiva_edit_vehicle_id' => (string) $strict ));
+
+		$this->assertSame($strict, (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true));
+		$this->assertSame('', $this->notice());
+	}
+
+	public function test_vehicle_and_date_edit_of_rule_breaking_booking_still_checked(): void
+	{
+		$other      = $this->vehicle('Other Sedan');
+		$booking_id = $this->booking('confirmed', '2027-03-10', '2027-03-11');
+
+		$this->admin_save($booking_id, array(
+			'mhmrentiva_edit_vehicle_id'   => (string) $other,
+			'mhmrentiva_edit_dropoff_date' => '2027-03-12',
+		));
+
+		$this->assertSame($this->vehicle_id, (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true));
+		$this->assertSame('min_days_refused', $this->notice());
+	}
+
+	/**
 	 * Review Focus 2: a booking made before the minimum rose; only its note changes.
 	 */
 	public function test_note_only_edit_of_rule_breaking_booking_saves(): void

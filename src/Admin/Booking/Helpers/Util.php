@@ -123,8 +123,7 @@ final class Util {
 		 * @param int                 $end_ts     Return timestamp.
 		 * @param array<string,mixed> $context    Calling path and booking ID.
 		 */
-		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- permanent public hook name (mhm_rentiva_ is the plugin's published extension namespace, shared with the Pro add-on).
-		return max(1, (int) apply_filters('mhm_rentiva_min_rental_days', $global_min, $vehicle_id, $start_ts, $end_ts, $context));
+		return max(1, (int) apply_filters('mhm_rentiva_min_rental_days', $global_min, $vehicle_id, $start_ts, $end_ts, $context)); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- permanent public hook name (mhm_rentiva_ is the plugin's published extension namespace, shared with the Pro add-on).
 	}
 
 	/**

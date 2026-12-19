@@ -1604,20 +1604,28 @@ final class BookingMeta extends AbstractMetaBox {
 			return '';
 		}
 
+		$old_vehicle_id = (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true);
 		if ($vehicle_id <= 0 || 'mhmrentiva_vehicle' !== get_post_type($vehicle_id)) {
-			$vehicle_id = (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true);
+			$vehicle_id = $old_vehicle_id;
 		}
 
-		$result = \MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration(
-			$range['start_ts'],
-			$range['end_ts'],
-			$vehicle_id,
-			array(
-				'path'       => 'admin',
-				'booking_id' => $booking_id,
-			)
+		$context = array(
+			'path'       => 'admin',
+			'booking_id' => $booking_id,
 		);
+		$result  = \MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration($range['start_ts'], $range['end_ts'], $vehicle_id, $context);
 		if (! is_wp_error($result)) {
+			return '';
+		}
+
+		// Only the vehicle changed: the edit breaks the rule only when the old
+		// vehicle passes it for the same range. A booking already outside the
+		// rule (made before it rose, or saved outside it) is not the edit's
+		// doing and saves without the box (spec §4).
+		if ($vehicle_id !== $old_vehicle_id
+			&& ! self::rental_window_changed($booking_id, $old_vehicle_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time)
+			&& is_wp_error(\MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration($range['start_ts'], $range['end_ts'], $old_vehicle_id, $context))
+		) {
 			return '';
 		}
 
