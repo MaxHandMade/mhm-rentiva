@@ -495,6 +495,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return false;
 		}
 
+		// The rental-duration rule (min and max days), before the line exists.
+		$rule_refusal = self::rental_rule_refusal($booking_data);
+		if (null !== $rule_refusal) {
+			\wc_add_notice($rule_refusal, 'error');
+			return false;
+		}
+
 		// The same vehicle for overlapping dates is the same rental chosen again
 		// (browser Back, then "Book now"): the newer choice replaces the line.
 		// Left in, WooCommerce merged an identical one into quantity 2 -- double
@@ -1335,6 +1342,22 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// ⭐ ADD VISIBLE META DATA for Order Details Table
 			$booking_data = $values['mhmrentiva_booking_data'];
 
+			// The minimum the cart validated, for the paid path to compare
+			// against (it never refuses; a rule that rose is noted). A transfer
+			// has no day rule.
+			if (is_array($booking_data) && ! self::is_transfer_booking($booking_data)) {
+				$span = self::rental_span($booking_data);
+				if (null !== $span) {
+					try {
+						$min_days = \MHMRentiva\Admin\Booking\Helpers\Util::min_rental_days( (int) ( $booking_data['vehicle_id'] ?? 0 ), $span[0], $span[1], array( 'path' => 'cart' ));
+						$item->add_meta_data('_mhmrentiva_rules_validated', wp_json_encode(array( 'min_days' => $min_days )));
+					} catch (\Throwable $e) {
+						// Nothing recorded: the paid path then compares nothing.
+						AdvancedLogger::error('Rental duration rule could not be recorded on the order line', array( 'exception' => $e->getMessage() ), AdvancedLogger::CATEGORY_PAYMENT);
+					}
+				}
+			}
+
 			// 1. Vehicle Name
 			if (! empty($booking_data['vehicle_id'])) {
 				$item->add_meta_data(__('Vehicle', 'mhm-rentiva'), get_the_title($booking_data['vehicle_id']));
@@ -1475,6 +1498,14 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					$order->save();
 					$existing[] = $own;
 					continue;
+				}
+
+				// The rule the cart validated travels with the snapshot (the
+				// thank-you fallback reads lines here too).
+				unset($booking_data['rules_validated']);
+				$rules_validated = self::rules_validated_of_line($item);
+				if (null !== $rules_validated) {
+					$booking_data['rules_validated'] = $rules_validated;
 				}
 
 				// Create booking from cart data
@@ -3283,6 +3314,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				continue;
 			}
 
+			$rule_refusal = self::rental_rule_refusal($booking_data);
+			if (null !== $rule_refusal) {
+				$errors->add('mhmrentiva_booking_refused', $rule_refusal);
+				continue;
+			}
+
 			$start_ts = self::parse_datetime_to_timestamp( (string) ( $booking_data['pickup_date'] ?? '' ), (string) ( $booking_data['pickup_time'] ?? '00:00' ));
 			$end_ts   = self::parse_datetime_to_timestamp( (string) ( $booking_data['dropoff_date'] ?? '' ), (string) ( $booking_data['dropoff_time'] ?? '23:59' ));
 			if (! $start_ts || ! $end_ts) {
@@ -3643,7 +3680,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return null;
 		}
 
-		return is_int($creation_result) ? $creation_result : null;
+		if (! is_int($creation_result)) {
+			return null;
+		}
+
+		// Paid: never refused for the duration rule. A rule that rose after the
+		// checkout validated it, or could not be read, is a note for staff.
+		self::note_rule_change($creation_result, $booking_data, $start_ts, $end_ts);
+
+		return $creation_result;
 	}
 
 	/**
@@ -5259,6 +5304,128 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
+	 * Why the rental-duration rule refuses this cart line, or null.
+	 *
+	 * Asked only before payment (add to cart, cart check, classic checkout,
+	 * Store API cart errors) -- never on the paid path, which must not refuse
+	 * (create_booking_from_data() notes a changed rule instead). A transfer is
+	 * exempt: it is priced by route and hour, not by day. Dates that do not
+	 * parse are left to each caller's own date check.
+	 *
+	 * @param array<string, mixed> $booking_data Pending booking data.
+	 */
+	private static function rental_rule_refusal(array $booking_data): ?string
+	{
+		if (self::is_transfer_booking($booking_data)) {
+			return null;
+		}
+
+		$span = self::rental_span($booking_data);
+		if (null === $span) {
+			return null;
+		}
+
+		try {
+			$result = \MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration(
+				$span[0],
+				$span[1],
+				(int) ( $booking_data['vehicle_id'] ?? 0 ),
+				array( 'path' => 'cart' )
+			);
+		} catch (\Throwable $e) {
+			// A rule that cannot be read does not let an unchecked rental reach
+			// payment; the customer is asked to try again.
+			AdvancedLogger::error('Rental duration rule could not be read at the cart', array( 'exception' => $e->getMessage() ), AdvancedLogger::CATEGORY_BOOKING);
+			return __('The rental period could not be checked. Please try again.', 'mhm-rentiva');
+		}
+
+		return is_wp_error($result) ? $result->get_error_message() : null;
+	}
+
+	/**
+	 * The rule a cart line passed, as its order line records it.
+	 *
+	 * `_mhmrentiva_rules_validated` is JSON; only known keys are kept, so a
+	 * later key (PR 2's revision) or a broken value never reaches the booking.
+	 * Null when the line records nothing (orders placed before the record).
+	 *
+	 * @param mixed $item The order line.
+	 * @return array{min_days: int}|null
+	 */
+	private static function rules_validated_of_line($item): ?array
+	{
+		if (! $item instanceof \WC_Order_Item) {
+			return null;
+		}
+
+		$raw     = $item->get_meta('_mhmrentiva_rules_validated', true);
+		$decoded = is_string($raw) && '' !== $raw ? json_decode($raw, true) : null;
+		if (! is_array($decoded) || ! isset($decoded['min_days']) || ! is_numeric($decoded['min_days'])) {
+			return null;
+		}
+
+		return array( 'min_days' => (int) $decoded['min_days'] );
+	}
+
+	/**
+	 * A paid booking whose minimum rose after its checkout passed, or whose
+	 * minimum could not be read: the booking stands, staff are told.
+	 *
+	 * @param array<string, mixed> $booking_data The snapshot, with `rules_validated` from its order line.
+	 */
+	private static function note_rule_change(int $booking_id, array $booking_data, int $start_ts, int $end_ts): void
+	{
+		$recorded = $booking_data['rules_validated']['min_days'] ?? null;
+		if (! is_int($recorded) || self::is_transfer_booking($booking_data)) {
+			return;
+		}
+
+		try {
+			$current = \MHMRentiva\Admin\Booking\Helpers\Util::min_rental_days(
+				(int) $booking_data['vehicle_id'],
+				$start_ts,
+				$end_ts,
+				array(
+					'path'       => 'order',
+					'booking_id' => $booking_id,
+				)
+			);
+		} catch (\Throwable $e) {
+			AdvancedLogger::error(
+				'Rental duration rule could not be read for a paid booking',
+				array(
+					'booking_id' => $booking_id,
+					'exception'  => $e->getMessage(),
+				),
+				AdvancedLogger::CATEGORY_BOOKING
+			);
+			\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
+				$booking_id,
+				sprintf(
+					/* translators: %d: minimum rental days the checkout validated */
+					__('Minimum rental days could not be read after checkout validation (validated: %d); the paid booking was created without this check', 'mhm-rentiva'),
+					$recorded
+				),
+				'rule_changed'
+			);
+			return;
+		}
+
+		if ($current > $recorded) {
+			\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
+				$booking_id,
+				sprintf(
+					/* translators: 1: minimum rental days the checkout validated, 2: minimum rental days now */
+					__('Minimum rental days rose from %1$d to %2$d after checkout validation', 'mhm-rentiva'),
+					$recorded,
+					$current
+				),
+				'rule_changed'
+			);
+		}
+	}
+
+	/**
 	 * Is this pending booking a transfer (put in the cart by the add-on)?
 	 *
 	 * Same two markers Mailer uses to recognise a transfer booking. The cart
@@ -5415,6 +5582,14 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					continue;
 				}
 
+				// The rule may have changed since the line was added.
+				$rule_refusal = self::rental_rule_refusal($booking_data);
+				if (null !== $rule_refusal) {
+					\wc_add_notice($rule_refusal, 'error');
+					$cart->remove_cart_item($cart_item['key']);
+					continue;
+				}
+
 				// Parse dates to timestamps
 				$start_ts = self::parse_datetime_to_timestamp($booking_data['pickup_date'], $booking_data['pickup_time'] ?? '00:00');
 				$end_ts   = self::parse_datetime_to_timestamp($booking_data['dropoff_date'], $booking_data['dropoff_time'] ?? '23:59');
@@ -5535,6 +5710,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				// of a transfer-only vehicle.
 				if (self::is_refused_rental($booking_data, $vehicle_id)) {
 					\wc_add_notice(self::rental_refusal_notice($vehicle_id), 'error');
+					continue;
+				}
+
+				// The rental-duration rule: refused here, before payment, never after.
+				$rule_refusal = self::rental_rule_refusal($booking_data);
+				if (null !== $rule_refusal) {
+					\wc_add_notice($rule_refusal, 'error');
 					continue;
 				}
 
