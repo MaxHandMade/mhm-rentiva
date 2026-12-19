@@ -393,6 +393,13 @@
 	font-weight: 700;
 }
 
+.mhm-price-item.mhm-rule-warning {
+	padding: 8px 10px;
+	border-radius: var(--mhmui-radius);
+	background: var(--mhmui-warning-soft);
+	color: var(--mhmui-warning-ink);
+}
+
 /* Actions -------------------------------------------------------- */
 
 .mhm-booking-actions {

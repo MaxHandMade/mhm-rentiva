@@ -11,6 +11,7 @@ use MHMRentiva\Admin\Core\MetaBoxes\AbstractMetaBox;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
 use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Rules\RuleOverride;
 use MHMRentiva\Admin\Addons\AddonManager;
 use MHMRentiva\Admin\Addons\AddonSelection;
 use MHMRentiva\Admin\Core\MetaKeys;
@@ -308,6 +309,8 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		echo '<input type="time" id="mhmrentiva_booking_edit_dropoff_time" name="mhmrentiva_edit_dropoff_time" class="mhm-field-input" value="' . esc_attr( $dropoff_time ) . '">';
 		echo '</div>';
 		echo '</div>';
+
+		RuleOverride::render_checkbox();
 
 		echo '<div class="mhm-field-row">';
 		echo '<div class="mhm-field-group mhm-field-half">';
@@ -656,7 +659,8 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		// This handler runs first (priority 5) and writes the vehicle and dates
 		// before anything else does, so the availability check has to come before
 		// that. A refused edit writes nothing; see guard_edit_availability().
-		if ( ! BookingMeta::guard_edit_availability( $post_id, $new_vehicle_id, $check_range[0], $check_range[1], $check_range[2], $check_range[3], $status ) ) {
+		// The rental duration rule is decided there too, with the override box.
+		if ( ! BookingMeta::guard_edit_availability( $post_id, $new_vehicle_id, $check_range[0], $check_range[1], $check_range[2], $check_range[3], $status, RuleOverride::from_request( $request ) ) ) {
 			return;
 		}
 
