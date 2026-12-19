@@ -21740,4 +21740,4 @@ msgstr "En az kiralama günü, ödeme doğrulamasından sonra %1$d değerinden %
 
 #: src/Admin/Settings/Groups/VehicleManagementSettings.php:173
 msgid "Checked on the booking form, cart and checkout, manual bookings and booking edits."
-msgstr "Form, sepet, elle rezervasyon ve rezervasyon düzenlemede denetlenir."
+msgstr "Rezervasyon formu, sepet ve ödeme, elle rezervasyon ve rezervasyon düzenlemede denetlenir."
