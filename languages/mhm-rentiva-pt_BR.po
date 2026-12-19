@@ -17661,3 +17661,61 @@ msgstr "Salvar e imprimir"
 #: src/Admin/Booking/Handover/HandoverAjax.php
 msgid "The booking changed after the renter accepted the agreement, and the list of changes is not saved yet. Open Print, choose \"Save and print\", hand over that copy, then confirm."
 msgstr "A reserva mudou depois que o locatário aceitou o contrato e a lista de alterações ainda não foi salva. Abra Imprimir, escolha \"Salvar e imprimir\", entregue essa cópia e depois confirme."
+
+#: src/Admin/Booking/Meta/BookingMeta.php:988
+msgid "Rule changed"
+msgstr "Regra alterada"
+
+#: src/Admin/Booking/Meta/BookingMeta.php:989
+msgid "Rule override"
+msgstr "Exceção à regra"
+
+#. translators: %s: the label of the override checkbox.
+#: src/Admin/Booking/Meta/BookingMeta.php:1884
+msgid "The rental is shorter than the minimum rental period. The booking details were not saved. To save them anyway, tick \"%s\"."
+msgstr "O aluguel é mais curto que o período mínimo de aluguel. Os detalhes da reserva não foram salvos. Para salvá-los mesmo assim, marque \"%s\"."
+
+#. translators: %s: the label of the override checkbox.
+#: src/Admin/Booking/Meta/BookingMeta.php:1891
+msgid "The rental is longer than the maximum rental period. The booking details were not saved. To save them anyway, tick \"%s\"."
+msgstr "O aluguel é mais longo que o período máximo de aluguel. Os detalhes da reserva não foram salvos. Para salvá-los mesmo assim, marque \"%s\"."
+
+#: src/Admin/Booking/Rules/RuleOverride.php:55
+msgid "Save outside the rental rules"
+msgstr "Salvar fora das regras de aluguel"
+
+#: src/Admin/Booking/Rules/RuleOverride.php:67
+msgid "Use only when the customer agreed to a rental outside the minimum or maximum days. The override is noted in the booking history."
+msgstr "Use apenas quando o cliente concordou com um aluguel fora dos dias mínimos ou máximos. A exceção é registrada no histórico da reserva."
+
+#. translators: 1: the rental rule that was broken ("Minimum rental period is 3 days."), 2: the label of the override checkbox.
+#: src/Admin/Booking/Rules/RuleOverride.php:78
+msgid "%1$s To save it anyway, tick \"%2$s\"."
+msgstr "%1$s Para salvar mesmo assim, marque \"%2$s\"."
+
+#. translators: 1: the rental rule that was broken ("Minimum rental period is 3 days."), 2: name of the user who saved the booking.
+#: src/Admin/Booking/Rules/RuleOverride.php:96
+msgid "Saved outside the rental rules by %2$s. %1$s"
+msgstr "Salva fora das regras de aluguel por %2$s. %1$s"
+
+#: src/Admin/Booking/Rules/RuleOverride.php:98
+msgid "Unknown user"
+msgstr "Usuário desconhecido"
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5358
+msgid "The rental period could not be checked. Please try again."
+msgstr "Não foi possível verificar o período do aluguel. Tente novamente."
+
+#. translators: %d: minimum rental days the checkout validated
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5452
+msgid "Minimum rental days could not be read after checkout validation (validated: %d); the paid booking was created without this check"
+msgstr "Não foi possível ler o mínimo de dias de aluguel após a validação do checkout (validado: %d); a reserva paga foi criada sem esta verificação"
+
+#. translators: 1: minimum rental days the checkout validated, 2: minimum rental days now
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5465
+msgid "Minimum rental days rose from %1$d to %2$d after checkout validation"
+msgstr "O mínimo de dias de aluguel subiu de %1$d para %2$d após a validação do checkout"
+
+#: src/Admin/Settings/Groups/VehicleManagementSettings.php:173
+msgid "Checked on the booking form, cart and checkout, manual bookings and booking edits."
+msgstr "Verificado no formulário de reserva, no carrinho e no checkout, nas reservas manuais e nas edições de reserva."
