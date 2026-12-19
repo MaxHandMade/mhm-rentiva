@@ -363,7 +363,60 @@ final class MinDaysCartTest extends WP_UnitTestCase
 
 		$booking_id = $this->booking_of($order);
 		$this->assertGreaterThan(0, $booking_id, 'An unreadable rule never stops a paid booking.');
-		$this->assertCount(1, $this->rule_notes($booking_id));
+		$notes = $this->rule_notes($booking_id);
+		$this->assertCount(1, $notes);
+		$this->assertStringContainsString('could not be read', $notes[0]);
+		$this->assertStringContainsString('(validated: 2)', $notes[0]);
+	}
+
+	public function test_paid_booking_stands_when_rule_note_cannot_be_written(): void
+	{
+		$order = $this->order_with_line($this->booking_data(2), '{"min_days":2}');
+		$this->set_min_days(5);
+
+		// Only the rule note's write fails; the booking's own history note
+		// (written inside the creation transaction) goes through.
+		$filter = static function ($check, $object_id, $meta_key, $meta_value) {
+			unset($object_id);
+			if ('_mhmrentiva_booking_history' === $meta_key && is_array($meta_value)) {
+				foreach ($meta_value as $entry) {
+					if (is_array($entry) && 'rule_changed' === ( $entry['type'] ?? '' )) {
+						throw new \RuntimeException('History write failed');
+					}
+				}
+			}
+			return $check;
+		};
+		add_filter('update_post_metadata', $filter, 10, 4);
+		try {
+			WooCommerceBridge::create_booking_from_order($order->get_id());
+		} finally {
+			remove_filter('update_post_metadata', $filter, 10);
+		}
+
+		$booking_id = $this->booking_of($order);
+		$this->assertGreaterThan(0, $booking_id, 'A failed note never takes a paid booking back.');
+		$this->assertSame('publish', get_post_status($booking_id));
+		$this->assertSame(array(), $this->rule_notes($booking_id));
+	}
+
+	public function test_cart_check_keeps_line_when_rule_read_throws(): void
+	{
+		$this->put_in_cart($this->booking_data(2));
+		$this->throw_on_min_days_read();
+
+		WooCommerceBridge::validate_cart_availability();
+
+		$this->assertCount(1, WC()->cart->get_cart(), 'An unreadable rule is not a broken one: the line stays.');
+		$this->assertSame(array( 'The rental period could not be checked. Please try again.' ), $this->error_notices());
+
+		// The other three points still refuse it.
+		wc_clear_notices();
+		WooCommerceBridge::validate_checkout_availability();
+		$this->assertSame(array( 'The rental period could not be checked. Please try again.' ), $this->error_notices(), 'Classic checkout.');
+		$this->assertSame(array( 'mhmrentiva_booking_refused' ), $this->store_api_errors()->get_error_codes(), 'Store API.');
+		wc_clear_notices();
+		$this->assertFalse(WooCommerceBridge::add_booking_data_to_cart($this->booking_data(3), 300.0), 'Add to cart.');
 	}
 
 	public function test_order_without_record_or_with_unchanged_rule_gets_no_note(): void
