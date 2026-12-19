@@ -48,15 +48,23 @@ final class RuleOverride {
 	}
 
 	/**
+	 * The translated label of the override checkbox, the one source every
+	 * notice that points at the box quotes.
+	 */
+	public static function label(): string {
+		return __( 'Save outside the rental rules', 'mhm-rentiva' );
+	}
+
+	/**
 	 * The box, below the date fields of every admin booking form.
 	 */
 	public static function render_checkbox(): void {
 		echo '<div class="mhm-field-group mhm-rules-override">';
 		echo '<label for="' . esc_attr( self::FIELD ) . '" class="mhm-field-label">';
 		echo '<input type="checkbox" id="' . esc_attr( self::FIELD ) . '" name="' . esc_attr( self::FIELD ) . '" value="1"> ';
-		echo esc_html__( 'Save outside the rental rules', 'mhm-rentiva' );
+		echo esc_html( self::label() );
 		echo '</label>';
-		echo '<p class="description">' . esc_html__( 'Use only when the customer agreed to a shorter rental. The override is noted in the booking history.', 'mhm-rentiva' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Use only when the customer agreed to a rental outside the minimum or maximum days. The override is noted in the booking history.', 'mhm-rentiva' ) . '</p>';
 		echo '</div>';
 	}
 
@@ -69,7 +77,7 @@ final class RuleOverride {
 			/* translators: 1: the rental rule that was broken ("Minimum rental period is 3 days."), 2: the label of the override checkbox. */
 			__( '%1$s To save it anyway, tick "%2$s".', 'mhm-rentiva' ),
 			$error->get_error_message(),
-			__( 'Save outside the rental rules', 'mhm-rentiva' )
+			self::label()
 		);
 	}
 

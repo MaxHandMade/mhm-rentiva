@@ -1879,10 +1879,18 @@ final class BookingMeta extends AbstractMetaBox {
 				echo '<div class="notice notice-error"><p>' . esc_html__('Vehicle availability could not be checked. The booking details were not saved. Please try again.', 'mhm-rentiva') . '</p></div>';
 				break;
 			case 'min_days_refused':
-				echo '<div class="notice notice-error"><p>' . esc_html__('The rental is shorter than the minimum rental period. The booking details were not saved. To save them anyway, tick "Save outside the rental rules".', 'mhm-rentiva') . '</p></div>';
+				echo '<div class="notice notice-error"><p>' . esc_html(sprintf(
+					/* translators: %s: the label of the override checkbox. */
+					__('The rental is shorter than the minimum rental period. The booking details were not saved. To save them anyway, tick "%s".', 'mhm-rentiva'),
+					\MHMRentiva\Admin\Booking\Rules\RuleOverride::label()
+				)) . '</p></div>';
 				break;
 			case 'max_days_refused':
-				echo '<div class="notice notice-error"><p>' . esc_html__('The rental is longer than the maximum rental period. The booking details were not saved. To save them anyway, tick "Save outside the rental rules".', 'mhm-rentiva') . '</p></div>';
+				echo '<div class="notice notice-error"><p>' . esc_html(sprintf(
+					/* translators: %s: the label of the override checkbox. */
+					__('The rental is longer than the maximum rental period. The booking details were not saved. To save them anyway, tick "%s".', 'mhm-rentiva'),
+					\MHMRentiva\Admin\Booking\Rules\RuleOverride::label()
+				)) . '</p></div>';
 				break;
 		}
 	}
