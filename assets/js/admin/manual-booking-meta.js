@@ -498,6 +498,14 @@
 			`;
 
 			$( '.mhm-price-details' ).html( priceHtml );
+
+			// The rental rule the dates break (server text, shown as text): the
+			// booking can still be created with "Save outside the rental rules".
+			if ( data.rule_warning ) {
+				$( '.mhm-price-details' ).append(
+					$( '<div>' ).addClass( 'mhm-price-item mhm-rule-warning' ).attr( 'role', 'alert' ).text( String( data.rule_warning ) )
+				);
+			}
 			$( '.mhm-price-calculation' ).removeClass( 'mhm-hidden' );
 
 			// Sync addon total display from AJAX data
@@ -540,7 +548,10 @@
 				status: $( '#mhmrentiva_manual_booking_status' ).val(),
 				notes: $( '#mhmrentiva_manual_notes' ).val(),
 				selected_addons: selectedAddons,
-				addon_qty: ManualBooking.addonQuantities()
+				addon_qty: ManualBooking.addonQuantities(),
+				// Only the ticked box sends '1'; the server refuses a rule-breaking
+				// booking without it.
+				mhmrentiva_rules_override: $( '#mhmrentiva_rules_override' ).is( ':checked' ) ? '1' : ''
 			};
 
 			// Eğer yeni müşteri seçildiyse bilgilerini ekle

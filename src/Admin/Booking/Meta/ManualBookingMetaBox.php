@@ -14,6 +14,7 @@ use MHMRentiva\Admin\Booking\Helpers\BookingConflicts;
 use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Rules\RuleOverride;
 
 
 
@@ -614,6 +615,8 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 
 		echo '</div>'; // .mhm-datetime-fields
 
+		RuleOverride::render_checkbox();
+
 		echo '</div>'; // .mhm-form-card-body
 		echo '</div>'; // Card 2
 
@@ -801,6 +804,19 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 		$end_ts   = $datetime_result['end_ts'];
 		$days     = Util::rental_days($start_ts, $end_ts);
 
+		// The rental duration rule does not refuse a quote: the operator sees
+		// it and may still create the booking with the override box.
+		$rule         = Util::validate_rental_duration(
+			$start_ts,
+			$end_ts,
+			$vehicle_id,
+			array(
+				'path'       => 'admin',
+				'booking_id' => null,
+			)
+		);
+		$rule_warning = is_wp_error($rule) ? $rule->get_error_message() : null;
+
 		// Availability check: the operator's -- bookings only, from the database.
 		// A blocked day does not refuse the operator, and neither does a
 		// customer's cached "booked" for the same window.
@@ -850,6 +866,8 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 				'weekend_surcharge'  => round($breakdown['weekend_surcharge'], 2),
 				'weekend_multiplier' => $breakdown['weekend_multiplier'],
 				'base_price_per_day' => round($breakdown['base_price_per_day'], 2),
+				// Plain text; the screen shows it with .text().
+				'rule_warning'       => $rule_warning,
 			)
 		);
 	}
@@ -899,6 +917,7 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 		$payment_method = isset($_POST['payment_method']) ? sanitize_text_field(wp_unslash( (string) $_POST['payment_method'])) : 'woocommerce';
 		$status         = isset($_POST['status']) ? sanitize_text_field(wp_unslash( (string) $_POST['status'])) : Status::CONFIRMED;
 		$notes          = \MHMRentiva\Admin\Core\Security\VerifiedRequest::from($_POST)->textarea('notes');
+		$rules_override = RuleOverride::posted($_POST);
 
 		if (! $vehicle_id || ! $customer_id || ! $pickup_date || ! $dropoff_date) {
 			wp_send_json_error(array( 'message' => esc_html__('Required fields are missing.', 'mhm-rentiva') ));
@@ -991,6 +1010,26 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 		$start_ts = $datetime_result['start_ts'];
 		$end_ts   = $datetime_result['end_ts'];
 		$days     = Util::rental_days($start_ts, $end_ts);
+
+		// The rental duration rule, before any account is created: refused
+		// unless the operator ticked the override box (noted once saved).
+		$rule = Util::validate_rental_duration(
+			$start_ts,
+			$end_ts,
+			$vehicle_id,
+			array(
+				'path'       => 'admin',
+				'booking_id' => null,
+			)
+		);
+		if (is_wp_error($rule) && ! $rules_override) {
+			wp_send_json_error(
+				array(
+					'code'    => $rule->get_error_code(),
+					'message' => RuleOverride::refusal_message($rule),
+				)
+			);
+		}
 
 		// Availability check. Early feedback only -- the authoritative check is
 		// the locked booking count inside the transaction further down. Bookings
@@ -1281,6 +1320,9 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 			'system'
 		);
 		update_post_meta($booking_id, '_mhmrentiva_booking_created', '1');
+		if (is_wp_error($rule)) {
+			RuleOverride::record($booking_id, $rule);
+		}
 
 		// The add-on rows, total and quantities, written by the same method the
 		// checkout path reaches through the hook below. That hook receives the

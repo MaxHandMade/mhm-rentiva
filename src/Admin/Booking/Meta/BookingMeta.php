@@ -9,6 +9,7 @@ if (! defined('ABSPATH')) {
 
 
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Rules\RuleOverride;
 use MHMRentiva\Admin\Settings\Settings;
 use MHMRentiva\Admin\Core\MetaBoxes\AbstractMetaBox;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
@@ -488,6 +489,8 @@ final class BookingMeta extends AbstractMetaBox {
 		echo '</div>';
 		echo '</div>';
 
+		RuleOverride::render_checkbox();
+
 		echo '<div class="field-group">';
 		echo '<label for="mhmrentiva_edit_guests">' . esc_html__('Number of Guests', 'mhm-rentiva') . '</label>';
 		echo '<input type="number" id="mhmrentiva_edit_guests" name="mhmrentiva_edit_guests" value="' . esc_attr($guests) . '" min="1" max="10" class="small-text">';
@@ -704,7 +707,8 @@ final class BookingMeta extends AbstractMetaBox {
 			$dates[1],
 			$dates[2],
 			$dates[3],
-			$new_status
+			$new_status,
+			RuleOverride::from_request($req)
 		);
 		if ($edit_allowed) {
 			self::save_booking_fields($post_id, $req, $new_status);
@@ -981,6 +985,8 @@ final class BookingMeta extends AbstractMetaBox {
 			'payment_update'   => __('Payment Update', 'mhm-rentiva'),
 			'customer_contact' => __('Customer Contact', 'mhm-rentiva'),
 			'system'           => __('System', 'mhm-rentiva'),
+			'rule_changed'     => __('Rule changed', 'mhm-rentiva'),
+			'rule_override'    => __('Rule override', 'mhm-rentiva'),
 		);
 
 		return $labels[ $type ] ?? esc_html__('Note', 'mhm-rentiva');
@@ -1367,6 +1373,14 @@ final class BookingMeta extends AbstractMetaBox {
 	private static array $pending_blocked_days = array();
 
 	/**
+	 * The rental rule an allowed edit breaks under the operator's override,
+	 * held until the verdict is final so it is noted once and only for a save.
+	 *
+	 * @var array<int, \WP_Error>
+	 */
+	private static array $pending_rule_overrides = array();
+
+	/**
 	 * May this admin edit be saved without putting the booking on dates its
 	 * vehicle is no longer free for?
 	 *
@@ -1383,21 +1397,30 @@ final class BookingMeta extends AbstractMetaBox {
 	 * window is a few milliseconds; closing it would mean moving both handlers'
 	 * writes inside the lock.
 	 */
-	public static function guard_edit_availability(int $booking_id, int $vehicle_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time, string $new_status): bool
+	public static function guard_edit_availability(int $booking_id, int $vehicle_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time, string $new_status, bool $rules_override = false): bool
 	{
 		if (! isset(self::$edit_availability_verdicts[ $booking_id ])) {
-			$verdict = self::edit_availability_verdict($booking_id, $vehicle_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time, $new_status);
+			$verdict = self::edit_availability_verdict($booking_id, $vehicle_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time, $new_status, $rules_override);
 			$allowed = 'free' === $verdict;
 
 			self::$edit_availability_verdicts[ $booking_id ] = $allowed;
 
+			// The override is noted only for an edit that is saved.
+			if ($allowed && isset(self::$pending_rule_overrides[ $booking_id ])) {
+				RuleOverride::record($booking_id, self::$pending_rule_overrides[ $booking_id ]);
+			}
+			unset(self::$pending_rule_overrides[ $booking_id ]);
+
 			if (! $allowed) {
 				// 'conflict' or 'unverified': a check that could not run refuses
 				// too, because it is the only thing between this edit and a
-				// double booking.
+				// double booking. 'min_days' / 'max_days': the rental rule,
+				// without the operator's override.
 				$notices = array(
 					'unverified' => 'availability_unverified',
 					'service'    => 'service_unavailable',
+					'min_days'   => 'min_days_refused',
+					'max_days'   => 'max_days_refused',
 				);
 				self::queue_admin_notice($notices[ $verdict ] ?? 'availability_conflict');
 
@@ -1426,6 +1449,7 @@ final class BookingMeta extends AbstractMetaBox {
 	{
 		self::$edit_availability_verdicts = array();
 		self::$pending_blocked_days       = array();
+		self::$pending_rule_overrides     = array();
 	}
 
 	/**
@@ -1445,10 +1469,11 @@ final class BookingMeta extends AbstractMetaBox {
 
 	/**
 	 * @return string 'free', 'conflict', 'service' when a rental booking is moved
-	 *                onto a vehicle not offered for rental, or 'unverified' when the
-	 *                locked query failed.
+	 *                onto a vehicle not offered for rental, 'min_days' / 'max_days'
+	 *                when a changed rental breaks the duration rule without the
+	 *                operator's override, or 'unverified' when the locked query failed.
 	 */
-	private static function edit_availability_verdict(int $booking_id, int $vehicle_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time, string $new_status): string
+	private static function edit_availability_verdict(int $booking_id, int $vehicle_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time, string $new_status, bool $rules_override = false): string
 	{
 		// Only a vehicle CHANGE is gated: a booking made before the service gate
 		// existed must still accept a date fix on the vehicle it already has.
@@ -1459,6 +1484,13 @@ final class BookingMeta extends AbstractMetaBox {
 			&& ! \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::allows_service($vehicle_id, 'rental')
 		) {
 			return 'service';
+		}
+
+		// The rental rule does not look at the status: a date change into a
+		// status that frees the vehicle is still a booking on those dates.
+		$rule = self::edit_rule_verdict($booking_id, $vehicle_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time, $rules_override);
+		if ('' !== $rule) {
+			return $rule;
 		}
 
 		$old_status = Status::get($booking_id);
@@ -1484,16 +1516,7 @@ final class BookingMeta extends AbstractMetaBox {
 			return 'free';
 		}
 
-		$old_range = \MHMRentiva\Admin\Booking\Helpers\Util::parse_datetimes(
-			(string) get_post_meta($booking_id, '_mhmrentiva_pickup_date', true),
-			(string) ( get_post_meta($booking_id, '_mhmrentiva_start_time', true) ?: get_post_meta($booking_id, '_mhmrentiva_pickup_time', true) ),
-			(string) get_post_meta($booking_id, '_mhmrentiva_dropoff_date', true),
-			(string) ( get_post_meta($booking_id, '_mhmrentiva_end_time', true) ?: get_post_meta($booking_id, '_mhmrentiva_dropoff_time', true) )
-		);
-
-		$unchanged = $vehicle_id === $old_vehicle_id
-			&& ! is_wp_error($old_range)
-			&& $old_range === $new_range
+		$unchanged = ! self::rental_window_changed($booking_id, $vehicle_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time)
 			&& self::status_holds_vehicle($booking_id, $old_status);
 		if ($unchanged) {
 			return 'free';
@@ -1528,6 +1551,90 @@ final class BookingMeta extends AbstractMetaBox {
 		self::$pending_blocked_days[ $booking_id ] = \MHMRentiva\Admin\Booking\Helpers\BookingConflicts::blocked_days_in($vehicle_id, $new_range['start_ts'], $new_range['end_ts']);
 
 		return 'free';
+	}
+
+	/**
+	 * Does this edit move the booking -- another vehicle, date or time than the
+	 * stored ones? Independent of the status.
+	 *
+	 * A vehicle that is not posted (0) or is not a vehicle means the stored one,
+	 * as the savers write it. Ranges are compared as parsed instants, so an
+	 * untouched form never reads as changed. A stored range that cannot be
+	 * parsed, or a posted one that cannot, counts as changed.
+	 */
+	public static function rental_window_changed(int $booking_id, int $vehicle_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time): bool
+	{
+		$old_vehicle_id = (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true);
+		if ($vehicle_id <= 0 || 'mhmrentiva_vehicle' !== get_post_type($vehicle_id)) {
+			$vehicle_id = $old_vehicle_id;
+		}
+		if ($vehicle_id !== $old_vehicle_id) {
+			return true;
+		}
+
+		$new_range = \MHMRentiva\Admin\Booking\Helpers\Util::parse_datetimes($pickup_date, $pickup_time, $dropoff_date, $dropoff_time);
+		$old_range = \MHMRentiva\Admin\Booking\Helpers\Util::parse_datetimes(
+			(string) get_post_meta($booking_id, '_mhmrentiva_pickup_date', true),
+			(string) ( get_post_meta($booking_id, '_mhmrentiva_start_time', true) ?: get_post_meta($booking_id, '_mhmrentiva_pickup_time', true) ),
+			(string) get_post_meta($booking_id, '_mhmrentiva_dropoff_date', true),
+			(string) ( get_post_meta($booking_id, '_mhmrentiva_end_time', true) ?: get_post_meta($booking_id, '_mhmrentiva_dropoff_time', true) )
+		);
+
+		return is_wp_error($new_range) || is_wp_error($old_range) || $old_range !== $new_range;
+	}
+
+	/**
+	 * The rental duration rule for an admin edit: '' when it passes, is not
+	 * asked (a transfer, an edit that does not move the booking, a range that
+	 * cannot be parsed) or is overridden; otherwise the rule's error code.
+	 *
+	 * An override is held in $pending_rule_overrides and noted by
+	 * guard_edit_availability() once the edit is allowed.
+	 */
+	private static function edit_rule_verdict(int $booking_id, int $vehicle_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time, bool $rules_override): string
+	{
+		if (self::is_transfer_booking($booking_id)
+			|| ! self::rental_window_changed($booking_id, $vehicle_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time)
+		) {
+			return '';
+		}
+
+		$range = \MHMRentiva\Admin\Booking\Helpers\Util::parse_datetimes($pickup_date, $pickup_time, $dropoff_date, $dropoff_time);
+		if (is_wp_error($range)) {
+			return '';
+		}
+
+		$old_vehicle_id = (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true);
+		if ($vehicle_id <= 0 || 'mhmrentiva_vehicle' !== get_post_type($vehicle_id)) {
+			$vehicle_id = $old_vehicle_id;
+		}
+
+		$context = array(
+			'path'       => 'admin',
+			'booking_id' => $booking_id,
+		);
+		$result  = \MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration($range['start_ts'], $range['end_ts'], $vehicle_id, $context);
+		if (! is_wp_error($result)) {
+			return '';
+		}
+
+		// Only the vehicle changed: the edit breaks the rule only when the old
+		// vehicle passes it for the same range. A booking already outside the
+		// rule (made before it rose, or saved outside it) is not the edit's
+		// doing and saves without the box (spec §4).
+		if ($vehicle_id !== $old_vehicle_id
+			&& ! self::rental_window_changed($booking_id, $old_vehicle_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time)
+			&& is_wp_error(\MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration($range['start_ts'], $range['end_ts'], $old_vehicle_id, $context))
+		) {
+			return '';
+		}
+
+		if ($rules_override) {
+			self::$pending_rule_overrides[ $booking_id ] = $result;
+			return '';
+		}
+
+		return 'max_days' === $result->get_error_code() ? 'max_days' : 'min_days';
 	}
 
 	/**
@@ -1778,6 +1885,20 @@ final class BookingMeta extends AbstractMetaBox {
 				break;
 			case 'availability_unverified':
 				echo '<div class="notice notice-error"><p>' . esc_html__('Vehicle availability could not be checked. The booking details were not saved. Please try again.', 'mhm-rentiva') . '</p></div>';
+				break;
+			case 'min_days_refused':
+				echo '<div class="notice notice-error"><p>' . esc_html(sprintf(
+					/* translators: %s: the label of the override checkbox. */
+					__('The rental is shorter than the minimum rental period. The booking details were not saved. To save them anyway, tick "%s".', 'mhm-rentiva'),
+					\MHMRentiva\Admin\Booking\Rules\RuleOverride::label()
+				)) . '</p></div>';
+				break;
+			case 'max_days_refused':
+				echo '<div class="notice notice-error"><p>' . esc_html(sprintf(
+					/* translators: %s: the label of the override checkbox. */
+					__('The rental is longer than the maximum rental period. The booking details were not saved. To save them anyway, tick "%s".', 'mhm-rentiva'),
+					\MHMRentiva\Admin\Booking\Rules\RuleOverride::label()
+				)) . '</p></div>';
 				break;
 		}
 	}

@@ -100,17 +100,48 @@ final class Util {
 	}
 
 	/**
+	 * The minimum number of charged days for a rental.
+	 *
+	 * The global setting, passed through the `mhmrentiva_min_rental_days`
+	 * filter so a vehicle, a period or an add-on can raise it. Never below 1.
+	 *
+	 * @param int                 $vehicle_id Vehicle (0 when not known).
+	 * @param int                 $start_ts   Pickup timestamp.
+	 * @param int                 $end_ts     Return timestamp.
+	 * @param array<string,mixed> $context    `path` (form|cart|order|admin|vendor|swap), `booking_id` (?int).
+	 */
+	public static function min_rental_days(int $vehicle_id, int $start_ts, int $end_ts, array $context = array()): int
+	{
+		$global_min = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_vehicle_min_rental_days', 1);
+
+		/**
+		 * Filters the minimum rental days.
+		 *
+		 * @param int                 $min        Minimum charged days.
+		 * @param int                 $vehicle_id Vehicle ID (0 when not known).
+		 * @param int                 $start_ts   Pickup timestamp.
+		 * @param int                 $end_ts     Return timestamp.
+		 * @param array<string,mixed> $context    Calling path and booking ID.
+		 */
+		return max(1, (int) apply_filters('mhmrentiva_min_rental_days', $global_min, $vehicle_id, $start_ts, $end_ts, $context));
+	}
+
+	/**
 	 * Validates rental duration against plugin settings
 	 *
-	 * @param int $start_ts Start timestamp
-	 * @param int $end_ts End timestamp
+	 * Returns exactly `true` or a WP_Error (no `true` return type: PHP 8.1).
+	 *
+	 * @param int                 $start_ts   Start timestamp
+	 * @param int                 $end_ts     End timestamp
+	 * @param int                 $vehicle_id Vehicle ID (0 when not known)
+	 * @param array<string,mixed> $context    See min_rental_days()
 	 * @return bool|\WP_Error True if valid, WP_Error otherwise
 	 */
-	public static function validate_rental_duration(int $start_ts, int $end_ts)
+	public static function validate_rental_duration(int $start_ts, int $end_ts, int $vehicle_id = 0, array $context = array()): bool|\WP_Error
 	{
 		$days = self::rental_days($start_ts, $end_ts);
 
-		$min_days = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_vehicle_min_rental_days', 1);
+		$min_days = self::min_rental_days($vehicle_id, $start_ts, $end_ts, $context);
 		$max_days = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_vehicle_max_rental_days', 30);
 
 		if ($days < $min_days) {

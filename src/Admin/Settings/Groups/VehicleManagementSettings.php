@@ -170,7 +170,7 @@ final class VehicleManagementSettings {
 			__( 'Minimum Rental Days', 'mhm-rentiva' ),
 			1,
 			365,
-			__( 'Minimum number of rental days', 'mhm-rentiva' ),
+			__( 'Checked on the booking form, cart and checkout, manual bookings and booking edits.', 'mhm-rentiva' ),
 			self::SECTION_AVAILABILITY
 		);
 

@@ -1438,7 +1438,7 @@ final class BookingForm extends AbstractShortcode {
 			}
 
 			// 3. Validate Duration Constraints (Min/Max Days)
-			$duration_valid = \MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration($start_ts, $end_ts);
+			$duration_valid = \MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration($start_ts, $end_ts, $vehicle_id, array( 'path' => 'form' ));
 			if (is_wp_error($duration_valid)) {
 				return self::failed($duration_valid->get_error_message());
 			}
@@ -1690,7 +1690,7 @@ final class BookingForm extends AbstractShortcode {
 			}
 
 			// 3. Validate Duration (Min/Max Days)
-			$duration_valid = \MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration($start_ts, $end_ts);
+			$duration_valid = \MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration($start_ts, $end_ts, $vehicle_id, array( 'path' => 'form' ));
 			if (is_wp_error($duration_valid)) {
 				return self::failed($duration_valid->get_error_message());
 			}
@@ -2016,7 +2016,7 @@ final class BookingForm extends AbstractShortcode {
 			}
 
 			// ⭐ 2. Validate Duration Constraints (Min/Max Days)
-			$duration_valid = \MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration($datetime_result['start_ts'], $datetime_result['end_ts']);
+			$duration_valid = \MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration($datetime_result['start_ts'], $datetime_result['end_ts'], $vehicle_id, array( 'path' => 'form' ));
 			if (is_wp_error($duration_valid)) {
 				return self::failed($duration_valid->get_error_message());
 			}

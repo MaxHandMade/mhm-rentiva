@@ -43,6 +43,7 @@ final class OrderItemAdminMetaTest extends WP_UnitTestCase
 		$item->add_meta_data('_mhmrentiva_booking_data', array( 'vehicle_id' => 1 ), true);
 		$item->add_meta_data('_mhmrentiva_booking_pending', false, true);
 		$item->add_meta_data('_mhmrentiva_booking_price', 482.5, true);
+		$item->add_meta_data('_mhmrentiva_rules_validated', '{"min_days":2}', true);
 		$item->add_meta_data('Vehicle', 'Fiat Egea', true);
 		$order->add_item($item);
 		$order->calculate_totals();

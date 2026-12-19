@@ -220,6 +220,47 @@ final class BookingFormServerRulesTest extends WP_Ajax_UnitTestCase
 		$this->assertSame('10:00', $cart['dropoff_time'], 'The vehicle is not held past the two-day maximum.');
 	}
 
+	// ------------------------------------- K3: min days is per vehicle
+
+	public function test_form_passes_vehicle_to_min_days_filter(): void
+	{
+		$other = (int) self::factory()->post->create(
+			array(
+				'post_type'   => 'mhmrentiva_vehicle',
+				'post_status' => 'publish',
+				'post_title'  => 'Server Rules Other Vehicle',
+			)
+		);
+		update_post_meta($other, '_mhmrentiva_price_per_day', '1000');
+		update_post_meta($other, '_mhmrentiva_vehicle_status', 'active');
+
+		$seen_context = array();
+		$vehicle_x    = $this->vehicle_id;
+		$filter       = static function ($min, $vehicle_id, $start_ts, $end_ts, $context) use ($vehicle_x, &$seen_context) {
+			$seen_context[] = $context;
+			return (int) $vehicle_id === $vehicle_x ? 4 : $min;
+		};
+		add_filter('mhmrentiva_min_rental_days', $filter, 10, 5);
+
+		try {
+			$refused  = $this->dispatch('mhmrentiva_booking_form', array( 'dropoff_date' => $this->day(13) ));
+			$accepted = $this->dispatch(
+				'mhmrentiva_booking_form',
+				array(
+					'vehicle_id'   => (string) $other,
+					'dropoff_date' => $this->day(13),
+				)
+			);
+		} finally {
+			remove_filter('mhmrentiva_min_rental_days', $filter, 10);
+		}
+
+		$this->assertFalse($refused['success'] ?? true, wp_json_encode($refused));
+		$this->assertSame('Minimum rental period is 4 days.', $refused['data']['message'] ?? null);
+		$this->assertTrue($accepted['success'] ?? false, wp_json_encode($accepted));
+		$this->assertContains(array( 'path' => 'form' ), $seen_context);
+	}
+
 	// --------------------------------------------- F-2: required add-ons
 
 	public function test_submission_without_a_required_addon_is_refused(): void

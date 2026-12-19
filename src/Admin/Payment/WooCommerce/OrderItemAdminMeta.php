@@ -11,7 +11,7 @@ if (! defined('ABSPATH')) {
 /**
  * The rental line on WooCommerce's admin order screen.
  *
- * The line item carries four internal keys that link it to its booking. Shown
+ * The line item carries internal keys that link it to its booking. Shown
  * raw, they read as `_mhmrentiva_booking_id: 12358` -- and on an editable order
  * (pending, on hold: a bank transfer waiting) the edit form makes the link an
  * input an operator can clear by accident, which breaks everything that finds
@@ -28,6 +28,7 @@ final class OrderItemAdminMeta {
 		'_mhmrentiva_booking_data',
 		'_mhmrentiva_booking_pending',
 		'_mhmrentiva_booking_price',
+		'_mhmrentiva_rules_validated',
 	);
 
 	public static function register(): void
