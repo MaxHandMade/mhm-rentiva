@@ -216,7 +216,7 @@ final class VehicleDetailsView {
 
 		// The booking form's own rules first (past, same day, advance window,
 		// minimum / maximum days), so "Continue" never leads to a refusal.
-		$rule_error = self::rule_error($window, $start, $end);
+		$rule_error = self::rule_error($vehicle_id, $window, $start, $end);
 		if ('' !== $rule_error) {
 			$check = array(
 				'ok'      => false,
@@ -340,7 +340,7 @@ final class VehicleDetailsView {
 	 *
 	 * @param array<string, string> $window
 	 */
-	private static function rule_error(array $window, int $start, int $end): string
+	private static function rule_error(int $vehicle_id, array $window, int $start, int $end): string
 	{
 		$today = (string) wp_date('Y-m-d');
 		$pick  = (string) $window['pickup_date'];
@@ -358,7 +358,7 @@ final class VehicleDetailsView {
 		if ($start <= 0 || $end <= $start) {
 			return __('Invalid date selection. Please check your pickup and return dates.', 'mhm-rentiva');
 		}
-		$duration = Util::validate_rental_duration($start, $end);
+		$duration = Util::validate_rental_duration($start, $end, $vehicle_id, array( 'path' => 'form' ));
 		return is_wp_error($duration) ? $duration->get_error_message() : '';
 	}
 
