@@ -74,6 +74,7 @@ src/Admin/Booking/PostType/Booking.php
 src/Admin/Booking/Pricing/PriceDisplay.php
 src/Admin/Booking/Pricing/RentalPricing.php
 src/Admin/Booking/Pricing/RentalQuote.php
+src/Admin/Booking/Rules/RuleOverride.php
 src/Admin/CLI/RepairRatingsCommand.php
 src/Admin/ContactMessages/ContactAttachmentDownload.php
 src/Admin/ContactMessages/ContactAttachmentMigration.php
