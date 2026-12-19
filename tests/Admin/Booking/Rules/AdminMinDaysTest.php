@@ -68,7 +68,7 @@ final class AdminMinDaysTest extends WP_Ajax_UnitTestCase
 	public function tearDown(): void
 	{
 		foreach ($this->filters as $filter) {
-			remove_filter('mhm_rentiva_min_rental_days', $filter, 10);
+			remove_filter('mhmrentiva_min_rental_days', $filter, 10);
 		}
 		$this->filters = array();
 		if (null === $this->saved_settings) {
@@ -113,7 +113,7 @@ final class AdminMinDaysTest extends WP_Ajax_UnitTestCase
 		$filter = static function (int $min, int $vehicle_id) use ($by_vehicle): int {
 			return $by_vehicle[ $vehicle_id ] ?? $min;
 		};
-		add_filter('mhm_rentiva_min_rental_days', $filter, 10, 2);
+		add_filter('mhmrentiva_min_rental_days', $filter, 10, 2);
 		$this->filters[] = $filter;
 	}
 

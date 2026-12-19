@@ -240,7 +240,7 @@ final class BookingFormServerRulesTest extends WP_Ajax_UnitTestCase
 			$seen_context[] = $context;
 			return (int) $vehicle_id === $vehicle_x ? 4 : $min;
 		};
-		add_filter('mhm_rentiva_min_rental_days', $filter, 10, 5);
+		add_filter('mhmrentiva_min_rental_days', $filter, 10, 5);
 
 		try {
 			$refused  = $this->dispatch('mhmrentiva_booking_form', array( 'dropoff_date' => $this->day(13) ));
@@ -252,7 +252,7 @@ final class BookingFormServerRulesTest extends WP_Ajax_UnitTestCase
 				)
 			);
 		} finally {
-			remove_filter('mhm_rentiva_min_rental_days', $filter, 10);
+			remove_filter('mhmrentiva_min_rental_days', $filter, 10);
 		}
 
 		$this->assertFalse($refused['success'] ?? true, wp_json_encode($refused));

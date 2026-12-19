@@ -102,7 +102,7 @@ final class Util {
 	/**
 	 * The minimum number of charged days for a rental.
 	 *
-	 * The global setting, passed through the `mhm_rentiva_min_rental_days`
+	 * The global setting, passed through the `mhmrentiva_min_rental_days`
 	 * filter so a vehicle, a period or an add-on can raise it. Never below 1.
 	 *
 	 * @param int                 $vehicle_id Vehicle (0 when not known).
@@ -123,7 +123,7 @@ final class Util {
 		 * @param int                 $end_ts     Return timestamp.
 		 * @param array<string,mixed> $context    Calling path and booking ID.
 		 */
-		return max(1, (int) apply_filters('mhm_rentiva_min_rental_days', $global_min, $vehicle_id, $start_ts, $end_ts, $context)); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- permanent public hook name (mhm_rentiva_ is the plugin's published extension namespace, shared with the Pro add-on).
+		return max(1, (int) apply_filters('mhmrentiva_min_rental_days', $global_min, $vehicle_id, $start_ts, $end_ts, $context));
 	}
 
 	/**

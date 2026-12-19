@@ -10,7 +10,7 @@ use WP_UnitTestCase;
 
 /**
  * The minimum-days rule has one reader (Util::min_rental_days) and one
- * extension point (the mhm_rentiva_min_rental_days filter).
+ * extension point (the mhmrentiva_min_rental_days filter).
  */
 final class RentalDurationRuleTest extends WP_UnitTestCase
 {
@@ -38,8 +38,8 @@ final class RentalDurationRuleTest extends WP_UnitTestCase
 
 	private function filter(callable $cb, int $args = 5): void
 	{
-		add_filter('mhm_rentiva_min_rental_days', $cb, 10, $args);
-		$this->added[] = array('mhm_rentiva_min_rental_days', $cb);
+		add_filter('mhmrentiva_min_rental_days', $cb, 10, $args);
+		$this->added[] = array('mhmrentiva_min_rental_days', $cb);
 	}
 
 	private function ts(string $date, string $time): int

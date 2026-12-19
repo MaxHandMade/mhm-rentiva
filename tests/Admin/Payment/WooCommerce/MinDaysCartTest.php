@@ -50,7 +50,7 @@ final class MinDaysCartTest extends WP_UnitTestCase
 	public function tearDown(): void
 	{
 		foreach ($this->filters as $filter) {
-			remove_filter('mhm_rentiva_min_rental_days', $filter, 10);
+			remove_filter('mhmrentiva_min_rental_days', $filter, 10);
 		}
 		$this->filters = array();
 		if (function_exists('WC') && WC()->cart) {
@@ -155,7 +155,7 @@ final class MinDaysCartTest extends WP_UnitTestCase
 		$filter = static function (): int {
 			throw new \RuntimeException('Rule store unreadable');
 		};
-		add_filter('mhm_rentiva_min_rental_days', $filter, 10, 0);
+		add_filter('mhmrentiva_min_rental_days', $filter, 10, 0);
 		$this->filters[] = $filter;
 	}
 
