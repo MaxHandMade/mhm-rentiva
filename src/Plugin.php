@@ -350,6 +350,10 @@ final class Plugin {
 		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Meta\BookingEditNotice')) {
 			\MHMRentiva\Admin\Booking\Meta\BookingEditNotice::register();
 		}
+		// One-shot notices of the pricing calendar migration (missing calendar, timezone).
+		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Pricing\PricingCalendarNotices')) {
+			\MHMRentiva\Admin\Booking\Pricing\PricingCalendarNotices::register();
+		}
 		// Printable copy of a booking's sealed legal documents (admin-post.php).
 		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Legal\LegalPrintEndpoint')) {
 			\MHMRentiva\Admin\Booking\Legal\LegalPrintEndpoint::register();
@@ -698,6 +702,11 @@ final class Plugin {
 		// Use the action-specific void adapter: run_migrations() returns whether
 		// the schema is complete, while WordPress action callbacks return nothing.
 		add_action('admin_init', array( Admin\Core\Utilities\DatabaseMigrator::class, 'run_migrations_from_hook' ), 10, 0);
+		// The pricing calendar migration's retry lane (plan D12): the 4.11.0 body
+		// runs it once and stamps whatever it returned, so an admin page load
+		// retries it until its own done flag exists -- at most once per request,
+		// and never before the 4.11.0 body (the method checks both).
+		add_action('admin_init', array( Admin\Booking\Pricing\PricingCalendarMigration::class, 'maybe_run_from_hook' ), 15, 0);
 		// Finishes the 4.5.0 Elementor style id step after the migrator (priority 10)
 		// queued it in the same request; Elementor's managers exist by now.
 		add_action('admin_init', array( Admin\Core\Utilities\ElementorStyleIdMigration::class, 'run_pending_from_hook' ), 20, 0);

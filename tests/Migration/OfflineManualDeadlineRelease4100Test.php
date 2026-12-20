@@ -82,7 +82,7 @@ final class OfflineManualDeadlineRelease4100Test extends WP_UnitTestCase
 
 		DatabaseMigrator::run_migrations();
 
-		$this->assertSame('4.10.0', get_option('mhmrentiva_db_version'));
+		$this->assertSame('4.11.0', get_option('mhmrentiva_db_version'));
 		$this->assertSame('', $this->deadline($manual_offline));
 		$this->assertNotSame('', $this->deadline($manual_online), 'Paid online: the deadline stays.');
 		$this->assertNotSame('', $this->deadline($from_the_site), 'Made on the site: the deadline stays.');

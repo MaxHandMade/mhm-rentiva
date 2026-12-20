@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Booking\Pricing;
 
+use MHMRentiva\Admin\Core\Utilities\DatabaseMigrator;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Vehicle\Settings\VehiclePricingSettings;
 
@@ -22,8 +23,153 @@ if (! defined('ABSPATH')) {
  * Nothing here translates: the migration runs before `init`. Built-in season
  * names are stored in English with a `preset`, and the calendar translates
  * the preset when it displays it.
+ *
+ * run() is the write (spec §6.4): DatabaseMigrator's 4.11.0 body calls it
+ * unconditionally, and admin_init retries it (maybe_run_from_hook()) until
+ * the done flag exists (plan D12). A failure never blocks the DB stamp and
+ * never changes a price: until the flag lands the resolver keeps building
+ * the same calendar in memory.
  */
 final class PricingCalendarMigration {
+
+	/**
+	 * The switch the migration carried over, 'enabled' or 'disabled'. Written
+	 * only when this migration created the calendar; the pricing calendar
+	 * page reads it for its first-visit message.
+	 */
+	public const WELCOME_OPTION = 'mhmrentiva_pricing_welcome';
+
+	/**
+	 * '1' when the migration ran with a PHP default timezone other than UTC
+	 * (spec §6.8): the old engine read month boundaries shifted, the calendar
+	 * does not. 'shown' once PricingCalendarNotices displayed it.
+	 */
+	public const TZ_NOTICE = 'mhmrentiva_pricing_tz_notice';
+
+	/** The DB stamp whose body has run this migration once (D12). */
+	private const BODY_VERSION = '4.11.0';
+
+	/**
+	 * Blog ids run() already attempted in this request.
+	 *
+	 * @var array<int, true>
+	 */
+	private static array $attempted = array();
+
+	/**
+	 * Migrate once: write the calendar, verify it, then write the flag.
+	 *
+	 * The destination is read first. A calendar already stored (saved before
+	 * the flag, or written by an earlier run whose flag write was lost) is
+	 * never overwritten: the flag is written if it is a readable calendar. A
+	 * flag without an option is left alone (the resolver's explicit default,
+	 * spec §6.7). Never throws: a read or write error returns false and the
+	 * retry lane tries again on a later request.
+	 *
+	 * @return bool True when the flag is set (now or before).
+	 */
+	public static function run(): bool
+	{
+		if (self::flag_set()) {
+			return true;
+		}
+		self::$attempted[ get_current_blog_id() ] = true;
+
+		try {
+			$stored = PricingCalendarStore::read();
+			if ($stored['exists']) {
+				return self::finish(false);
+			}
+
+			$built  = self::build_from_legacy();
+			$result = PricingCalendarStore::insert(serialize($built)); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- The store compares raw bytes; this is the exact form get_option() would decode.
+
+			if ('error' === $result) {
+				return false;
+			}
+
+			// 'exists': another request created it between the read and the insert.
+			PricingCalendarStore::forget();
+			$stored = PricingCalendarStore::read();
+			if (! $stored['exists'] || ( 'ok' === $result && $stored['data'] !== $built )) {
+				// Never a flag without a calendar behind it (that would be the
+				// explicit default, not the prices of 6.6.2).
+				return false;
+			}
+
+			return self::finish('ok' === $result ? $built : false);
+		} catch (PricingUnavailable $e) {
+			return false;
+		}
+	}
+
+	/**
+	 * The retry: at most one run() per request and blog, and only once the
+	 * 4.11.0 body has run (before that the legacy settings may still sit
+	 * under their pre-6.0.0 names, and the body runs it in order anyway).
+	 */
+	public static function maybe_run(): void
+	{
+		if (isset(self::$attempted[ get_current_blog_id() ]) || self::flag_set()) {
+			return;
+		}
+		if (version_compare( (string) get_option('mhmrentiva_db_version', ''), self::BODY_VERSION, '<')) {
+			return;
+		}
+		self::run();
+	}
+
+	/**
+	 * The admin_init adapter (Plugin.php): an admin page load, cron or WP-CLI;
+	 * never admin-ajax.php or admin-post.php, which an anonymous visitor can
+	 * reach (same gate as DatabaseMigrator::run_migrations_from_hook()).
+	 */
+	public static function maybe_run_from_hook(): void
+	{
+		if (! DatabaseMigrator::context_allows(is_admin(), wp_doing_ajax(), wp_doing_cron(), defined('WP_CLI') && WP_CLI, 'admin-post.php' === ( $GLOBALS['pagenow'] ?? '' ))) {
+			return;
+		}
+		self::maybe_run();
+	}
+
+	/**
+	 * Forget which blogs were attempted.
+	 *
+	 * @internal For tests, which run many "requests" in one PHP process.
+	 */
+	public static function reset_request_state(): void
+	{
+		self::$attempted = array();
+	}
+
+	/**
+	 * The verified-target tail: flag, then the one-shot messages.
+	 *
+	 * @param array<string, mixed>|false $migrated The calendar this run wrote, false when it adopted an existing one.
+	 */
+	private static function finish($migrated): bool
+	{
+		update_option(PricingCalendarStore::FLAG, '1', false);
+		// The resolver keys its copy on the store generation: rebuild from the option.
+		PricingCalendarStore::forget();
+		if (! self::flag_set()) {
+			return false;
+		}
+
+		if ('UTC' !== date_default_timezone_get() && false === get_option(self::TZ_NOTICE)) {
+			update_option(self::TZ_NOTICE, '1', false);
+		}
+		if (is_array($migrated)) {
+			update_option(self::WELCOME_OPTION, true === $migrated['enabled'] ? 'enabled' : 'disabled', false);
+		}
+
+		return true;
+	}
+
+	private static function flag_set(): bool
+	{
+		return '1' === (string) get_option(PricingCalendarStore::FLAG, '');
+	}
 
 	/** Built-in season keys => their untranslated English names. */
 	private const PRESETS = array(

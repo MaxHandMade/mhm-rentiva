@@ -74,6 +74,7 @@ src/Admin/Booking/PostType/Booking.php
 src/Admin/Booking/Pricing/PriceDisplay.php
 src/Admin/Booking/Pricing/PricingCalendar.php
 src/Admin/Booking/Pricing/PricingCalendarMigration.php
+src/Admin/Booking/Pricing/PricingCalendarNotices.php
 src/Admin/Booking/Pricing/PricingCalendarStore.php
 src/Admin/Booking/Pricing/PricingUnavailable.php
 src/Admin/Booking/Pricing/RentalPricing.php

@@ -550,6 +550,17 @@ tests_add_filter('muplugins_loaded', function () {
 
 	\MHMRentiva\Admin\Core\Utilities\DatabaseMigrator::run_migrations();
 
+	// The 4.11.0 pricing step reads settings (SettingsCore::get), which memoizes
+	// the defaults map. Here that happens on muplugins_loaded, before
+	// WooCommerce has loaded -- earlier than production's plugins_loaded run --
+	// so a frozen map would carry WooCommerce-less defaults (currency) into
+	// every test. Drop it; the first real read rebuilds it.
+	if (class_exists(\MHMRentiva\Admin\Settings\Core\SettingsCore::class)) {
+		$defaults_cache = new \ReflectionProperty(\MHMRentiva\Admin\Settings\Core\SettingsCore::class, 'defaults_cache');
+		$defaults_cache->setAccessible(true);
+		$defaults_cache->setValue(null, null);
+	}
+
 	$critical_tables = array(
 		'payment_log',
 		'sessions',

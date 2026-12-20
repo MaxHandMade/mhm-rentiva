@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Migration;
 
+use MHMRentiva\Admin\Booking\Pricing\PricingCalendar;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
+use MHMRentiva\Admin\Core\Utilities\DatabaseMigrator;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Vehicle\Settings\VehiclePricingSettings;
 use MHMRentiva\Tests\Support\LegacyPricingScenarios;
@@ -32,6 +34,16 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 	{
 		parent::setUp();
 		$this->saved_settings = get_option('mhmrentiva_settings', null);
+		// The test bootstrap runs DatabaseMigrator, so the 4.11.0 step has
+		// already migrated the test site: start every test unmigrated.
+		delete_option(PricingCalendarStore::OPTION);
+		delete_option(PricingCalendarStore::FLAG);
+		delete_option(PricingCalendarMigration::WELCOME_OPTION);
+		delete_option(PricingCalendarMigration::TZ_NOTICE);
+		delete_option(PricingCalendar::MISSING_NOTICE);
+		PricingCalendarStore::forget();
+		PricingCalendar::reset_request_state();
+		PricingCalendarMigration::reset_request_state();
 	}
 
 	public function tearDown(): void
@@ -43,7 +55,13 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 		}
 		delete_option(PricingCalendarStore::OPTION);
 		delete_option(PricingCalendarStore::FLAG);
+		delete_option(PricingCalendarMigration::WELCOME_OPTION);
+		delete_option(PricingCalendarMigration::TZ_NOTICE);
+		delete_option(PricingCalendar::MISSING_NOTICE);
 		PricingCalendarStore::forget();
+		PricingCalendar::reset_request_state();
+		PricingCalendarMigration::reset_request_state();
+		set_current_screen('front');
 		parent::tearDown();
 	}
 
@@ -420,6 +438,404 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 				}
 			}
 		}
+	}
+
+	// --- the run (Task 2.4b: spec §6.4, §6.6–6.8, plan D12) ------------------
+
+	/**
+	 * The raw calendar row as the database holds it, or null.
+	 */
+	private static function db_raw(): ?string
+	{
+		global $wpdb;
+		$raw = $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", PricingCalendarStore::OPTION));
+		return null === $raw ? null : (string) $raw;
+	}
+
+	/**
+	 * A new "request": every per-request copy is dropped.
+	 */
+	private static function new_request(): void
+	{
+		PricingCalendarStore::forget();
+		PricingCalendar::reset_request_state();
+		PricingCalendarMigration::reset_request_state();
+		wp_cache_delete(PricingCalendarStore::FLAG, 'options');
+		wp_cache_delete('alloptions', 'options');
+		wp_cache_delete('notoptions', 'options');
+	}
+
+	/**
+	 * Make every INSERT of the calendar option fail (not a duplicate key).
+	 * Returns the filter and counts attempts in $attempts.
+	 */
+	private static function break_calendar_insert(int &$attempts): callable
+	{
+		$break = static function (string $query) use (&$attempts): string {
+			if (0 === strpos($query, 'INSERT INTO ') && false !== strpos($query, "'" . PricingCalendarStore::OPTION . "'")) {
+				++$attempts;
+				return 'INSERT INTO mhmrentiva_no_such_table (x) VALUES (1)';
+			}
+			return $query;
+		};
+		add_filter('query', $break);
+		return $break;
+	}
+
+	/**
+	 * Replace the store's read of the calendar row with $sql_value (a SQL
+	 * expression) from the moment the option exists in the database.
+	 */
+	private static function corrupt_read_back(string $sql_value): callable
+	{
+		$swap = static function (string $query) use ($sql_value): string {
+			if (0 === strpos($query, 'SELECT option_value FROM ') && false !== strpos($query, "'" . PricingCalendarStore::OPTION . "'") && null !== self::db_raw_unfiltered()) {
+				return "SELECT {$sql_value} AS option_value";
+			}
+			return $query;
+		};
+		add_filter('query', $swap);
+		return $swap;
+	}
+
+	private static function db_raw_unfiltered(): ?string
+	{
+		global $wpdb;
+		// Direct mysqli read: the filtered $wpdb would recurse into the swap.
+		$result = mysqli_query($wpdb->dbh, "SELECT option_value FROM {$wpdb->options} WHERE option_name = '" . PricingCalendarStore::OPTION . "'"); // phpcs:ignore WordPress.DB.RestrictedFunctions -- test probe.
+		$row    = $result instanceof \mysqli_result ? mysqli_fetch_row($result) : null;
+		return is_array($row) ? (string) $row[0] : null;
+	}
+
+	public function test_run_writes_target_then_flag_on_a_fresh_site(): void
+	{
+		PricingCalendarFixture::legacy(LegacyPricingScenarios::all()['stored custom values'] + array( 'mhmrentiva_vehicle_seasonal_pricing' => '1' ));
+		$built = PricingCalendarMigration::build_from_legacy();
+
+		$this->assertTrue(PricingCalendarMigration::run());
+
+		$this->assertSame(serialize($built), self::db_raw());
+		$this->assertSame('1', get_option(PricingCalendarStore::FLAG));
+		$this->assertSame('enabled', get_option(PricingCalendarMigration::WELCOME_OPTION));
+		global $wpdb;
+		$this->assertContains(
+			$wpdb->get_var($wpdb->prepare("SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", PricingCalendarStore::FLAG)),
+			array( 'no', 'off' ),
+			'The flag is not autoloaded.'
+		);
+	}
+
+	public function test_run_is_idempotent(): void
+	{
+		PricingCalendarFixture::legacy(LegacyPricingScenarios::all()['stored custom values']);
+		$this->assertTrue(PricingCalendarMigration::run());
+		$raw = self::db_raw();
+		$this->assertSame('disabled', get_option(PricingCalendarMigration::WELCOME_OPTION));
+
+		// The legacy settings change after the migration: a second run must
+		// not rebuild, rewrite or touch the calendar.
+		$settings                                  = (array) get_option('mhmrentiva_settings', array());
+		$settings['mhmrentiva_vehicle_base_price'] = '3';
+		update_option('mhmrentiva_settings', $settings);
+		self::new_request();
+
+		global $wpdb;
+		$this->assertTrue(PricingCalendarMigration::run());
+		$queries = $wpdb->num_queries;
+		$this->assertTrue(PricingCalendarMigration::run());
+		PricingCalendarMigration::maybe_run();
+		$this->assertSame($queries, $wpdb->num_queries, 'A migrated site only reads the (cached) flag.');
+		$this->assertSame($raw, self::db_raw());
+		$this->assertSame('1', get_option(PricingCalendarStore::FLAG));
+	}
+
+	public function test_run_does_not_overwrite_existing_calendar(): void
+	{
+		// Destination state: the option exists, the flag does not.
+		$saved            = PricingCalendarFixture::neutral();
+		$saved['enabled'] = true;
+		PricingCalendarFixture::set($saved);
+		delete_option(PricingCalendarStore::FLAG);
+		$raw = self::db_raw();
+		self::new_request();
+
+		$this->assertTrue(PricingCalendarMigration::run());
+
+		$this->assertSame($raw, self::db_raw(), 'The stored calendar is kept byte for byte.');
+		$this->assertSame('1', get_option(PricingCalendarStore::FLAG));
+		$this->assertFalse(get_option(PricingCalendarMigration::WELCOME_OPTION), 'Nothing was migrated, so no welcome.');
+	}
+
+	public function test_run_leaves_a_corrupt_existing_row_unflagged(): void
+	{
+		// Destination state: a row exists without the flag and is not a calendar.
+		delete_option(PricingCalendarStore::FLAG);
+		add_option(PricingCalendarStore::OPTION, 'not a calendar', '', 'no');
+		self::new_request();
+
+		$this->assertFalse(PricingCalendarMigration::run());
+		$this->assertFalse(get_option(PricingCalendarStore::FLAG));
+		$this->assertSame('not a calendar', self::db_raw(), 'Never overwritten.');
+	}
+
+	public function test_flag_written_only_after_verified_target(): void
+	{
+		global $wpdb;
+		PricingCalendarFixture::legacy(LegacyPricingScenarios::all()['stored custom values']);
+
+		// (a) The read-back is corrupt: PricingUnavailable is an error, not a throw.
+		$swap     = self::corrupt_read_back("'garbage'");
+		$suppress = $wpdb->suppress_errors(true);
+		try {
+			$this->assertFalse(PricingCalendarMigration::run());
+		} finally {
+			$wpdb->suppress_errors($suppress);
+			remove_filter('query', $swap);
+		}
+		$this->assertFalse(get_option(PricingCalendarStore::FLAG), 'corrupt read-back: no flag');
+		$this->assertFalse(get_option(PricingCalendarMigration::WELCOME_OPTION));
+
+		// (b) The read-back is a calendar, but not the one built.
+		PricingCalendarFixture::legacy(LegacyPricingScenarios::all()['stored custom values']);
+		self::new_request();
+		$other                    = PricingCalendarMigration::build_from_legacy();
+		$other['base_multiplier'] = 9.0;
+		$swap                     = self::corrupt_read_back("'" . esc_sql(serialize($other)) . "'");
+		try {
+			$this->assertFalse(PricingCalendarMigration::run());
+		} finally {
+			remove_filter('query', $swap);
+		}
+		$this->assertFalse(get_option(PricingCalendarStore::FLAG), 'different read-back: no flag');
+
+		// (c) The insert fails: no flag, nothing stored.
+		PricingCalendarFixture::legacy(LegacyPricingScenarios::all()['stored custom values']);
+		self::new_request();
+		$attempts = 0;
+		$break    = self::break_calendar_insert($attempts);
+		$suppress = $wpdb->suppress_errors(true);
+		try {
+			$this->assertFalse(PricingCalendarMigration::run());
+		} finally {
+			$wpdb->suppress_errors($suppress);
+			remove_filter('query', $break);
+		}
+		$this->assertSame(1, $attempts);
+		$this->assertNull(self::db_raw());
+		$this->assertFalse(get_option(PricingCalendarStore::FLAG), 'insert error: no flag');
+	}
+
+	public function test_duplicate_key_without_a_row_writes_no_flag(): void
+	{
+		global $wpdb;
+		PricingCalendarFixture::legacy(array());
+		// The insert reports 1062 but no calendar row exists afterwards.
+		$dup = static function (string $query) use ($wpdb): string {
+			if (0 === strpos($query, 'INSERT INTO ') && false !== strpos($query, "'" . PricingCalendarStore::OPTION . "'")) {
+				return "INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES ('siteurl', 'x', 'yes')";
+			}
+			return $query;
+		};
+		add_filter('query', $dup);
+		$suppress = $wpdb->suppress_errors(true);
+		try {
+			$this->assertFalse(PricingCalendarMigration::run());
+		} finally {
+			$wpdb->suppress_errors($suppress);
+			remove_filter('query', $dup);
+		}
+		$this->assertFalse(get_option(PricingCalendarStore::FLAG), 'Never a flag without a calendar.');
+	}
+
+	public function test_flag_without_option_is_left_alone(): void
+	{
+		// Destination state: migrated, then the option was lost. The run must
+		// not rebuild from legacy settings (spec §6.7: explicit default).
+		PricingCalendarFixture::legacy(LegacyPricingScenarios::all()['stored custom values']);
+		update_option(PricingCalendarStore::FLAG, '1', false);
+		self::new_request();
+
+		$this->assertTrue(PricingCalendarMigration::run());
+		PricingCalendarMigration::maybe_run();
+		$this->assertNull(self::db_raw());
+		$this->assertSame(PricingCalendar::explicit_default(), PricingCalendar::current());
+	}
+
+	public function test_adapter_equals_migrated_output(): void
+	{
+		foreach (array( 'unsaved site' => array() ) + LegacyPricingScenarios::all() as $name => $settings) {
+			foreach (array( '1', '0' ) as $switch) {
+				PricingCalendarFixture::legacy($settings + array( 'mhmrentiva_vehicle_seasonal_pricing' => $switch ));
+				self::new_request();
+				$adapter = PricingCalendar::current();
+
+				$this->assertTrue(PricingCalendarMigration::run(), "Run {$name}");
+				self::new_request();
+
+				$this->assertSame('1', get_option(PricingCalendarStore::FLAG));
+				$this->assertSame($adapter, PricingCalendar::current(), "Adapter = migrated, {$name}, switch {$switch}");
+			}
+		}
+	}
+
+	public function test_run_drops_the_resolved_calendar(): void
+	{
+		PricingCalendarFixture::legacy(array( 'mhmrentiva_vehicle_base_price' => '1.5' ));
+		self::new_request();
+		PricingCalendar::current();
+		$generation = PricingCalendarStore::generation();
+
+		$this->assertTrue(PricingCalendarMigration::run());
+		$this->assertGreaterThan($generation, PricingCalendarStore::generation());
+	}
+
+	public function test_timezone_notice_only_when_php_default_is_not_utc(): void
+	{
+		$before = date_default_timezone_get();
+
+		PricingCalendarFixture::legacy(array());
+		$this->assertTrue(PricingCalendarMigration::run());
+		$this->assertFalse(get_option(PricingCalendarMigration::TZ_NOTICE), 'UTC: no notice');
+
+		PricingCalendarFixture::legacy(array());
+		self::new_request();
+		date_default_timezone_set('Europe/Madrid'); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.timezone_change_date_default_timezone_set -- the state spec §6.8 is about.
+		try {
+			$this->assertTrue(PricingCalendarMigration::run());
+		} finally {
+			date_default_timezone_set($before); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.timezone_change_date_default_timezone_set -- restore.
+		}
+		$this->assertSame('1', get_option(PricingCalendarMigration::TZ_NOTICE));
+
+		// Already shown: a later run does not raise it again.
+		update_option(PricingCalendarMigration::TZ_NOTICE, 'shown', false);
+		PricingCalendarFixture::legacy(array());
+		self::new_request();
+		date_default_timezone_set('Europe/Madrid'); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.timezone_change_date_default_timezone_set -- as above.
+		try {
+			$this->assertTrue(PricingCalendarMigration::run());
+		} finally {
+			date_default_timezone_set($before); // phpcs:ignore WordPress.DateTime.RestrictedFunctions.timezone_change_date_default_timezone_set -- restore.
+		}
+		$this->assertSame('shown', get_option(PricingCalendarMigration::TZ_NOTICE));
+	}
+
+	public function test_db_version_bumped_to_4_11_0(): void
+	{
+		$this->assertSame('4.11.0', ( new \ReflectionClassConstant(DatabaseMigrator::class, 'CURRENT_VERSION') )->getValue());
+
+		PricingCalendarFixture::legacy(array());
+		update_option('mhmrentiva_db_version', '4.10.0');
+		DatabaseMigrator::run_migrations();
+
+		$this->assertSame('4.11.0', get_option('mhmrentiva_db_version'));
+		$this->assertSame('1', get_option(PricingCalendarStore::FLAG), 'The 4.11.0 body runs the pricing migration.');
+		$this->assertNotNull(self::db_raw());
+	}
+
+	public function test_pricing_migration_runs_when_booking_ts_not_done(): void
+	{
+		// The 4.8.0 rebuild never finishes in this run (its done flag cannot be written).
+		$hold = static fn($value, $old) => $old;
+		add_filter('pre_update_option_' . DatabaseMigrator::BOOKING_TS_DONE_OPTION, $hold, 10, 2);
+		delete_option(DatabaseMigrator::BOOKING_TS_DONE_OPTION);
+		PricingCalendarFixture::legacy(array());
+		update_option('mhmrentiva_db_version', '4.10.0');
+
+		try {
+			DatabaseMigrator::run_migrations();
+		} finally {
+			remove_filter('pre_update_option_' . DatabaseMigrator::BOOKING_TS_DONE_OPTION, $hold, 10);
+		}
+
+		$this->assertFalse(get_option(DatabaseMigrator::BOOKING_TS_DONE_OPTION), 'Premise: booking_ts_done() is false.');
+		$this->assertSame('1', get_option(PricingCalendarStore::FLAG));
+		$this->assertSame('4.11.0', get_option('mhmrentiva_db_version'));
+	}
+
+	public function test_failed_run_stamps_db_and_retries_on_admin_init(): void
+	{
+		global $wpdb;
+		PricingCalendarFixture::legacy(LegacyPricingScenarios::all()['stored custom values'] + array( 'mhmrentiva_vehicle_seasonal_pricing' => '1' ));
+		update_option('mhmrentiva_db_version', '4.10.0');
+		self::new_request();
+
+		$attempts = 0;
+		$break    = self::break_calendar_insert($attempts);
+		$suppress = $wpdb->suppress_errors(true);
+		try {
+			DatabaseMigrator::run_migrations();
+			$this->assertSame(1, $attempts, 'The body tried once.');
+
+			// Same request: the retry lane does not try again.
+			set_current_screen('dashboard');
+			PricingCalendarMigration::maybe_run_from_hook();
+			PricingCalendarMigration::maybe_run();
+			$this->assertSame(1, $attempts, 'At most one attempt per request.');
+
+			// Next request, still failing: one more attempt, still no flag.
+			self::new_request();
+			PricingCalendarMigration::maybe_run_from_hook();
+			PricingCalendarMigration::maybe_run_from_hook();
+			$this->assertSame(2, $attempts);
+		} finally {
+			$wpdb->suppress_errors($suppress);
+			remove_filter('query', $break);
+		}
+
+		$this->assertSame('4.11.0', get_option('mhmrentiva_db_version'), 'A failed pricing run does not hold the stamp (D12).');
+		$this->assertFalse(get_option(PricingCalendarStore::FLAG));
+		$this->assertNull(self::db_raw());
+		// Ruling R-a: until the flag lands, prices come from the adapter.
+		self::new_request();
+		$this->assertSame(PricingCalendarMigration::build_from_legacy(), PricingCalendar::current());
+
+		// The failure is gone: the next admin page load completes the migration.
+		self::new_request();
+		set_current_screen('dashboard');
+		PricingCalendarMigration::maybe_run_from_hook();
+		$this->assertSame('1', get_option(PricingCalendarStore::FLAG));
+		$this->assertSame(serialize(PricingCalendarMigration::build_from_legacy()), self::db_raw());
+	}
+
+	public function test_retry_lane_waits_for_the_4_11_0_body_and_ignores_anonymous_requests(): void
+	{
+		PricingCalendarFixture::legacy(array());
+
+		// Before the body ran (stamp behind): the legacy settings may still sit
+		// under their pre-6.0.0 names, so the lane must not build from them.
+		update_option('mhmrentiva_db_version', '4.10.0');
+		self::new_request();
+		set_current_screen('dashboard');
+		PricingCalendarMigration::maybe_run_from_hook();
+		$this->assertFalse(get_option(PricingCalendarStore::FLAG), 'Stamp behind: no run.');
+
+		// Stamped, but an admin-ajax request (reachable anonymously).
+		update_option('mhmrentiva_db_version', '4.11.0');
+		self::new_request();
+		add_filter('wp_doing_ajax', '__return_true');
+		try {
+			PricingCalendarMigration::maybe_run_from_hook();
+		} finally {
+			remove_filter('wp_doing_ajax', '__return_true');
+		}
+		$this->assertFalse(get_option(PricingCalendarStore::FLAG), 'AJAX: no run.');
+
+		self::new_request();
+		PricingCalendarMigration::maybe_run_from_hook();
+		$this->assertSame('1', get_option(PricingCalendarStore::FLAG));
+	}
+
+	public function test_plugin_registers_the_retry_lane_and_the_notices(): void
+	{
+		$path = defined('MHMRENTIVA_PLUGIN_DIR') ? constant('MHMRENTIVA_PLUGIN_DIR') . 'src/Plugin.php' : dirname(__DIR__, 2) . '/src/Plugin.php';
+		$src  = (string) file_get_contents($path); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- source probe.
+
+		$this->assertMatchesRegularExpression(
+			"/add_action\(\s*'admin_init',\s*array\(\s*Admin\\\\Booking\\\\Pricing\\\\PricingCalendarMigration::class,\s*'maybe_run_from_hook'\s*\)/",
+			$src
+		);
+		$this->assertStringContainsString('PricingCalendarNotices::register()', $src);
 	}
 
 	private static function reset_settings_defaults_cache(): void
