@@ -489,7 +489,7 @@ final class RentalPricingTest extends WP_UnitTestCase
 	{
 		self::calendar(array());
 		$booking = self::factory()->post->create(array(
-			'post_type'     => 'vehicle_booking',
+			'post_type'     => 'mhmrentiva_booking',
 			'post_status'   => 'publish',
 			'post_date'     => '2026-05-01 09:30:00',
 			'post_date_gmt' => '2026-05-01 09:30:00',

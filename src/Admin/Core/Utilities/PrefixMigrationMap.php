@@ -955,5 +955,13 @@ final class PrefixMigrationMap {
         // summary's evidence that step 4 was saved. New in 6.4.0, no legacy
         // spelling; swept by the `mhmrentiva%` LIKE.
         'mhmrentiva_setup_frontend_saved',
+        // Pricing calendar (6.7.0, K3): the calendar itself (PricingCalendarStore::OPTION),
+        // its done-flag (FLAG), and the three notice flags (missing option,
+        // welcome, timezone). New in 6.7.0, no legacy spelling.
+        'mhmrentiva_pricing_periods',
+        'mhmrentiva_pricing_calendar_migrated',
+        'mhmrentiva_pricing_calendar_missing_notice',
+        'mhmrentiva_pricing_welcome',
+        'mhmrentiva_pricing_tz_notice',
     ];
 }
