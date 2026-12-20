@@ -222,12 +222,10 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 						'creating'           => __('Creating...', 'mhm-rentiva'),
 						'createBooking'      => __('Create Booking', 'mhm-rentiva'),
 						'dailyPrice'         => __('Daily Price', 'mhm-rentiva'),
-						// Same msgid the customer-facing form already uses for
-						// this row, so the operator and the customer read the
-						// same wording for the same charge.
-						'weekendDifference'  => __('Weekend Difference:', 'mhm-rentiva'),
-						/* translators: %d: number of weekend days in the rental. */
-						'weekendDaysCount'   => __('%d weekend day(s)', 'mhm-rentiva'),
+						// The signed difference the weekday multipliers make
+						// (K3: any weekday, not only the weekend). Same msgid as
+						// the customer breakdown row (RvsBreakdown).
+						'dayDifference'      => __('Day difference', 'mhm-rentiva'),
 						'dropoffAfterPickup' => __('Drop-off date must be after pick-up date.', 'mhm-rentiva'),
 						'fillAllFields'      => __('Please fill in all required fields.', 'mhm-rentiva'),
 						'notSpecified'       => __('Not specified', 'mhm-rentiva'),

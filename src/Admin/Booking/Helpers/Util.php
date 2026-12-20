@@ -707,7 +707,9 @@ final class Util {
 			if (! $has_overlap) {
 				// ⚡ Optimized: reuse batch meta result
 				$price_per_day = (float) ( $vehicle_meta[ $vehicle->ID ]['_mhmrentiva_price_per_day'] ?? 0 );
-				$total_price   = $price_per_day * $days;
+				// The rental the booking would charge (pricing calendar, base
+				// and weekday multipliers), not daily price x days (K3 §9).
+				$total_price = \MHMRentiva\Admin\Booking\Pricing\RentalPricing::quote_for_days( (int) $vehicle->ID, $days, $start_ts)->rental_amount;
 
 				// Extract vehicle features from batch results
 				$features_raw = $vehicle_meta[ $vehicle->ID ]['_mhmrentiva_features'] ?? '';

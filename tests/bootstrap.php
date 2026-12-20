@@ -561,6 +561,43 @@ tests_add_filter('muplugins_loaded', function () {
 		$defaults_cache->setValue(null, null);
 	}
 
+	// The 4.11.0 step also migrated the pricing calendar. Tests start from the
+	// 6.6.2 baseline instead -- not migrated, the engine reading the legacy
+	// settings through the adapter -- so a test that writes legacy pricing
+	// settings is priced by them. A test that needs a migrated site says so
+	// (PricingCalendarFixture::set(), or PricingCalendarMigration::run()).
+	if (class_exists(\MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::class)) {
+		delete_option(\MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::OPTION);
+		delete_option(\MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::FLAG);
+		delete_option(\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::WELCOME_OPTION);
+		delete_option(\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::TZ_NOTICE);
+		\MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::forget();
+		\MHMRentiva\Admin\Booking\Pricing\PricingCalendar::reset_request_state();
+		\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::reset_request_state();
+
+		// The whole suite is one PHP process, while the pricing calendar is
+		// resolved once per request. Drop that copy when a test begins or is
+		// rolled back (the test case's transaction), and when the legacy
+		// settings change inside a test (the not-migrated adapter reads them).
+		$mhmrentiva_forget_pricing = static function (): void {
+			\MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::forget();
+			\MHMRentiva\Admin\Booking\Pricing\PricingCalendar::reset_request_state();
+			\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::reset_request_state();
+		};
+		add_filter(
+			'query',
+			static function ($query) use ($mhmrentiva_forget_pricing) {
+				if (is_string($query) && in_array(strtoupper(trim($query)), array( 'START TRANSACTION', 'ROLLBACK' ), true)) {
+					$mhmrentiva_forget_pricing();
+				}
+				return $query;
+			}
+		);
+		foreach (array( 'add_option_mhmrentiva_settings', 'update_option_mhmrentiva_settings', 'delete_option_mhmrentiva_settings' ) as $mhmrentiva_hook) {
+			add_action($mhmrentiva_hook, $mhmrentiva_forget_pricing);
+		}
+	}
+
 	$critical_tables = array(
 		'payment_log',
 		'sessions',

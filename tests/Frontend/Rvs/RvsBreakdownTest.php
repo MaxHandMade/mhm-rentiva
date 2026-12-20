@@ -101,6 +101,28 @@ final class RvsBreakdownTest extends WP_UnitTestCase
 		$this->assertSame(array( 120.0, 80.0 ), array_column($addons, 'amount'));
 	}
 
+	/**
+	 * K3: the weekday row is the signed day difference, under its new name,
+	 * and shown whenever it is not zero -- a weekday below 1 included.
+	 */
+	public function test_day_difference_row_signed_and_relabelled(): void
+	{
+		$b = RvsBreakdown::from_quote(self::quote(-200.0, 0.0));
+
+		$this->assertSame(array( 'rental', 'weekend' ), array_column($b['rows'], 'kind'));
+		$this->assertSame('Day difference', $b['rows'][1]['label']);
+		$this->assertSame(-200.0, $b['rows'][1]['amount']);
+		$this->assertSame(PriceDisplay::for_cart(-200.0)['html'], $b['rows'][1]['html']);
+		$this->assertMatchesRegularExpression('/[-\x{2212}]/u', wp_strip_all_tags($b['rows'][1]['html']), 'A negative difference shows its sign.');
+		$this->assertSame(3000.0, $b['rows'][0]['amount'], 'The rental row is the total before the difference.');
+		$this->assertSame(2800.0, $b['total']['amount']);
+		$this->assertEqualsWithDelta($b['total']['amount'], array_sum(array_column($b['rows'], 'amount')), 0.001);
+
+		$positive = RvsBreakdown::from_quote(self::quote(150.0, 0.0));
+		$this->assertSame('Day difference', $positive['rows'][1]['label']);
+		$this->assertSame(150.0, $positive['rows'][1]['amount']);
+	}
+
 	public function test_seasonal_rental_row_does_not_claim_a_flat_daily_rate(): void
 	{
 		// Seasonal multipliers: the three days sum to 3300, not 3 x 1000.

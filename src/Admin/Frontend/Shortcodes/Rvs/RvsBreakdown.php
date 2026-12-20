@@ -45,8 +45,11 @@ final class RvsBreakdown {
 		}
 
 		$rows = array( self::row('rental', $label, $standard) );
-		if ($quote->weekend_surcharge > 0) {
-			$rows[] = self::row('weekend', __('Weekend difference', 'mhm-rentiva'), $quote->weekend_surcharge);
+		// The signed difference the weekday multipliers make (negative below
+		// 1), shown whenever it is not zero in cents. The kind keeps its 6.6
+		// name: themes may style `.rvs-breakdown__row--weekend`.
+		if (0 !== (int) round($quote->weekend_surcharge * 100)) {
+			$rows[] = self::row('weekend', __('Day difference', 'mhm-rentiva'), $quote->weekend_surcharge);
 		}
 		if (array() !== $addon_lines) {
 			foreach ($addon_lines as $line) {

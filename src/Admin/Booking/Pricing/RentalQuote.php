@@ -18,7 +18,18 @@ if (! defined('ABSPATH')) {
 final class RentalQuote {
 
 	/**
-	 * @param array<int, array{date: string, standard: float, weekend_extra: float}> $day_lines
+	 * One line per rental day: `standard` is the day's rule price (daily x
+	 * period multiplier, or a fixed day price), `weekend_extra` the signed
+	 * day difference the weekday multiplier adds (negative below 1; the key
+	 * keeps its 6.6 name), `weekday_multiplier` the multiplier applied (1.0
+	 * when the rule ignores weekdays or the quote has no start date),
+	 * `rule_source` and `period_id` where the rule came from.
+	 *
+	 * `weekend_multiplier` is Saturday's weekday multiplier; `weekend_days`
+	 * counts days whose weekday multiplier is above 1; `weekend_surcharge` is
+	 * the signed sum of the day differences.
+	 *
+	 * @param array<int, array{date: string, standard: float, weekend_extra: float, weekday_multiplier: float, rule_source: string, period_id: ?string}> $day_lines
 	 */
 	public function __construct(
 		public readonly int $days,

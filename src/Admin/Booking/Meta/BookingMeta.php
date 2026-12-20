@@ -1312,12 +1312,14 @@ final class BookingMeta extends AbstractMetaBox {
 	 * Null when the inputs cannot be priced (no vehicle, unreadable dates, the
 	 * calculator refused).
 	 *
+	 * The day rules see the booking (spec §3 context): its id, the moment it
+	 * was made (`post_date_gmt`) and purpose `recalc`.
+	 *
 	 * @param string $mode 'full' or 'deposit'.
 	 * @return array{days: int, total: string, selection: \MHMRentiva\Admin\Addons\AddonSelection, result: array<string, mixed>}|null
 	 */
 	public static function quote_total(int $booking_id, int $vehicle_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time, \MHMRentiva\Admin\Addons\AddonSelection $selection, string $mode): ?array
 	{
-		unset($booking_id);
 		if ($vehicle_id <= 0) {
 			return null;
 		}
@@ -1334,7 +1336,8 @@ final class BookingMeta extends AbstractMetaBox {
 			'full' === $mode ? 'full' : 'deposit',
 			$selection->ids(),
 			$datetimes['start_ts'],
-			$selection->quantities()
+			$selection->quantities(),
+			self::pricing_context($booking_id)
 		);
 		if (empty($result['success'])) {
 			return null;
@@ -1346,6 +1349,30 @@ final class BookingMeta extends AbstractMetaBox {
 			'selection' => $selection,
 			'result'    => $result,
 		);
+	}
+
+	/**
+	 * The day-rule context of re-pricing a stored booking: its id and the
+	 * moment it was booked (`post_date_gmt`; omitted while WordPress has none,
+	 * so the engine's default applies).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function pricing_context(int $booking_id): array
+	{
+		if ($booking_id <= 0) {
+			return array( 'purpose' => 'recalc' );
+		}
+
+		$context = array(
+			'booking_id' => $booking_id,
+			'purpose'    => 'recalc',
+		);
+		$booked  = get_post_time('U', true, $booking_id);
+		if (is_int($booked) && $booked > 0) {
+			$context['booked_ts'] = $booked;
+		}
+		return $context;
 	}
 
 	/**
