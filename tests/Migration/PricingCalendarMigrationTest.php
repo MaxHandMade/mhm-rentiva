@@ -74,7 +74,7 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 	}
 
 	/**
-	 * The periods reduced to key => [start, end, multiplier, part], in order.
+	 * The periods reduced to [name, start, end, multiplier, part], in order.
 	 *
 	 * @param array<string, mixed> $calendar
 	 * @return list<array{0: string, 1: string, 2: string, 3: float, 4: int}>
@@ -345,8 +345,15 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 
 	public function test_legacy_reader_matches_old_float_reader(): void
 	{
+		// The golden states plus the two non-array fallbacks of
+		// get_seasonal_multipliers() (both fall back to the default seasons).
+		$scenarios = LegacyPricingScenarios::all() + array(
+			'vehicle_pricing scalar'           => array( 'vehicle_pricing' => 'legacy' ),
+			'seasonal_multipliers not an array' => array( 'vehicle_pricing' => array( 'seasonal_multipliers' => 7 ) ),
+		);
+
 		$compared = 0;
-		foreach (LegacyPricingScenarios::all() as $name => $settings) {
+		foreach ($scenarios as $name => $settings) {
 			PricingCalendarFixture::legacy($settings);
 
 			for ($month = 1; $month <= 12; $month++) {
@@ -361,7 +368,19 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 				++$compared;
 			}
 		}
-		$this->assertSame(11 * 12, $compared);
+		$this->assertSame(13 * 12, $compared);
+	}
+
+	public function test_legacy_default_seasons_match_get_default_settings(): void
+	{
+		$constant = ( new \ReflectionClassConstant(VehiclePricingSettings::class, 'LEGACY_DEFAULT_SEASONS') )->getValue();
+		$defaults = VehiclePricingSettings::get_default_settings()['seasonal_multipliers'];
+
+		$this->assertSame(array_keys($defaults), array_keys($constant));
+		foreach ($defaults as $preset => $season) {
+			$this->assertSame($season['months'], $constant[ $preset ]['months'], "Months of {$preset}");
+			$this->assertSame((float) $season['multiplier'], (float) $constant[ $preset ]['multiplier'], "Multiplier of {$preset}");
+		}
 	}
 
 	public function test_legacy_reader_returns_key_and_name_without_translation(): void
@@ -397,7 +416,7 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 					$read = PricingCalendarStore::read();
 
 					$this->assertTrue($read['exists']);
-					$this->assertEquals($built, $read['data'], "Round trip {$name}, switch {$switch}, base {$base}");
+					$this->assertSame($built, $read['data'], "Round trip {$name}, switch {$switch}, base {$base}");
 				}
 			}
 		}
