@@ -322,6 +322,34 @@ final class PricingCalendarStoreTest extends WP_UnitTestCase
 		);
 	}
 
+	/**
+	 * A copy of the option inside the cached alloptions array (left there by
+	 * an earlier autoloaded state) must not outlive a write.
+	 */
+	public function test_writes_drop_the_option_from_cached_alloptions(): void
+	{
+		$old = serialize(self::calendar());
+		self::put_raw($old);
+
+		wp_cache_set('alloptions', array( PricingCalendarStore::OPTION => 'stale', 'other_option' => 'kept' ), 'options');
+		$new = serialize(self::calendar(array( 'enabled' => true )));
+		$this->assertSame('ok', PricingCalendarStore::compare_and_swap($old, $new));
+		$this->assertSame(array( 'other_option' => 'kept' ), wp_cache_get('alloptions', 'options'), 'CAS');
+
+		delete_option(PricingCalendarStore::OPTION);
+		PricingCalendarStore::forget();
+		wp_cache_set('alloptions', array( PricingCalendarStore::OPTION => 'stale', 'other_option' => 'kept' ), 'options');
+		$this->assertSame('ok', PricingCalendarStore::insert($old));
+		$this->assertSame(array( 'other_option' => 'kept' ), wp_cache_get('alloptions', 'options'), 'insert');
+
+		// Absent from alloptions: the cached array is left as it was.
+		delete_option(PricingCalendarStore::OPTION);
+		PricingCalendarStore::forget();
+		wp_cache_set('alloptions', array( 'other_option' => 'kept' ), 'options');
+		$this->assertSame('ok', PricingCalendarStore::insert($old));
+		$this->assertSame(array( 'other_option' => 'kept' ), wp_cache_get('alloptions', 'options'));
+	}
+
 	public function test_cas_case_only_change_is_not_equal(): void
 	{
 		$upper = serialize(self::calendar());

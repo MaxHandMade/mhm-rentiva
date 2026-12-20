@@ -186,6 +186,12 @@ final class PricingCalendarStore {
 	{
 		wp_cache_delete(self::OPTION, 'options');
 
+		$alloptions = wp_cache_get('alloptions', 'options');
+		if (is_array($alloptions) && array_key_exists(self::OPTION, $alloptions)) {
+			unset($alloptions[ self::OPTION ]);
+			wp_cache_set('alloptions', $alloptions, 'options');
+		}
+
 		$notoptions = wp_cache_get('notoptions', 'options');
 		if (is_array($notoptions) && isset($notoptions[ self::OPTION ])) {
 			unset($notoptions[ self::OPTION ]);

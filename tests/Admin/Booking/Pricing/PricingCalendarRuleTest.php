@@ -37,6 +37,10 @@ final class PricingCalendarRuleTest extends WP_UnitTestCase
 		parent::setUp();
 		PricingCalendar::reset_request_state();
 		delete_option(self::NOTICE);
+		// The test bootstrap's DatabaseMigrator run migrated the test site.
+		delete_option(PricingCalendarStore::OPTION);
+		delete_option(PricingCalendarStore::FLAG);
+		PricingCalendarStore::forget();
 
 		$this->log_file   = (string) wp_tempnam('rv-pricing-rule-log');
 		$this->log_before = (string) ini_get('error_log');
@@ -622,11 +626,68 @@ final class PricingCalendarRuleTest extends WP_UnitTestCase
 		PricingCalendarFixture::set(self::calendar(array( self::period('p_aaaaaaaa', 'range', '01-01', '12-31', 1.5) )));
 
 		self::rule('2027-05-01');
+		$this->assertSame(1, PricingCalendar::index_builds(), 'Indexed on the first rule.');
 		global $wpdb;
 		$queries_before = $wpdb->num_queries;
 		for ($day = 1; $day <= 28; $day++) {
 			self::rule(sprintf('2027-02-%02d', $day));
+			PricingCalendar::current();
 		}
 		$this->assertSame($queries_before, $wpdb->num_queries, 'no DB read per day');
+		$this->assertSame(1, PricingCalendar::index_builds(), 'The index is built once per request.');
+
+		// A store forget is a new resolution: built again, once.
+		PricingCalendarStore::forget();
+		self::rule('2027-05-01');
+		self::rule('2027-05-02');
+		$this->assertSame(2, PricingCalendar::index_builds());
+	}
+
+	/**
+	 * Ruling R-b: the missing-calendar notice is raised once; once shown, a
+	 * later rebuild in a new request does not raise it again.
+	 */
+	public function test_missing_notice_is_raised_once_across_requests(): void
+	{
+		PricingCalendarFixture::legacy(array());
+		update_option(PricingCalendarStore::FLAG, '1');
+		PricingCalendarStore::forget();
+
+		PricingCalendar::current();
+		$this->assertSame('1', get_option(self::NOTICE));
+
+		// The notice renderer marks it shown.
+		update_option(self::NOTICE, 'shown', false);
+
+		// Next request: rebuilt, still missing.
+		PricingCalendarStore::forget();
+		PricingCalendar::reset_request_state();
+		PricingCalendar::current();
+		$this->assertSame('shown', get_option(self::NOTICE));
+	}
+
+	/**
+	 * Ruling R-e: the log line names the vehicle, the date and the source the
+	 * hook returned.
+	 */
+	public function test_broken_hook_log_names_vehicle_date_and_source(): void
+	{
+		PricingCalendarFixture::set(self::calendar(array( self::period('p_aaaaaaaa', 'range', '01-01', '12-31', 1.5) )));
+		self::hook_returns(array( 'kind' => 'bogus', 'source' => 'pro_override' ));
+
+		self::rule('2027-05-01', 42);
+
+		clearstatcache();
+		$log = (string) file_get_contents($this->log_file); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- test temp file.
+		$this->assertStringContainsString('vehicle 42', $log);
+		$this->assertStringContainsString('2027-05-01', $log);
+		$this->assertStringContainsString('source: pro_override', $log);
+
+		PricingCalendar::reset_request_state();
+		remove_all_filters(self::HOOK);
+		self::hook_returns('not an array');
+		self::rule('2027-05-02', 7);
+		$log = (string) file_get_contents($this->log_file); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- test temp file.
+		$this->assertStringContainsString('source: none', $log);
 	}
 }

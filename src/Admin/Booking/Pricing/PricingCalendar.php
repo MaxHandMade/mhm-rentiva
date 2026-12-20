@@ -28,7 +28,11 @@ final class PricingCalendar {
 
 	public const RULE_HOOK = 'mhmrentiva_pricing_rule_for_date';
 
-	/** Set once when the flag exists but the option does not (notice: Task 2.4). */
+	/**
+	 * '1' when the flag exists but the option does not; 'shown' once
+	 * PricingCalendarNotices displayed it. Raised only while absent, so a
+	 * later rebuild does not bring a shown notice back.
+	 */
 	public const MISSING_NOTICE = 'mhmrentiva_pricing_calendar_missing_notice';
 
 	/** A leap year, so the MM-DD index has all 366 keys including 02-29. */
@@ -43,6 +47,9 @@ final class PricingCalendar {
 
 	/** One error_log per request for a broken hook result. */
 	private static bool $hook_error_logged = false;
+
+	/** How many times index() ran in this request (test surface). */
+	private static int $index_builds = 0;
 
 	/**
 	 * The calendar in force.
@@ -114,7 +121,7 @@ final class PricingCalendar {
 
 		$valid = self::validated_hook_rule($filtered, $rule, $vehicle_id);
 		if (null === $valid) {
-			self::log_broken_hook_result();
+			self::log_broken_hook_result($vehicle_id, $date, $filtered);
 			return $rule;
 		}
 
@@ -142,6 +149,17 @@ final class PricingCalendar {
 	{
 		self::$resolved          = array();
 		self::$hook_error_logged = false;
+		self::$index_builds      = 0;
+	}
+
+	/**
+	 * How many times the period index was built since the last reset.
+	 *
+	 * @internal For tests: proves the index is built once per resolution.
+	 */
+	public static function index_builds(): int
+	{
+		return self::$index_builds;
 	}
 
 	/**
@@ -169,7 +187,9 @@ final class PricingCalendar {
 			$calendar = PricingCalendarMigration::build_from_legacy();
 		} else {
 			$calendar = self::explicit_default();
-			update_option(self::MISSING_NOTICE, '1', false);
+			if (false === get_option(self::MISSING_NOTICE)) {
+				update_option(self::MISSING_NOTICE, '1', false);
+			}
 		}
 
 		$state = array_merge(
@@ -196,6 +216,7 @@ final class PricingCalendar {
 	 */
 	private static function index(array $calendar): array
 	{
+		++self::$index_builds;
 		$enabled = true === ( $calendar['enabled'] ?? false );
 		$periods = isset($calendar['periods']) && is_array($calendar['periods']) ? $calendar['periods'] : array();
 
@@ -347,14 +368,21 @@ final class PricingCalendar {
 		);
 	}
 
-	private static function log_broken_hook_result(): void
+	/**
+	 * @param mixed $filtered The hook's result.
+	 */
+	private static function log_broken_hook_result(int $vehicle_id, string $date, $filtered): void
 	{
 		if (self::$hook_error_logged) {
 			return;
 		}
 		self::$hook_error_logged = true;
 
+		$source = is_array($filtered) && isset($filtered['source']) && is_scalar($filtered['source']) && '' !== (string) $filtered['source']
+			? substr(preg_replace('/[^A-Za-z0-9_.:-]/', '?', (string) $filtered['source']) ?? '', 0, 64)
+			: 'none';
+
 		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- spec §3: a broken filter result falls back silently to the customer, once-per-request log for the site owner.
-		error_log('MHM Rentiva: the ' . self::RULE_HOOK . ' filter returned an invalid rule; the pricing calendar rule was used.');
+		error_log(sprintf('MHM Rentiva: the %s filter returned an invalid rule for vehicle %d on %s (source: %s); the pricing calendar rule was used.', self::RULE_HOOK, $vehicle_id, $date, $source));
 	}
 }
