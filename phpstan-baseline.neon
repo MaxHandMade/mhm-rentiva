@@ -725,36 +725,6 @@ parameters:
 			path: src/Admin/PostTypes/Logs/PostType.php
 
 		-
-			message: '#^Offset ''days'' does not exist on array\{ok\: true, message\: string, alternatives\?\: array, code\?\: string\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: src/Admin/REST/Availability.php
-
-		-
-			message: '#^Offset ''end_ts'' does not exist on array\{ok\: true, message\: string, alternatives\?\: array, code\?\: string\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: src/Admin/REST/Availability.php
-
-		-
-			message: '#^Offset ''price_per_day'' does not exist on array\{ok\: true, message\: string, alternatives\?\: array, code\?\: string\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: src/Admin/REST/Availability.php
-
-		-
-			message: '#^Offset ''start_ts'' does not exist on array\{ok\: true, message\: string, alternatives\?\: array, code\?\: string\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: src/Admin/REST/Availability.php
-
-		-
-			message: '#^Offset ''total_price'' does not exist on array\{ok\: true, message\: string, alternatives\?\: array, code\?\: string\}\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: src/Admin/REST/Availability.php
-
-		-
 			message: '#^Call to function method_exists\(\) with ''\\\\MHMRentiva\\\\Admin…'' and ''get_all'' will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
