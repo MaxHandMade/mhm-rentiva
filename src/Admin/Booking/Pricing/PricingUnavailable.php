@@ -14,8 +14,9 @@ if (! defined('ABSPATH')) {
  * Pricing never falls back to defaults on this: a quote stops, the entry
  * point shows customer_message() (admin_message() on an admin screen) and
  * creates no cart line, booking or order (spec §2). The store does not log;
- * the entry point that catches calls report(), which logs once per entry
- * point and request.
+ * the entry point that catches calls report(): an `error_log` line once per
+ * entry point and request, a plugin-log post at most once per entry point
+ * per 15 minutes.
  */
 final class PricingUnavailable extends \RuntimeException {
 
@@ -45,9 +46,19 @@ final class PricingUnavailable extends \RuntimeException {
 		return __('The pricing calendar cannot be read, so no price could be calculated and nothing was saved. Please try again.', 'mhm-rentiva');
 	}
 
+	/** Transient prefix of the plugin-log throttle, one per entry point. */
+	public const LOG_THROTTLE_PREFIX = 'mhmrentiva_pricing_unavailable_logged_';
+
+	/** How long one entry point writes no further plugin-log post. */
+	public const LOG_THROTTLE_TTL = 15 * MINUTE_IN_SECONDS;
+
 	/**
-	 * Record that an entry point stopped on this error: counted every time,
-	 * logged once per entry point and request. Never throws.
+	 * Record that an entry point stopped on this error: counted every time;
+	 * one `error_log` line per entry point and request; one plugin-log post
+	 * per entry point per LOG_THROTTLE_TTL. The post is a database write, and
+	 * a broken calendar stays broken (and the HTML cache bypassed) until
+	 * someone fixes it, so an uncapped post would be written on every
+	 * catalogue view. Never throws.
 	 *
 	 * @param string               $entry   Entry point name (e.g. 'booking_form_quote').
 	 * @param array<string, mixed> $context Vehicle, booking, path ...
@@ -65,21 +76,27 @@ final class PricingUnavailable extends \RuntimeException {
 			'reason' => $this->getMessage(),
 		) + $context;
 
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- A read error must leave a trace on every request (spec §2); the plugin-log post below is throttled.
+		error_log('MHM Rentiva: pricing calendar could not be read: ' . wp_json_encode($context));
+
 		try {
-			if (class_exists(\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::class)
-				&& \MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error(
+			$throttle = self::LOG_THROTTLE_PREFIX . sanitize_key($entry);
+			if (false !== get_transient($throttle)) {
+				return;
+			}
+			set_transient($throttle, '1', self::LOG_THROTTLE_TTL);
+
+			if (class_exists(\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::class)) {
+				\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error(
 					'Pricing calendar could not be read; no price was given',
 					$context,
 					\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::CATEGORY_BOOKING
-				) > 0
-			) {
-				return;
+				);
 			}
 		} catch (\Throwable $e) {
-			$context['logger'] = get_class($e);
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The plugin logger failed; the line above already holds the error.
+			error_log('MHM Rentiva: pricing calendar log post failed: ' . get_class($e));
 		}
-		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The plugin logger skipped or failed: the read error must still leave a trace (spec §2).
-		error_log('MHM Rentiva: pricing calendar could not be read: ' . wp_json_encode($context));
 	}
 
 	/**

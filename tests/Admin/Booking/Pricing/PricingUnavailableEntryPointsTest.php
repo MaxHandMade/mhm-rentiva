@@ -70,6 +70,7 @@ final class PricingUnavailableEntryPointsTest extends WP_Ajax_UnitTestCase
 		PricingUnavailable::reset_request_state();
 		BookingMeta::reset_edit_availability_verdicts();
 		BookingEditPriceFloor::reset();
+		$this->forget_log_throttles();
 		$_POST = array();
 	}
 
@@ -93,6 +94,7 @@ final class PricingUnavailableEntryPointsTest extends WP_Ajax_UnitTestCase
 		PricingUnavailable::reset_request_state();
 		BookingMeta::reset_edit_availability_verdicts();
 		BookingEditPriceFloor::reset();
+		$this->forget_log_throttles();
 		delete_transient('mhmrentiva_booking_notice_' . get_current_user_id());
 		if (function_exists('WC') && isset(WC()->cart)) {
 			WC()->cart->empty_cart();
@@ -102,6 +104,24 @@ final class PricingUnavailableEntryPointsTest extends WP_Ajax_UnitTestCase
 	}
 
 	// ------------------------------------------------------------- fixtures
+
+	private function forget_log_throttles(): void
+	{
+		foreach (array( 'vehicle_card', 'calendar_view', 'booking_form_quote', 'availability' ) as $entry) {
+			delete_transient(PricingUnavailable::LOG_THROTTLE_PREFIX . $entry);
+		}
+	}
+
+	private function pricing_log_posts(): int
+	{
+		return count(get_posts(array(
+			'post_type'   => \MHMRentiva\Admin\PostTypes\Logs\PostType::TYPE,
+			'post_status' => 'any',
+			'numberposts' => -1,
+			'fields'      => 'ids',
+			's'           => 'Pricing calendar could not be read',
+		)));
+	}
 
 	private function vehicle(string $title): int
 	{
@@ -361,6 +381,43 @@ final class PricingUnavailableEntryPointsTest extends WP_Ajax_UnitTestCase
 
 		$this->assertSame(2, PricingUnavailable::reported_count(), 'Both renders were refused.');
 		$this->assertSame(array( 'vehicle_card' ), PricingUnavailable::logged_entries(), 'One log line for the entry point.');
+	}
+
+	/**
+	 * Review fix: a broken calendar stays broken and the HTML cache is
+	 * bypassed, so the plugin-log post (a database write) is capped at one per
+	 * entry point per 15 minutes, across requests.
+	 */
+	public function test_log_post_is_throttled_per_entry_point_across_requests(): void
+	{
+		$this->corrupt_calendar();
+		$card   = array(
+			'id'    => $this->vehicle_id,
+			'title' => 'Unreadable Sedan',
+		);
+		$before = $this->pricing_log_posts();
+
+		// Two requests inside the window.
+		RvsCardView::from_vehicle($card, array(), array());
+		PricingUnavailable::reset_request_state();
+		RvsCardView::from_vehicle($card, array(), array());
+
+		$this->assertSame($before + 1, $this->pricing_log_posts(), 'One post in the window.');
+		$this->assertNotFalse(get_transient(PricingUnavailable::LOG_THROTTLE_PREFIX . 'vehicle_card'));
+
+		// Another entry point has its own window.
+		PricingUnavailable::reset_request_state();
+		CalendarView::vehicle_card($this->vehicle_id);
+		$this->assertSame($before + 2, $this->pricing_log_posts(), 'calendar_view logs on its own.');
+		delete_transient(PricingUnavailable::LOG_THROTTLE_PREFIX . 'calendar_view');
+
+		// The window ends (transient expired): one more post.
+		delete_transient(PricingUnavailable::LOG_THROTTLE_PREFIX . 'vehicle_card');
+		PricingUnavailable::reset_request_state();
+		RvsCardView::from_vehicle($card, array(), array());
+
+		$this->assertSame($before + 3, $this->pricing_log_posts());
+		$this->assertSame(1, PricingUnavailable::reported_count(), 'The refusal is counted whatever the throttle.');
 	}
 
 	// ----------------------------------------------- customer entry points
