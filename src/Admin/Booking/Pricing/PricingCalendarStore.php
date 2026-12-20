@@ -1,0 +1,239 @@
+<?php
+declare(strict_types=1);
+
+namespace MHMRentiva\Admin\Booking\Pricing;
+
+if (! defined('ABSPATH')) {
+	exit;
+}
+
+/**
+ * The only reader and writer of the pricing calendar option (spec §2, §8.2).
+ *
+ * Reads go straight to the database (no object cache, no alloptions): a
+ * reader stalled on a persistent object cache must not republish an old
+ * value. The decoded result is kept for the rest of the request, per blog,
+ * so a quote, its validation and the cache fingerprint share one read.
+ *
+ * Writes are a single statement each: a byte-exact compare-and-swap UPDATE
+ * on the old raw value, or a plain INSERT when the option does not exist.
+ * There is no lock and nothing to roll back.
+ */
+final class PricingCalendarStore {
+
+	public const OPTION = 'mhmrentiva_pricing_periods';
+	public const FLAG   = 'mhmrentiva_pricing_calendar_migrated';
+
+	/** MySQL ER_DUP_ENTRY. */
+	private const DUPLICATE_KEY = 1062;
+
+	/**
+	 * Blog id => the last successful read.
+	 *
+	 * @var array<int, array{exists: bool, raw: ?string, data: ?array<string, mixed>}>
+	 */
+	private static array $cache = array();
+
+	/**
+	 * The calendar as stored: absent, or a raw value with its decoded shape.
+	 *
+	 * Value ranges are not checked here (the stored value is applied raw).
+	 *
+	 * @return array{exists: bool, raw: ?string, data: ?array<string, mixed>}
+	 * @throws PricingUnavailable 'read' on a database error, 'corrupt' when the
+	 *                            row exists but is not the calendar shape.
+	 */
+	public static function read(): array
+	{
+		$blog_id = get_current_blog_id();
+		if (isset(self::$cache[ $blog_id ])) {
+			return self::$cache[ $blog_id ];
+		}
+
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- The price path must read the stored row, never a cached copy (spec §2); the result is kept per request below.
+		$row = $wpdb->get_row(
+			$wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::OPTION)
+		);
+
+		if (null === $row) {
+			if ('' !== (string) $wpdb->last_error) {
+				throw new PricingUnavailable('read');
+			}
+			$result = array(
+				'exists' => false,
+				'raw'    => null,
+				'data'   => null,
+			);
+		} else {
+			$raw  = (string) $row->option_value;
+			$data = maybe_unserialize($raw);
+			if (! self::is_calendar($data)) {
+				throw new PricingUnavailable('corrupt');
+			}
+			$result = array(
+				'exists' => true,
+				'raw'    => $raw,
+				'data'   => $data,
+			);
+		}
+
+		self::$cache[ $blog_id ] = $result;
+		return $result;
+	}
+
+	/**
+	 * Drop the current blog's request copy.
+	 */
+	public static function forget(): void
+	{
+		unset(self::$cache[ get_current_blog_id() ]);
+	}
+
+	/**
+	 * The revision a client sends back: 'none' for an absent option, else
+	 * the md5 of the raw stored value.
+	 */
+	public static function revision(?string $raw): string
+	{
+		return null === $raw ? 'none' : md5($raw);
+	}
+
+	/**
+	 * Replace the stored value only if it is still byte for byte $old_raw.
+	 *
+	 * The caller handles $new_raw === $old_raw itself (MySQL reports 0 rows
+	 * for an unchanged value, which would read as a conflict).
+	 *
+	 * @return string 'ok' | 'conflict' | 'error'
+	 */
+	public static function compare_and_swap(string $old_raw, string $new_raw): string
+	{
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- A compare-and-swap must be one statement; update_option() reads first and compares under the column collation. Caches are cleared below.
+		$result = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$wpdb->options} SET option_value = %s, autoload = 'no' WHERE option_name = %s AND BINARY option_value = BINARY %s",
+				$new_raw,
+				self::OPTION,
+				$old_raw
+			)
+		);
+
+		if (false === $result) {
+			return 'error';
+		}
+		if (0 === (int) $result) {
+			return 'conflict';
+		}
+
+		self::after_write();
+		return 'ok';
+	}
+
+	/**
+	 * Create the option; never overwrite one that exists.
+	 *
+	 * Only a duplicate-key error (1062, read from the mysqli link) means
+	 * another request created it. When the number cannot be read the failure
+	 * is an error: error text is never matched.
+	 *
+	 * @return string 'ok' | 'exists' | 'error'
+	 */
+	public static function insert(string $new_raw): string
+	{
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- add_option() uses ON DUPLICATE KEY UPDATE (overwrites) and INSERT IGNORE swallows conversion errors; a plain INSERT is the only create-if-absent. Caches are cleared below.
+		$result = $wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
+				self::OPTION,
+				$new_raw
+			)
+		);
+
+		if (false === $result) {
+			// Same as mysqli_errno( $wpdb->dbh ); the property form is the one
+			// BookingMetaReader already uses.
+			$errno = $wpdb->dbh instanceof \mysqli ? (int) $wpdb->dbh->errno : 0;
+			return self::DUPLICATE_KEY === $errno ? 'exists' : 'error';
+		}
+
+		self::after_write();
+		return 'ok';
+	}
+
+	/**
+	 * Clear every copy a later read could otherwise trust.
+	 */
+	private static function after_write(): void
+	{
+		wp_cache_delete(self::OPTION, 'options');
+
+		$notoptions = wp_cache_get('notoptions', 'options');
+		if (is_array($notoptions) && isset($notoptions[ self::OPTION ])) {
+			unset($notoptions[ self::OPTION ]);
+			wp_cache_set('notoptions', $notoptions, 'options');
+		}
+
+		self::forget();
+	}
+
+	/**
+	 * The spec §2 shape, without value ranges.
+	 *
+	 * @param mixed $data
+	 * @phpstan-assert-if-true array<string, mixed> $data
+	 */
+	private static function is_calendar($data): bool
+	{
+		if (! is_array($data)) {
+			return false;
+		}
+		if (! isset($data['version']) || ! is_int($data['version'])) {
+			return false;
+		}
+		if (! isset($data['enabled']) || ! is_bool($data['enabled'])) {
+			return false;
+		}
+		if (! isset($data['base_multiplier']) || ! is_numeric($data['base_multiplier'])) {
+			return false;
+		}
+		if (! isset($data['weekdays']) || ! is_array($data['weekdays'])) {
+			return false;
+		}
+		for ($day = 1; $day <= 7; $day++) {
+			if (! isset($data['weekdays'][ (string) $day ]) || ! is_numeric($data['weekdays'][ (string) $day ])) {
+				return false;
+			}
+		}
+		if (! isset($data['periods']) || ! is_array($data['periods']) || ! array_is_list($data['periods'])) {
+			return false;
+		}
+		foreach ($data['periods'] as $period) {
+			if (! self::is_period($period)) {
+				return false;
+			}
+		}
+		return isset($data['extensions']) && is_array($data['extensions']);
+	}
+
+	/**
+	 * @param mixed $period
+	 */
+	private static function is_period($period): bool
+	{
+		if (! is_array($period)) {
+			return false;
+		}
+		foreach (array( 'id', 'kind', 'start', 'end' ) as $key) {
+			if (! isset($period[ $key ]) || ! is_string($period[ $key ])) {
+				return false;
+			}
+		}
+		if (! in_array($period['kind'], array( 'range', 'special' ), true)) {
+			return false;
+		}
+		return isset($period['multiplier']) && is_numeric($period['multiplier']);
+	}
+}
