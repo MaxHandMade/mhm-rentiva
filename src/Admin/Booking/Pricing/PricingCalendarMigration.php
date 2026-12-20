@@ -63,44 +63,99 @@ final class PricingCalendarMigration {
 	 * the flag, or written by an earlier run whose flag write was lost) is
 	 * never overwritten: the flag is written if it is a readable calendar. A
 	 * flag without an option is left alone (the resolver's explicit default,
-	 * spec §6.7). Never throws: a read or write error returns false and the
-	 * retry lane tries again on a later request.
+	 * spec §6.7).
+	 *
+	 * Never throws (\Throwable included: it runs inside the migrator body and
+	 * on admin_init, plan D12/D14): every failed attempt returns false and
+	 * writes one error log entry with its reason, and the retry lane tries
+	 * again on a later admin page load.
 	 *
 	 * @return bool True when the flag is set (now or before).
 	 */
 	public static function run(): bool
+	{
+		$detail = array();
+		try {
+			$outcome = self::attempt();
+		} catch (\Throwable $e) {
+			$outcome = $e instanceof PricingUnavailable ? 'read_' . $e->getMessage() : 'exception';
+			$detail  = array(
+				'exception' => get_class($e),
+				'message'   => $e->getMessage(),
+			);
+		}
+
+		if (true === $outcome) {
+			return true;
+		}
+
+		self::log_failure($outcome, $detail);
+		return false;
+	}
+
+	/**
+	 * One attempt: true, or the reason it stopped.
+	 *
+	 * @return true|string
+	 * @throws PricingUnavailable From the store reads ('read' | 'corrupt').
+	 */
+	private static function attempt()
 	{
 		if (self::flag_set()) {
 			return true;
 		}
 		self::$attempted[ get_current_blog_id() ] = true;
 
-		try {
-			$stored = PricingCalendarStore::read();
-			if ($stored['exists']) {
-				return self::finish(false);
-			}
-
-			$built  = self::build_from_legacy();
-			$result = PricingCalendarStore::insert(serialize($built)); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- The store compares raw bytes; this is the exact form get_option() would decode.
-
-			if ('error' === $result) {
-				return false;
-			}
-
-			// 'exists': another request created it between the read and the insert.
-			PricingCalendarStore::forget();
-			$stored = PricingCalendarStore::read();
-			if (! $stored['exists'] || ( 'ok' === $result && $stored['data'] !== $built )) {
-				// Never a flag without a calendar behind it (that would be the
-				// explicit default, not the prices of 6.6.2).
-				return false;
-			}
-
-			return self::finish('ok' === $result ? $built : false);
-		} catch (PricingUnavailable $e) {
-			return false;
+		$stored = PricingCalendarStore::read();
+		if ($stored['exists']) {
+			return self::finish(false);
 		}
+
+		$built  = self::build_from_legacy();
+		$result = PricingCalendarStore::insert(serialize($built)); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- The store compares raw bytes; this is the exact form get_option() would decode.
+
+		if ('error' === $result) {
+			return 'insert_error';
+		}
+
+		// 'exists': another request created it between the read and the insert.
+		PricingCalendarStore::forget();
+		$stored = PricingCalendarStore::read();
+		if (! $stored['exists']) {
+			// Never a flag without a calendar behind it (that would be the
+			// explicit default, not the prices of 6.6.2).
+			return 'read_back_missing';
+		}
+		if ('ok' === $result && $stored['data'] !== $built) {
+			return 'read_back_mismatch';
+		}
+
+		return self::finish('ok' === $result ? $built : false);
+	}
+
+	/**
+	 * One error entry per failed attempt. The logger itself must not turn a
+	 * failure into a throw (it reads settings, which may be what failed).
+	 *
+	 * @param array<string, string> $detail
+	 */
+	private static function log_failure(string $reason, array $detail): void
+	{
+		$context = array( 'reason' => $reason ) + $detail;
+		try {
+			if (class_exists(\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::class)) {
+				\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error(
+					'Pricing calendar migration did not finish; it will retry on the next admin page load',
+					$context,
+					\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::CATEGORY_SYSTEM
+				);
+				return;
+			}
+		} catch (\Throwable $e) {
+			$context['logger'] = get_class($e);
+		}
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Last resort when the plugin logger is unavailable or failed.
+		error_log('MHM Rentiva: pricing calendar migration did not finish: ' . wp_json_encode($context));
 	}
 
 	/**
@@ -146,14 +201,15 @@ final class PricingCalendarMigration {
 	 * The verified-target tail: flag, then the one-shot messages.
 	 *
 	 * @param array<string, mixed>|false $migrated The calendar this run wrote, false when it adopted an existing one.
+	 * @return true|string True, or 'flag_write_failed'.
 	 */
-	private static function finish($migrated): bool
+	private static function finish($migrated)
 	{
 		update_option(PricingCalendarStore::FLAG, '1', false);
 		// The resolver keys its copy on the store generation: rebuild from the option.
 		PricingCalendarStore::forget();
 		if (! self::flag_set()) {
-			return false;
+			return 'flag_write_failed';
 		}
 
 		if ('UTC' !== date_default_timezone_get() && false === get_option(self::TZ_NOTICE)) {

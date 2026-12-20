@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Booking\Pricing\PricingCalendar;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
 use MHMRentiva\Admin\Core\Utilities\DatabaseMigrator;
+use MHMRentiva\Admin\PostTypes\Logs\PostType as LogPostType;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Vehicle\Settings\VehiclePricingSettings;
 use MHMRentiva\Tests\Support\LegacyPricingScenarios;
@@ -836,6 +837,170 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 			$src
 		);
 		$this->assertStringContainsString('PricingCalendarNotices::register()', $src);
+	}
+
+	private const FAILURE_LOG = 'Pricing calendar migration did not finish';
+
+	/**
+	 * Failure log entries whose context names $reason.
+	 *
+	 * @return list<\WP_Post>
+	 */
+	private static function failure_logs(string $reason): array
+	{
+		$logs = get_posts(array(
+			'post_type'      => LogPostType::TYPE,
+			'post_status'    => 'any',
+			'posts_per_page' => 100,
+		));
+		return array_values(array_filter(
+			$logs,
+			static fn (\WP_Post $p): bool => str_contains($p->post_title, self::FAILURE_LOG) && str_contains($p->post_content, '"reason": "' . $reason . '"')
+		));
+	}
+
+	private static function all_failure_logs(): int
+	{
+		$logs = get_posts(array(
+			'post_type'      => LogPostType::TYPE,
+			'post_status'    => 'any',
+			'posts_per_page' => 100,
+		));
+		return count(array_filter($logs, static fn (\WP_Post $p): bool => str_contains($p->post_title, self::FAILURE_LOG)));
+	}
+
+	public function test_each_failed_branch_logs_once_with_its_reason(): void
+	{
+		global $wpdb;
+		$suppress = $wpdb->suppress_errors(true);
+		try {
+			// insert_error
+			PricingCalendarFixture::legacy(array());
+			self::new_request();
+			$attempts = 0;
+			$break    = self::break_calendar_insert($attempts);
+			$this->assertFalse(PricingCalendarMigration::run());
+			remove_filter('query', $break);
+			$this->assertCount(1, self::failure_logs('insert_error'));
+
+			// read_back_mismatch
+			PricingCalendarFixture::legacy(array());
+			self::new_request();
+			$other                    = PricingCalendarMigration::build_from_legacy();
+			$other['base_multiplier'] = 9.0;
+			$swap                     = self::corrupt_read_back("'" . esc_sql(serialize($other)) . "'");
+			$this->assertFalse(PricingCalendarMigration::run());
+			remove_filter('query', $swap);
+			$this->assertCount(1, self::failure_logs('read_back_mismatch'));
+
+			// read_corrupt on the read-back
+			PricingCalendarFixture::legacy(array());
+			self::new_request();
+			$swap = self::corrupt_read_back("'garbage'");
+			$this->assertFalse(PricingCalendarMigration::run());
+			remove_filter('query', $swap);
+			$this->assertCount(1, self::failure_logs('read_corrupt'));
+
+			// read_corrupt on an existing row (destination read first)
+			PricingCalendarFixture::legacy(array());
+			add_option(PricingCalendarStore::OPTION, 'not a calendar', '', 'no');
+			self::new_request();
+			$this->assertFalse(PricingCalendarMigration::run());
+			$this->assertCount(2, self::failure_logs('read_corrupt'));
+
+			// read_back_missing (1062 reported, no row behind it)
+			PricingCalendarFixture::legacy(array());
+			self::new_request();
+			$dup = static function (string $query) use ($wpdb): string {
+				if (0 === strpos($query, 'INSERT INTO ') && false !== strpos($query, "'" . PricingCalendarStore::OPTION . "'")) {
+					return "INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES ('siteurl', 'x', 'yes')";
+				}
+				return $query;
+			};
+			add_filter('query', $dup);
+			$this->assertFalse(PricingCalendarMigration::run());
+			remove_filter('query', $dup);
+			$this->assertCount(1, self::failure_logs('read_back_missing'));
+
+			// flag_write_failed
+			PricingCalendarFixture::legacy(array());
+			self::new_request();
+			$hold = static fn($value, $old) => $old;
+			add_filter('pre_update_option_' . PricingCalendarStore::FLAG, $hold, 10, 2);
+			$this->assertFalse(PricingCalendarMigration::run());
+			remove_filter('pre_update_option_' . PricingCalendarStore::FLAG, $hold, 10);
+			$this->assertCount(1, self::failure_logs('flag_write_failed'));
+		} finally {
+			$wpdb->suppress_errors($suppress);
+		}
+
+		$this->assertSame(6, self::all_failure_logs(), 'One entry per failed attempt, nothing else.');
+
+		// A successful run logs nothing.
+		PricingCalendarFixture::legacy(array());
+		self::new_request();
+		$this->assertTrue(PricingCalendarMigration::run());
+		$this->assertTrue(PricingCalendarMigration::run());
+		$this->assertSame(6, self::all_failure_logs());
+	}
+
+	public function test_a_throwable_never_escapes_the_run_the_body_or_admin_init(): void
+	{
+		// \Error from inside the insert.
+		$throw_on_insert = static function (string $query): string {
+			if (0 === strpos($query, 'INSERT INTO ') && false !== strpos($query, "'" . PricingCalendarStore::OPTION . "'")) {
+				throw new \Error('boom on insert');
+			}
+			return $query;
+		};
+		PricingCalendarFixture::legacy(array());
+		self::new_request();
+		add_filter('query', $throw_on_insert);
+		try {
+			$this->assertFalse(PricingCalendarMigration::run());
+		} finally {
+			remove_filter('query', $throw_on_insert);
+		}
+		$this->assertFalse(get_option(PricingCalendarStore::FLAG));
+		$logs = self::failure_logs('exception');
+		$this->assertCount(1, $logs);
+		$this->assertStringContainsString('boom on insert', $logs[0]->post_content);
+
+		// \RuntimeException from a settings/option read before anything is written.
+		$throw_on_flag = static function () {
+			throw new \RuntimeException('boom on flag read');
+		};
+		self::new_request();
+		add_filter('pre_option_' . PricingCalendarStore::FLAG, $throw_on_flag);
+		try {
+			$this->assertFalse(PricingCalendarMigration::run());
+		} finally {
+			remove_filter('pre_option_' . PricingCalendarStore::FLAG, $throw_on_flag);
+		}
+		$this->assertCount(2, self::failure_logs('exception'));
+
+		// The migrator body: the throwable does not cost the stamp.
+		update_option('mhmrentiva_db_version', '4.10.0');
+		self::new_request();
+		add_filter('query', $throw_on_insert);
+		try {
+			DatabaseMigrator::run_migrations();
+			$this->assertSame('4.11.0', get_option('mhmrentiva_db_version'), 'The body still stamps 4.11.0.');
+
+			// The admin_init lane, next request: no throw, still no flag.
+			self::new_request();
+			set_current_screen('dashboard');
+			PricingCalendarMigration::maybe_run_from_hook();
+		} finally {
+			remove_filter('query', $throw_on_insert);
+		}
+		$this->assertFalse(get_option(PricingCalendarStore::FLAG));
+		$this->assertCount(4, self::failure_logs('exception'), 'Body attempt + admin_init attempt.');
+
+		// Cleared: the lane completes.
+		self::new_request();
+		PricingCalendarMigration::maybe_run_from_hook();
+		$this->assertSame('1', get_option(PricingCalendarStore::FLAG));
 	}
 
 	private static function reset_settings_defaults_cache(): void

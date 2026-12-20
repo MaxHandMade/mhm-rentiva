@@ -586,8 +586,10 @@ final class DatabaseMigrator {
 			}
 			// 4.11.0: after the 6.0.0 rename and the settings steps above, so it
 			// reads the legacy pricing settings under their current names.
-			// Unconditional and never throws; a false result is retried by
-			// admin_init (PricingCalendarMigration::maybe_run_from_hook()).
+			// Unconditional; run() catches every \Throwable and logs each failed
+			// attempt, so it cannot skip the index cleanup or the stamp below.
+			// A false result is retried by admin_init
+			// (PricingCalendarMigration::maybe_run_from_hook()).
 			\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::run();
 
 			// Retire the core-table index surface. RetiredIndexes is the single
