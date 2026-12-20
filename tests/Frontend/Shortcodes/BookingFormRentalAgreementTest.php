@@ -9,6 +9,7 @@ use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Admin\Settings\Groups\BookingSettings;
 use MHMRentiva\Tests\Support\WooCommerceOptionSandbox;
 use ReflectionMethod;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use WP_Ajax_UnitTestCase;
 
 /**
@@ -54,12 +55,12 @@ final class BookingFormRentalAgreementTest extends WP_Ajax_UnitTestCase
 		$this->settings = array(
 			'mhmrentiva_rental_deposit_type'        => 'percentage',
 			'mhmrentiva_rental_deposit_rate'        => 20,
-			'mhmrentiva_vehicle_base_price'         => 1.0,
-			'mhmrentiva_vehicle_weekend_multiplier' => 1.0,
 			'mhmrentiva_vehicle_min_rental_days'    => 1,
 			'mhmrentiva_vehicle_max_rental_days'    => 30,
 		);
 		add_filter('pre_option_mhmrentiva_settings', array( $this, 'settings_filter' ));
+		// A migrated site whose calendar charges every day at the daily rate.
+		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
 		add_filter('mhmrentiva_shortcode_html_cache_enabled', '__return_false', 999);
 
 		wp_set_current_user(0);

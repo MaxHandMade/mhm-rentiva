@@ -18,6 +18,7 @@ use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\Remaining\RemainingSchedule;
 use MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use WP_UnitTestCase;
 
 /**
@@ -138,12 +139,13 @@ final class VehicleChangeTest extends WP_UnitTestCase
 		return $vehicle;
 	}
 
+	/**
+	 * A migrated site whose calendar charges Saturday and Sunday at $value and
+	 * every other day at the daily rate.
+	 */
 	private function weekend_multiplier(string $value): void
 	{
-		$settings = get_option(\MHMRentiva\Admin\Settings\Core\SettingsCore::OPTION_NAME, array());
-		$settings = is_array($settings) ? $settings : array();
-		$settings['mhmrentiva_vehicle_weekend_multiplier'] = $value;
-		update_option(\MHMRentiva\Admin\Settings\Core\SettingsCore::OPTION_NAME, $settings);
+		PricingCalendarFixture::set(PricingCalendarFixture::weekend((float) $value));
 	}
 
 	/**

@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Frontend\Account\AccountController;
 use MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use WP_UnitTestCase;
 
 /**
@@ -40,6 +41,8 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 			)
 		);
 		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '300');
+		// A migrated site: every day at the daily rate, Saturday and Sunday at 1.2.
+		PricingCalendarFixture::set(PricingCalendarFixture::weekend(1.2));
 
 		$this->product = $this->ensure_booking_product('100');
 
@@ -251,18 +254,29 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 
 	public function test_checkout_summary_uses_cart_snapshot(): void
 	{
-		// A snapshot at today's price (300 a day, Saturday and Sunday at the
-		// 1.2 weekend rate: 1020; 10% deposit): the cart leaves it as it is.
+		// A snapshot at today's price: 300 a day, Saturday and Sunday at the
+		// 1.2 weekend rate (1020), a child seat at 60 taken twice (120) = 1140;
+		// 10% deposit. The cart re-quotes it, finds the same money and leaves
+		// it as it is.
+		$seat = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_addon', 'post_status' => 'publish', 'post_title' => 'Child seat' ));
+		update_post_meta($seat, 'mhmrentiva_addon_price', '60');
+		update_post_meta($seat, '_mhmrentiva_addon_pricing_type', 'per_booking');
+		update_post_meta($seat, 'mhmrentiva_addon_enabled', '1');
+		update_post_meta($seat, 'mhmrentiva_addon_required', '0');
+		update_post_meta($seat, \MHMRentiva\Admin\Core\MetaKeys::ADDON_MAX_QUANTITY, '2');
 		$this->add_rental(
 			$this->rental_data(
 				array(
-					'total_price'      => 1020.0,
-					'deposit_amount'   => 102.0,
-					'remaining_amount' => 918.0,
+					'total_price'      => 1140.0,
+					'deposit_amount'   => 114.0,
+					'remaining_amount' => 1026.0,
+					'selected_addons'  => array( $seat ),
+					'addon_quantities' => array( $seat => 2 ),
 				)
 			),
-			102.0
+			114.0
 		);
+		$this->assertArrayNotHasKey(WooCommerceBridge::PRICE_UNCONFIRMED, current(WC()->cart->get_cart()), 'Sanity: the snapshot is the current price.');
 
 		$html = $this->checkout_html();
 		$text = self::plain($html);
@@ -276,10 +290,10 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 		$this->assertStringContainsString(self::money(120.0), $text);
 		// The rental row is the total less the add-ons, as the snapshot carries it.
 		$this->assertStringContainsString('Rental, 3 days', $text);
-		$this->assertStringContainsString(self::money(900.0), $text);
 		$this->assertStringContainsString(self::money(1020.0), $text);
-		$this->assertStringContainsString(self::money(102.0), $text, 'Deposit row.');
-		$this->assertStringContainsString(self::money(918.0), $text, 'Due at pickup row.');
+		$this->assertStringContainsString(self::money(1140.0), $text);
+		$this->assertStringContainsString(self::money(114.0), $text, 'Deposit row.');
+		$this->assertStringContainsString(self::money(1026.0), $text, 'Due at pickup row.');
 
 		// The summary reads the snapshot, so it shows what the cart charges: a
 		// new daily price moves the open line (K3 Task 2.7, spec §7) and the
@@ -287,8 +301,8 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '999');
 		WC()->cart->calculate_totals();
 		$moved = self::plain($this->checkout_html());
-		$this->assertStringContainsString(self::money(3396.6), $moved, '999 + 1198.80 + 1198.80.');
-		$this->assertStringNotContainsString(self::money(1020.0), $moved);
+		$this->assertStringContainsString(self::money(3516.6), $moved, '999 + 1198.80 + 1198.80 + the seat 120.');
+		$this->assertStringNotContainsString(self::money(1140.0), $moved);
 	}
 
 	public function test_quote_from_snapshot_maps_the_snapshot(): void

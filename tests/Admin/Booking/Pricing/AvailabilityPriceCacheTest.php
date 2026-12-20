@@ -11,14 +11,15 @@ use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
 use MHMRentiva\Admin\Core\ShortcodeServiceProvider;
 use MHMRentiva\Admin\Frontend\Shortcodes\Account\UserDashboard;
 use MHMRentiva\Admin\Frontend\Shortcodes\Core\AbstractShortcode;
-use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use ReflectionMethod;
 use WP_UnitTestCase;
 
 /**
  * PR 0: the availability answer is cached with its total price. Turning the
- * season multiplier on must not keep serving the old total.
+ * season multiplier on must not keep serving the old total. Since K3 the
+ * season switch lives in the pricing calendar, so the two "saves" below are
+ * calendar writes on a migrated site.
  *
  * K3 Task 2.7: the fingerprint carries the pricing calendar (spec §7,
  * §11.12) and a calendar save can retire every shortcode's cached HTML.
@@ -40,25 +41,16 @@ final class AvailabilityPriceCacheTest extends WP_UnitTestCase
 		parent::tearDown();
 	}
 
+	/**
+	 * A calendar write: the 6.6.2 default seasons (summer 1.3), weekend 1.2,
+	 * the season switch as given.
+	 */
 	private function save(bool $season): void
 	{
-		$input = array(
-			'current_active_tab'                    => 'vehicle',
-			'mhmrentiva_vehicle_base_price'         => '1.0',
-			'mhmrentiva_vehicle_weekend_multiplier' => '1.2',
-			'vehicle_pricing'                       => array(
-				'seasonal_multipliers' => array(
-					'summer' => array( 'multiplier' => '1.3' ),
-				),
-			),
-		);
-		if ($season) {
-			$input['mhmrentiva_vehicle_seasonal_pricing'] = '1';
-		}
-		update_option('mhmrentiva_settings', SettingsSanitizer::sanitize($input));
+		PricingCalendarFixture::set(PricingCalendarFixture::default_seasons($season));
 	}
 
-	public function test_saving_pricing_settings_refreshes_cached_total(): void
+	public function test_saving_the_pricing_calendar_refreshes_cached_total(): void
 	{
 		$vehicle_id = self::factory()->post->create(array(
 			'post_type'   => 'mhmrentiva_vehicle',

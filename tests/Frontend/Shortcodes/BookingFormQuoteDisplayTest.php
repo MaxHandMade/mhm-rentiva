@@ -6,10 +6,10 @@ namespace MHMRentiva\Tests\Frontend\Shortcodes;
 
 use MHMRentiva\Admin\Frontend\Shortcodes\BookingForm;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
-use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use MHMRentiva\Tests\Support\WooCommerceOptionSandbox;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use WP_Ajax_UnitTestCase;
 
 /**
@@ -45,17 +45,9 @@ final class BookingFormQuoteDisplayTest extends WP_Ajax_UnitTestCase
 		));
 		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '1000');
 
-		update_option('mhmrentiva_settings', SettingsSanitizer::sanitize(array(
-			'current_active_tab'                    => 'vehicle',
-			'mhmrentiva_vehicle_base_price'         => '1.0',
-			'mhmrentiva_vehicle_weekend_multiplier' => '1.2',
-			'mhmrentiva_vehicle_seasonal_pricing'   => '1',
-			'vehicle_pricing'                       => array(
-				'seasonal_multipliers' => array(
-					'summer' => array( 'multiplier' => '1.3' ),
-				),
-			),
-		)));
+		// A migrated site: the 6.6.2 default seasons (summer 1.3) switched on,
+		// Saturday and Sunday at 1.2.
+		PricingCalendarFixture::set(PricingCalendarFixture::default_seasons(true));
 
 		$this->sandbox_option('woocommerce_calc_taxes', 'yes');
 		$this->sandbox_option('woocommerce_prices_include_tax', 'no');

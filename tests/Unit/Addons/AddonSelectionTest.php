@@ -10,6 +10,7 @@ use MHMRentiva\Admin\Booking\Pricing\RentalPricing;
 use MHMRentiva\Admin\Core\MetaKeys;
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use WP_UnitTestCase;
 
 /**
@@ -133,7 +134,8 @@ final class AddonSelectionTest extends WP_UnitTestCase
 
 	public function test_deposit_follows_quantities(): void
 	{
-		update_option('mhmrentiva_settings', SettingsSanitizer::sanitize(array( 'current_active_tab' => 'vehicle', 'mhmrentiva_vehicle_base_price' => '1.0', 'mhmrentiva_vehicle_weekend_multiplier' => '1.0' )));
+		update_option('mhmrentiva_settings', SettingsSanitizer::sanitize(array( 'current_active_tab' => 'vehicle' )));
+		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
 		$settings                                   = get_option('mhmrentiva_settings');
 		$settings['mhmrentiva_rental_deposit_type'] = 'percentage';
 		$settings['mhmrentiva_rental_deposit_rate'] = 10;

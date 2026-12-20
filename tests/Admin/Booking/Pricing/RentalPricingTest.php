@@ -24,7 +24,9 @@ use WP_UnitTestCase;
  * PR 0 -- the one rental pricing computation.
  *
  * 2026-07-13 is a Monday; 2026-07-18 a Saturday. Both fall in the default
- * summer season (June-August).
+ * summer season (June-August). Every test states the calendar it prices
+ * against (PricingCalendarFixture); settings() writes the 6.6.2 settings,
+ * which price nothing once the site is migrated.
  *
  * @covers \MHMRentiva\Admin\Booking\Pricing\RentalPricing
  */
@@ -45,7 +47,9 @@ final class RentalPricingTest extends WP_UnitTestCase
 			'post_status' => 'publish',
 		));
 		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '1000');
-		$this->settings();
+		// A migrated site: the 6.6.2 default seasons with the switch off and
+		// the default weekend surcharge 1.2 (the old settings() fixture).
+		PricingCalendarFixture::set(PricingCalendarFixture::default_seasons(false));
 	}
 
 	public function tearDown(): void
@@ -79,6 +83,26 @@ final class RentalPricingTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * The setUp() calendar with the season switch on.
+	 */
+	private static function seasons_on(): void
+	{
+		PricingCalendarFixture::set(PricingCalendarFixture::default_seasons(true));
+	}
+
+	/**
+	 * The setUp() calendar with another base multiplier.
+	 */
+	private static function base(float $multiplier): void
+	{
+		$calendar                    = PricingCalendarFixture::default_seasons(false);
+		$calendar['base_multiplier'] = $multiplier;
+		PricingCalendarFixture::set($calendar);
+	}
+
+	/**
+	 * The 6.6.2 pricing settings (legacy; read only by the migration).
+	 *
 	 * @param array<string, mixed> $overrides
 	 */
 	private function settings(array $overrides = array()): void
@@ -126,7 +150,7 @@ final class RentalPricingTest extends WP_UnitTestCase
 
 	public function test_weekend_day_uses_multiplier_after_season(): void
 	{
-		$this->settings(array( 'mhmrentiva_vehicle_seasonal_pricing' => '1' ));
+		self::seasons_on();
 
 		// Friday -> Sunday: Friday 1300, Saturday 1300 x 1.2 = 1560.
 		$quote = RentalPricing::quote_for_days($this->vehicle_id, 2, self::ts('2026-07-17 07:00:00'));
@@ -139,7 +163,7 @@ final class RentalPricingTest extends WP_UnitTestCase
 
 	public function test_base_multiplier_applies_when_positive(): void
 	{
-		$this->settings(array( 'mhmrentiva_vehicle_base_price' => '1.5' ));
+		self::base(1.5);
 
 		$quote = RentalPricing::quote($this->vehicle_id, self::ts(self::MONDAY), self::ts(self::THURSDAY));
 
@@ -150,10 +174,10 @@ final class RentalPricingTest extends WP_UnitTestCase
 	public function test_non_positive_stored_base_multiplier_is_ignored(): void
 	{
 		// The sanitizer clamps to >= 0.1; a raw 0 can only come from an older
-		// stored option. It must not zero every price.
-		$settings                                  = get_option('mhmrentiva_settings');
-		$settings['mhmrentiva_vehicle_base_price'] = 0;
-		update_option('mhmrentiva_settings', $settings);
+		// stored option, which the migration carries raw
+		// (PricingCalendarMigrationTest::test_raw_values_kept_6_0_and_0_05).
+		// It must not zero every price.
+		self::base(0.0);
 
 		$quote = RentalPricing::quote($this->vehicle_id, self::ts(self::MONDAY), self::ts(self::THURSDAY));
 
@@ -169,7 +193,7 @@ final class RentalPricingTest extends WP_UnitTestCase
 
 	public function test_season_on_applies_season_multiplier(): void
 	{
-		$this->settings(array( 'mhmrentiva_vehicle_seasonal_pricing' => '1' ));
+		self::seasons_on();
 
 		$quote = RentalPricing::quote($this->vehicle_id, self::ts(self::MONDAY), self::ts(self::THURSDAY));
 
@@ -178,7 +202,7 @@ final class RentalPricingTest extends WP_UnitTestCase
 
 	public function test_no_start_date_charges_every_day_at_base_rate(): void
 	{
-		$this->settings(array( 'mhmrentiva_vehicle_seasonal_pricing' => '1' ));
+		self::seasons_on();
 
 		$quote = RentalPricing::quote_for_days($this->vehicle_id, 3, 0);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Admin\Booking\Helpers;
 
 use MHMRentiva\Admin\Booking\Helpers\Util;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use WP_UnitTestCase;
 
 /**
@@ -38,6 +39,9 @@ final class WeekendPricingBreakdownTest extends WP_UnitTestCase
 			'post_status' => 'publish',
 		));
 		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', 2800);
+
+		// A migrated site with the 6.6.2 default weekend surcharge (1.2).
+		PricingCalendarFixture::set(PricingCalendarFixture::weekend(1.2));
 	}
 
 	/**

@@ -7,6 +7,7 @@ namespace MHMRentiva\Tests\Frontend\Shortcodes;
 use MHMRentiva\Admin\Frontend\Shortcodes\BookingForm;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 use MHMRentiva\Tests\Support\WooCommerceOptionSandbox;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use WP_Ajax_UnitTestCase;
 
 /**
@@ -48,6 +49,8 @@ final class BookingFormDepositRateTest extends WP_Ajax_UnitTestCase
 
 		$this->sandbox_option('woocommerce_calc_taxes', 'no');
 		wp_set_current_user(0);
+		// A migrated site whose calendar charges every day at the daily rate.
+		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
 	}
 
 	public function tearDown(): void
@@ -67,8 +70,6 @@ final class BookingFormDepositRateTest extends WP_Ajax_UnitTestCase
 			array(
 				'mhmrentiva_rental_deposit_type'        => $type,
 				'mhmrentiva_rental_deposit_rate'        => $rate,
-				'mhmrentiva_vehicle_base_price'         => 1.0,
-				'mhmrentiva_vehicle_weekend_multiplier' => 1.0,
 			)
 		);
 	}

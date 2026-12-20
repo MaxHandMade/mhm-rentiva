@@ -7,6 +7,7 @@ use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\Frontend\Shortcodes\Card\RvsCardView;
 use MHMRentiva\Admin\Frontend\Shortcodes\Card\VehicleCardLinks;
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use WP_UnitTestCase;
 
 /**
@@ -32,17 +33,10 @@ final class RvsCardViewTest extends WP_UnitTestCase
 		update_post_meta($this->vehicle_id, '_mhmrentiva_transmission', 'auto');
 		update_post_meta($this->vehicle_id, '_mhmrentiva_fuel_type', 'hybrid');
 
-		update_option('mhmrentiva_settings', SettingsSanitizer::sanitize(array(
-			'current_active_tab'                    => 'vehicle',
-			'mhmrentiva_vehicle_base_price'         => '1.0',
-			'mhmrentiva_vehicle_weekend_multiplier' => '1.2',
-			'mhmrentiva_vehicle_seasonal_pricing'   => '1',
-			'vehicle_pricing'                       => array(
-				'seasonal_multipliers' => array(
-					'summer' => array( 'multiplier' => '1.3' ),
-				),
-			),
-		)));
+		// A migrated site: the 6.6.2 default seasons (summer 1.3) switched on,
+		// Saturday and Sunday at 1.2.
+		PricingCalendarFixture::set(PricingCalendarFixture::default_seasons(true));
+		update_option('mhmrentiva_settings', SettingsSanitizer::sanitize(array( 'current_active_tab' => 'vehicle' )));
 		$settings                                                  = get_option('mhmrentiva_settings');
 		$settings['mhmrentiva_rental_deposit_type']                = 'percentage';
 		$settings['mhmrentiva_rental_deposit_rate']                = 10;

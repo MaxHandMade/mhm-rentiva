@@ -68,6 +68,42 @@ final class PricingCalendarFixture
 	}
 
 	/**
+	 * neutral() with Saturday and Sunday at $multiplier (the 6.6.2 weekend
+	 * surcharge as the migration writes it; 6.6.2's default was 1.2).
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function weekend(float $multiplier): array
+	{
+		$calendar                  = self::neutral();
+		$calendar['weekdays']['6'] = $multiplier;
+		$calendar['weekdays']['7'] = $multiplier;
+
+		return $calendar;
+	}
+
+	/**
+	 * The calendar the migration writes for a 6.6.2 site that kept the four
+	 * default seasons (spring 1.0, summer 1.3, autumn 1.1, winter 0.8), base
+	 * 1.0 and the given weekend multiplier, with the season switch as given.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function default_seasons(bool $enabled, float $weekend = 1.2): array
+	{
+		$calendar            = self::weekend($weekend);
+		$calendar['enabled'] = $enabled;
+		$calendar['periods'] = array(
+			array( 'id' => 'p_0539cd1c', 'kind' => 'range', 'name' => 'Spring', 'preset' => 'spring', 'part' => 1, 'start' => '03-01', 'end' => '05-31', 'multiplier' => 1.0 ),
+			array( 'id' => 'p_eb392658', 'kind' => 'range', 'name' => 'Summer', 'preset' => 'summer', 'part' => 1, 'start' => '06-01', 'end' => '08-31', 'multiplier' => 1.3 ),
+			array( 'id' => 'p_8d2442e9', 'kind' => 'range', 'name' => 'Autumn', 'preset' => 'autumn', 'part' => 1, 'start' => '09-01', 'end' => '11-30', 'multiplier' => 1.1 ),
+			array( 'id' => 'p_1517d8e6', 'kind' => 'range', 'name' => 'Winter', 'preset' => 'winter', 'part' => 1, 'start' => '12-01', 'end' => '02-29', 'multiplier' => 0.8 ),
+		);
+
+		return $calendar;
+	}
+
+	/**
 	 * A not-yet-migrated site: the legacy keys of `mhmrentiva_settings` become
 	 * exactly $settings (a legacy key missing from $settings is unsaved), every
 	 * other settings key is kept, and the calendar option and flag are gone.
