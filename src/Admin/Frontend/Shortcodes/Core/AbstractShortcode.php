@@ -987,6 +987,25 @@ abstract class AbstractShortcode {
 	}
 
 	/**
+	 * Retire the cached HTML of every registered shortcode built on this class.
+	 *
+	 * A price change (the pricing calendar, a vehicle's own period prices)
+	 * is not part of the HTML cache key (get_cache_key()), so the saver calls
+	 * this: each shortcode's version stamp is deleted and its old entries
+	 * expire unread. A registered class that is not an AbstractShortcode
+	 * (Account\UserDashboard) has no cleanup() and caches nothing here; it is
+	 * skipped.
+	 */
+	public static function flush_all_html_caches(): void
+	{
+		foreach (\MHMRentiva\Admin\Core\ShortcodeServiceProvider::registered_classes() as $class) {
+			if (is_subclass_of($class, self::class)) {
+				$class::cleanup();
+			}
+		}
+	}
+
+	/**
 	 * Shortcode cleanup (cache invalidation)
 	 */
 	public static function cleanup(): void

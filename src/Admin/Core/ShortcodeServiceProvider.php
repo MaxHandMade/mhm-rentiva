@@ -392,6 +392,30 @@ final class ShortcodeServiceProvider {
 	}
 
 	/**
+	 * The class of every shortcode in the registry (Lite's own plus whatever
+	 * `mhmrentiva_shortcodes` adds), once each.
+	 *
+	 * @return list<string>
+	 */
+	public static function registered_classes(): array
+	{
+		$classes = array();
+		foreach (self::instance()->get_registry() as $shortcodes) {
+			if (! is_array($shortcodes)) {
+				continue;
+			}
+			foreach ($shortcodes as $config) {
+				$class = is_array($config) ? ( $config['class'] ?? '' ) : '';
+				if (is_string($class) && '' !== $class) {
+					$classes[] = $class;
+				}
+			}
+		}
+
+		return array_values(array_unique($classes));
+	}
+
+	/**
 	 * Returns grouped shortcode data for UI/Admin use
 	 *
 	 * @return array
