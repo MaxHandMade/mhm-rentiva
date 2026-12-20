@@ -1589,6 +1589,10 @@ final class BookingForm extends AbstractShortcode {
 			// ⭐ No payment gateway available
 			// This code should not be reached if a payment gateway is active (should be handled above)
 			return self::failed(__('No payment gateway is available. Please contact the site administrator.', 'mhm-rentiva'));
+		} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+			// The pricing calendar cannot be read: no price, so nothing is sold (spec §2).
+			$e->report('booking_form_submit', array( 'vehicle_id' => $req->int('vehicle_id') ));
+			return self::failed(\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message());
 		} catch (\InvalidArgumentException $e) {
 			return self::failed($e->getMessage());
 		} catch (\Exception $e) {
@@ -1781,6 +1785,10 @@ final class BookingForm extends AbstractShortcode {
 			$response_data['location_name'] = null !== $location ? (string) $location->name : '';
 
 			return self::succeeded($response_data);
+		} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+			// The pricing calendar cannot be read: no price, so nothing is sold (spec §2).
+			$e->report('booking_form_quote', array( 'vehicle_id' => $req->int('vehicle_id') ));
+			return self::failed(\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message());
 		} catch (\InvalidArgumentException $e) {
 			return self::failed($e->getMessage());
 		} catch (\Exception $e) {
@@ -2050,6 +2058,10 @@ final class BookingForm extends AbstractShortcode {
 			}
 
 			return $result['ok'] ? self::succeeded($result) : self::refused($result);
+		} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+			// The pricing calendar cannot be read: no price, so nothing is sold (spec §2).
+			$e->report('booking_form_availability', array( 'vehicle_id' => $req->int('vehicle_id') ));
+			return self::failed(\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message());
 		} catch (\InvalidArgumentException $e) {
 			return self::failed($e->getMessage());
 		} catch (\Exception $e) {

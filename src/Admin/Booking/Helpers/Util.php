@@ -400,22 +400,34 @@ final class Util {
 	/**
 	 * The "free" answer: days and price for the window.
 	 *
+	 * Availability is not a price path (plan D14 (2)): when the pricing
+	 * calendar cannot be read the answer stays "free" without `total_price`
+	 * and carries `price_unavailable` instead. The entry point that sells
+	 * prices again and stops there.
+	 *
 	 * @return array<string, mixed>
 	 */
 	private static function available_result(int $vehicle_id, int $start_ts, int $end_ts): array
 	{
-		$days = self::rental_days($start_ts, $end_ts);
-
-		return array(
+		$days   = self::rental_days($start_ts, $end_ts);
+		$result = array(
 			'ok'            => true,
 			'code'          => 'ok',
 			'message'       => (string) self::availability_message('ok'),
 			'days'          => $days,
 			'price_per_day' => \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::get_price_per_day($vehicle_id),
-			'total_price'   => self::total_price($vehicle_id, $days, $start_ts),
 			'start_ts'      => $start_ts,
 			'end_ts'        => $end_ts,
 		);
+
+		try {
+			$result['total_price'] = self::total_price($vehicle_id, $days, $start_ts);
+		} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+			$e->report('availability', array( 'vehicle_id' => $vehicle_id ));
+			$result['price_unavailable'] = true;
+		}
+
+		return $result;
 	}
 
 	/**
@@ -495,9 +507,13 @@ final class Util {
 
 		// The cache holds one answer per vehicle and window for every visitor,
 		// so it holds no words: the message is written in the reader's language.
-		$cached = $result;
-		unset($cached['message']);
-		\MHMRentiva\Admin\Booking\Helpers\Cache::setAvailability($vehicle_id, $start_ts, $end_ts, $cached);
+		// An answer without its price (calendar unreadable) is not kept: the
+		// next reader may be able to price it.
+		if (empty($result['price_unavailable'])) {
+			$cached = $result;
+			unset($cached['message']);
+			\MHMRentiva\Admin\Booking\Helpers\Cache::setAvailability($vehicle_id, $start_ts, $end_ts, $cached);
+		}
 
 		return $result;
 	}
@@ -700,6 +716,7 @@ final class Util {
 			}
 		}
 
+		$price_unavailable = false;
 		foreach ($available_vehicles as $vehicle) {
 			// Availability check for this vehicle
 			$has_overlap = self::has_overlap($vehicle->ID, $start_ts, $end_ts);
@@ -709,7 +726,17 @@ final class Util {
 				$price_per_day = (float) ( $vehicle_meta[ $vehicle->ID ]['_mhmrentiva_price_per_day'] ?? 0 );
 				// The rental the booking would charge (pricing calendar, base
 				// and weekday multipliers), not daily price x days (K3 §9).
-				$total_price = \MHMRentiva\Admin\Booking\Pricing\RentalPricing::quote_for_days( (int) $vehicle->ID, $days, $start_ts)->rental_amount;
+				// A calendar that cannot be read leaves the suggestion without its
+				// total (D14 (2): suggesting a free car gives no price).
+				$total_price = null;
+				if (! $price_unavailable) {
+					try {
+						$total_price = \MHMRentiva\Admin\Booking\Pricing\RentalPricing::quote_for_days( (int) $vehicle->ID, $days, $start_ts)->rental_amount;
+					} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+						$e->report('alternatives', array( 'vehicle_id' => $original_vehicle_id ));
+						$price_unavailable = true;
+					}
+				}
 
 				// Extract vehicle features from batch results
 				$features_raw = $vehicle_meta[ $vehicle->ID ]['_mhmrentiva_features'] ?? '';
@@ -754,7 +781,7 @@ final class Util {
 					$vehicle_location
 				);
 
-				$alternatives[] = array(
+				$alternative = array(
 					'id'               => $vehicle->ID,
 					'title'            => $vehicle->post_title,
 					'excerpt'          => $vehicle->post_excerpt,
@@ -769,6 +796,11 @@ final class Util {
 					'image'            => get_the_post_thumbnail_url($vehicle->ID, 'medium'),
 					'currency_symbol'  => \MHMRentiva\Admin\Core\CurrencyHelper::get_currency_symbol(),
 				);
+				if (null === $total_price) {
+					unset($alternative['total_price']);
+					$alternative['price_unavailable'] = true;
+				}
+				$alternatives[] = $alternative;
 			}
 		}
 

@@ -249,6 +249,9 @@ abstract class AbstractShortcode {
 				}
 			}
 
+			// A render that could not price (calendar unreadable) is not cached:
+			// the message must not outlive the error (spec §2).
+			$unpriced_before = \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::reported_count();
 			if ($flagged) {
 				++self::$rvs_shell_depth;
 			}
@@ -289,7 +292,7 @@ abstract class AbstractShortcode {
 			}
 
 			// Performance: Cache HTML (now stores the already-minified output)
-			if (! $is_preview) {
+			if (! $is_preview && \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::reported_count() === $unpriced_before) {
 				static::cache_html($cache_key, $html);
 			}
 

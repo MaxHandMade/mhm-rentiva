@@ -42,6 +42,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * (iv)  the booking is in a refund status and the total rises -- "Process
  *       remaining" is not offered there, so the difference could not be taken.
  *
+ * A pricing calendar that cannot be read (PricingUnavailable) gives no new
+ * price at all, and is refused the same way.
+ *
  * Asked once per booking per request: both savers (BookingEditMetaBox at 5,
  * BookingMeta::save_meta at 10) and a nested save_post (the title update) see
  * the same answer, read before anything was written.
@@ -339,16 +342,25 @@ final class BookingEditPriceFloor {
 
 		// The same mode recalculate_booking_costs() prices with, so an unchanged
 		// booking compares equal to its stored total.
-		$quote = BookingMeta::quote_total(
-			$post_id,
-			$vehicle_id > 0 ? $vehicle_id : (int) get_post_meta( $post_id, '_mhmrentiva_vehicle_id', true ),
-			$pickup_date,
-			$pickup_time,
-			$dropoff_date,
-			$dropoff_time,
-			$selection,
-			$collected > 0 || 'full' === $type ? 'full' : 'deposit'
-		);
+		// A pricing calendar that cannot be read gives no new price: the price
+		// inputs stay as stored, like every refusal here (spec §2). Asked
+		// before anything is written, so the guard and the re-pricing after
+		// it see the stored window and never read the calendar again.
+		try {
+			$quote = BookingMeta::quote_total(
+				$post_id,
+				$vehicle_id > 0 ? $vehicle_id : (int) get_post_meta( $post_id, '_mhmrentiva_vehicle_id', true ),
+				$pickup_date,
+				$pickup_time,
+				$dropoff_date,
+				$dropoff_time,
+				$selection,
+				$collected > 0 || 'full' === $type ? 'full' : 'deposit'
+			);
+		} catch ( \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e ) {
+			$e->report( 'booking_edit', array( 'booking_id' => $post_id ) );
+			return __( 'The pricing calendar cannot be read, so the vehicle, dates and add-ons were not changed. Please try again.', 'mhm-rentiva' );
+		}
 		if ( null === $quote ) {
 			return '';
 		}

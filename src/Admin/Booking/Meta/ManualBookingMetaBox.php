@@ -15,6 +15,8 @@ use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Rules\RuleOverride;
+use MHMRentiva\Admin\Booking\Pricing\PricingCalendar;
+use MHMRentiva\Admin\Booking\Pricing\PricingUnavailable;
 
 
 
@@ -765,6 +767,21 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 	}
 
 	/**
+	 * Answer an AJAX request the pricing calendar could not price: the admin
+	 * message, code `pricing_unavailable`, nothing written. Logged once.
+	 */
+	private static function refuse_unpriced(PricingUnavailable $e, string $entry, int $vehicle_id): void
+	{
+		$e->report($entry, array( 'vehicle_id' => $vehicle_id ));
+		wp_send_json_error(
+			array(
+				'code'    => 'pricing_unavailable',
+				'message' => esc_html(PricingUnavailable::admin_message()),
+			)
+		);
+	}
+
+	/**
 	 * AJAX: Price calculation
 	 */
 	public static function ajax_calculate_price(): void
@@ -803,16 +820,23 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 		$days     = Util::rental_days($start_ts, $end_ts);
 
 		// The rental duration rule does not refuse a quote: the operator sees
-		// it and may still create the booking with the override box.
-		$rule         = Util::validate_rental_duration(
-			$start_ts,
-			$end_ts,
-			$vehicle_id,
-			array(
-				'path'       => 'admin',
-				'booking_id' => null,
-			)
-		);
+		// it and may still create the booking with the override box. The rule
+		// and the price read the pricing calendar; one that cannot be read
+		// stops the quote (spec §2).
+		try {
+			$rule = Util::validate_rental_duration(
+				$start_ts,
+				$end_ts,
+				$vehicle_id,
+				array(
+					'path'       => 'admin',
+					'booking_id' => null,
+				)
+			);
+		} catch (PricingUnavailable $e) {
+			self::refuse_unpriced($e, 'manual_booking_quote', $vehicle_id);
+			return;
+		}
 		$rule_warning = is_wp_error($rule) ? $rule->get_error_message() : null;
 
 		// Availability check: the operator's -- bookings only, from the database.
@@ -833,18 +857,22 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 		$selection     = \MHMRentiva\Admin\Addons\AddonSelection::from_input($posted_addons, $posted_qty);
 
 		// Calculate deposit (including addons and their quantities)
-		$deposit_result = DepositCalculator::calculate_booking_deposit($vehicle_id, $days, $payment_type, $selection->ids(), $start_ts, $selection->quantities());
-		$addon_total    = (float) ( $deposit_result['addon_total'] ?? 0 );
+		try {
+			$deposit_result = DepositCalculator::calculate_booking_deposit($vehicle_id, $days, $payment_type, $selection->ids(), $start_ts, $selection->quantities());
+			// Itemised vehicle total. Without this the screen printed "Daily
+			// Price: 2800" beside "Vehicle Total: 6720" for a two-day booking and
+			// left the operator to guess where the other 1120 came from -- it is
+			// the weekend surcharge, which nothing on the screen mentioned.
+			$breakdown = Util::price_breakdown($vehicle_id, $days, $start_ts);
+		} catch (PricingUnavailable $e) {
+			self::refuse_unpriced($e, 'manual_booking_quote', $vehicle_id);
+			return;
+		}
+		$addon_total = (float) ( $deposit_result['addon_total'] ?? 0 );
 
 		if (! $deposit_result['success']) {
 			wp_send_json_error(array( 'message' => esc_html__('Price could not be calculated.', 'mhm-rentiva') ));
 		}
-
-		// Itemised vehicle total. Without this the screen printed "Daily
-		// Price: 2800" beside "Vehicle Total: 6720" for a two-day booking and
-		// left the operator to guess where the other 1120 came from -- it is
-		// the weekend surcharge, which nothing on the screen mentioned.
-		$breakdown = Util::price_breakdown($vehicle_id, $days, $start_ts);
 
 		wp_send_json_success(
 			array(
@@ -1011,15 +1039,25 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 
 		// The rental duration rule, before any account is created: refused
 		// unless the operator ticked the override box (noted once saved).
-		$rule = Util::validate_rental_duration(
-			$start_ts,
-			$end_ts,
-			$vehicle_id,
-			array(
-				'path'       => 'admin',
-				'booking_id' => null,
-			)
-		);
+		// The pricing calendar is read here first, before anything is
+		// written: one that cannot be read refuses the booking now rather
+		// than after the customer account below (spec §2). The read is kept
+		// for the request, so the price further down uses the same one.
+		try {
+			PricingCalendar::current();
+			$rule = Util::validate_rental_duration(
+				$start_ts,
+				$end_ts,
+				$vehicle_id,
+				array(
+					'path'       => 'admin',
+					'booking_id' => null,
+				)
+			);
+		} catch (PricingUnavailable $e) {
+			self::refuse_unpriced($e, 'manual_booking_create', $vehicle_id);
+			return;
+		}
 		if (is_wp_error($rule) && ! $rules_override) {
 			wp_send_json_error(
 				array(
@@ -1156,7 +1194,12 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 		$selected_addons = $selection->ids();
 
 		// Deposit calculation (same as BookingForm.php)
-		$deposit_result = DepositCalculator::calculate_booking_deposit($vehicle_id, $days, $payment_type, $selected_addons, $start_ts, $selection->quantities());
+		try {
+			$deposit_result = DepositCalculator::calculate_booking_deposit($vehicle_id, $days, $payment_type, $selected_addons, $start_ts, $selection->quantities());
+		} catch (PricingUnavailable $e) {
+			self::refuse_unpriced($e, 'manual_booking_create', $vehicle_id);
+			return;
+		}
 
 		if (! $deposit_result['success']) {
 			wp_send_json_error(array( 'message' => esc_html__('Price could not be calculated.', 'mhm-rentiva') ));

@@ -66,6 +66,7 @@ final class RvsCardView {
 		$link_dates = array_merge($dates, array( 'pickup_location' => null !== $point ? (string) $point->id : '' ));
 
 		$booked = isset($extra['booked']) && is_array($extra['booked']) ? self::booked($vehicle_id, $extra['booked']) : null;
+		$price  = self::price($vehicle_id, $dates);
 
 		return array(
 			'id'          => $vehicle_id,
@@ -94,7 +95,7 @@ final class RvsCardView {
 			'description' => self::toggle($atts, 'show_description', array(), false) ? (string) ( $vehicle['excerpt'] ?? '' ) : '',
 			'specs'       => self::specs($vehicle_id, (array) ( $vehicle['features'] ?? array() ), (int) ( $atts['max_features'] ?? 0 )),
 			'terms'       => self::terms($vehicle_id),
-			'price'       => self::price($vehicle_id, $dates),
+			'price'       => $price,
 			'available'   => $available,
 			// The status badge is its own setting (show_availability_status, default
 			// off); `show_availability` is not read, as on the old card.
@@ -104,10 +105,12 @@ final class RvsCardView {
 			'booking'     => array(
 				// A transfer-only vehicle is not offered for rental (favourites can
 				// hold one): no rental booking button, as on the old card.
-				'show'  => $on('show_booking_button', 'show_book_button', 'show_booking_btn')
+				'show'     => $on('show_booking_button', 'show_book_button', 'show_booking_btn')
 					&& ( $vehicle_id <= 0 || VehicleDataHelper::allows_service($vehicle_id, 'rental') ),
-				'url'   => VehicleCardLinks::booking_url($vehicle, $atts, $link_dates),
-				'label' => $available ? self::booking_label($atts) : __('Unavailable', 'mhm-rentiva'),
+				'url'      => VehicleCardLinks::booking_url($vehicle, $atts, $link_dates),
+				'label'    => $available ? self::booking_label($atts) : __('Unavailable', 'mhm-rentiva'),
+				// No price (calendar unreadable): no booking from this card.
+				'disabled' => ! empty($price['unavailable']),
 			),
 			'favorite'    => array(
 				'show'   => $on('show_favorite_button', 'show_favorite_btn', 'show_favorite'),
@@ -354,26 +357,54 @@ final class RvsCardView {
 
 	/**
 	 * Period total with a date range, daily price without; nothing invented
-	 * for a vehicle without a price.
+	 * for a vehicle without a price, nor when the pricing calendar cannot be
+	 * read (`unavailable`: the customer message instead, spec §2).
 	 *
 	 * @param array<string, string> $dates
-	 * @return array{has_price: bool, is_total: bool, primary_html: string, suffix: string, secondary: string, required_note: string, days: int}
+	 * @return array{has_price: bool, is_total: bool, primary_html: string, suffix: string, secondary: string, required_note: string, days: int, unavailable: bool}
 	 */
 	private static function price(int $vehicle_id, array $dates): array
 	{
 		$daily = VehicleDataHelper::get_price_per_day($vehicle_id);
 		if ($daily <= 0) {
 			return array(
-				'has_price'    => false,
-				'is_total'     => false,
-				'primary_html' => esc_html__('Price on request', 'mhm-rentiva'),
-				'suffix'       => '',
-				'secondary'    => '',
+				'has_price'     => false,
+				'is_total'      => false,
+				'primary_html'  => esc_html__('Price on request', 'mhm-rentiva'),
+				'suffix'        => '',
+				'secondary'     => '',
 				'required_note' => '',
-				'days'         => 0,
+				'days'          => 0,
+				'unavailable'   => false,
 			);
 		}
 
+		try {
+			return self::quoted_price($vehicle_id, $dates);
+		} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+			$e->report('vehicle_card', array( 'vehicle_id' => $vehicle_id ));
+			return array(
+				'has_price'     => false,
+				'is_total'      => false,
+				'primary_html'  => esc_html(\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message()),
+				'suffix'        => '',
+				'secondary'     => '',
+				'required_note' => '',
+				'days'          => 0,
+				'unavailable'   => true,
+			);
+		}
+	}
+
+	/**
+	 * The price() of a vehicle with a daily price.
+	 *
+	 * @param array<string, string> $dates
+	 * @return array{has_price: bool, is_total: bool, primary_html: string, suffix: string, secondary: string, required_note: string, days: int, unavailable: bool}
+	 * @throws \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable When the pricing calendar cannot be read.
+	 */
+	private static function quoted_price(int $vehicle_id, array $dates): array
+	{
 		$daily = PriceDisplay::for_shop(RentalPricing::quote_for_days($vehicle_id, 1, 0)->rental_amount);
 
 		$window = self::window($dates);
@@ -385,28 +416,30 @@ final class RvsCardView {
 			// period's rental divided by its days, so a season or weekend
 			// multiplier shows in both figures. The undated base price read
 			// "1 day total 1,755 · 1,950/day" in a discounted season.
-			$daily    = PriceDisplay::for_shop($quote->rental_amount / max(1, $quote->days));
+			$daily = PriceDisplay::for_shop($quote->rental_amount / max(1, $quote->days));
 
 			return array(
-				'has_price'    => true,
-				'is_total'     => true,
-				'primary_html' => $total['html'],
-				'suffix'       => $total['suffix'],
+				'has_price'     => true,
+				'is_total'      => true,
+				'primary_html'  => $total['html'],
+				'suffix'        => $total['suffix'],
 				/* translators: 1: number of days, 2: formatted daily price. */
-				'secondary'    => sprintf(_n('%1$d day total · %2$s/day', '%1$d days total · %2$s/day', $quote->days, 'mhm-rentiva'), $quote->days, wp_strip_all_tags($daily['html'])),
+				'secondary'     => sprintf(_n('%1$d day total · %2$s/day', '%1$d days total · %2$s/day', $quote->days, 'mhm-rentiva'), $quote->days, wp_strip_all_tags($daily['html'])),
 				'required_note' => self::required_note($required, $quote->addon_total),
-				'days'         => $quote->days,
+				'days'          => $quote->days,
+				'unavailable'   => false,
 			);
 		}
 
 		return array(
-			'has_price'    => true,
-			'is_total'     => false,
-			'primary_html' => $daily['html'],
-			'suffix'       => $daily['suffix'],
-			'secondary'    => __('per day', 'mhm-rentiva'),
+			'has_price'     => true,
+			'is_total'      => false,
+			'primary_html'  => $daily['html'],
+			'suffix'        => $daily['suffix'],
+			'secondary'     => __('per day', 'mhm-rentiva'),
 			'required_note' => '',
-			'days'         => 0,
+			'days'          => 0,
+			'unavailable'   => false,
 		);
 	}
 

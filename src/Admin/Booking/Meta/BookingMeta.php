@@ -1148,16 +1148,24 @@ final class BookingMeta extends AbstractMetaBox {
 		// While money has been collected the total is computed in the
 		// calculator's full mode: its deposit mode rounds to two decimals, so a
 		// full -> deposit conversion would move the total on the next call.
-		$quote = self::quote_total(
-			$booking_id,
-			$vehicle_id,
-			$pickup_date,
-			(string) get_post_meta($booking_id, '_mhmrentiva_start_time', true),
-			$dropoff_date,
-			(string) get_post_meta($booking_id, '_mhmrentiva_end_time', true),
-			\MHMRentiva\Admin\Addons\AddonSelection::for_booking($booking_id),
-			$collected > 0 || 'full' === $payment_type ? 'full' : 'deposit'
-		);
+		// A pricing calendar that cannot be read leaves every amount as it is
+		// (no default price, spec §2): logged, and the operator is told.
+		try {
+			$quote = self::quote_total(
+				$booking_id,
+				$vehicle_id,
+				$pickup_date,
+				(string) get_post_meta($booking_id, '_mhmrentiva_start_time', true),
+				$dropoff_date,
+				(string) get_post_meta($booking_id, '_mhmrentiva_end_time', true),
+				\MHMRentiva\Admin\Addons\AddonSelection::for_booking($booking_id),
+				$collected > 0 || 'full' === $payment_type ? 'full' : 'deposit'
+			);
+		} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+			$e->report('booking_recalculation', array( 'booking_id' => $booking_id ));
+			BookingEditNotice::queue($booking_id, __('The pricing calendar cannot be read, so the total was not recalculated. Check the booking price and save it again.', 'mhm-rentiva'));
+			return;
+		}
 		if (null === $quote) {
 			return;
 		}
@@ -1444,10 +1452,11 @@ final class BookingMeta extends AbstractMetaBox {
 				// double booking. 'min_days' / 'max_days': the rental rule,
 				// without the operator's override.
 				$notices = array(
-					'unverified' => 'availability_unverified',
-					'service'    => 'service_unavailable',
-					'min_days'   => 'min_days_refused',
-					'max_days'   => 'max_days_refused',
+					'unverified'          => 'availability_unverified',
+					'service'             => 'service_unavailable',
+					'min_days'            => 'min_days_refused',
+					'max_days'            => 'max_days_refused',
+					'pricing_unavailable' => 'pricing_unavailable',
 				);
 				self::queue_admin_notice($notices[ $verdict ] ?? 'availability_conflict');
 
@@ -1498,7 +1507,8 @@ final class BookingMeta extends AbstractMetaBox {
 	 * @return string 'free', 'conflict', 'service' when a rental booking is moved
 	 *                onto a vehicle not offered for rental, 'min_days' / 'max_days'
 	 *                when a changed rental breaks the duration rule without the
-	 *                operator's override, or 'unverified' when the locked query failed.
+	 *                operator's override, 'pricing_unavailable' when that rule could
+	 *                not be read, or 'unverified' when the locked query failed.
 	 */
 	private static function edit_availability_verdict(int $booking_id, int $vehicle_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time, string $new_status, bool $rules_override = false): string
 	{
@@ -1613,7 +1623,8 @@ final class BookingMeta extends AbstractMetaBox {
 	/**
 	 * The rental duration rule for an admin edit: '' when it passes, is not
 	 * asked (a transfer, an edit that does not move the booking, a range that
-	 * cannot be parsed) or is overridden; otherwise the rule's error code.
+	 * cannot be parsed) or is overridden; otherwise the rule's error code, or
+	 * 'pricing_unavailable' when the rule could not be read.
 	 *
 	 * An override is held in $pending_rule_overrides and noted by
 	 * guard_edit_availability() once the edit is allowed.
@@ -1640,20 +1651,28 @@ final class BookingMeta extends AbstractMetaBox {
 			'path'       => 'admin',
 			'booking_id' => $booking_id,
 		);
-		$result  = \MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration($range['start_ts'], $range['end_ts'], $vehicle_id, $context);
-		if (! is_wp_error($result)) {
-			return '';
-		}
+		// The rule may come through the pricing calendar (an add-on's
+		// minimum per period). One that cannot be read refuses the move: an
+		// unchecked rule is not a passed one (spec §2).
+		try {
+			$result = \MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration($range['start_ts'], $range['end_ts'], $vehicle_id, $context);
+			if (! is_wp_error($result)) {
+				return '';
+			}
 
-		// Only the vehicle changed: the edit breaks the rule only when the old
-		// vehicle passes it for the same range. A booking already outside the
-		// rule (made before it rose, or saved outside it) is not the edit's
-		// doing and saves without the box (spec §4).
-		if ($vehicle_id !== $old_vehicle_id
-			&& ! self::rental_window_changed($booking_id, $old_vehicle_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time)
-			&& is_wp_error(\MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration($range['start_ts'], $range['end_ts'], $old_vehicle_id, $context))
-		) {
-			return '';
+			// Only the vehicle changed: the edit breaks the rule only when the old
+			// vehicle passes it for the same range. A booking already outside the
+			// rule (made before it rose, or saved outside it) is not the edit's
+			// doing and saves without the box (spec §4).
+			if ($vehicle_id !== $old_vehicle_id
+				&& ! self::rental_window_changed($booking_id, $old_vehicle_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time)
+				&& is_wp_error(\MHMRentiva\Admin\Booking\Helpers\Util::validate_rental_duration($range['start_ts'], $range['end_ts'], $old_vehicle_id, $context))
+			) {
+				return '';
+			}
+		} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+			$e->report('booking_edit', array( 'booking_id' => $booking_id ));
+			return 'pricing_unavailable';
 		}
 
 		if ($rules_override) {
@@ -1919,6 +1938,9 @@ final class BookingMeta extends AbstractMetaBox {
 					__('The rental is shorter than the minimum rental period. The booking details were not saved. To save them anyway, tick "%s".', 'mhm-rentiva'),
 					\MHMRentiva\Admin\Booking\Rules\RuleOverride::label()
 				)) . '</p></div>';
+				break;
+			case 'pricing_unavailable':
+				echo '<div class="notice notice-error"><p>' . esc_html(\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::admin_message()) . '</p></div>';
 				break;
 			case 'max_days_refused':
 				echo '<div class="notice notice-error"><p>' . esc_html(sprintf(

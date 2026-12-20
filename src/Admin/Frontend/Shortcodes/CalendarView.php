@@ -432,7 +432,14 @@ final class CalendarView {
 		if ( VehicleDataHelper::get_price_per_day( $vehicle_id ) <= 0 ) {
 			return esc_html__( 'Price on request', 'mhm-rentiva' );
 		}
-		$daily = PriceDisplay::for_shop( RentalPricing::quote_for_days( $vehicle_id, 1, 0 )->rental_amount );
+		try {
+			$daily = PriceDisplay::for_shop( RentalPricing::quote_for_days( $vehicle_id, 1, 0 )->rental_amount );
+		} catch ( \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e ) {
+			// No price stands in for one the calendar cannot give (spec §2);
+			// quote() refuses the window through VehicleDetailsView::booking().
+			$e->report( 'calendar_view', array( 'vehicle_id' => $vehicle_id ) );
+			return esc_html( \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message() );
+		}
 
 		return $daily['html'] . ' ' . esc_html__( 'per day', 'mhm-rentiva' ) . $daily['suffix'];
 	}
