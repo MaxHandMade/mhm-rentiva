@@ -290,13 +290,15 @@ final class StoreApiSafetyNetTest extends WP_UnitTestCase
 
 	public function test_cart_errors_report_a_conflict_without_removing_the_line(): void
 	{
+		// At today's price (three weekdays at 100): a line the cart repriced
+		// would be refused once for that, not for its dates (K3 Task 2.7).
 		$key = WC()->cart->add_to_cart(
 			$this->product->get_id(),
 			1,
 			0,
 			array(),
 			array(
-				'mhmrentiva_booking_data'    => $this->snapshot(),
+				'mhmrentiva_booking_data'    => $this->snapshot(array( 'total_price' => 300.0 )),
 				'mhmrentiva_booking_price'   => 200.0,
 				'mhmrentiva_booking_pending' => true,
 			)

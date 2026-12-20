@@ -120,7 +120,7 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 	/**
 	 * @param array<string, mixed> $booking_data
 	 */
-	private function add_rental(array $booking_data): void
+	private function add_rental(array $booking_data, float $charge = 200.0): void
 	{
 		$key = WC()->cart->add_to_cart(
 			$this->product->get_id(),
@@ -129,7 +129,7 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 			array(),
 			array(
 				'mhmrentiva_booking_data'    => $booking_data,
-				'mhmrentiva_booking_price'   => 200.0,
+				'mhmrentiva_booking_price'   => $charge,
 				'mhmrentiva_booking_pending' => true,
 			)
 		);
@@ -251,7 +251,18 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 
 	public function test_checkout_summary_uses_cart_snapshot(): void
 	{
-		$this->add_rental($this->rental_data());
+		// A snapshot at today's price (300 a day, Saturday and Sunday at the
+		// 1.2 weekend rate: 1020; 10% deposit): the cart leaves it as it is.
+		$this->add_rental(
+			$this->rental_data(
+				array(
+					'total_price'      => 1020.0,
+					'deposit_amount'   => 102.0,
+					'remaining_amount' => 918.0,
+				)
+			),
+			102.0
+		);
 
 		$html = $this->checkout_html();
 		$text = self::plain($html);
@@ -265,14 +276,19 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 		$this->assertStringContainsString(self::money(120.0), $text);
 		// The rental row is the total less the add-ons, as the snapshot carries it.
 		$this->assertStringContainsString('Rental, 3 days', $text);
-		$this->assertStringContainsString(self::money(880.0), $text);
-		$this->assertStringContainsString(self::money(1000.0), $text);
-		$this->assertStringContainsString(self::money(200.0), $text, 'Deposit row.');
-		$this->assertStringContainsString(self::money(800.0), $text, 'Due at pickup row.');
+		$this->assertStringContainsString(self::money(900.0), $text);
+		$this->assertStringContainsString(self::money(1020.0), $text);
+		$this->assertStringContainsString(self::money(102.0), $text, 'Deposit row.');
+		$this->assertStringContainsString(self::money(918.0), $text, 'Due at pickup row.');
 
-		// No re-pricing: a new daily price does not move the summary.
+		// The summary reads the snapshot, so it shows what the cart charges: a
+		// new daily price moves the open line (K3 Task 2.7, spec §7) and the
+		// summary with it.
 		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '999');
-		$this->assertSame($html, $this->checkout_html());
+		WC()->cart->calculate_totals();
+		$moved = self::plain($this->checkout_html());
+		$this->assertStringContainsString(self::money(3396.6), $moved, '999 + 1198.80 + 1198.80.');
+		$this->assertStringNotContainsString(self::money(1020.0), $moved);
 	}
 
 	public function test_quote_from_snapshot_maps_the_snapshot(): void

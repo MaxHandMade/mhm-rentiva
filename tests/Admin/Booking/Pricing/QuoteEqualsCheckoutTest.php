@@ -156,6 +156,37 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * The checkout total of a full-payment rental priced at exactly $amount:
+	 * one Tuesday in spring (multiplier 1.0, no weekend day) at $amount a day.
+	 * The cart charges a rental line its current price (K3 Task 2.7), so the
+	 * line must really cost what the rounding case needs.
+	 */
+	private function amount_checkout_total(float $amount): float
+	{
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', (string) $amount);
+
+		$added = WooCommerceBridge::add_booking_data_to_cart(
+			array(
+				'vehicle_id'   => $this->vehicle_id,
+				'pickup_date'  => '2026-04-14',
+				'pickup_time'  => '10:00',
+				'dropoff_date' => '2026-04-15',
+				'dropoff_time' => '10:00',
+				'payment_type' => 'full',
+				'total_price'  => $amount,
+			),
+			$amount
+		);
+		$this->assertTrue($added, 'The booking could not be added to the cart.');
+
+		WC()->cart->calculate_totals();
+		$line = current(WC()->cart->get_cart());
+		$this->assertEqualsWithDelta($amount, (float) $line['mhmrentiva_booking_price'], 0.0001, 'Sanity: the rental is priced at the amount under test.');
+
+		return (float) WC()->cart->get_total('edit');
+	}
+
+	/**
 	 * Cent-level parity with WC_Cart_Totals across the settings that change
 	 * its rounding. 1002.53 inclusive at 20% + 5% with line rounding is the
 	 * case wc_get_price_to_display() gets a cent wrong (1002.53 vs 1002.52).
@@ -191,11 +222,7 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 		$shown = PriceDisplay::for_cart($amount)['amount'];
 
 		$this->assertEqualsWithDelta(
-			$this->checkout_total(array(
-				'payment_type'   => 'full',
-				'total_amount'   => $amount,
-				'deposit_amount' => $amount,
-			)),
+			$this->amount_checkout_total($amount),
 			$shown,
 			0.0001
 		);
@@ -222,7 +249,7 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 
 		try {
 			$shown    = PriceDisplay::for_cart(1002.53)['amount'];
-			$checkout = $this->checkout_total(array( 'payment_type' => 'full', 'total_amount' => 1002.53, 'deposit_amount' => 1002.53 ));
+			$checkout = $this->amount_checkout_total(1002.53);
 		} finally {
 			WC()->customer->set_billing_country($previous[0]);
 			WC()->customer->set_shipping_country($previous[1]);
@@ -254,7 +281,7 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 
 		try {
 			$shown    = PriceDisplay::for_cart(1002.53)['amount'];
-			$checkout = $this->checkout_total(array( 'payment_type' => 'full', 'total_amount' => 1002.53, 'deposit_amount' => 1002.53 ));
+			$checkout = $this->amount_checkout_total(1002.53);
 
 			$this->sandbox_option('woocommerce_tax_display_cart', 'excl');
 			$label = PriceDisplay::for_cart(1002.53)['tax_label'];
