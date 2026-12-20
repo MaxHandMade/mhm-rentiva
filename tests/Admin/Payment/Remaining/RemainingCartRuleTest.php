@@ -128,13 +128,13 @@ final class RemainingCartRuleTest extends WP_UnitTestCase
 		// each replaces the line it repeats, and the cart holds nothing else.
 		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->rental($this->online_vehicle), 300.0));
 		$changed                 = $this->rental($this->online_vehicle);
-		$changed['dropoff_date'] = '2031-05-13';
+		$changed['dropoff_date'] = '2031-05-15';
 		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($changed, 450.0));
 
 		$lines = array_values(WC()->cart->get_cart());
 		$this->assertCount(1, $lines);
 		$this->assertSame(1, (int) $lines[0]['quantity']);
-		$this->assertSame('2031-05-13', $lines[0]['mhmrentiva_booking_data']['dropoff_date']);
+		$this->assertSame('2031-05-15', $lines[0]['mhmrentiva_booking_data']['dropoff_date']);
 		$this->assertSame(0, wc_notice_count('error'));
 	}
 
@@ -341,11 +341,14 @@ final class RemainingCartRuleTest extends WP_UnitTestCase
 	/** @return array<string, mixed> */
 	private function rental(int $vehicle_id): array
 	{
+		// Monday to Wednesday at 100 a day: the 200 the snapshot says, so the
+		// cart does not reprice it (K3 Task 2.7) and says nothing about a price.
+
 		return array(
 			'vehicle_id'          => $vehicle_id,
-			'pickup_date'         => '2031-05-10',
+			'pickup_date'         => '2031-05-12',
 			'pickup_time'         => '10:00',
-			'dropoff_date'        => '2031-05-12',
+			'dropoff_date'        => '2031-05-14',
 			'dropoff_time'        => '10:00',
 			'guests'              => 1,
 			'customer_user_id'    => 0,

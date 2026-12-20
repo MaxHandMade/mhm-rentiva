@@ -367,6 +367,66 @@ final class CartRepriceTest extends WP_UnitTestCase
 		$this->assertSame(array( PricingUnavailable::customer_message() ), $errors->get_error_messages('mhmrentiva_price_unavailable'), 'No default price: the checkout stops.');
 	}
 
+	/**
+	 * Fix round 1: a line that can no longer be priced (daily price gone) is
+	 * not charged its stale snapshot. Every checkout is refused -- classic and
+	 * Store API, in any later request -- until it can be priced again.
+	 */
+	public function test_unpriceable_line_refuses_checkout(): void
+	{
+		$key = $this->add_rental();
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '0');
+
+		// Request 1: the cart page totals; the line is kept as it was.
+		WC()->cart->calculate_totals();
+		$this->assert_line_untouched($key);
+		$session_cart = WC()->session->get('cart');
+		$this->assertSame('Price could not be calculated.', $session_cart[ $key ][ WooCommerceBridge::PRICE_REFUSED ] ?? null, 'The refusal lives in the session.');
+
+		// Classic checkout, twice: refused both times (no price to accept).
+		foreach (array( 1, 2 ) as $attempt) {
+			$this->forget_request_flags();
+			WC()->cart->calculate_totals();
+			$errors = new \WP_Error();
+			WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+			$this->assertSame(array( 'Price could not be calculated.' ), $errors->get_error_messages('mhmrentiva_price_not_calculated'), 'Classic attempt ' . $attempt);
+		}
+
+		// Store API, twice.
+		foreach (array( 1, 2 ) as $attempt) {
+			$this->forget_request_flags();
+			WC()->cart->calculate_totals();
+			$errors = new \WP_Error();
+			WooCommerceBridge::store_api_cart_errors($errors, WC()->cart);
+			$this->assertSame(array( 'Price could not be calculated.' ), $errors->get_error_messages('mhmrentiva_price_not_calculated'), 'Store API attempt ' . $attempt);
+		}
+		$this->assert_line_untouched($key);
+
+		// Priced again: the refusal goes, and the checkout passes.
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '1000');
+		$this->forget_request_flags();
+		WC()->cart->calculate_totals();
+		$this->assertArrayNotHasKey(WooCommerceBridge::PRICE_REFUSED, WC()->cart->cart_contents[ $key ]);
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+		$this->assertFalse($errors->has_errors());
+	}
+
+	public function test_deposit_rate_change_alone_does_not_reprice(): void
+	{
+		$key = $this->add_rental();
+		$this->settings['mhmrentiva_rental_deposit_rate'] = 25;
+
+		WC()->cart->calculate_totals();
+
+		$this->assert_line_untouched($key);
+		$this->assertEqualsWithDelta(1400.0, (float) WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data']['remaining_amount'], 0.001);
+		$this->assertSame(0, $this->notice_count(self::NOTICE));
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+		$this->assertFalse($errors->has_errors(), 'The rate the customer was shown stands.');
+	}
+
 	// ----------------------------------------------------------- fixtures
 
 	/**

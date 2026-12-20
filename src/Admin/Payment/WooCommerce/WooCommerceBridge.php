@@ -917,6 +917,14 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	public const PRICE_UNCONFIRMED = 'mhmrentiva_price_unconfirmed';
 
+	/**
+	 * Cart-line mark: the line cannot be priced now (its new quote is an
+	 * error); holds the reason. Kept in the session with the line, set and
+	 * cleared only by the repricing, and never cleared by a refusal: every
+	 * checkout is refused while it stands.
+	 */
+	public const PRICE_REFUSED = 'mhmrentiva_price_refused';
+
 	/** This request already said, on the classic cart, that a price changed. */
 	private static bool $rental_price_notice_added = false;
 
@@ -980,9 +988,14 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				self::$rental_price_unavailable = true;
 				continue;
 			}
+			// No price at all now (the daily price is gone, the snapshot's
+			// payment type is unknown): the stale price is not charged. The line
+			// is kept and refused at every checkout until it can be priced again.
 			if (is_wp_error($money)) {
+				$cart->cart_contents[ $key ][ self::PRICE_REFUSED ] = $money->get_error_message();
 				continue;
 			}
+			unset($cart->cart_contents[ $key ][ self::PRICE_REFUSED ]);
 
 			if (! self::rental_money_differs($booking_data, $money)) {
 				continue;
@@ -1095,7 +1108,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * Refuse a checkout once for each rental line repriced since the customer
 	 * was last told, and for a rental that could not be priced in this
 	 * request. Clearing the mark is part of the refusal: the next checkout
-	 * charges the total now shown.
+	 * charges the total now shown. A line that has no price (PRICE_REFUSED)
+	 * is refused every time; its mark stays until a repricing finds a price.
 	 *
 	 * @param \WP_Error $errors The checkout's errors.
 	 * @param mixed     $cart   The cart.
@@ -1109,6 +1123,16 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		if (! $cart instanceof \WC_Cart) {
 			return;
+		}
+
+		$reasons = array();
+		foreach ($cart->get_cart() as $cart_item) {
+			if (is_array($cart_item) && isset($cart_item[ self::PRICE_REFUSED ]) && is_string($cart_item[ self::PRICE_REFUSED ])) {
+				$reasons[ $cart_item[ self::PRICE_REFUSED ] ] = true;
+			}
+		}
+		foreach (array_keys($reasons) as $reason) {
+			$errors->add('mhmrentiva_price_not_calculated', '' !== $reason ? $reason : __('Price could not be calculated.', 'mhm-rentiva'));
 		}
 
 		$cleared = false;
