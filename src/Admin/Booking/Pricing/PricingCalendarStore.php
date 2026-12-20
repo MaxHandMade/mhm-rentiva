@@ -35,6 +35,12 @@ final class PricingCalendarStore {
 	private static array $cache = array();
 
 	/**
+	 * Bumped by every forget() (and so by every write): a copy derived from a
+	 * read stays valid only while this number is unchanged.
+	 */
+	private static int $generation = 0;
+
+	/**
 	 * The calendar as stored: absent, or a raw value with its decoded shape.
 	 *
 	 * Value ranges are not checked here (the stored value is applied raw).
@@ -88,6 +94,16 @@ final class PricingCalendarStore {
 	public static function forget(): void
 	{
 		unset(self::$cache[ get_current_blog_id() ]);
+		++self::$generation;
+	}
+
+	/**
+	 * The forget() count of this request. PricingCalendar keys its resolved
+	 * copy on it, so a write or forget never leaves a stale calendar behind.
+	 */
+	public static function generation(): int
+	{
+		return self::$generation;
 	}
 
 	/**
