@@ -576,74 +576,28 @@ tests_add_filter('muplugins_loaded', function () {
 		\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::reset_request_state();
 
 		// The whole suite is one PHP process, while the pricing calendar is
-		// resolved once per request. Drop that copy when a transaction starts
-		// or is rolled back: the test case's own (WP_UnitTestCase_Base::
-		// start_transaction() sends 'START TRANSACTION;' -- with the semicolon
-		// -- and tear_down() 'ROLLBACK'), and the plugin's lock helpers'.
+		// resolved once per request. Every test starts as a new request on the
+		// not-migrated baseline: ResetsPricingRequestStateListener (phpunit.xml)
+		// deletes the pricing rows a plugin lock may have committed and drops
+		// the request copies, WooCommerceBridge's included, before set_up().
+		//
+		// Inside a test, the copy is also dropped when a transaction starts or
+		// is rolled back -- the test case's own (WP_UnitTestCase_Base::
+		// start_transaction() sends 'START TRANSACTION;' with the semicolon,
+		// tear_down() 'ROLLBACK') and the plugin's lock helpers'.
 		//
 		// Nothing drops it when the legacy settings change: production does
 		// not either (PricingCalendarSettingsWriteTest pins that), so a test
 		// states the calendar it prices against (PricingCalendarFixture) and a
 		// test that changes the legacy settings mid-test forgets the store
 		// itself, as the settings save must (K3 PR 3).
-		//
-		// A test is also a new request for the cart and checkout flags
-		// WooCommerceBridge keeps per request: those are reset only when a
-		// test begins (the test case's start_transaction()), never on a
-		// plugin lock mid-test -- production keeps them across its locks.
-		//
-		// And every test starts from the not-migrated baseline above. A test
-		// that writes the calendar (PricingCalendarFixture::set()) and then
-		// takes a plugin lock has its write committed by the lock's START
-		// TRANSACTION (see the WooCommerce table reset above); the rollback
-		// cannot undo it, and the next test would price a stranger's
-		// calendar. These rows are deleted before the test's transaction
-		// begins, so the deletion is committed with it.
-		$mhmrentiva_pricing_options = array(
-			\MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::OPTION,
-			\MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::FLAG,
-			\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::WELCOME_OPTION,
-			\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::TZ_NOTICE,
-			\MHMRentiva\Admin\Booking\Pricing\PricingCalendar::MISSING_NOTICE,
-		);
-		$mhmrentiva_pricing_baseline = static function () use ($mhmrentiva_pricing_options): void {
-			global $wpdb;
-			$placeholders = implode(', ', array_fill(0, count($mhmrentiva_pricing_options), '%s'));
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Test harness: one statement, caches dropped below.
-			$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name IN ($placeholders)", $mhmrentiva_pricing_options));
-			foreach ($mhmrentiva_pricing_options as $name) {
-				wp_cache_delete($name, 'options');
-			}
-			wp_cache_delete('alloptions', 'options');
-			wp_cache_delete('notoptions', 'options');
-		};
-		$mhmrentiva_forget_pricing = static function (): void {
-			\MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::forget();
-			\MHMRentiva\Admin\Booking\Pricing\PricingCalendar::reset_request_state();
-			\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::reset_request_state();
-		};
 		add_filter(
 			'query',
-			static function ($query) use ($mhmrentiva_forget_pricing, $mhmrentiva_pricing_baseline) {
-				if (! is_string($query)) {
-					return $query;
-				}
-				$statement = rtrim(strtoupper(trim($query)), "; \t\n\r");
-				if (! in_array($statement, array( 'START TRANSACTION', 'ROLLBACK' ), true)) {
-					return $query;
-				}
-				$mhmrentiva_forget_pricing();
-
-				if ('START TRANSACTION' === $statement) {
-					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace -- Test harness: tells the test case's own transaction from a plugin lock.
-					foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 8) as $frame) {
-						if ('start_transaction' === ( $frame['function'] ?? '' ) && is_a($frame['class'] ?? '', 'WP_UnitTestCase_Base', true)) {
-							$mhmrentiva_pricing_baseline();
-							$mhmrentiva_forget_pricing();
-							\MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge::reset_request_state();
-							break;
-						}
-					}
+			static function ($query) {
+				if (is_string($query) && in_array(rtrim(strtoupper(trim($query)), "; \t\n\r"), array( 'START TRANSACTION', 'ROLLBACK' ), true)) {
+					\MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::forget();
+					\MHMRentiva\Admin\Booking\Pricing\PricingCalendar::reset_request_state();
+					\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::reset_request_state();
 				}
 				return $query;
 			}

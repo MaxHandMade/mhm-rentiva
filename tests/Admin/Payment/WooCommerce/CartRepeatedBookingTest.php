@@ -244,10 +244,11 @@ final class CartRepeatedBookingTest extends WP_UnitTestCase
 		return (string) ( is_array($first) ? ( $first['notice'] ?? '' ) : $first );
 	}
 
-	/** @return array<string, mixed> */
 	/**
 	 * What the form puts in the cart: priced at 100 a day, so the cart's
 	 * re-quote (K3 Task 2.7) finds the line current and says nothing.
+	 *
+	 * @return array<string, mixed>
 	 */
 	private function rental( string $pickup, string $dropoff, ?int $vehicle_id = null ): array
 	{
