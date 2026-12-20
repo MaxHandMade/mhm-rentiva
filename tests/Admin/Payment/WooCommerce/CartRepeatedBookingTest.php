@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Booking\Helpers\SiteTime;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\SiteClock;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use WP_UnitTestCase;
 
 /**
@@ -46,6 +47,8 @@ final class CartRepeatedBookingTest extends WP_UnitTestCase
 		$this->pin_site_timezone('Europe/Istanbul');
 
 		$this->vehicle_id = $this->vehicle('Repeat Sedan');
+		// A migrated site whose calendar charges every day at the daily rate.
+		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
 	}
 
 	public function tearDown(): void
@@ -242,8 +245,14 @@ final class CartRepeatedBookingTest extends WP_UnitTestCase
 	}
 
 	/** @return array<string, mixed> */
+	/**
+	 * What the form puts in the cart: priced at 100 a day, so the cart's
+	 * re-quote (K3 Task 2.7) finds the line current and says nothing.
+	 */
 	private function rental( string $pickup, string $dropoff, ?int $vehicle_id = null ): array
 	{
+		$days = (int) round(( strtotime($dropoff . ' UTC') - strtotime($pickup . ' UTC') ) / DAY_IN_SECONDS);
+
 		return array(
 			'vehicle_id'          => $vehicle_id ?? $this->vehicle_id,
 			'pickup_date'         => $pickup,
@@ -259,8 +268,8 @@ final class CartRepeatedBookingTest extends WP_UnitTestCase
 			'customer_phone'      => '5551234567',
 			'payment_type'        => 'full',
 			'payment_method'      => 'woocommerce',
-			'total_price'         => 200,
-			'rental_days'         => 2,
+			'total_price'         => 100 * $days,
+			'rental_days'         => $days,
 			'selected_addons'     => array(),
 		);
 	}

@@ -932,6 +932,25 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	private static bool $rental_price_unavailable = false;
 
 	/**
+	 * Forget everything this class remembers for one request: the cart and
+	 * checkout flags, the unlocked-write outcome, the pay-page and cash on
+	 * delivery refusals and the request start.
+	 *
+	 * @internal For tests, which run many "requests" in one PHP process.
+	 */
+	public static function reset_request_state(): void
+	{
+		self::$rental_price_notice_added = false;
+		self::$rental_price_unavailable  = false;
+		self::$deposit_repriced          = false;
+		self::$unlocked_outcome          = array();
+		self::$pay_page_refused          = 0;
+		self::$cod_was_the_only_gateway  = false;
+		self::$cod_refused_pay_order     = 0;
+		self::$request_started           = null;
+	}
+
+	/**
 	 * A rental line still to be booked is charged the current price, like any
 	 * WooCommerce product (spec §7).
 	 *
