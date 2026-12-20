@@ -149,6 +149,73 @@ final class VehiclePricingSettings {
 	}
 
 	/**
+	 * The season that wins $month for the pricing calendar migration (K3, plan D13).
+	 *
+	 * Same walk as get_seasonal_multiplier_for_month() -- same stored/default
+	 * choice as get_seasonal_multipliers(), malformed entries skipped, first
+	 * match wins, loose `in_array` -- but it returns which season won rather
+	 * than only its value, so two seasons with equal multipliers stay apart and
+	 * an unmatched month (null) differs from a matched 1.0 season.
+	 *
+	 * It never calls `__()`: the migration runs before `init`. The built-in
+	 * seasons come back with `name` null and the preset as their key; the
+	 * calendar translates preset names when it displays them.
+	 *
+	 * @return array{key: string, name: ?string, multiplier: mixed}|null
+	 *         `multiplier` is the stored value, raw (may be missing => null,
+	 *         or non-numeric; the old reader reads both as 1.0).
+	 */
+	public static function legacy_season_for_month( int $month ): ?array {
+		$settings = SettingsCore::get( 'vehicle_pricing' );
+		$stored   = is_array( $settings ) ? ( $settings['seasonal_multipliers'] ?? null ) : null;
+		$seasons  = is_array( $stored ) ? $stored : self::LEGACY_DEFAULT_SEASONS;
+
+		foreach ( $seasons as $key => $season ) {
+			if ( ! is_array( $season ) || ! isset( $season['months'] ) || ! is_array( $season['months'] ) ) {
+				continue;
+			}
+
+			// Loose on purpose, exactly as get_seasonal_multiplier_for_month().
+			if ( in_array( $month, $season['months'] ) ) { // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict -- must match the legacy reader.
+				$name = isset( $season['name'] ) && is_string( $season['name'] ) && '' !== $season['name'] ? $season['name'] : null;
+
+				return array(
+					'key'        => (string) $key,
+					'name'       => $name,
+					'multiplier' => $season['multiplier'] ?? null,
+				);
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * The months and multipliers of get_default_settings()'s seasons, without
+	 * their translated names (legacy_season_for_month() must not translate).
+	 * Kept equal to get_default_settings() by
+	 * PricingCalendarMigrationTest::test_legacy_reader_matches_old_float_reader.
+	 */
+	private const LEGACY_DEFAULT_SEASONS = array(
+		'spring' => array(
+			'months'     => array( 3, 4, 5 ),
+			'multiplier' => 1.0,
+		),
+		'summer' => array(
+			'months'     => array( 6, 7, 8 ),
+			'multiplier' => 1.3,
+		),
+		'autumn' => array(
+			'months'     => array( 9, 10, 11 ),
+			'multiplier' => 1.1,
+		),
+		'winter' => array(
+			'months'     => array( 12, 1, 2 ),
+			'multiplier' => 0.8,
+		),
+	);
+
+	/**
 	 * Get seasonal multipliers
 	 *
 	 * Falls back to the defaults when the stored block is missing OR is not an
