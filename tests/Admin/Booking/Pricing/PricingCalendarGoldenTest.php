@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Admin\Booking\Pricing;
 
 use DateTimeImmutable;
+use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
 use MHMRentiva\Admin\Booking\Pricing\RentalPricing;
 use MHMRentiva\Tests\Support\LegacyQuoteOracle;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
@@ -71,8 +72,9 @@ final class PricingCalendarGoldenTest extends WP_UnitTestCase
 		} else {
 			update_option('mhmrentiva_settings', $this->saved_settings);
 		}
-		delete_option('mhmrentiva_pricing_periods');
-		delete_option('mhmrentiva_pricing_calendar_migrated');
+		delete_option(PricingCalendarStore::OPTION);
+		delete_option(PricingCalendarStore::FLAG);
+		PricingCalendarStore::forget();
 		parent::tearDown();
 	}
 
@@ -209,9 +211,11 @@ final class PricingCalendarGoldenTest extends WP_UnitTestCase
 		$starts = self::start_timestamps();
 		$this->assertCount(self::START_DAYS, $starts);
 
-		$compared   = 0;
-		$mismatches = 0;
-		$examples   = array();
+		$compared       = 0;
+		$mismatches     = 0;
+		$examples       = array();
+		$priced         = 0;
+		$weekend_priced = 0;
 
 		foreach (self::BASES as $base) {
 			PricingCalendarFixture::legacy(
@@ -239,6 +243,13 @@ final class PricingCalendarGoldenTest extends WP_UnitTestCase
 							'weekend_days'      => $expected['weekend_days'],
 						);
 
+						if ($want['rental'] > 0) {
+							++$priced;
+						}
+						if ($want['weekend_days'] > 0) {
+							++$weekend_priced;
+						}
+
 						if ($actual !== $want) {
 							++$mismatches;
 							if (count($examples) < 10) {
@@ -263,6 +274,12 @@ final class PricingCalendarGoldenTest extends WP_UnitTestCase
 			$compared,
 			'The golden matrix must not be narrowed.'
 		);
+		// Non-vacuity: a matrix of zero totals would agree with any engine.
+		$this->assertGreaterThan(0, $priced, 'At least one compared rental must be priced above zero.');
+		$weekend = (float) ( $scenario['mhmrentiva_vehicle_weekend_multiplier'] ?? 1.2 ); // 6.6.2 default when unsaved.
+		if ($weekend > 1.0) {
+			$this->assertGreaterThan(0, $weekend_priced, 'A weekend multiplier above 1 must surcharge at least one compared weekend day.');
+		}
 		$this->assertSame(0, $mismatches, "Engine differs from the 6.6.2 oracle in {$mismatches} of {$compared} cases:\n" . implode("\n", $examples));
 	}
 

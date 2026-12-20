@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Support;
 
+use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
+
 /**
  * Put the site into a known pricing state for the K3 pricing calendar tests.
  *
@@ -11,14 +13,10 @@ namespace MHMRentiva\Tests\Support;
  * - `neutral()` — a calendar that prices every day at the daily rate.
  * - `legacy()`  — a not-yet-migrated site carrying the given 6.6.2 settings.
  *
- * Option names are literal here: the constants arrive with
- * `PricingCalendarStore` (Task 2.2). The store's request cache is dropped
- * only once that class exists.
+ * Every write drops the store's request copy, so the next read sees it.
  */
 final class PricingCalendarFixture
 {
-	private const CALENDAR_OPTION = 'mhmrentiva_pricing_periods';
-	private const MIGRATED_FLAG   = 'mhmrentiva_pricing_calendar_migrated';
 	private const SETTINGS_OPTION = 'mhmrentiva_settings';
 
 	/**
@@ -38,9 +36,9 @@ final class PricingCalendarFixture
 	 */
 	public static function set(array $calendar): void
 	{
-		delete_option(self::CALENDAR_OPTION);
-		add_option(self::CALENDAR_OPTION, $calendar, '', 'no');
-		update_option(self::MIGRATED_FLAG, '1');
+		delete_option(PricingCalendarStore::OPTION);
+		add_option(PricingCalendarStore::OPTION, $calendar, '', 'no');
+		update_option(PricingCalendarStore::FLAG, '1');
 		self::forget_store();
 	}
 
@@ -90,16 +88,13 @@ final class PricingCalendarFixture
 		}
 		update_option(self::SETTINGS_OPTION, array_merge($stored, $settings));
 
-		delete_option(self::CALENDAR_OPTION);
-		delete_option(self::MIGRATED_FLAG);
+		delete_option(PricingCalendarStore::OPTION);
+		delete_option(PricingCalendarStore::FLAG);
 		self::forget_store();
 	}
 
 	private static function forget_store(): void
 	{
-		$store = '\\MHMRentiva\\Admin\\Booking\\Pricing\\PricingCalendarStore';
-		if (class_exists($store)) {
-			$store::forget();
-		}
+		PricingCalendarStore::forget();
 	}
 }
