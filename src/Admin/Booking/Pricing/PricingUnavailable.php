@@ -80,11 +80,9 @@ final class PricingUnavailable extends \RuntimeException {
 		error_log('MHM Rentiva: pricing calendar could not be read: ' . wp_json_encode($context));
 
 		try {
-			$throttle = self::LOG_THROTTLE_PREFIX . sanitize_key($entry);
-			if (false !== get_transient($throttle)) {
+			if (! self::claim_log_slot($entry)) {
 				return;
 			}
-			set_transient($throttle, '1', self::LOG_THROTTLE_TTL);
 
 			if (class_exists(\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::class)) {
 				\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error(
@@ -97,6 +95,21 @@ final class PricingUnavailable extends \RuntimeException {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The plugin logger failed; the line above already holds the error.
 			error_log('MHM Rentiva: pricing calendar log post failed: ' . get_class($e));
 		}
+	}
+
+	/**
+	 * The plugin-log throttle: true for the first caller with this key, then
+	 * false for LOG_THROTTLE_TTL. PricingCalendarMigration shares it.
+	 */
+	public static function claim_log_slot(string $key): bool
+	{
+		$throttle = self::LOG_THROTTLE_PREFIX . sanitize_key($key);
+		if (false !== get_transient($throttle)) {
+			return false;
+		}
+		set_transient($throttle, '1', self::LOG_THROTTLE_TTL);
+
+		return true;
 	}
 
 	/**

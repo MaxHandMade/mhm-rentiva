@@ -7,6 +7,7 @@ namespace MHMRentiva\Tests\Migration;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendar;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
+use MHMRentiva\Admin\Booking\Pricing\PricingUnavailable;
 use MHMRentiva\Admin\Core\Utilities\DatabaseMigrator;
 use MHMRentiva\Admin\PostTypes\Logs\PostType as LogPostType;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
@@ -905,6 +906,7 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 			PricingCalendarFixture::legacy(array());
 			add_option(PricingCalendarStore::OPTION, 'not a calendar', '', 'no');
 			self::new_request();
+			self::end_log_throttle();
 			$this->assertFalse(PricingCalendarMigration::run());
 			$this->assertCount(2, self::failure_logs('read_corrupt'));
 
@@ -995,12 +997,98 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 			remove_filter('query', $throw_on_insert);
 		}
 		$this->assertFalse(get_option(PricingCalendarStore::FLAG));
-		$this->assertCount(4, self::failure_logs('exception'), 'Body attempt + admin_init attempt.');
+		$this->assertCount(2, self::failure_logs('exception'), 'Both attempts repeat a failure already logged minutes ago.');
 
 		// Cleared: the lane completes.
 		self::new_request();
 		PricingCalendarMigration::maybe_run_from_hook();
 		$this->assertSame('1', get_option(PricingCalendarStore::FLAG));
+	}
+
+	/**
+	 * A corrupt row fails on every admin page load: one entry per reason in
+	 * 15 minutes, and another reason is logged at once.
+	 */
+	public function test_repeated_failure_is_logged_once_per_throttle_window(): void
+	{
+		PricingCalendarFixture::legacy(array());
+		add_option(PricingCalendarStore::OPTION, 'not a calendar', '', 'no');
+		foreach (array( 1, 2, 3 ) as $page_load) {
+			self::new_request();
+			$this->assertFalse(PricingCalendarMigration::run(), 'Load ' . $page_load);
+		}
+		$this->assertCount(1, self::failure_logs('read_corrupt'));
+
+		// Another reason inside the same window.
+		delete_option(PricingCalendarStore::OPTION);
+		self::new_request();
+		$suppress = $GLOBALS['wpdb']->suppress_errors(true);
+		$attempts = 0;
+		$break    = self::break_calendar_insert($attempts);
+		try {
+			$this->assertFalse(PricingCalendarMigration::run());
+		} finally {
+			remove_filter('query', $break);
+			$GLOBALS['wpdb']->suppress_errors($suppress);
+		}
+		$this->assertCount(1, self::failure_logs('insert_error'));
+
+		// Two different exceptions are two reasons.
+		foreach (array( 'first cause', 'second cause' ) as $cause) {
+			$throw = static function () use ($cause): void {
+				throw new \RuntimeException($cause);
+			};
+			self::new_request();
+			add_filter('pre_option_' . PricingCalendarStore::FLAG, $throw);
+			$this->assertFalse(PricingCalendarMigration::run());
+			remove_filter('pre_option_' . PricingCalendarStore::FLAG, $throw);
+		}
+		$this->assertCount(2, self::failure_logs('exception'));
+
+		// The window ends: logged again.
+		add_option(PricingCalendarStore::OPTION, 'not a calendar', '', 'no');
+		self::new_request();
+		self::end_log_throttle();
+		$this->assertFalse(PricingCalendarMigration::run());
+		$this->assertCount(2, self::failure_logs('read_corrupt'));
+	}
+
+	/**
+	 * The plugin logger answers 0 when it stored nothing; the failure then
+	 * goes to error_log.
+	 */
+	public function test_failure_reaches_error_log_when_the_logger_stores_nothing(): void
+	{
+		PricingCalendarFixture::legacy(array());
+		add_option(PricingCalendarStore::OPTION, 'not a calendar', '', 'no');
+		self::new_request();
+
+		$file = (string) tempnam(sys_get_temp_dir(), 'mhmrentiva-log');
+		$old  = (string) ini_get('error_log');
+		ini_set('error_log', $file); // phpcs:ignore WordPress.PHP.IniSet.Risky -- test captures the fallback line.
+		// wp_insert_post() then refuses the log entry.
+		add_filter('wp_insert_post_empty_content', '__return_true');
+		try {
+			$this->assertFalse(PricingCalendarMigration::run());
+			$logged = (string) file_get_contents($file);
+		} finally {
+			remove_filter('wp_insert_post_empty_content', '__return_true');
+			ini_set('error_log', $old); // phpcs:ignore WordPress.PHP.IniSet.Risky -- restore.
+			unlink($file);
+		}
+
+		$this->assertSame(0, self::all_failure_logs());
+		$this->assertSame(1, substr_count($logged, 'pricing calendar migration did not finish'));
+		$this->assertStringContainsString('read_corrupt', $logged);
+	}
+
+	private static function end_log_throttle(): void
+	{
+		global $wpdb;
+		$names = $wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like('_transient_' . PricingUnavailable::LOG_THROTTLE_PREFIX) . '%'));
+		foreach ($names as $name) {
+			delete_transient(substr($name, strlen('_transient_')));
+		}
 	}
 
 	private static function reset_settings_defaults_cache(): void

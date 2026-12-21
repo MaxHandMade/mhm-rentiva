@@ -67,8 +67,8 @@ final class PricingCalendarMigration {
 	 *
 	 * Never throws (\Throwable included: it runs inside the migrator body and
 	 * on admin_init, plan D12/D14): every failed attempt returns false and
-	 * writes one error log entry with its reason, and the retry lane tries
-	 * again on a later admin page load.
+	 * writes one error log entry with its reason (a repeat within 15 minutes
+	 * writes none), and the retry lane tries again on a later admin page load.
 	 *
 	 * @return bool True when the flag is set (now or before).
 	 */
@@ -134,8 +134,13 @@ final class PricingCalendarMigration {
 	}
 
 	/**
-	 * One error entry per failed attempt. The logger itself must not turn a
-	 * failure into a throw (it reads settings, which may be what failed).
+	 * One error entry per failure and throttle window: a broken row fails on
+	 * every admin page load. The throttle key covers the reason and, for an
+	 * exception, its class and message, so another cause is logged at once.
+	 *
+	 * The logger answers 0 when it stored nothing; the entry then goes to
+	 * error_log. Neither it nor the throttle may turn a failure into a throw
+	 * (they read options, which may be what failed).
 	 *
 	 * @param array<string, string> $detail
 	 */
@@ -143,13 +148,18 @@ final class PricingCalendarMigration {
 	{
 		$context = array( 'reason' => $reason ) + $detail;
 		try {
+			if (! PricingUnavailable::claim_log_slot('migration_' . md5(implode('|', $context)))) {
+				return;
+			}
 			if (class_exists(\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::class)) {
-				\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error(
+				$log_id = \MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error(
 					'Pricing calendar migration did not finish; it will retry on the next admin page load',
 					$context,
 					\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::CATEGORY_SYSTEM
 				);
-				return;
+				if ($log_id > 0) {
+					return;
+				}
 			}
 		} catch (\Throwable $e) {
 			$context['logger'] = get_class($e);
