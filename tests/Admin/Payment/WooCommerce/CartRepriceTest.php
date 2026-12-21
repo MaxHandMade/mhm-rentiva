@@ -80,6 +80,7 @@ final class CartRepriceTest extends WP_UnitTestCase
 	{
 		remove_filter('pre_option_mhmrentiva_settings', array( $this, 'settings_filter' ));
 		remove_all_filters('woocommerce_is_checkout');
+		remove_all_filters('woocommerce_is_cart');
 		remove_all_filters('wp_doing_ajax');
 		unset($_POST['payment_type'], $_POST['nonce'], $_REQUEST['nonce']);
 		if (function_exists('WC') && WC()->session) {
@@ -387,7 +388,7 @@ final class CartRepriceTest extends WP_UnitTestCase
 		WC()->cart->calculate_totals();
 		$this->assert_line_untouched($key);
 		$session_cart = WC()->session->get('cart');
-		$this->assertSame('Price could not be calculated.', $session_cart[ $key ][ WooCommerceBridge::PRICE_REFUSED ] ?? null, 'The refusal lives in the session.');
+		$this->assertTrue($session_cart[ $key ][ WooCommerceBridge::PRICE_REFUSED ] ?? false, 'The refusal lives in the session.');
 
 		// Classic checkout, twice: refused both times (no price to accept).
 		foreach (array( 1, 2 ) as $attempt) {
@@ -395,7 +396,7 @@ final class CartRepriceTest extends WP_UnitTestCase
 			WC()->cart->calculate_totals();
 			$errors = new \WP_Error();
 			WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
-			$this->assertSame(array( 'Price could not be calculated.' ), $errors->get_error_messages('mhmrentiva_price_not_calculated'), 'Classic attempt ' . $attempt);
+			$this->assertSame(array( $this->unpriceable_message() ), $errors->get_error_messages('mhmrentiva_price_not_calculated'), 'Classic attempt ' . $attempt);
 		}
 
 		// Store API, twice.
@@ -404,7 +405,7 @@ final class CartRepriceTest extends WP_UnitTestCase
 			WC()->cart->calculate_totals();
 			$errors = new \WP_Error();
 			WooCommerceBridge::store_api_cart_errors($errors, WC()->cart);
-			$this->assertSame(array( 'Price could not be calculated.' ), $errors->get_error_messages('mhmrentiva_price_not_calculated'), 'Store API attempt ' . $attempt);
+			$this->assertSame(array( $this->unpriceable_message() ), $errors->get_error_messages('mhmrentiva_price_not_calculated'), 'Store API attempt ' . $attempt);
 		}
 		$this->assert_line_untouched($key);
 
@@ -595,6 +596,64 @@ final class CartRepriceTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('value="deposit"', $this->payment_options());
 	}
 
+	// ------------------------------------------------- unpriceable notice
+
+	public function test_unpriceable_line_is_named_on_the_classic_cart_page_only(): void
+	{
+		wp_update_post(array( 'ID' => $this->vehicle_id, 'post_title' => 'Sedan <5 & "Co"' ));
+		$this->add_rental(30);
+		$this->add_rental(40);
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '0');
+		$message = $this->unpriceable_message();
+		$this->assertStringNotContainsString('<5', $message, 'The title is escaped.');
+
+		// Any other page, the checkout and an AJAX request: no notice.
+		WC()->cart->calculate_totals();
+		$this->assertSame(0, $this->notice_count($message));
+		add_filter('woocommerce_is_cart', '__return_true');
+		add_filter('woocommerce_is_checkout', '__return_true');
+		WC()->cart->calculate_totals();
+		$this->assertSame(0, $this->notice_count($message), 'Checkout says it as an error.');
+		remove_all_filters('woocommerce_is_checkout');
+		add_filter('wp_doing_ajax', '__return_true');
+		WC()->cart->calculate_totals();
+		$this->assertSame(0, $this->notice_count($message), 'AJAX');
+		remove_all_filters('wp_doing_ajax');
+		$uri                    = $_SERVER['REQUEST_URI'] ?? '';
+		$_SERVER['REQUEST_URI'] = '/' . rest_get_url_prefix() . '/wc/store/v1/cart';
+		WC()->cart->calculate_totals();
+		$_SERVER['REQUEST_URI'] = $uri;
+		$this->assertSame(0, $this->notice_count($message), 'Store API');
+
+		// The cart page: once, whatever the number of lines and totals runs.
+		WC()->cart->calculate_totals();
+		WC()->cart->calculate_totals();
+		$this->assertSame(1, $this->notice_count($message));
+
+		// A later request with the notice still unprinted: still one.
+		$this->forget_request_flags();
+		WC()->cart->calculate_totals();
+		$this->assertSame(1, $this->notice_count($message));
+
+		// Printed: a later totals run of the same request leaves none behind.
+		wc_clear_notices();
+		WC()->cart->calculate_totals();
+		$this->assertSame(0, $this->notice_count($message));
+	}
+
+	public function test_block_cart_page_gets_no_classic_notice(): void
+	{
+		$page = (int) self::factory()->post->create(array( 'post_type' => 'page', 'post_content' => '<!-- wp:woocommerce/cart /-->' ));
+		$this->sandbox_option('woocommerce_cart_page_id', (string) $page);
+		$this->add_rental();
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '0');
+		add_filter('woocommerce_is_cart', '__return_true');
+
+		WC()->cart->calculate_totals();
+
+		$this->assertSame(0, $this->notice_count($this->unpriceable_message()), 'The Cart block shows the Store API error.');
+	}
+
 	public function test_deposit_rate_change_alone_does_not_reprice(): void
 	{
 		$key = $this->add_rental();
@@ -693,6 +752,14 @@ final class CartRepriceTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * What the checkout says of a line that has no price now.
+	 */
+	private function unpriceable_message(): string
+	{
+		return 'The price of "' . esc_html(get_the_title($this->vehicle_id)) . '" cannot be calculated right now. Remove it from your cart to continue, or contact us.';
+	}
+
+	/**
 	 * The checkout's payment choice, sent the way its radio sends it.
 	 */
 	private function choose_payment(string $type): void
@@ -741,7 +808,7 @@ final class CartRepriceTest extends WP_UnitTestCase
 
 	private function forget_request_flags(): void
 	{
-		foreach (array( 'deposit_repriced', 'rental_price_notice_added', 'rental_price_unavailable' ) as $name) {
+		foreach (array( 'deposit_repriced', 'rental_price_notice_added', 'rental_price_unavailable', 'unpriceable_notice_added' ) as $name) {
 			if (property_exists(WooCommerceBridge::class, $name)) {
 				$flag = new ReflectionProperty(WooCommerceBridge::class, $name);
 				$flag->setAccessible(true);

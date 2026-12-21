@@ -779,7 +779,7 @@ final class CheckoutJourney {
 	 * Does the cart page use the Cart block? WooCommerce's own helper, as in
 	 * checkout_uses_block().
 	 */
-	private static function cart_uses_block(): bool
+	public static function cart_uses_block(): bool
 	{
 		$utils = '\Automattic\WooCommerce\Blocks\Utils\CartCheckoutUtils';
 

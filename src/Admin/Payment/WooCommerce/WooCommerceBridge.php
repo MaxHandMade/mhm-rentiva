@@ -937,6 +937,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	/** This request already said, on the classic cart, that a price changed. */
 	private static bool $rental_price_notice_added = false;
 
+	/** This request already named, on the classic cart, the lines without a price. */
+	private static bool $unpriceable_notice_added = false;
+
 	/** A rental line could not be priced in this request (calendar unreadable). */
 	private static bool $rental_price_unavailable = false;
 
@@ -950,6 +953,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	public static function reset_request_state(): void
 	{
 		self::$rental_price_notice_added = false;
+		self::$unpriceable_notice_added  = false;
 		self::$rental_price_unavailable  = false;
 		self::$deposit_repriced          = false;
 		self::$unlocked_outcome          = array();
@@ -1024,7 +1028,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// payment type is unknown): the stale price is not charged. The line
 			// is kept and refused at every checkout until it can be priced again.
 			if (is_wp_error($money)) {
-				$cart->cart_contents[ $key ][ self::PRICE_REFUSED ] = $money->get_error_message();
+				$cart->cart_contents[ $key ][ self::PRICE_REFUSED ] = true;
 				continue;
 			}
 			unset($cart->cart_contents[ $key ][ self::PRICE_REFUSED ]);
@@ -1068,6 +1072,58 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			wc_add_notice(self::rental_repriced_notice(), 'notice');
 			self::$rental_price_notice_added = true;
 		}
+
+		self::name_unpriceable_lines_on_cart_page($cart);
+	}
+
+	/**
+	 * Say on the classic cart page which lines have no price, before the
+	 * checkout refuses them. The Cart block shows the Store API's error.
+	 */
+	private static function name_unpriceable_lines_on_cart_page(\WC_Cart $cart): void
+	{
+		if (self::$unpriceable_notice_added || ! function_exists('wc_add_notice') || wp_doing_ajax() || \WC()->is_store_api_request()
+			|| ! \is_cart() || \is_checkout()) {
+			return;
+		}
+
+		$messages = self::unpriceable_line_messages($cart);
+		if (array() === $messages || CheckoutJourney::cart_uses_block()) {
+			return;
+		}
+
+		foreach ($messages as $message) {
+			// One left unprinted by an earlier request is still in the session.
+			if (! wc_has_notice($message, 'notice')) {
+				wc_add_notice($message, 'notice');
+			}
+		}
+		self::$unpriceable_notice_added = true;
+	}
+
+	/**
+	 * What to tell the customer of each line that has no price, once per
+	 * vehicle. Escaped: a WooCommerce notice and a Store API error are HTML.
+	 *
+	 * @return list<string>
+	 */
+	private static function unpriceable_line_messages(\WC_Cart $cart): array
+	{
+		$messages = array();
+		foreach ($cart->get_cart() as $cart_item) {
+			if (! is_array($cart_item) || empty($cart_item[ self::PRICE_REFUSED ])) {
+				continue;
+			}
+			$vehicle_id = (int) ( $cart_item['mhmrentiva_booking_data']['vehicle_id'] ?? 0 );
+
+			$messages[ $vehicle_id ] = sprintf(
+				/* translators: %s: Vehicle title */
+				__('The price of "%s" cannot be calculated right now. Remove it from your cart to continue, or contact us.', 'mhm-rentiva'),
+				esc_html(get_the_title($vehicle_id))
+			);
+		}
+
+		return array_values($messages);
 	}
 
 	/**
@@ -1196,14 +1252,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return false;
 		}
 
-		$reasons = array();
-		foreach ($cart->get_cart() as $cart_item) {
-			if (is_array($cart_item) && isset($cart_item[ self::PRICE_REFUSED ]) && is_string($cart_item[ self::PRICE_REFUSED ])) {
-				$reasons[ $cart_item[ self::PRICE_REFUSED ] ] = true;
-			}
-		}
-		foreach (array_keys($reasons) as $reason) {
-			$errors->add('mhmrentiva_price_not_calculated', '' !== $reason ? $reason : __('Price could not be calculated.', 'mhm-rentiva'));
+		foreach (self::unpriceable_line_messages($cart) as $message) {
+			$errors->add('mhmrentiva_price_not_calculated', $message);
 		}
 
 		$mark    = $classic ? self::PRICE_UNCONFIRMED_CLASSIC : self::PRICE_UNCONFIRMED;
