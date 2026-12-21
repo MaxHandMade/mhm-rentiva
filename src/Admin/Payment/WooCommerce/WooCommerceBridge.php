@@ -910,16 +910,25 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
-	 * Cart-line mark: the line was moved to the current price and the
-	 * customer has not yet been refused a checkout for it. Kept in the
-	 * session with the line, so a repricing in one request still refuses the
-	 * checkout of the next; only the refusal that tells the customer clears it.
+	 * Cart-line mark: the line was moved to the current price and the Store
+	 * API has not yet answered with the refusal for it. Kept in the session
+	 * with the line, so a repricing in one request still refuses the checkout
+	 * of the next. Any Store API cart response reports the refusal and clears
+	 * the mark, a cart GET included (that client then holds the new total);
+	 * so does the classic refusal.
 	 */
 	public const PRICE_UNCONFIRMED = 'mhmrentiva_price_unconfirmed';
 
 	/**
-	 * Cart-line mark: the line cannot be priced now (its new quote is an
-	 * error); holds the reason. Kept in the session with the line, set and
+	 * The classic checkout's own copy of PRICE_UNCONFIRMED, set with it. Only
+	 * the classic refusal clears it: a Store API cart read (a mini-cart block
+	 * in another tab) tells the open classic checkout nothing.
+	 */
+	public const PRICE_UNCONFIRMED_CLASSIC = 'mhmrentiva_price_unconfirmed_classic';
+
+	/**
+	 * Cart-line mark (true): the line cannot be priced now (its new quote is
+	 * an error). Kept in the session with the line, set and
 	 * cleared only by the repricing, and never cleared by a refusal: every
 	 * checkout is refused while it stands.
 	 */
@@ -960,8 +969,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * money field; when the total differs in cents, or the payment type
 	 * differs (rental_money_differs()), all of them, the add-on rows and the
 	 * charged amount are written
-	 * together, and the line is marked PRICE_UNCONFIRMED: the next checkout
-	 * is refused once, so the order is not placed on a total the customer
+	 * together, and the line is marked PRICE_UNCONFIRMED (and _CLASSIC): the
+	 * next checkout is refused once, so the order is not placed on a total the customer
 	 * has not seen. A snapshot from an older release (no `addon_lines`, fewer
 	 * keys) is rewritten in the same way, its other keys kept.
 	 *
@@ -1002,6 +1011,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 			try {
 				$money = \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::payment_fields($vehicle_id, $start_ts, $end_ts, $addon_ids, $quantities, $requested);
+
+				$deposit_choice = ! is_wp_error($money) && self::full_was_chosen_over_deposit($booking_data) && self::rental_money_differs($booking_data, $money)
+					? self::deposit_choice(\MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::payment_fields($vehicle_id, $start_ts, $end_ts, $addon_ids, $quantities, 'deposit'))
+					: array();
 			} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
 				$e->report('cart_reprice', array( 'vehicle_id' => $vehicle_id ));
 				self::$rental_price_unavailable = true;
@@ -1028,6 +1041,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				continue;
 			}
 
+			$money = array_replace($money, $deposit_choice);
 			foreach ($money as $field => $value) {
 				if ('amount_to_pay' !== $field) {
 					$booking_data[ $field ] = $value;
@@ -1040,7 +1054,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 			$cart->cart_contents[ $key ]['mhmrentiva_booking_data']  = $booking_data;
 			$cart->cart_contents[ $key ]['mhmrentiva_booking_price'] = $money['amount_to_pay'];
-			$cart->cart_contents[ $key ][ self::PRICE_UNCONFIRMED ]  = true;
+			// One mark for each checkout; each refuses once.
+			$cart->cart_contents[ $key ][ self::PRICE_UNCONFIRMED ]         = true;
+			$cart->cart_contents[ $key ][ self::PRICE_UNCONFIRMED_CLASSIC ] = true;
 
 			$changed = true;
 		}
@@ -1102,6 +1118,37 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
+	 * A line switched to "Full" at checkout (ajax_update_payment_type()): it
+	 * pays the total but keeps its deposit, so the customer can switch back.
+	 * "Full" chosen on the booking form has deposit = total and no way back.
+	 *
+	 * @param array<string, mixed> $booking_data The line's snapshot.
+	 */
+	private static function full_was_chosen_over_deposit(array $booking_data): bool
+	{
+		$deposit = self::cents( (float) ( $booking_data['deposit_amount'] ?? 0 ));
+
+		return 'full' === self::snapshot_payment_type($booking_data)
+			&& $deposit > 0 && $deposit < self::cents( (float) ( $booking_data['total_price'] ?? 0 ));
+	}
+
+	/**
+	 * The deposit fields such a line keeps beside its full charge, at the new
+	 * price; none when a deposit is no longer allowed.
+	 *
+	 * @param array<string, mixed>|\WP_Error $deposit_money BookingForm::payment_fields() for a deposit.
+	 * @return array<string, mixed>
+	 */
+	private static function deposit_choice($deposit_money): array
+	{
+		if (is_wp_error($deposit_money) || 'deposit' !== $deposit_money['payment_type']) {
+			return array();
+		}
+
+		return array_intersect_key($deposit_money, array_flip(array( 'deposit_amount', 'deposit_type', 'deposit_percentage', 'payment_display' )));
+	}
+
+	/**
 	 * An amount in the store currency's minor unit, for comparing two prices.
 	 */
 	private static function cents(float $amount): int
@@ -1130,10 +1177,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * charges the total now shown. A line that has no price (PRICE_REFUSED)
 	 * is refused every time; its mark stays until a repricing finds a price.
 	 *
-	 * @param \WP_Error $errors The checkout's errors.
-	 * @param mixed     $cart   The cart.
+	 * The Store API reads and clears its own mark only; the classic checkout
+	 * reads PRICE_UNCONFIRMED_CLASSIC and clears both.
+	 *
+	 * @param \WP_Error $errors  The checkout's errors.
+	 * @param mixed     $cart    The cart.
+	 * @param bool      $classic The classic checkout asks, not the Store API.
+	 * @return bool Whether a repriced line was refused.
 	 */
-	private static function refuse_unconfirmed_rental_price(\WP_Error $errors, $cart): void
+	private static function refuse_unconfirmed_rental_price(\WP_Error $errors, $cart, bool $classic): bool
 	{
 		if (self::$rental_price_unavailable) {
 			self::$rental_price_unavailable = false;
@@ -1141,7 +1193,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		if (! $cart instanceof \WC_Cart) {
-			return;
+			return false;
 		}
 
 		$reasons = array();
@@ -1154,20 +1206,26 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			$errors->add('mhmrentiva_price_not_calculated', '' !== $reason ? $reason : __('Price could not be calculated.', 'mhm-rentiva'));
 		}
 
+		$mark    = $classic ? self::PRICE_UNCONFIRMED_CLASSIC : self::PRICE_UNCONFIRMED;
 		$cleared = false;
 		foreach ($cart->get_cart() as $key => $cart_item) {
-			if (is_array($cart_item) && ! empty($cart_item[ self::PRICE_UNCONFIRMED ])) {
+			if (is_array($cart_item) && ! empty($cart_item[ $mark ])) {
 				unset($cart->cart_contents[ $key ][ self::PRICE_UNCONFIRMED ]);
+				if ($classic) {
+					unset($cart->cart_contents[ $key ][ self::PRICE_UNCONFIRMED_CLASSIC ]);
+				}
 				$cleared = true;
 			}
 		}
 		if (! $cleared) {
-			return;
+			return false;
 		}
 
 		$errors->add('mhmrentiva_price_changed', self::rental_repriced_notice());
 		// The totals were saved to the session before the checkout validated.
 		$cart->set_session();
+
+		return true;
 	}
 
 	/**
@@ -1180,8 +1238,21 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	public static function refuse_repriced_rental_at_checkout($data, $errors): void
 	{
 		unset($data);
-		if ($errors instanceof \WP_Error && function_exists('WC')) {
-			self::refuse_unconfirmed_rental_price($errors, \WC()->cart);
+		if ($errors instanceof \WP_Error && function_exists('WC') && self::refuse_unconfirmed_rental_price($errors, \WC()->cart, true)) {
+			self::refresh_order_review();
+		}
+	}
+
+	/**
+	 * Have the classic checkout reload its order review after a refusal for a
+	 * new total. WooCommerce answers `refresh` from this session key, and
+	 * checkout.js updates the totals only then: without it the page keeps the
+	 * old total while the next submission charges the new one.
+	 */
+	private static function refresh_order_review(): void
+	{
+		if (function_exists('WC') && \WC()->session instanceof \WC_Session) {
+			\WC()->session->set('refresh_totals', true);
 		}
 	}
 
@@ -1277,6 +1348,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		unset($data);
 		if ($errors instanceof \WP_Error && self::take_deposit_repricing()) {
 			$errors->add('mhmrentiva_deposit_unavailable', self::deposit_repriced_notice());
+			self::refresh_order_review();
 		}
 	}
 
@@ -3577,8 +3649,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			$errors->add('mhmrentiva_deposit_unavailable', self::deposit_repriced_notice());
 		}
 		// And for a rental line moved to the current price
-		// (refuse_repriced_rental_at_checkout()).
-		self::refuse_unconfirmed_rental_price($errors, $cart);
+		// (refuse_repriced_rental_at_checkout(), which keeps its own mark).
+		self::refuse_unconfirmed_rental_price($errors, $cart, false);
 
 		$seen = array();
 		foreach ($cart->get_cart() as $cart_item) {
