@@ -217,6 +217,66 @@ final class PricingCalendarStoreTest extends WP_UnitTestCase
 		}
 	}
 
+	/**
+	 * A lost connection: wpdb::query() returns false before it sets
+	 * last_error, and wpdb::get_row() then answers null, as for no row (or
+	 * the previous query's row, when wpdb was not ready at all).
+	 */
+	public function test_failed_query_without_last_error_throws(): void
+	{
+		global $wpdb;
+		$real = $wpdb;
+
+		foreach (array( 'flushed' => array(), 'stale' => array( (object) array( 'option_value' => serialize(self::calendar()) ) ) ) as $case => $last_result) {
+			$fake = new class( $real, $last_result ) {
+				/** @var \wpdb */
+				private $real;
+				/** @var string */
+				public $options;
+				/** @var string */
+				public $last_error = '';
+				/** @var array<int, object> */
+				public $last_result;
+
+				/** @param array<int, object> $last_result */
+				public function __construct($real, array $last_result)
+				{
+					$this->real        = $real;
+					$this->options     = $real->options;
+					$this->last_result = $last_result;
+				}
+
+				/** @param mixed ...$args */
+				public function prepare(string $query, ...$args)
+				{
+					return $this->real->prepare($query, ...$args);
+				}
+
+				/** @return false */
+				public function query(string $query)
+				{
+					return false;
+				}
+
+				public function get_row(string $query)
+				{
+					$this->query($query);
+					return $this->last_result[0] ?? null;
+				}
+			};
+
+			PricingCalendarStore::forget();
+			$GLOBALS['wpdb'] = $fake;
+			try {
+				$this->assert_unavailable('read');
+			} finally {
+				$GLOBALS['wpdb'] = $real;
+			}
+			// Nothing was remembered: the next read asks the database again.
+			$this->assertFalse(PricingCalendarStore::read()['exists'], $case);
+		}
+	}
+
 	public function test_reads_bypass_object_cache(): void
 	{
 		$fresh = self::calendar(array( 'base_multiplier' => 1.15 ));

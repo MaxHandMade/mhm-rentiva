@@ -58,14 +58,17 @@ final class PricingCalendarStore {
 
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- The price path must read the stored row, never a cached copy (spec §2); the result is kept per request below.
-		$row = $wpdb->get_row(
+		$found = $wpdb->query(
 			$wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::OPTION)
 		);
+		// query(), not get_row(): get_row() answers null both for no row and for
+		// a failed query, and a lost connection leaves last_error empty.
+		if (false === $found || '' !== (string) $wpdb->last_error) {
+			throw new PricingUnavailable('read');
+		}
 
+		$row = $wpdb->last_result[0] ?? null;
 		if (null === $row) {
-			if ('' !== (string) $wpdb->last_error) {
-				throw new PricingUnavailable('read');
-			}
 			$result = array(
 				'exists' => false,
 				'raw'    => null,
