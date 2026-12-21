@@ -10,8 +10,10 @@
  *   3. dated search page render, calendar on vs off       -> delta <= 100 ms
  *
  * Leaves the site as it found it: the calendar option is backed up and put back
- * exactly (or removed when it was absent) in a finally block. No post is created
- * or changed.
+ * exactly (or removed when it was absent) in a finally block, and again at
+ * shutdown when a fatal error or a timeout skipped it. Nothing is written when
+ * the backup could not be read. A killed process (SIGKILL, Ctrl+C) restores
+ * nothing. No post is created or changed.
  *
  * @package MHMRentiva
  */
@@ -96,8 +98,14 @@ function bench_put(array $calendar): void
 
 // --- backup ---------------------------------------------------------------
 global $wpdb;
+// query(), not get_row(): a failed read must not look like "no option", or the
+// restore would delete the site's calendar.
 // phpcs:ignore
-$backup_row = $wpdb->get_row($wpdb->prepare("SELECT option_value, autoload FROM {$wpdb->options} WHERE option_name = %s", PricingCalendarStore::OPTION), ARRAY_A);
+$backup_found = $wpdb->query($wpdb->prepare("SELECT option_value, autoload FROM {$wpdb->options} WHERE option_name = %s", PricingCalendarStore::OPTION));
+if (false === $backup_found || '' !== (string) $wpdb->last_error) {
+	throw new \RuntimeException('backup read failed, nothing written: ' . $wpdb->last_error);
+}
+$backup_row  = isset($wpdb->last_result[0]) ? get_object_vars($wpdb->last_result[0]) : null;
 $flag_before = get_option(PricingCalendarStore::FLAG, null);
 $db_version  = get_option('mhmrentiva_db_version');
 
@@ -122,6 +130,33 @@ foreach ($vehicles as $vid) {
 
 echo "dev DB version: {$db_version} | migrated flag: " . var_export($flag_before, true) . " | option present: " . ( $backup_row ? 'yes' : 'no' ) . "\n";
 echo 'published vehicles measured: ' . count($vehicles) . " | price vehicle: {$vehicle_id}\n";
+
+$restored = false;
+$restore  = static function () use (&$restored, $backup_row, $flag_before): void {
+	if ($restored) {
+		return;
+	}
+	global $wpdb;
+	// phpcs:disable
+	if ($backup_row) {
+		$wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value = %s, autoload = %s WHERE option_name = %s", $backup_row['option_value'], $backup_row['autoload'], PricingCalendarStore::OPTION));
+	} else {
+		$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s", PricingCalendarStore::OPTION));
+	}
+	wp_cache_delete(PricingCalendarStore::OPTION, 'options');
+	wp_cache_delete('alloptions', 'options');
+	wp_cache_delete('notoptions', 'options');
+	PricingCalendarStore::forget();
+	PricingCalendar::reset_request_state();
+
+	$found     = $wpdb->query($wpdb->prepare("SELECT option_value, autoload FROM {$wpdb->options} WHERE option_name = %s", PricingCalendarStore::OPTION));
+	// phpcs:enable
+	$row_after = isset($wpdb->last_result[0]) ? get_object_vars($wpdb->last_result[0]) : null;
+	// On a mismatch the shutdown call tries once more.
+	$restored = false !== $found && $row_after === $backup_row && get_option(PricingCalendarStore::FLAG, null) === $flag_before;
+	echo 'restore check: ' . ( $restored ? 'IDENTICAL to before' : 'MISMATCH' ) . "\n";
+};
+register_shutdown_function($restore);
 
 $results = array();
 try {
@@ -167,27 +202,17 @@ try {
 	$off  = bench_median($page);
 	$html = $page();
 	bench_put(bench_calendar(true));
-	$on = bench_median($page);
+	$on      = bench_median($page);
+	$html_on = $page();
+	// Visible text only: element ids differ on every render, prices are text.
+	if (wp_strip_all_tags($html) === wp_strip_all_tags($html_on)) {
+		throw new \RuntimeException('search page is the same with the calendar on and off: the calendar was not measured');
+	}
 
-	$results['search_off'] = $off + array( 'limit' => null, 'cards' => preg_match_all('/data-vehicle-id=|class="[^"]*vehicle-card/', $html), 'bytes' => strlen($html), 'priced' => substr_count($html, 'total') );
+	$results['search_off'] = $off + array( 'limit' => null, 'cards' => preg_match_all('/data-vehicle-id=|class="[^"]*vehicle-card/', $html), 'bytes' => strlen($html) );
 	$results['search_on']  = $on + array( 'limit' => 100.0, 'delta' => $on['median'] - $off['median'] );
 } finally {
-	// --- restore exactly ---------------------------------------------------
-	// phpcs:ignore
-	if ($backup_row) {
-		$wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value = %s, autoload = %s WHERE option_name = %s", $backup_row['option_value'], $backup_row['autoload'], PricingCalendarStore::OPTION));
-	} else {
-		$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s", PricingCalendarStore::OPTION));
-	}
-	wp_cache_delete(PricingCalendarStore::OPTION, 'options');
-	wp_cache_delete('alloptions', 'options');
-	wp_cache_delete('notoptions', 'options');
-	PricingCalendarStore::forget();
-	PricingCalendar::reset_request_state();
-
-	$row_after = $wpdb->get_row($wpdb->prepare("SELECT option_value, autoload FROM {$wpdb->options} WHERE option_name = %s", PricingCalendarStore::OPTION), ARRAY_A);
-	$same      = ( $row_after === $backup_row ) && ( get_option(PricingCalendarStore::FLAG, null) === $flag_before );
-	echo 'restore check: ' . ( $same ? 'IDENTICAL to before' : 'MISMATCH' ) . "\n";
+	$restore();
 }
 
 foreach ($results as $name => $r) {
