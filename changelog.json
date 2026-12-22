@@ -1,5 +1,16 @@
 [
   {
+    "version": "6.6.3",
+    "date": "2026-12-22",
+    "type": "patch",
+    "title": "\"Update\" saves bookings without an agreement copy again",
+    "summary": "6.6.3 fixes the \"Update\" button on the booking screen, which did nothing for a booking without an agreement copy. No database step runs on update. MHM Rentiva Pro needs no update: Pro 6.8.1 works with this release.",
+    "changes": [
+      "Fixed: on the booking screen, \"Update\" did nothing and showed no message when the booking had no agreement copy, for example a booking entered by staff (since 6.6.0). The browser checked the reason fields of the \"Handover and return\" box, one of them in the hidden Return tab, before saving the booking. The box's fields no longer take part in \"Update\". Issuing a handover or return record still asks for those reasons.",
+      "Fixed: pressing Enter in a field of the \"Handover and return\" box no longer saves the booking and drops what was typed in the box."
+    ]
+  },
+  {
     "version": "6.6.2",
     "date": "2026-12-15",
     "type": "patch",
