@@ -5,7 +5,7 @@ Requires at least: 7.0
 Tested up to:      7.2
 Requires PHP:      8.1
 Requires Plugins:  woocommerce
-Stable tag:        6.6.2
+Stable tag:        6.6.3
 License:           GPLv2 or later
 License URI:       http://www.gnu.org/licenses/gpl-2.0.html
 Plugin URI:        https://wpalemi.com/rentiva/
@@ -215,6 +215,10 @@ ordinary visitors can also send re-opens the bypass this default closes.
 
 WordPress.org shows at most 5,000 characters of this section, so it lists what a site owner needs for the release since the version in the directory. The complete history, in English and Turkish, ships with the plugin as changelog.json and changelog-tr.json.
 
+= 6.6.3 =
+* MHM Rentiva Pro needs no update: Pro 6.8.1 works with this release. No database step runs on this update.
+* Fixed: on the booking screen, "Update" did not save a booking without an agreement copy, for example one entered by staff, until both reason fields of the "Handover and return" box were filled in, one of them in the hidden Return tab. Empty fields in that box no longer stop it.
+
 = 6.6.2 =
 * MHM Rentiva Pro needs no update: Pro 6.8.1 works with this release. No database step runs on this update.
 * Changed: the booking form's calendars (once a vehicle is chosen) and the vehicle page's booking card show the days another booking holds as unavailable, and a return date cannot cross a booked day.
@@ -242,10 +246,10 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 = 6.5.2 =
 * Prints e-mail placeholder values as text (security), shows bank-transfer customers the time to pay by, groups the pickup location filter by city and fixes several booking and account details. The complete list is in changelog.json.
 
-= 6.5.1 =
-* Orders the Vehicles and Bookings calendars by next pickup, opens the search bar on Settings > Booking Management > Default Rental Days, matches vehicle cards' per-day price to the total and fixes several admin and booking-form details. The complete list is in changelog.json.
-
 == Upgrade Notice ==
+
+= 6.6.3 =
+Fixes "Update" not saving bookings without an agreement copy, for example those entered by staff. No Pro update needed.
 
 = 6.6.2 =
 Shows booked days in the booking form's and the vehicle page's date pickers, groups search-bar pickup locations by city and makes damage notes multi-line. No Pro update needed.
