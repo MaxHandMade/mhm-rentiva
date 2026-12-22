@@ -56,26 +56,14 @@ final class PricingCalendarStore {
 			return self::$cache[ $blog_id ];
 		}
 
-		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- The price path must read the stored row, never a cached copy (spec §2); the result is kept per request below.
-		$found = $wpdb->query(
-			$wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::OPTION)
-		);
-		// query(), not get_row(): get_row() answers null both for no row and for
-		// a failed query, and a lost connection leaves last_error empty.
-		if (false === $found || '' !== (string) $wpdb->last_error) {
-			throw new PricingUnavailable('read');
-		}
-
-		$row = $wpdb->last_result[0] ?? null;
-		if (null === $row) {
+		$raw = self::read_raw(self::OPTION);
+		if (null === $raw) {
 			$result = array(
 				'exists' => false,
 				'raw'    => null,
 				'data'   => null,
 			);
 		} else {
-			$raw  = (string) $row->option_value;
 			$data = maybe_unserialize($raw);
 			if (! self::is_calendar($data)) {
 				throw new PricingUnavailable('corrupt');
@@ -89,6 +77,28 @@ final class PricingCalendarStore {
 
 		self::$cache[ $blog_id ] = $result;
 		return $result;
+	}
+
+	/**
+	 * The raw value of an option row, or null when there is no such row.
+	 *
+	 * @throws PricingUnavailable 'read' on a database error.
+	 */
+	public static function read_raw(string $option): ?string
+	{
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- The price path must read the stored row, never a cached copy (spec §2); read() keeps its result per request.
+		$found = $wpdb->query(
+			$wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $option)
+		);
+		// query(), not get_row(): get_row() answers null both for no row and for
+		// a failed query, and a lost connection leaves last_error empty.
+		if (false === $found || '' !== (string) $wpdb->last_error) {
+			throw new PricingUnavailable('read');
+		}
+
+		$row = $wpdb->last_result[0] ?? null;
+		return null === $row ? null : (string) $row->option_value;
 	}
 
 	/**
@@ -187,21 +197,28 @@ final class PricingCalendarStore {
 	 */
 	private static function after_write(): void
 	{
-		wp_cache_delete(self::OPTION, 'options');
+		self::drop_cached_option(self::OPTION);
+		self::forget();
+	}
+
+	/**
+	 * Make the next get_option() of $option read the database.
+	 */
+	public static function drop_cached_option(string $option): void
+	{
+		wp_cache_delete($option, 'options');
 
 		$alloptions = wp_cache_get('alloptions', 'options');
-		if (is_array($alloptions) && array_key_exists(self::OPTION, $alloptions)) {
-			unset($alloptions[ self::OPTION ]);
+		if (is_array($alloptions) && array_key_exists($option, $alloptions)) {
+			unset($alloptions[ $option ]);
 			wp_cache_set('alloptions', $alloptions, 'options');
 		}
 
 		$notoptions = wp_cache_get('notoptions', 'options');
-		if (is_array($notoptions) && isset($notoptions[ self::OPTION ])) {
-			unset($notoptions[ self::OPTION ]);
+		if (is_array($notoptions) && isset($notoptions[ $option ])) {
+			unset($notoptions[ $option ]);
 			wp_cache_set('notoptions', $notoptions, 'options');
 		}
-
-		self::forget();
 	}
 
 	/**

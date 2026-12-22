@@ -17,8 +17,9 @@ if (! defined('ABSPATH')) {
  * The builder, build_from_legacy(), is pure: it reads the legacy settings and returns the
  * spec §2 calendar that prices every day as 6.6.2 did. The migration writes
  * it, and until then the resolver uses it in memory (the adapter, spec §6.7);
- * both get the same deterministic period ids, so the cache fingerprint does
- * not change when the migration lands.
+ * both get the same deterministic period ids. The price cache fingerprint
+ * changes once when the migration lands (it covers the stored calendar and
+ * the flag), which only costs a cache miss: the prices are the same.
  *
  * Nothing here translates: the migration runs before `init`. Built-in season
  * names are stored in English with a `preset`, and the calendar translates
@@ -111,6 +112,11 @@ final class PricingCalendarMigration {
 			return self::finish(false);
 		}
 
+		$source = self::check_source();
+		if (true !== $source) {
+			return $source;
+		}
+
 		$built  = self::build_from_legacy();
 		$result = PricingCalendarStore::insert(serialize($built)); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- The store compares raw bytes; this is the exact form get_option() would decode.
 
@@ -131,6 +137,42 @@ final class PricingCalendarMigration {
 		}
 
 		return self::finish('ok' === $result ? $built : false);
+	}
+
+	/**
+	 * Make sure build_from_legacy() will see the stored settings.
+	 *
+	 * When its query fails, get_option() answers "absent", and the defaults
+	 * would then be stored for good. So the row is read directly first, and
+	 * get_option() must return the same data. No row, or one that is not an
+	 * array, means the defaults, as in 6.6.2.
+	 *
+	 * @return true|string True, or 'source_read_error' | 'source_mismatch'.
+	 */
+	private static function check_source()
+	{
+		$option = SettingsCore::OPTION_NAME;
+		PricingCalendarStore::drop_cached_option($option);
+		try {
+			$raw = PricingCalendarStore::read_raw($option);
+		} catch (PricingUnavailable $e) {
+			return 'source_read_error';
+		}
+
+		$stored = null === $raw ? null : maybe_unserialize($raw);
+		// A filter on the option changes the value on purpose.
+		if (! is_array($stored) || has_filter('pre_option_' . $option) || has_filter('option_' . $option)) {
+			return true;
+		}
+
+		// Compared serialized: equal objects are not identical.
+		if (maybe_serialize($stored) !== maybe_serialize(get_option($option, array()))) {
+			// The failed read is now cached as "no such option".
+			PricingCalendarStore::drop_cached_option($option);
+			return 'source_mismatch';
+		}
+
+		return true;
 	}
 
 	/**

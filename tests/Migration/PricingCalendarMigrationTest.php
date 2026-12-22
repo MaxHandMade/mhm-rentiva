@@ -1082,6 +1082,166 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 		$this->assertStringContainsString('read_corrupt', $logged);
 	}
 
+	// --- the legacy source must really have been read -------------------------
+
+	/**
+	 * A 6.6.2 site with a 1.5 weekend whose settings are not autoloaded, so
+	 * every uncached read is a query of its own. Starts a new "request".
+	 */
+	private static function legacy_source_uncached(): void
+	{
+		global $wpdb;
+		PricingCalendarFixture::legacy(array( 'mhmrentiva_vehicle_weekend_multiplier' => 1.5 ));
+		$wpdb->update($wpdb->options, array( 'autoload' => 'no' ), array( 'option_name' => SettingsCore::OPTION_NAME ));
+		self::forget_source();
+		self::new_request();
+	}
+
+	private static function forget_source(): void
+	{
+		foreach (array( SettingsCore::OPTION_NAME, 'alloptions', 'notoptions' ) as $key) {
+			wp_cache_delete($key, 'options');
+		}
+	}
+
+	/**
+	 * Make the reads of the settings row fail, letting the first $healthy pass.
+	 */
+	private static function break_source_read(int $healthy = 0): callable
+	{
+		$break = static function (string $query) use (&$healthy): string {
+			if (0 === strpos($query, 'SELECT option_value FROM ') && false !== strpos($query, "'" . SettingsCore::OPTION_NAME . "'") && --$healthy < 0) {
+				return 'SELECT option_value FROM mhmrentiva_no_such_table';
+			}
+			return $query;
+		};
+		add_filter('query', $break);
+		return $break;
+	}
+
+	/**
+	 * One run() that must fail for $reason and store nothing; the next one,
+	 * with a healthy database, must migrate the stored values.
+	 */
+	private function assert_source_failure_then_real_values(int $healthy, string $reason): void
+	{
+		global $wpdb;
+		$break    = self::break_source_read($healthy);
+		$suppress = $wpdb->suppress_errors(true);
+		try {
+			$this->assertFalse(PricingCalendarMigration::run());
+		} finally {
+			$wpdb->suppress_errors($suppress);
+			remove_filter('query', $break);
+		}
+		$this->assertNull(self::db_raw(), 'No calendar from settings that were not read.');
+		$this->assertFalse(get_option(PricingCalendarStore::FLAG));
+		$this->assertCount(1, self::failure_logs($reason));
+
+		self::new_request();
+		$this->assertTrue(PricingCalendarMigration::run());
+		$this->assertSame(1.5, PricingCalendarStore::read()['data']['weekdays']['6']);
+		$this->assertSame('1', get_option(PricingCalendarStore::FLAG));
+	}
+
+	public function test_failed_source_read_stores_nothing_and_retries(): void
+	{
+		self::legacy_source_uncached();
+		$this->assert_source_failure_then_real_values(0, 'source_read_error');
+	}
+
+	public function test_failed_second_source_read_is_a_mismatch(): void
+	{
+		self::legacy_source_uncached();
+		$this->assert_source_failure_then_real_values(1, 'source_mismatch');
+	}
+
+	/** An earlier failed read leaves "no such option" in the cache. */
+	public function test_cached_absence_of_the_source_is_not_trusted(): void
+	{
+		self::legacy_source_uncached();
+		wp_cache_set('notoptions', array( SettingsCore::OPTION_NAME => true ), 'options');
+
+		$this->assertTrue(PricingCalendarMigration::run());
+		$this->assertSame(1.5, PricingCalendarStore::read()['data']['weekdays']['6']);
+	}
+
+	/**
+	 * No row, or a row that is not an array: the defaults, as 6.6.2 priced.
+	 *
+	 * @dataProvider sources_without_settings
+	 */
+	public function test_source_without_settings_migrates_the_defaults(?string $raw): void
+	{
+		global $wpdb;
+		PricingCalendarFixture::legacy(array());
+		if (null === $raw) {
+			delete_option(SettingsCore::OPTION_NAME);
+		} else {
+			$wpdb->update($wpdb->options, array( 'option_value' => $raw ), array( 'option_name' => SettingsCore::OPTION_NAME ));
+		}
+		self::forget_source();
+		self::new_request();
+
+		$this->assertTrue(PricingCalendarMigration::run());
+		$this->assertSame(PricingCalendarFixture::default_seasons(false), PricingCalendarStore::read()['data']);
+		$this->assertSame(0, self::all_failure_logs());
+	}
+
+	/**
+	 * @return array<string, array{0: ?string}>
+	 */
+	public function sources_without_settings(): array
+	{
+		return array(
+			'absent row'       => array( null ),
+			'truncated row'    => array( 'a:1:{s:3:"abc' ),
+			'a plain string'   => array( 'not settings' ),
+			'serialized false' => array( 'b:0;' ),
+		);
+	}
+
+	/**
+	 * A filter changes what get_option() returns on purpose: it does not hold
+	 * the migration back, but a failed read still does.
+	 *
+	 * @dataProvider source_filters
+	 */
+	public function test_filtered_source_migrates_the_filtered_values(string $hook): void
+	{
+		global $wpdb;
+		self::legacy_source_uncached();
+		$filter = static fn() => array( 'mhmrentiva_vehicle_weekend_multiplier' => 1.7 );
+		add_filter($hook, $filter);
+		$break    = self::break_source_read();
+		$suppress = $wpdb->suppress_errors(true);
+		try {
+			$this->assertFalse(PricingCalendarMigration::run());
+			remove_filter('query', $break);
+			$this->assertNull(self::db_raw());
+			$this->assertCount(1, self::failure_logs('source_read_error'));
+
+			self::new_request();
+			$this->assertTrue(PricingCalendarMigration::run());
+		} finally {
+			$wpdb->suppress_errors($suppress);
+			remove_filter('query', $break);
+			remove_filter($hook, $filter);
+		}
+		$this->assertSame(1.7, PricingCalendarStore::read()['data']['weekdays']['6']);
+	}
+
+	/**
+	 * @return array<string, array{0: string}>
+	 */
+	public function source_filters(): array
+	{
+		return array(
+			'pre_option' => array( 'pre_option_' . SettingsCore::OPTION_NAME ),
+			'option'     => array( 'option_' . SettingsCore::OPTION_NAME ),
+		);
+	}
+
 	private static function end_log_throttle(): void
 	{
 		global $wpdb;
