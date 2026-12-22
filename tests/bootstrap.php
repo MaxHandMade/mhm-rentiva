@@ -53,14 +53,12 @@ function mhmrentiva_is_test_discovery_mode(): bool
 /**
  * Resolve and override wp-tests-config with an isolated table prefix.
  *
- * This avoids noisy "table already exists / duplicate entry" messages when
- * multiple test runs share the same DB.
+ * Lets two runs share one DB: WP_TESTS_ISOLATE_DB=1, with a prefix per run in
+ * WP_TESTS_TABLE_PREFIX (a random one otherwise; its tables stay in the DB).
+ * Only when asked for: every CI job has a database of its own.
  */
-$is_discovery_mode = mhmrentiva_is_test_discovery_mode();
-$is_ci = 'true' === strtolower((string) getenv('CI'));
-$isolation_flag = strtolower((string) getenv('WP_TESTS_ISOLATE_DB'));
-$isolation_explicitly_enabled = in_array($isolation_flag, array('1', 'true', 'yes'), true);
-$should_isolate_db = ! $is_discovery_mode && ($is_ci || $isolation_explicitly_enabled);
+$isolation_flag    = strtolower((string) getenv('WP_TESTS_ISOLATE_DB'));
+$should_isolate_db = in_array($isolation_flag, array('1', 'true', 'yes'), true) && ! mhmrentiva_is_test_discovery_mode();
 
 if ($should_isolate_db) {
 	$table_prefix = getenv('WP_TESTS_TABLE_PREFIX');
@@ -75,6 +73,7 @@ if ($should_isolate_db) {
 	$config_path = getenv('WP_TESTS_CONFIG_FILE_PATH');
 	if (! is_string($config_path) || '' === trim($config_path)) {
 		$config_candidates = array(
+			$_tests_dir . '/wp-tests-config.php',
 			dirname($_tests_dir) . '/wp-tests-config.php',
 			dirname($_tests_dir, 2) . '/wp-tests-config.php',
 			dirname($_tests_dir, 3) . '/wp-tests-config.php',
@@ -90,25 +89,26 @@ if ($should_isolate_db) {
 	if (is_string($config_path) && '' !== trim($config_path) && is_readable($config_path)) {
 		$config_body = file_get_contents($config_path);
 		if (is_string($config_body) && '' !== $config_body) {
-			$wp_core_dir = getenv('WP_CORE_DIR');
-			if (! is_string($wp_core_dir) || '' === trim($wp_core_dir)) {
-				$wp_core_dir = dirname($_tests_dir, 2) . '/src';
+			// The config's own ABSPATH, unless the caller names another core.
+			$wp_core_dir  = getenv('WP_CORE_DIR');
+			$updated_body = $config_body;
+			if (is_string($wp_core_dir) && '' !== trim($wp_core_dir)) {
+				$updated_body = preg_replace(
+					"/define\\(\\s*'ABSPATH'\\s*,\\s*.+?\\);/m",
+					"define('ABSPATH', '" . addslashes(rtrim(str_replace('\\', '/', $wp_core_dir), '/')) . "/');",
+					$config_body,
+					1
+				);
 			}
-			$wp_core_dir = rtrim(str_replace('\\', '/', (string) $wp_core_dir), '/');
-
-			$updated_body = preg_replace(
-				"/define\\(\\s*'ABSPATH'\\s*,\\s*.+?\\);/m",
-				"define('ABSPATH', '" . addslashes($wp_core_dir) . "/');",
-				$config_body,
-				1
-			);
 
 			if (! is_string($updated_body) || '' === $updated_body) {
 				$updated_body = $config_body;
 			}
 
+			// Single quotes: in double quotes PHP puts the variable's value into
+			// the pattern, which then matches nothing.
 			$updated_body = preg_replace(
-				"/^\\$table_prefix\\s*=\\s*'[^']*';/m",
+				'/^\$table_prefix\s*=\s*\'[^\']*\';/m',
 				"\$table_prefix = '" . addslashes($table_prefix) . "';",
 				$updated_body
 			);
