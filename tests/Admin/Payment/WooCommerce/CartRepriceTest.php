@@ -379,6 +379,39 @@ final class CartRepriceTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * Every validation of a request refuses while the last repricing could not
+	 * read the calendar; a repricing that can read it ends the refusal.
+	 */
+	public function test_unreadable_calendar_refuses_every_validation_until_repriced(): void
+	{
+		$this->add_rental();
+		global $wpdb;
+		$stored = $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", PricingCalendarStore::OPTION));
+		$wpdb->update($wpdb->options, array( 'option_value' => 'not a calendar' ), array( 'option_name' => PricingCalendarStore::OPTION ));
+		PricingCalendarStore::forget();
+		PricingCalendar::reset_request_state();
+		WC()->cart->calculate_totals();
+
+		foreach (array( 'first', 'second' ) as $validation) {
+			$errors = new \WP_Error();
+			WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+			$this->assertSame(array( 'mhmrentiva_price_unavailable' ), $errors->get_error_codes(), "Classic, {$validation} validation.");
+			$errors = new \WP_Error();
+			WooCommerceBridge::store_api_cart_errors($errors, WC()->cart);
+			$this->assertContains('mhmrentiva_price_unavailable', $errors->get_error_codes(), "Store API, {$validation} validation.");
+		}
+
+		$wpdb->update($wpdb->options, array( 'option_value' => $stored ), array( 'option_name' => PricingCalendarStore::OPTION ));
+		PricingCalendarStore::forget();
+		PricingCalendar::reset_request_state();
+		WC()->cart->calculate_totals();
+
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+		$this->assertSame(array(), $errors->get_error_codes(), 'The price was read again: nothing to refuse.');
+	}
+
+	/**
 	 * Fix round 1: a line that can no longer be priced (daily price gone) is
 	 * not charged its stale snapshot. Every checkout is refused -- classic and
 	 * Store API, in any later request -- until it can be priced again.

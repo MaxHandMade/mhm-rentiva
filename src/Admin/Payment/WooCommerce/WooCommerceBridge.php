@@ -942,7 +942,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	/** This request already named, on the classic cart, the lines without a price. */
 	private static bool $unpriceable_notice_added = false;
 
-	/** A rental line could not be priced in this request (calendar unreadable). */
+	/**
+	 * The last repricing of this request could not read the calendar for a
+	 * rental line. Only a repricing changes it: every validation refuses.
+	 */
 	private static bool $rental_price_unavailable = false;
 
 	/**
@@ -993,6 +996,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		if (! $cart instanceof \WC_Cart || self::is_order_pay_request()) {
 			return;
 		}
+
+		self::$rental_price_unavailable = false;
 
 		$changed = false;
 		foreach ($cart->get_cart() as $key => $cart_item) {
@@ -1249,7 +1254,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	/**
 	 * Refuse a checkout once when lines were repriced since the customer was
 	 * last told, each reason said once (mark_unconfirmed()), and for a rental
-	 * that could not be priced in this request. Clearing the mark is part of the
+	 * that could not be priced in this request (every time, until a repricing
+	 * can read the calendar). Clearing the mark is part of the
 	 * refusal: the next checkout charges the total now shown. A line that has no price (PRICE_REFUSED)
 	 * is refused every time; its mark stays until a repricing finds a price.
 	 *
@@ -1264,7 +1270,6 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	private static function refuse_unconfirmed_rental_price(\WP_Error $errors, $cart, bool $classic): bool
 	{
 		if (self::$rental_price_unavailable) {
-			self::$rental_price_unavailable = false;
 			$errors->add('mhmrentiva_price_unavailable', \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message());
 		}
 
