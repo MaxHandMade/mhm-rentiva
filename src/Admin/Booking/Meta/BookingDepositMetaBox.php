@@ -593,10 +593,13 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 	/**
 	 * The deposit type as the Payment Management box shows it. A percentage
 	 * deposit names its rate ("Percentage · 10%"); only the type is stored, so
-	 * the rate is derived from the deposit and the total.
+	 * the rate is derived from the deposit and the total. A booking paid in full
+	 * may still carry the deposit it was offered; it is named a full payment.
 	 */
 	public static function deposit_type_text( int $post_id ): string {
-		$type  = (string) get_post_meta( $post_id, '_mhmrentiva_deposit_type', true );
+		$type  = 'full' === get_post_meta( $post_id, '_mhmrentiva_payment_type', true )
+			? 'full_payment'
+			: (string) get_post_meta( $post_id, '_mhmrentiva_deposit_type', true );
 		$label = self::get_deposit_type_label( $type );
 		if ( 'percentage' !== $type ) {
 			return $label;

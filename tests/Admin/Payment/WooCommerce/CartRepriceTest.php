@@ -38,6 +38,8 @@ final class CartRepriceTest extends WP_UnitTestCase
 
 	private const DEPOSIT_NOTICE = 'The deposit is no longer available for this pickup time, so the full amount is now due. Please check the new total and place the order again.';
 
+	private const CHOICE_NOTICE = 'The amount for this booking no longer matches its payment option. Please check your cart and place the order again.';
+
 	private int $vehicle_id;
 
 	/** @var array<string, mixed> */
@@ -1052,6 +1054,162 @@ final class CartRepriceTest extends WP_UnitTestCase
 	/**
 	 * Every calendar day costs $base times the daily rate.
 	 */
+	// ------------------------------------------------- the payment choice
+
+	/**
+	 * The order was sent while the radio's answer was still on its way: the
+	 * cart charges the other amount.
+	 *
+	 * @dataProvider payment_choices
+	 */
+	public function test_a_choice_the_cart_does_not_carry_yet_is_applied_and_refused_once(string $in_cart, string $posted, float $total): void
+	{
+		$key = $this->add_rental();
+		if ('full' === $in_cart) {
+			$this->choose_payment('full');
+		}
+
+		$first = $this->checkout_errors($posted);
+		$this->assertSame(array( self::CHOICE_NOTICE ), $first->get_error_messages());
+		$this->assertTrue(WC()->session->get('refresh_totals'), 'The page shows the new total.');
+		$this->assertSame($posted, WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data']['payment_type']);
+		$this->assertEqualsWithDelta($total, (float) WC()->cart->get_total('edit'), 0.001);
+		$this->assertSame($posted, WC()->session->get('cart')[ $key ]['mhmrentiva_booking_data']['payment_type'], 'Saved for the next request.');
+
+		$this->assertFalse($this->checkout_errors($posted)->has_errors(), 'The next submission charges what is shown.');
+	}
+
+	/**
+	 * @return array<string, array{0: string, 1: string, 2: float}>
+	 */
+	public function payment_choices(): array
+	{
+		return array(
+			'full chosen, deposit in the cart' => array( 'deposit', 'full', 2000.0 ),
+			'deposit chosen, full in the cart' => array( 'full', 'deposit', 600.0 ),
+		);
+	}
+
+	public function test_a_choice_that_means_nothing_to_the_cart_is_not_refused(): void
+	{
+		$key = $this->add_rental();
+		foreach (array( null, 'deposit', 'half' ) as $posted) {
+			$this->assertFalse($this->checkout_errors($posted)->has_errors(), (string) $posted);
+		}
+		$this->assertSame('deposit', WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data']['payment_type']);
+
+		// A line without a deposit of its own has one amount, whatever is chosen.
+		WC()->cart->empty_cart();
+		$this->add_full_only_rental();
+		$this->assertFalse($this->checkout_errors('deposit')->has_errors());
+	}
+
+	/**
+	 * One line paid in full from the booking form, one with a deposit: the page
+	 * sends the selected type as it loads, so "Full" selected here would move
+	 * the deposit line to its total without anybody choosing it.
+	 */
+	public function test_a_full_only_line_does_not_select_full_for_the_deposit_line(): void
+	{
+		$this->add_full_only_rental(40);
+		$key = $this->add_rental();
+
+		$html = $this->payment_options();
+		$this->assertSame('deposit', $this->selected_option($html));
+		$this->assertSame(array( 'deposit' => '2600', 'full' => '4000' ), $this->option_amounts($html));
+
+		$this->choose_payment($this->selected_option($html));
+		$this->assertSame('deposit', WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data']['payment_type']);
+		$this->assertEqualsWithDelta(2600.0, (float) WC()->cart->get_total('edit'), 0.001);
+
+		$this->choose_payment('full');
+		$this->assertSame('full', $this->selected_option($this->payment_options()), 'The customer chose it.');
+	}
+
+	/**
+	 * The remainder date of a retried deposit is its booking's: the vehicle's
+	 * terms may have changed since.
+	 */
+	public function test_the_summary_shows_the_remainder_date_of_the_retried_booking(): void
+	{
+		$key      = $this->add_rental();
+		$deadline = time() + 5 * DAY_IN_SECONDS;
+		$order    = wc_create_order();
+		$order->set_status('failed');
+		$order->save();
+		$this->first_booking(
+			WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data'],
+			array(
+				'_mhmrentiva_woocommerce_order_id' => $order->get_id(),
+				RemainingPolicy::BOOKING_META      => RemainingPolicy::ONLINE,
+				RemainingFreeze::DEADLINE_META     => gmdate('Y-m-d H:i:s', $deadline),
+			)
+		);
+		$label = esc_html(\MHMRentiva\Admin\Payment\Remaining\RemainingCopy::due_label_at($deadline));
+		$cards = function (): array {
+			ob_start();
+			CheckoutJourney::render_checkout();
+			$page = (string) ob_get_clean();
+			ob_start();
+			\MHMRentiva\Admin\Payment\WooCommerce\RentalMoneyLabels::render_cart_card();
+			return array(
+				'checkout' => $page,
+				'refresh'  => implode('', CheckoutJourney::order_review_fragments(array())),
+				'cart'     => (string) ob_get_clean(),
+			);
+		};
+
+		foreach ($cards() as $where => $html) {
+			$this->assertStringNotContainsString($label, $html, $where . ': a new booking follows the vehicle (paid at pickup).');
+		}
+
+		WC()->session->set('order_awaiting_payment', $order->get_id());
+		$retried = $cards();
+		WC()->session->__unset('order_awaiting_payment');
+		foreach ($retried as $where => $html) {
+			$this->assertStringContainsString($label, $html, $where);
+		}
+	}
+
+	/**
+	 * A rental paid in full from the booking form: deposit = total.
+	 */
+	private function add_full_only_rental(int $offset = 30): void
+	{
+		$this->assertTrue(
+			WooCommerceBridge::add_booking_data_to_cart(
+				array_replace($this->snapshot($offset), array( 'payment_type' => 'full', 'deposit_amount' => 2000.0, 'remaining_amount' => 0.0, 'deposit_type' => 'full_payment' )),
+				2000.0
+			)
+		);
+	}
+
+	private function selected_option(string $html): string
+	{
+		$this->assertSame(1, preg_match_all('/value="(deposit|full)"[^>]*checked=/', $html, $found), $html);
+
+		return $found[1][0];
+	}
+
+	/**
+	 * One classic checkout submission: totalled, then validated.
+	 */
+	private function checkout_errors(?string $payment_type): \WP_Error
+	{
+		$_POST['woocommerce-process-checkout-nonce'] = wp_create_nonce('woocommerce-process_checkout');
+		if (null !== $payment_type) {
+			$_POST['mhmrentiva_booking_payment_type'] = $payment_type;
+		}
+		$this->forget_request_flags();
+		WC()->session->__unset('refresh_totals');
+		WC()->cart->calculate_totals();
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+		unset($_POST['woocommerce-process-checkout-nonce'], $_POST['mhmrentiva_booking_payment_type']);
+
+		return $errors;
+	}
+
 	private function raise_prices(float $base): void
 	{
 		$calendar                    = PricingCalendarFixture::neutral();

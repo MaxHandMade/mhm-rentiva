@@ -405,6 +405,180 @@ final class RetryReplacesBookingTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * WooCommerce saves the line after its booking was made; a listener of that
+	 * save may throw, once or every time.
+	 *
+	 * @dataProvider line_save_failures
+	 */
+	public function test_a_line_that_cannot_be_saved_leaves_no_booking_behind(bool $every_time): void
+	{
+		$other  = $this->vehicle('Renault Clio');
+		$order  = $this->order(array( $this->snapshot(), $this->snapshot(array( 'vehicle_id' => $other )) ));
+		$thrown = false;
+		$boom   = static function ($item) use ($other, $every_time, &$thrown): void {
+			$data = $item->get_meta('_mhmrentiva_booking_data');
+			if ( (int) ( $data['vehicle_id'] ?? 0 ) !== $other) {
+				return;
+			}
+			if ($thrown ? $every_time : (bool) $item->get_meta('_mhmrentiva_booking_id')) {
+				$thrown = true;
+				throw new \RuntimeException('the line was not saved');
+			}
+		};
+		add_action('woocommerce_before_order_item_object_save', $boom);
+		$said = $this->refusal($order);
+		remove_action('woocommerce_before_order_item_object_save', $boom);
+
+		$this->assertSame('the line was not saved', $said, 'The premise.');
+		$this->assertTrue($thrown);
+		$this->assertSame(array(), get_posts(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'any', 'fields' => 'ids', 'numberposts' => -1, 'meta_key' => '_mhmrentiva_vehicle_id', 'meta_value' => array( $this->vehicle_id, $other ), 'meta_compare' => 'IN' )));
+	}
+
+	/**
+	 * @return array<string, array{0: bool}>
+	 */
+	public static function line_save_failures(): array
+	{
+		return array(
+			'once'       => array( false ),
+			'every time' => array( true ),
+		);
+	}
+
+	/**
+	 * "Full" chosen at the checkout keeps the line's deposit so the customer
+	 * can switch back; the booking is a full payment, with nothing left of it.
+	 */
+	public function test_a_line_switched_to_full_is_booked_as_a_full_payment(): void
+	{
+		list($id) = $this->booking_ids($this->place($this->order(array( $this->full(array( 'deposit_type' => 'percentage' )) ))));
+
+		$this->assertSame('full', $this->meta($id, 'payment_type'));
+		$this->assertEqualsWithDelta(1000.0, (float) $this->meta($id, 'deposit_amount'), 0.001);
+		$this->assertEqualsWithDelta(0.0, (float) $this->meta($id, 'remaining_amount'), 0.001);
+		$this->assertSame('full_payment', $this->meta($id, 'deposit_type'));
+		$this->assertSame('Full Payment', $this->meta($id, 'payment_display'));
+	}
+
+	/**
+	 * The office took the money by hand and marked it: the order never held
+	 * any, so what happens to it says nothing about that money.
+	 *
+	 * @dataProvider unpaid_order_ends
+	 */
+	public function test_an_unpaid_order_does_not_undo_a_payment_recorded_by_hand(string $becomes): void
+	{
+		$order    = $this->place($this->order(array( $this->snapshot() )));
+		list($id) = $this->booking_ids($order);
+		update_post_meta($id, '_mhmrentiva_payment_status', 'paid');
+		update_post_meta($id, '_mhmrentiva_status', Status::CONFIRMED);
+
+		wc_get_order($order->get_id())->update_status($becomes);
+
+		$this->assertSame('paid', $this->meta($id, 'payment_status'));
+		$this->assertSame(Status::CONFIRMED, $this->meta($id, 'status'));
+		$this->assertStringNotContainsString('cancelled automatically', $this->notes($order));
+	}
+
+	/**
+	 * @return array<string, array{0: string}>
+	 */
+	public static function unpaid_order_ends(): array
+	{
+		return array(
+			'failed'  => array( 'failed' ),
+			'on hold' => array( 'on-hold' ),
+		);
+	}
+
+	/**
+	 * An order that was paid and is not any more: the debt is open again.
+	 *
+	 * @dataProvider paid_order_failures
+	 */
+	public function test_a_paid_order_that_fails_reopens_the_debt(string $status, string $stays): void
+	{
+		$order    = $this->place($this->order(array( $this->snapshot() )));
+		list($id) = $this->booking_ids($order);
+		wc_get_order($order->get_id())->update_status('processing');
+		$this->assertSame(Status::CONFIRMED, $this->meta($id, 'status'), 'The premise.');
+		update_post_meta($id, '_mhmrentiva_status', $status);
+		$this->changes = array();
+
+		wc_get_order($order->get_id())->update_status('failed');
+
+		$this->assertSame('pending', $this->meta($id, 'payment_status'));
+		$this->assertSame($stays, $this->meta($id, 'status'));
+		$this->assertSame($stays === $status ? array() : array( array( $id, $status, $stays ) ), $this->changes);
+		if ($stays === $status) {
+			$this->assertStringNotContainsString('cancelled automatically', $this->notes($order), 'A rental under way is not cancelled for it.');
+			$this->assertStringContainsString('Booking #' . $id . ' keeps its status', $this->notes($order));
+		} else {
+			$this->assertStringContainsString('cancelled automatically', $this->notes($order));
+		}
+	}
+
+	/**
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public static function paid_order_failures(): array
+	{
+		return array(
+			'confirmed'   => array( Status::CONFIRMED, Status::PENDING ),
+			'in progress' => array( Status::IN_PROGRESS, Status::IN_PROGRESS ),
+			'completed'   => array( Status::COMPLETED, Status::COMPLETED ),
+		);
+	}
+
+	/**
+	 * Closed for good: a failed payment has nothing to say.
+	 */
+	public function test_a_failed_order_leaves_a_closed_booking_alone(): void
+	{
+		$order    = $this->place($this->order(array( $this->snapshot() )));
+		list($id) = $this->booking_ids($order);
+		update_post_meta($id, '_mhmrentiva_payment_status', 'refunded');
+		update_post_meta($id, '_mhmrentiva_status', Status::REFUNDED);
+
+		wc_get_order($order->get_id())->update_status('failed');
+
+		$this->assertSame('refunded', $this->meta($id, 'payment_status'));
+		$this->assertStringNotContainsString('cancelled automatically', $this->notes($order));
+	}
+
+	/**
+	 * Another request cancels the booking between the failure's read and its
+	 * write: the dates are not taken again.
+	 *
+	 * @dataProvider unpaid_order_ends
+	 */
+	public function test_a_cancellation_that_crosses_the_failure_stands(string $becomes): void
+	{
+		$order    = $this->place($this->order(array( $this->snapshot() )));
+		list($id) = $this->booking_ids($order);
+		wc_get_order($order->get_id())->update_status('processing');
+		$this->changes = array();
+		$cancel        = static function ($meta_id, $object_id, $key) use ($id): void {
+			global $wpdb;
+			if ( (int) $object_id === $id && '_mhmrentiva_payment_status' === $key) {
+				$wpdb->update($wpdb->postmeta, array( 'meta_value' => Status::CANCELLED ), array( 'post_id' => $id, 'meta_key' => '_mhmrentiva_status' ));
+				wp_cache_delete($id, 'post_meta');
+			}
+		};
+		add_action('updated_post_meta', $cancel, 10, 3);
+		wc_get_order($order->get_id())->update_status($becomes);
+		remove_action('updated_post_meta', $cancel, 10);
+
+		$this->assertSame(Status::CANCELLED, $this->meta($id, 'status'));
+		$this->assertSame(array(), $this->changes);
+	}
+
+	private function notes(\WC_Order $order): string
+	{
+		return implode("\n", array_map(static fn($note): string => (string) $note->content, wc_get_order_notes(array( 'order_id' => $order->get_id() ))));
+	}
+
+	/**
 	 * A bank page left open: its answer comes after the customer chose the
 	 * other amount.
 	 */

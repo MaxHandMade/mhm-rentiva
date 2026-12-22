@@ -20107,3 +20107,9 @@ msgstr ""
 msgctxt "block description"
 msgid "Display vehicles in a list layout."
 msgstr ""
+
+#. translators: 1: booking id, 2: the booking status it keeps.
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4879
+#, php-format
+msgid "The payment failed. Booking #%1$d keeps its status (%2$s). Check whether a payment is still due."
+msgstr ""

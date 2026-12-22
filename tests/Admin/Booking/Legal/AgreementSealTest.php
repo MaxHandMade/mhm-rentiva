@@ -92,6 +92,25 @@ final class AgreementSealTest extends WP_UnitTestCase
 		$this->assertSame($doc['doc_id'], $this->frozen[0][1]['doc_id']);
 	}
 
+	/**
+	 * A booking switched to the full amount may still carry the deposit it was
+	 * offered: the agreement names what is paid now, so total = now + left.
+	 */
+	public function test_a_full_payment_is_sealed_with_the_total_as_its_prepayment(): void
+	{
+		$id = $this->accepted_booking();
+		update_post_meta($id, '_mhmrentiva_payment_type', 'full');
+		update_post_meta($id, '_mhmrentiva_remaining_amount', '0');
+
+		$payload = AgreementSeal::seal_online($id)['payload'];
+		$this->assertSame('2000.00', $payload['prepayment']);
+		$this->assertSame('0', $payload['remaining']);
+
+		$deposit = $this->accepted_booking();
+		update_post_meta($deposit, '_mhmrentiva_payment_type', 'deposit');
+		$this->assertSame('600.00', AgreementSeal::seal_online($deposit)['payload']['prepayment']);
+	}
+
 	public function test_sealing_twice_keeps_one_row(): void
 	{
 		$id    = $this->accepted_booking();

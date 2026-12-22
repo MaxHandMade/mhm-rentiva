@@ -83,18 +83,20 @@ final class PaymentWriterInventoryTest extends TestCase
 		'ManualBookingMetaBox::ajax_create_booking'            => array( self::START, self::ONLINE_AS_IS ),
 		// Offline refund channel: refunded / partially refunded.
 		'Service::finish'                                      => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),
-		// Checkout payment-type switch, before any money; online full = order due.
-		'WooCommerceBridge::ajax_update_payment_type'          => array( self::REPRICING, self::ONLINE_ORDER_DUE ),
 		// WooCommerce refund on the order: refunded / partially refunded.
 		'WooCommerceBridge::apply_order_refund_to_booking'     => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),
-		// Order status: processing full payment -> remainder 0; on-hold / failed -> pending.
+		// Order status: processing full payment -> remainder 0; (on-hold / failed: reopen_payment()).
 		'WooCommerceBridge::apply_order_status_to_booking'     => array( self::ORDER_PAYMENT, self::ONLINE_AS_IS ),
+		// Checkout payment-type switch, before any money; online full = order due.
+		'WooCommerceBridge::apply_payment_type'                => array( self::REPRICING, self::ONLINE_ORDER_DUE ),
 		// Paid order, under the vehicle lock.
 		'WooCommerceBridge::confirm_paid_booking'              => array( self::ORDER_PAYMENT, self::ONLINE_AS_IS ),
 		// Checkout booking: pending, remainder from the cart.
 		'WooCommerceBridge::create_booking_from_data'          => array( self::START, self::ONLINE_AS_IS ),
 		// Paid order, unlocked path.
 		'WooCommerceBridge::mark_paid_unlocked'                => array( self::ORDER_PAYMENT, self::ONLINE_AS_IS ),
+		// The booking's own order failed or went on hold: pending, never paid.
+		'WooCommerceBridge::reopen_payment'                    => array( self::ORDER_PAYMENT, self::ONLINE_NEVER_PAID ),
 		// The remaining order's payment: remainder 0.
 		'WooCommerceBridge::settle_remaining_under_lock'       => array( self::ORDER_PAYMENT, self::ONLINE_AS_IS ),
 	);

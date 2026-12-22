@@ -10,6 +10,7 @@
  */
 describe( 'checkout payment type cards', () => {
 	let $;
+	let answer;
 
 	const card = ( value, checked ) => `
 		<label class="rvs-option" data-rvs-payment-option>
@@ -26,12 +27,12 @@ describe( 'checkout payment type cards', () => {
 
 	beforeEach( async () => {
 		jest.resetModules();
-		document.body.innerHTML = page();
+		document.body.innerHTML = `<form class="checkout">${ page() }</form>`;
 		$ = require( 'jquery' );
 		global.jQuery = $;
 		window.jQuery = $;
-		$.post = jest.fn();
-		$.ajax = jest.fn( ( options ) => options.success && options.success( { success: true } ) );
+		answer = ( options ) => options.success( { success: true, data: { changed: false } } );
+		$.ajax = jest.fn( ( options ) => answer( options ) );
 		window.mhmCheckoutPaymentType = { ajaxUrl: '/ajax', nonce: 'n' };
 		$( document ).off();
 		$( document.body ).off();
@@ -41,8 +42,8 @@ describe( 'checkout payment type cards', () => {
 
 	test( 'the checked card is selected on load and its type is synced once', () => {
 		expect( selected() ).toEqual( [ 'deposit' ] );
-		expect( $.post ).toHaveBeenCalledTimes( 1 );
-		expect( $.post.mock.calls[ 0 ][ 1 ] ).toMatchObject( {
+		expect( $.ajax ).toHaveBeenCalledTimes( 1 );
+		expect( $.ajax.mock.calls[ 0 ][ 0 ].data ).toMatchObject( {
 			action: 'mhmrentiva_update_booking_payment_type',
 			payment_type: 'deposit',
 			nonce: 'n',
@@ -56,7 +57,7 @@ describe( 'checkout payment type cards', () => {
 		$( 'input[value="full"]' ).prop( 'checked', true ).trigger( 'change' );
 
 		expect( selected() ).toEqual( [ 'full' ] );
-		expect( $.ajax.mock.calls[ 0 ][ 0 ].data ).toMatchObject( { payment_type: 'full', nonce: 'n' } );
+		expect( $.ajax.mock.calls[ 1 ][ 0 ].data ).toMatchObject( { payment_type: 'full', nonce: 'n' } );
 		expect( updates ).toHaveBeenCalledTimes( 1 );
 	} );
 
@@ -69,6 +70,131 @@ describe( 'checkout payment type cards', () => {
 
 		$( 'input[value="deposit"]' ).prop( 'checked', true ).trigger( 'change' );
 		expect( selected() ).toEqual( [ 'deposit' ] );
+	} );
+
+	describe( 'the order waits for the total of the latest choice', () => {
+		let requests;
+		let updates;
+
+		// What WooCommerce asks before it sends the order.
+		const mayPlaceOrder = () => false !== $( 'form.checkout' ).triggerHandler( 'checkout_place_order' );
+		const choose = ( value ) => $( `input[value="${ value }"]` ).prop( 'checked', true ).trigger( 'change' );
+		const succeed = ( request, changed = true ) => request.success( { success: true, data: { changed } } );
+
+		beforeEach( () => {
+			requests = [];
+			answer = ( options ) => requests.push( options );
+			updates = jest.fn();
+			$( document.body ).on( 'update_checkout', updates );
+		} );
+
+		test( 'held from the change until the new total is on the page', () => {
+			expect( mayPlaceOrder() ).toBe( true );
+
+			choose( 'full' );
+			expect( mayPlaceOrder() ).toBe( false );
+			expect( updates ).not.toHaveBeenCalled();
+
+			succeed( requests[ 0 ] );
+			expect( updates ).toHaveBeenCalledTimes( 1 );
+			expect( mayPlaceOrder() ).toBe( false );
+			// The attempt cancelled WooCommerce's pending refresh: it is asked again.
+			expect( updates ).toHaveBeenCalledTimes( 2 );
+
+			$( document.body ).trigger( 'updated_checkout' );
+			expect( mayPlaceOrder() ).toBe( true );
+		} );
+
+		test( 'choices made meanwhile are saved one after the other, the last one last', () => {
+			choose( 'full' );
+			choose( 'deposit' );
+			choose( 'full' );
+			choose( 'deposit' );
+			expect( requests ).toHaveLength( 1 );
+
+			succeed( requests[ 0 ] );
+			expect( requests ).toHaveLength( 2 );
+			expect( requests[ 1 ].data.payment_type ).toBe( 'deposit' );
+			expect( updates ).not.toHaveBeenCalled();
+			expect( mayPlaceOrder() ).toBe( false );
+
+			succeed( requests[ 1 ] );
+			expect( requests ).toHaveLength( 2 );
+			expect( updates ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		test.each( [
+			[ 'refused', ( request ) => request.success( { success: false } ) ],
+			[ 'lost', ( request ) => request.error( {}, 'error', 'offline' ) ],
+		] )( 'a choice that was %s goes back to the one the cart charges', ( _, fail ) => {
+			const logged = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+			choose( 'full' );
+			fail( requests[ 0 ] );
+
+			expect( logged ).toHaveBeenCalled();
+			logged.mockRestore();
+			expect( $( 'input:checked' ).val() ).toBe( 'deposit' );
+			expect( selected() ).toEqual( [ 'deposit' ] );
+			expect( requests ).toHaveLength( 1 );
+			// The refresh also lifts the veil.
+			expect( updates ).toHaveBeenCalledTimes( 1 );
+			$( document.body ).trigger( 'updated_checkout' );
+			expect( mayPlaceOrder() ).toBe( true );
+		} );
+
+		test( 'a refresh that failed does not hold the order for good; an aborted one is followed by another', () => {
+			choose( 'full' );
+			succeed( requests[ 0 ] );
+
+			const url = '/?wc-ajax=update_order_review';
+			$( document ).trigger( 'ajaxError', [ { statusText: 'abort' }, { url } ] );
+			expect( mayPlaceOrder() ).toBe( false );
+			$( document ).trigger( 'ajaxError', [ { statusText: 'error' }, { url: '/other' } ] );
+			expect( mayPlaceOrder() ).toBe( false );
+			$( document ).trigger( 'ajaxError', [ { statusText: 'error' }, { url } ] );
+			expect( mayPlaceOrder() ).toBe( true );
+		} );
+	} );
+
+	test( 'a choice changed and taken back before the first answer still lifts the veil', async () => {
+		jest.resetModules();
+		$( document ).off();
+		$( document.body ).off();
+		$ = require( 'jquery' );
+		global.jQuery = $;
+		window.jQuery = $;
+		const requests = [];
+		$.ajax = jest.fn( ( options ) => requests.push( options ) );
+		$.fn.block = jest.fn();
+		const updates = jest.fn();
+		$( document.body ).on( 'update_checkout', updates );
+		require( '../../assets/js/frontend/checkout-payment-type.js' );
+		await new Promise( ( resolve ) => $( resolve ) );
+
+		$( 'input[value="full"]' ).prop( 'checked', true ).trigger( 'change' );
+		$( 'input[value="deposit"]' ).prop( 'checked', true ).trigger( 'change' );
+		expect( $.fn.block ).toHaveBeenCalled();
+		requests[ 0 ].success( { success: true, data: { changed: false } } );
+
+		expect( requests ).toHaveLength( 1 );
+		expect( updates ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'the first answer refreshes the page only when the cart had to change', async () => {
+		for ( const [ changed, times ] of [ [ false, 0 ], [ true, 1 ] ] ) {
+			jest.resetModules();
+			$( document ).off();
+			$( document.body ).off();
+			$ = require( 'jquery' );
+			global.jQuery = $;
+			window.jQuery = $;
+			$.ajax = jest.fn( ( options ) => options.success( { success: true, data: { changed } } ) );
+			const updates = jest.fn();
+			$( document.body ).on( 'update_checkout', updates );
+			require( '../../assets/js/frontend/checkout-payment-type.js' );
+			await new Promise( ( resolve ) => $( resolve ) );
+			expect( updates ).toHaveBeenCalledTimes( times );
+		}
 	} );
 
 	describe( 'keyboard focus when WooCommerce replaces the block', () => {
