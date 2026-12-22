@@ -1346,6 +1346,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
+	 * On an order whose unpaid bookings another took over: that order's id
+	 * (replaceable_booking()).
+	 */
+	private const REPLACED_BY_ORDER = '_mhmrentiva_replaced_by_order';
+
+	/**
 	 * How long before the remainder deadline a retried deposit is still taken,
 	 * in seconds: the time a gateway may need to answer.
 	 */
@@ -1363,8 +1369,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * checkout's payment choice offers only full payment, and the booking is
 	 * written as one. The line is marked, so the next checkout is refused once.
 	 *
-	 * Never changed: the order-pay page, and a line whose booking was made with
-	 * a deposit and still holds its dates (keeps_its_deposit()).
+	 * Never changed: the order-pay page. A line whose booking was made with a
+	 * deposit and still holds its dates follows that booking's own terms
+	 * (line_booking_takes_deposit()).
 	 *
 	 * @param mixed $cart The cart being totalled.
 	 */
@@ -1390,11 +1397,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			if ($vehicle_id <= 0 || $total <= 0 || ! $start_ts) {
 				continue;
 			}
-			if (\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed($vehicle_id, $start_ts)) {
-				continue;
-			}
-			// Asked last: it reads the orders the session may be retrying.
-			if (self::keeps_its_deposit($cart_item, $booking_data)) {
+			// The booking's own terms first: the vehicle's may have changed since
+			// it was made. Only a line without such a booking asks today's rule.
+			if (self::line_booking_takes_deposit($cart_item, $booking_data) ?? \MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed($vehicle_id, $start_ts)) {
 				continue;
 			}
 
@@ -1415,37 +1420,53 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
-	 * Whether a line keeps its deposit because the booking it pays for was
-	 * made with one: the booking the line names, or the one the first attempt
-	 * of a retried order made.
-	 *
-	 * WooCommerce resumes an order only while the cart is the same. For a
-	 * changed one it makes a new order, whose booking is refused: the first
-	 * attempt's booking still holds the dates. So the deposit stays while that
-	 * booking holds them. Once it does not, the line is a new booking.
-	 *
-	 * Near the booking's own remainder deadline it does not stay: a deposit
-	 * that lands after it is lost with the booking (RemainingSchedule).
+	 * Whether the booking a cart line pays for takes its deposit: the booking
+	 * the line names, or the one the first attempt of a retried order made.
+	 * Null when there is no such booking.
 	 *
 	 * @param array<string, mixed> $cart_item    The cart line.
 	 * @param array<string, mixed> $booking_data The line's snapshot.
 	 */
-	private static function keeps_its_deposit(array $cart_item, array $booking_data): bool
+	private static function line_booking_takes_deposit(array $cart_item, array $booking_data): ?bool
 	{
 		$booking_id = (int) ( $cart_item['mhmrentiva_booking_id'] ?? $booking_data['booking_id'] ?? 0 );
 		if ($booking_id <= 0) {
 			$booking_id = self::own_booking_of_cart_line($booking_data);
 		}
-		if ($booking_id <= 0 || 'deposit' !== get_post_meta($booking_id, '_mhmrentiva_payment_type', true) || self::booking_lost_its_dates($booking_id)) {
-			return false;
+
+		return $booking_id > 0 ? self::booking_takes_deposit($booking_id) : null;
+	}
+
+	/**
+	 * What a booking's own terms say of its deposit, whatever the vehicle's
+	 * settings say today. True while it can still be taken, false once it is
+	 * too late for it (deposit_comes_too_late()), null when they say nothing:
+	 * it was not made with a deposit, it let go of its dates, or its remainder
+	 * is due online with no date recorded.
+	 */
+	private static function booking_takes_deposit(int $booking_id): ?bool
+	{
+		if ('deposit' !== get_post_meta($booking_id, '_mhmrentiva_payment_type', true) || self::booking_lost_its_dates($booking_id)) {
+			return null;
 		}
-		$deadline = \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::deadline_ts($booking_id);
-		if (null === $deadline) {
-			// Right only for a booking made with its remainder due at pickup.
-			return \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE !== \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id);
+		if (null === \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::deadline_ts($booking_id)) {
+			return \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id) ? null : true;
 		}
 
-		return time() + self::DEPOSIT_RETRY_MARGIN < $deadline;
+		return ! self::deposit_comes_too_late($booking_id);
+	}
+
+	/**
+	 * Whether a deposit paid now could land after the booking's own remainder
+	 * date: it would be lost with the booking (RemainingSchedule).
+	 */
+	private static function deposit_comes_too_late(int $booking_id): bool
+	{
+		$deadline = \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::deadline_ts($booking_id);
+
+		return null !== $deadline
+			&& 'deposit' === get_post_meta($booking_id, '_mhmrentiva_payment_type', true)
+			&& time() + self::DEPOSIT_RETRY_MARGIN >= $deadline;
 	}
 
 	private static function deposit_repriced_notice(): string
@@ -1919,6 +1940,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// Bookings that existed before this request: they must still hold their
 		// dates before the gateway runs.
 		$existing = array();
+		// Unpaid bookings of the order this one is placed instead of, with the
+		// status each had (replaceable_booking()).
+		$replaced = array();
 
 		foreach ($items as $item) {
 			$linked = (int) $item->get_meta('_mhmrentiva_booking_id', true);
@@ -1964,12 +1988,18 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				// Create booking from cart data
 				try {
 					$line_price = $item->get_meta('_mhmrentiva_booking_price', true);
-					$booking_id = self::create_booking_from_data($booking_data, (int) $order_id, $halt, is_numeric($line_price) ? (float) $line_price : null);
+					$replaces   = $halt ? self::replaceable_booking($booking_data) : 0;
+					$was        = '';
+					$booking_id = self::create_booking_from_data($booking_data, (int) $order_id, $halt, is_numeric($line_price) ? (float) $line_price : null, $replaces, $was);
+					if ($booking_id && '' !== $was) {
+						$replaced[] = array( $replaces, $was );
+					}
 					if ($halt && ! $booking_id) {
 						self::halt_checkout(__('Your booking could not be created and no payment was taken. Please try again.', 'mhm-rentiva'), (int) $order_id);
 					}
 				} catch (\Throwable $e) {
 					self::take_back_bookings($order, $created);
+					self::announce_replaced($replaced, (int) $order_id);
 					throw $e;
 				}
 
@@ -2004,9 +2034,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			$refusal = self::claim_order_bookings($order, $existing);
 			if ('' !== $refusal) {
 				self::take_back_bookings($order, $created);
+				self::announce_replaced($replaced, (int) $order_id);
 				self::halt_checkout($refusal, (int) $order_id);
 			}
 		}
+
+		self::announce_replaced($replaced, (int) $order_id);
 
 		// The prepayment notice the customer confirmed on this order, onto each
 		// booking it holds (a retried order's bookings get no second row).
@@ -2026,6 +2059,80 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// staff to redo.
 		foreach ($created as $booking) {
 			\MHMRentiva\Admin\Booking\Legal\AgreementSeal::seal_online( (int) $booking['booking_id']);
+		}
+	}
+
+	/**
+	 * The unpaid booking a new order's line takes the place of; 0 when none.
+	 *
+	 * WooCommerce resumes an order only while the cart is the same. When a
+	 * payment failed and the customer then changed the cart (the full amount
+	 * instead of the deposit, one more product), it makes a new order, and the
+	 * first attempt's booking still holds the dates. The line gets a booking
+	 * of its own, at its own terms, and the first one is cancelled in the same
+	 * transaction (create_booking_from_data()), its order with it: each order
+	 * keeps the one booking it was made for, and only the new one can be paid.
+	 *
+	 * @param array<string, mixed> $booking_data The line's snapshot.
+	 */
+	private static function replaceable_booking(array $booking_data): int
+	{
+		$booking_id = self::own_booking_of_cart_line($booking_data);
+
+		return $booking_id > 0 && '' !== self::unpaid_status($booking_id) ? $booking_id : 0;
+	}
+
+	/**
+	 * The status of a booking still waiting for its first payment; '' for any
+	 * other booking.
+	 *
+	 * @param bool $from_database Inside the vehicle's lock: past the cache, a locking read.
+	 */
+	private static function unpaid_status(int $booking_id, bool $from_database = false): string
+	{
+		$read   = static function (string $key) use ($booking_id, $from_database): string {
+			return $from_database ? self::read_booking_meta($booking_id, $key, true) : (string) get_post_meta($booking_id, $key, true);
+		};
+		$status = $read('_mhmrentiva_status');
+
+		return in_array($status, array( Status::PENDING, Status::PENDING_PAYMENT ), true) && 'pending' === $read('_mhmrentiva_payment_status') ? $status : '';
+	}
+
+	/**
+	 * Tell everyone but the customer of the bookings this order replaced. The
+	 * customer is at the checkout for the same rental: a cancellation e-mail
+	 * would be about the booking they are paying for. The status hook cancels
+	 * the replaced booking's order (sync_completed_to_wc()).
+	 *
+	 * Also when a later line stopped the checkout: the new bookings were taken
+	 * back and the dates are free, as after any refused first attempt.
+	 *
+	 * @param list<array{0: int, 1: string}> $replaced Booking, the status it had.
+	 * @param int                            $order_id The order placed instead.
+	 */
+	private static function announce_replaced(array $replaced, int $order_id): void
+	{
+		foreach ($replaced as list($booking_id, $was)) {
+			$old_order = wc_get_order( (int) get_post_meta($booking_id, '_mhmrentiva_woocommerce_order_id', true));
+			if ($old_order instanceof \WC_Order) {
+				$old_order->update_meta_data(self::REPLACED_BY_ORDER, (string) $order_id);
+				$old_order->save();
+			}
+			\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
+				$booking_id,
+				sprintf(
+					/* translators: %d: the WooCommerce order number. */
+					__('Replaced by order #%d: the customer changed the cart after a failed payment and placed the order again.', 'mhm-rentiva'),
+					$order_id
+				),
+				'system'
+			);
+			\MHMRentiva\Admin\Emails\Notifications\BookingNotifications::with_customer_cancel_notice_owned(
+				$booking_id,
+				static function () use ($booking_id, $was): void {
+					do_action('mhmrentiva_booking_status_changed', $booking_id, $was, Status::CANCELLED);
+				}
+			);
 		}
 	}
 
@@ -2382,17 +2489,36 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		);
 
 		foreach ($order_ids as $order_id) {
-			$order = wc_get_order($order_id);
-			if (! $order instanceof \WC_Order || ! $order->has_status(array( 'pending', 'failed', 'checkout-draft' ))) {
+			$order = self::latest_attempt($order_id);
+			if (null === $order || ! $order->has_status(array( 'pending', 'failed', 'checkout-draft' ))) {
 				continue;
 			}
-			$booking_id = self::order_booking_for($order_id, $booking_data);
+			$booking_id = self::order_booking_for($order->get_id(), $booking_data);
 			if ($booking_id > 0) {
 				return $booking_id;
 			}
 		}
 
 		return 0;
+	}
+
+	/**
+	 * The order the customer placed last, starting from one the session names.
+	 *
+	 * WooCommerce saves the whole session at the end of each request: a cart
+	 * refresh still running while the next order is placed writes the previous
+	 * order back into it. Each replaced order names the one placed instead.
+	 */
+	private static function latest_attempt(int $order_id): ?\WC_Order
+	{
+		$seen = array();
+		do {
+			$seen[]   = $order_id;
+			$order    = wc_get_order($order_id);
+			$order_id = $order instanceof \WC_Order ? (int) $order->get_meta(self::REPLACED_BY_ORDER, true) : 0;
+		} while ($order_id > 0 && ! in_array($order_id, $seen, true));
+
+		return $order instanceof \WC_Order ? $order : null;
 	}
 
 	/**
@@ -2418,6 +2544,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$revived = array();
 		try {
 			foreach ($booking_ids ?? self::linked_booking_ids($order) as $booking_id) {
+				if (! $remaining) {
+					wp_cache_delete( (int) $booking_id, 'post_meta');
+					if (self::deposit_comes_too_late( (int) $booking_id)) {
+						self::undo_revivals($revived);
+						return __('The deposit for this booking can no longer be paid: there is not enough time left to pay the rest. Please make a new booking or contact us.', 'mhm-rentiva');
+					}
+				}
 				$refusal = self::claim_booking( (int) $booking_id, $remaining, $revived, $order);
 				if ('' !== $refusal) {
 					self::undo_revivals($revived);
@@ -3842,9 +3975,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 *
 	 * @param float|null $line_price What the order line charged for this booking
 	 *                               (its `_mhmrentiva_booking_price`); null when unknown.
+	 * @param int        $replaces   The unpaid booking this one takes the place of (replaceable_booking()); 0 for none.
+	 * @param string     $was        Set to the status that booking had once it is cancelled; '' when it was not touched.
 	 */
-	private static function create_booking_from_data(array $booking_data, int $order_id, bool $halt = false, ?float $line_price = null): ?int
+	private static function create_booking_from_data(array $booking_data, int $order_id, bool $halt = false, ?float $line_price = null, int $replaces = 0, string &$was = ''): ?int
 	{
+		$was = '';
+
 		$booking_data['payment_type'] = self::snapshot_payment_type($booking_data);
 		$booking_data                 = self::with_order_contact($booking_data, $order_id);
 
@@ -3888,6 +4025,18 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				AdvancedLogger::CATEGORY_BOOKING
 			);
 			return null;
+		}
+
+		// The last word on a deposit, before payment: the cart was totalled a
+		// moment ago, or on a request that does not reprice it. A deposit
+		// carried over from the booking this one replaces keeps that booking's
+		// terms; any other follows today's rule. Never asked after payment.
+		$is_deposit    = 'deposit' === $booking_data['payment_type'];
+		$carries_terms = $is_deposit && $replaces > 0 && true === self::booking_takes_deposit($replaces);
+		$may_deposit   = ! $is_deposit || \MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed( (int) $booking_data['vehicle_id'], $start_ts);
+		if ($halt && ! $carries_terms && ! $may_deposit) {
+			self::refresh_order_review();
+			self::halt_checkout(self::deposit_repriced_notice(), $order_id);
 		}
 
 		// Last line of defence for a rental of a transfer-only vehicle (the
@@ -4023,88 +4172,121 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			'order_id'        => $order_id,
 		));
 
-		$creation_result = \MHMRentiva\Admin\Booking\Helpers\Locker::withLock(
-			(int) $booking_data['vehicle_id'],
-			static function () use ($post_data, $booking_data, $order_id, $start_ts, $end_ts, $created_at, $deadline_method) {
-				// Authoritative conflict check, now genuinely holding the lock. A
-				// count that could not be read books nothing (null: the caller's
-				// "could not be created" path, not "taken by someone").
-				$overlaps = \MHMRentiva\Admin\Booking\Helpers\Util::count_overlaps_locked( (int) $booking_data['vehicle_id'], $start_ts, $end_ts);
-				if (null === $overlaps) {
-					return null;
-				}
-				if ($overlaps > 0) {
-					return false;
-				}
+		$create = static function () use ($post_data, $booking_data, $order_id, $start_ts, $end_ts, $created_at, $deadline_method, $replaces, $carries_terms, $may_deposit, &$was) {
+			// Asked again under the lock: a payment that landed meanwhile
+			// made that booking one like any other, and its dates refuse.
+			$unpaid = $replaces > 0 ? self::unpaid_status($replaces, true) : '';
+			if ('' === $unpaid && $carries_terms && ! $may_deposit) {
+				return null;
+			}
 
-				// $wp_error = true. Without it WordPress returns 0 on failure
-				// (documented as "the value 0 or WP_Error"), which the
-				// is_wp_error() guard below could never catch: the callback
-				// returned 0, is_int(0) was true, and the caller -- which only
-				// tests truthiness -- silently left the paid WooCommerce order
-				// with no booking attached and nothing in the log.
-				// The order's values are unslashed; wp_insert_post() unslashes the
-				// post fields and update_post_meta() each meta_input value
-				// (backslash class).
-				$booking_id = wp_insert_post(wp_slash($post_data), true);
+			// Authoritative conflict check, now genuinely holding the lock. A
+			// count that could not be read books nothing (null: the caller's
+			// "could not be created" path, not "taken by someone").
+			$overlaps = \MHMRentiva\Admin\Booking\Helpers\Util::count_overlaps_locked( (int) $booking_data['vehicle_id'], $start_ts, $end_ts, '' !== $unpaid ? $replaces : 0);
+			if (null === $overlaps) {
+				return null;
+			}
+			if ($overlaps > 0) {
+				return false;
+			}
 
-				if (is_wp_error($booking_id) || (int) $booking_id <= 0) {
-					AdvancedLogger::error(
-						'Failed to create booking from order',
+			// $wp_error = true. Without it WordPress returns 0 on failure
+			// (documented as "the value 0 or WP_Error"), which the
+			// is_wp_error() guard below could never catch: the callback
+			// returned 0, is_int(0) was true, and the caller -- which only
+			// tests truthiness -- silently left the paid WooCommerce order
+			// with no booking attached and nothing in the log.
+			// The order's values are unslashed; wp_insert_post() unslashes the
+			// post fields and update_post_meta() each meta_input value
+			// (backslash class).
+			$booking_id = wp_insert_post(wp_slash($post_data), true);
+
+			if (is_wp_error($booking_id) || (int) $booking_id <= 0) {
+				AdvancedLogger::error(
+					'Failed to create booking from order',
+					array(
+						'order_id' => $order_id,
+						'error'    => is_wp_error($booking_id)
+							? $booking_id->get_error_message()
+							: 'wp_insert_post() returned ' . (int) $booking_id,
+					),
+					AdvancedLogger::CATEGORY_BOOKING
+				);
+				return null;
+			}
+
+			$booking_id = (int) $booking_id;
+
+			// The booking row now exists, but only inside this transaction, and
+			// wp_insert_post() has already populated the object cache with it.
+			// If anything below throws, withLock() rolls the row back while the
+			// cache keeps serving a post that no longer exists in the database --
+			// so drop it on the way out.
+			try {
+				// ⭐ Ensure payment_deadline is set (meta_input may not always work)
+				// Double-check and set payment_deadline if missing
+				$payment_deadline = get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
+				if (empty($payment_deadline)) {
+					$deadline = \MHMRentiva\Admin\Payment\Core\PaymentDeadline::write($booking_id, $created_at, $deadline_method);
+					AdvancedLogger::info(
+						'Payment deadline was missing for booking, set automatically',
 						array(
-							'order_id' => $order_id,
-							'error'    => is_wp_error($booking_id)
-								? $booking_id->get_error_message()
-								: 'wp_insert_post() returned ' . (int) $booking_id,
+							'booking_id' => $booking_id,
+							'deadline'   => $deadline,
 						),
 						AdvancedLogger::CATEGORY_BOOKING
 					);
-					return null;
 				}
 
-				$booking_id = (int) $booking_id;
-
-				// The booking row now exists, but only inside this transaction, and
-				// wp_insert_post() has already populated the object cache with it.
-				// If anything below throws, withLock() rolls the row back while the
-				// cache keeps serving a post that no longer exists in the database --
-				// so drop it on the way out.
-				try {
-					// ⭐ Ensure payment_deadline is set (meta_input may not always work)
-					// Double-check and set payment_deadline if missing
-					$payment_deadline = get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
-					if (empty($payment_deadline)) {
-						$deadline = \MHMRentiva\Admin\Payment\Core\PaymentDeadline::write($booking_id, $created_at, $deadline_method);
-						AdvancedLogger::info(
-							'Payment deadline was missing for booking, set automatically',
-							array(
-								'booking_id' => $booking_id,
-								'deadline'   => $deadline,
-							),
-							AdvancedLogger::CATEGORY_BOOKING
-						);
-					}
-
-					// The remainder terms the booking is made under, in the same
-					// transaction as the booking itself.
+				// The remainder terms the booking is made under, in the same
+				// transaction as the booking itself.
+				if ('' !== $unpaid && $carries_terms) {
+					\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::carry_over($replaces, $booking_id);
+				} else {
 					\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::apply($booking_id, (int) $booking_data['vehicle_id']);
-
-					// Add booking history note
-					if (class_exists('MHMRentiva\Admin\Booking\Meta\BookingMeta')) {
-						\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
-							$booking_id,
-							__('Booking created from WooCommerce order', 'mhm-rentiva'),
-							'system'
-						);
-					}
-				} catch (\Throwable $e) {
-					clean_post_cache($booking_id);
-					throw $e;
 				}
 
-				return $booking_id;
+				// Add booking history note
+				if (class_exists('MHMRentiva\Admin\Booking\Meta\BookingMeta')) {
+					\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
+						$booking_id,
+						__('Booking created from WooCommerce order', 'mhm-rentiva'),
+						'system'
+					);
+				}
+
+				// Last, so that both hold or neither: a write that does not
+				// hold throws, and the new booking rolls back with it.
+				if ('' !== $unpaid) {
+					self::write_booking_meta_or_roll_back($replaces, '_mhmrentiva_status', Status::CANCELLED, $unpaid);
+					$was = $unpaid;
+				}
+			} catch (\Throwable $e) {
+				clean_post_cache($booking_id);
+				throw $e;
 			}
-		);
+
+			return $booking_id;
+		};
+
+		try {
+			$creation_result = \MHMRentiva\Admin\Booking\Helpers\Locker::withLock( (int) $booking_data['vehicle_id'], $create);
+		} catch (\RuntimeException $e) {
+			// The booking this one replaces could not be read or written:
+			// nothing was kept, and the caller says it could not be created.
+			if (! in_array($e->getMessage(), array( 'mhmrentiva_booking_read_failed', 'mhmrentiva_booking_write_failed' ), true)) {
+				throw $e;
+			}
+			$creation_result = null;
+		} finally {
+			if ($replaces > 0) {
+				wp_cache_delete($replaces, 'post_meta');
+			}
+		}
+		if (! is_int($creation_result)) {
+			$was = '';
+		}
 
 		// The transaction has ended: the booking's remainder events, if it was
 		// kept (RemainingFreeze::apply()).
