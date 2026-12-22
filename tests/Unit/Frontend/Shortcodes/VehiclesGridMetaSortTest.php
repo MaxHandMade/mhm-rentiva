@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Unit\Frontend\Shortcodes;
 
 use MHMRentiva\Admin\Frontend\Shortcodes\VehiclesGrid;
+use MHMRentiva\Admin\Frontend\Shortcodes\VehiclesList;
 use WP_UnitTestCase;
 
 /**
@@ -52,8 +53,8 @@ final class VehiclesGridMetaSortTest extends WP_UnitTestCase {
 	/**
 	 * @return int[] Vehicle IDs in result order.
 	 */
-	private function get_vehicles( array $atts ): array {
-		$method = new \ReflectionMethod( VehiclesGrid::class, 'get_vehicles' );
+	private function get_vehicles( array $atts, string $shortcode = VehiclesGrid::class ): array {
+		$method = new \ReflectionMethod( $shortcode, 'get_vehicles' );
 		$method->setAccessible( true );
 		$result = $method->invoke( null, $atts );
 
@@ -135,6 +136,82 @@ final class VehiclesGridMetaSortTest extends WP_UnitTestCase {
 
 		$desc = $this->get_vehicles( array( 'orderby' => 'featured', 'order' => 'DESC', 'limit' => '12' ) );
 		$this->assertSame( array( $featured, $not_featured ), $desc );
+	}
+
+	/**
+	 * A vehicle whose screen was never saved has no featured row: sorting by it
+	 * must not take it off the page.
+	 *
+	 * @dataProvider listings
+	 */
+	public function test_featured_orderby_keeps_vehicles_without_the_value( string $shortcode ): void {
+		$never_saved  = $this->make_vehicle( '100' );
+		$featured     = $this->make_vehicle( '100', '1' );
+		$not_featured = $this->make_vehicle( '100', '0' );
+		foreach ( array( $never_saved, $not_featured ) as $id ) {
+			// Other meta of the vehicle must not stand in for the missing value.
+			update_post_meta( $id, '_mhmrentiva_model', 'zzz' );
+		}
+
+		$desc = $this->get_vehicles( array( 'orderby' => 'featured', 'order' => 'DESC', 'limit' => '12' ), $shortcode );
+		$this->assertSame( $featured, $desc[0] );
+		$this->assertEqualsCanonicalizing( array( $never_saved, $featured, $not_featured ), $desc );
+
+		$asc = $this->get_vehicles( array( 'orderby' => 'featured', 'order' => 'ASC', 'limit' => '12' ), $shortcode );
+		$this->assertSame( $featured, end( $asc ) );
+		$this->assertCount( 3, $asc );
+
+		$only = $this->get_vehicles( array( 'orderby' => 'featured', 'featured' => '1', 'limit' => '12' ), $shortcode );
+		$this->assertSame( array( $featured ), $only, 'The featured filter still filters.' );
+	}
+
+	/**
+	 * The value must also survive the shortcode's own attribute list, which
+	 * replaces one it does not know with the default. The unpriced vehicle tells
+	 * the two apart: a price sort leaves it out.
+	 *
+	 * @dataProvider listings
+	 */
+	public function test_shortcode_text_sorts_by_featured( string $shortcode ): void {
+		$never_saved = $this->make_vehicle();
+		$featured    = $this->make_vehicle( '50', '1' );
+		$dearer      = $this->make_vehicle( '900', '0' );
+		$seen        = array();
+		add_filter(
+			'mhmrentiva_vehicle_query_args',
+			static function ( $args ) use ( &$seen ) {
+				$seen = get_posts( array( 'fields' => 'ids' ) + $args );
+				return $args;
+			}
+		);
+
+		$tag = VehiclesGrid::class === $shortcode ? 'rentiva_vehicles_grid' : 'rentiva_vehicles_list';
+		call_user_func( array( $shortcode, 'render' ), array( 'orderby' => 'featured', 'order' => 'DESC' ), null, $tag );
+
+		$this->assertSame( $featured, $seen[0] ?? null );
+		$this->assertEqualsCanonicalizing( array( $never_saved, $featured, $dearer ), $seen );
+	}
+
+	/**
+	 * @dataProvider listings
+	 */
+	public function test_both_listings_sort_by_price( string $shortcode ): void {
+		$exp   = $this->make_vehicle( '500' );
+		$cheap = $this->make_vehicle( '99.50' );
+		$mid   = $this->make_vehicle( '99.99' );
+
+		$this->assertSame( array( $cheap, $mid, $exp ), $this->get_vehicles( array( 'orderby' => 'price', 'order' => 'ASC', 'limit' => '12' ), $shortcode ) );
+		$this->assertSame( array( $exp, $mid, $cheap ), $this->get_vehicles( array( 'orderby' => 'price', 'order' => 'DESC', 'limit' => '12' ), $shortcode ) );
+	}
+
+	/**
+	 * @return array<string, array{0: class-string}>
+	 */
+	public function listings(): array {
+		return array(
+			'grid' => array( VehiclesGrid::class ),
+			'list' => array( VehiclesList::class ),
+		);
 	}
 
 	/**

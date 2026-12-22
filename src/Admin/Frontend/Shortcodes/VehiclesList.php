@@ -241,6 +241,8 @@ final class VehiclesList extends AbstractShortcode {
 			$args['posts_per_page'] = -1; // Ignore limit if IDs provided? Or keep limit? Usually verify IDs.
 		}
 
+		RatingSortHelper::apply_field_sort_args($args, (string) ( $atts['orderby'] ?? 'title' ), (string) ( $atts['order'] ?? 'ASC' ));
+
 		// Rating-based sorting & filtering (opt-in via shortcode attributes)
 		RatingSortHelper::apply_sort_args($args, $atts['orderby'] ?? 'title', $atts['order'] ?? 'ASC');
 		RatingSortHelper::apply_filter_args($args, $atts);

@@ -914,7 +914,9 @@ final class AllowlistRegistry {
         'rentiva_vehicles_list'         => [
             'limit',
             'columns',
-            'orderby',
+            'orderby' => [
+                'values' => [ 'price', 'popularity', 'newest', 'capacity', 'title', 'date', 'modified', 'rand', 'post__in', 'rating', 'rating_average', 'rating_count', 'confidence', 'featured' ],
+            ],
             'order',
             'category',
             'featured',
