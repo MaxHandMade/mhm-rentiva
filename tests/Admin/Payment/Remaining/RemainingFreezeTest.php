@@ -12,7 +12,7 @@ use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use MHMRentiva\Tests\Support\WooCommerceOptionSandbox;
 use ReflectionMethod;
-use ReflectionProperty;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use WP_Ajax_UnitTestCase;
 
 /**
@@ -58,13 +58,13 @@ final class RemainingFreezeTest extends WP_Ajax_UnitTestCase
 		$this->settings = array(
 			'mhmrentiva_rental_deposit_type'                 => 'percentage',
 			'mhmrentiva_rental_deposit_rate'                 => 30,
-			'mhmrentiva_vehicle_base_price'                  => 1.0,
-			'mhmrentiva_vehicle_weekend_multiplier'          => 1.0,
 			'mhmrentiva_vehicle_min_rental_days'             => 1,
 			'mhmrentiva_vehicle_max_rental_days'             => 30,
 			'mhmrentiva_booking_cancellation_deadline_hours' => 24,
 		);
 		add_filter('pre_option_mhmrentiva_settings', array( $this, 'settings_filter' ));
+		// A migrated site whose calendar charges every day at the daily rate.
+		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
 		add_filter('mhmrentiva_vehicle_remaining_policy', array( $this, 'policy_filter' ), 10, 2);
 
 		$this->sandbox_option('woocommerce_calc_taxes', 'no');
@@ -82,7 +82,7 @@ final class RemainingFreezeTest extends WP_Ajax_UnitTestCase
 		if (function_exists('wc_clear_notices')) {
 			wc_clear_notices();
 		}
-		$this->forget_repricing();
+		WooCommerceBridge::reset_request_state();
 		parent::tearDown();
 	}
 
@@ -332,12 +332,12 @@ final class RemainingFreezeTest extends WP_Ajax_UnitTestCase
 		WC()->cart->calculate_totals();
 
 		$first = new \WP_Error();
-		WooCommerceBridge::refuse_repriced_deposit_at_checkout(array(), $first);
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $first);
 		$this->assertSame(array( $notice ), $first->get_error_messages());
 
 		WC()->cart->calculate_totals();
 		$second = new \WP_Error();
-		WooCommerceBridge::refuse_repriced_deposit_at_checkout(array(), $second);
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $second);
 		$this->assertFalse($second->has_errors(), 'The new total stands; the next attempt goes through.');
 
 		// Store API checkout.
@@ -536,15 +536,6 @@ final class RemainingFreezeTest extends WP_Ajax_UnitTestCase
 				)
 			)
 		);
-	}
-
-	private function forget_repricing(): void
-	{
-		if (property_exists(WooCommerceBridge::class, 'deposit_repriced')) {
-			$flag = new ReflectionProperty(WooCommerceBridge::class, 'deposit_repriced');
-			$flag->setAccessible(true);
-			$flag->setValue(null, false);
-		}
 	}
 
 	/**

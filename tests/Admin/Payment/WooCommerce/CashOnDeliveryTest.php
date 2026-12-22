@@ -98,9 +98,15 @@ final class CashOnDeliveryTest extends WP_UnitTestCase
 	 */
 	private function rental_data(array $extra = array()): array
 	{
+		// Priced at what the snapshot says (Thursday, Friday at 312.50 and
+		// Saturday at the 1.2 weekend rate: 1000): the cart charges a rental
+		// its current price and refuses one it cannot price (K3 Task 2.7).
+		$vehicle_id = self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'publish' ));
+		update_post_meta($vehicle_id, '_mhmrentiva_price_per_day', '312.5');
+
 		return array_merge(
 			array(
-				'vehicle_id'       => self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'publish' )),
+				'vehicle_id'       => $vehicle_id,
 				'pickup_date'      => '2031-04-10',
 				'pickup_time'      => '10:00',
 				'dropoff_date'     => '2031-04-13',

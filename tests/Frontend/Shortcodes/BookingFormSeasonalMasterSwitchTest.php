@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Frontend\Shortcodes;
 
+use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
 use MHMRentiva\Admin\Frontend\Shortcodes\BookingForm;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
@@ -42,6 +43,12 @@ use WP_Ajax_UnitTestCase;
  * AND -- WooCommerce IS active in this test environment -- via
  * woocommerce_calc_taxes) so the seasonal switch is the only variable
  * between the two cases.
+ *
+ * K3: the switch and the multipliers are 6.6.2 settings, and since 6.7.0 they
+ * price through the pricing calendar the migration builds from them. Each
+ * case saves the settings on a not-yet-migrated site and runs the migration
+ * (PricingCalendarMigration::run()), so the claim is the same one end to end:
+ * the saved switch decides whether the saved multiplier reaches the price.
  *
  * @covers \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::ajax_calculate_price
  */
@@ -102,6 +109,9 @@ final class BookingFormSeasonalMasterSwitchTest extends WP_Ajax_UnitTestCase
         }
 
         update_option('mhmrentiva_settings', SettingsSanitizer::sanitize($input));
+
+        // The 6.7.0 upgrade: the saved settings become the pricing calendar.
+        $this->assertTrue(PricingCalendarMigration::run(), 'The pricing calendar migration must succeed.');
     }
 
     /**

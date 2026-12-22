@@ -116,7 +116,12 @@ final class VehicleDetailsView {
 	 */
 	public static function daily_price_html(int $vehicle_id): string
 	{
-		return (string) PriceDisplay::for_shop(RentalPricing::quote_for_days($vehicle_id, 1, 0)->rental_amount)['html'];
+		try {
+			return (string) PriceDisplay::for_shop(RentalPricing::quote_for_days($vehicle_id, 1, 0)->rental_amount)['html'];
+		} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+			$e->report('vehicle_details', array( 'vehicle_id' => $vehicle_id ));
+			return esc_html(\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message());
+		}
 	}
 
 	/**
@@ -199,6 +204,63 @@ final class VehicleDetailsView {
 	 */
 	public static function booking(int $vehicle_id, array $atts, array $window): array
 	{
+		try {
+			return self::priced_booking($vehicle_id, $atts, $window);
+		} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+			$e->report('vehicle_details', array( 'vehicle_id' => $vehicle_id ));
+			return self::unpriced_booking($vehicle_id, $atts, $window);
+		}
+	}
+
+	/**
+	 * The booking card when the pricing calendar cannot be read (spec §2): no
+	 * total, no breakdown, the customer message, and "Continue" disabled
+	 * (`available` false). Nothing priced stands in for the missing price.
+	 *
+	 * @param array<string, mixed>  $atts
+	 * @param array<string, string> $window Completed window (self::window()).
+	 * @return array<string, mixed>
+	 */
+	private static function unpriced_booking(int $vehicle_id, array $atts, array $window): array
+	{
+		$location = LocationContext::for_vehicle($vehicle_id);
+
+		return array(
+			'window'        => $window,
+			'priced'        => false,
+			'days'          => 0,
+			'breakdown'     => array(
+				'rows'      => array(),
+				'total'     => array(
+					'amount' => 0.0,
+					'html'   => '',
+					'suffix' => '',
+				),
+				'deposit'   => null,
+				'on_pickup' => null,
+			),
+			'deposit_text'  => self::deposit_text(DepositCalculator::resolve_rate($vehicle_id)),
+			'cancel_text'   => self::cancel_text(),
+			'continue_url'  => self::continue_url($vehicle_id, $atts, $window, null !== $location ? (int) $location->id : 0),
+			'available'     => false,
+			'message'       => \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message(),
+			'code'          => 'price_unavailable',
+			'taken'         => false,
+			'daily_html'    => '',
+			'pickup_return' => null !== $location ? (string) $location->name : '',
+		);
+	}
+
+	/**
+	 * The booking() card with a readable pricing calendar.
+	 *
+	 * @param array<string, mixed>  $atts
+	 * @param array<string, string> $window Completed window (self::window()).
+	 * @return array<string, mixed>
+	 * @throws \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable When the pricing calendar cannot be read.
+	 */
+	private static function priced_booking(int $vehicle_id, array $atts, array $window): array
+	{
 		$parsed = RvsCardView::window($window);
 		$start  = $parsed[0] ?? 0;
 		$end    = $parsed[1] ?? 0;
@@ -230,8 +292,6 @@ final class VehicleDetailsView {
 		// the daily price instead of the period total.
 		$taken = ! $available && 'unavailable' === (string) ( $check['code'] ?? '' );
 
-		$hours = (int) SettingsCore::get('mhmrentiva_booking_cancellation_deadline_hours', 24);
-
 		// The car's own pickup point (vehicle -> vendor -> site default, a
 		// rental location only); null on a site without rental locations.
 		$location    = LocationContext::for_vehicle($vehicle_id);
@@ -244,31 +304,9 @@ final class VehicleDetailsView {
 			'priced'        => $start > 0 && $end > $start,
 			'days'          => $quote->days,
 			'breakdown'     => RvsBreakdown::from_quote($quote, $deposit, array(), $rate, \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_before_booking($vehicle_id, (int) $start)),
-			// The payment step offers deposit or full payment (WooCommerceBridge);
-			// the card does not choose for the customer.
-			'deposit_text'  => $rate > 0
-				? __('Choose deposit or full payment at the payment step', 'mhm-rentiva')
-				: __('Paid in full when booking', 'mhm-rentiva'),
-			'cancel_text'   => $hours > 0
-				/* translators: %d: hours before pickup. */
-				? sprintf(_n('Free cancellation up to %d hour before pickup', 'Free cancellation up to %d hours before pickup', $hours, 'mhm-rentiva'), $hours)
-				: '',
-			'continue_url'  => VehicleCardLinks::booking_url(
-				array(
-					'id'           => $vehicle_id,
-					'booking_url'  => \MHMRentiva\Admin\Frontend\Shortcodes\Core\BookingUrl::base_url(),
-					'location_id'  => $location_id,
-					'availability' => array( 'is_available' => true ),
-				),
-				$atts,
-				array(
-					'pickup_date'     => $window['pickup_date'],
-					'pickup_time'     => $window['pickup_time'],
-					'return_date'     => $window['return_date'],
-					'return_time'     => $window['pickup_time'],
-					'pickup_location' => $location_id > 0 ? (string) $location_id : '',
-				)
-			),
+			'deposit_text'  => self::deposit_text($rate),
+			'cancel_text'   => self::cancel_text(),
+			'continue_url'  => self::continue_url($vehicle_id, $atts, $window, $location_id),
 			'available'     => $available,
 			'message'       => $available ? '' : (string) ( $check['message'] ?? '' ),
 			// Why it is not available: Util's code ('unavailable' = booked on those
@@ -279,6 +317,56 @@ final class VehicleDetailsView {
 			'daily_html'    => $taken ? self::daily_price_html($vehicle_id) : '',
 			// "Pickup and return: X" -- the car's point, '' without one.
 			'pickup_return' => null !== $location ? (string) $location->name : '',
+		);
+	}
+
+	/**
+	 * The deposit bullet: the payment step offers deposit or full payment
+	 * (WooCommerceBridge); the card does not choose for the customer.
+	 */
+	private static function deposit_text(float $rate): string
+	{
+		return $rate > 0
+			? __('Choose deposit or full payment at the payment step', 'mhm-rentiva')
+			: __('Paid in full when booking', 'mhm-rentiva');
+	}
+
+	/**
+	 * "Free cancellation up to N hours before pickup", '' when cancellation is off.
+	 */
+	private static function cancel_text(): string
+	{
+		$hours = (int) SettingsCore::get('mhmrentiva_booking_cancellation_deadline_hours', 24);
+
+		return $hours > 0
+			/* translators: %d: hours before pickup. */
+			? sprintf(_n('Free cancellation up to %d hour before pickup', 'Free cancellation up to %d hours before pickup', $hours, 'mhm-rentiva'), $hours)
+			: '';
+	}
+
+	/**
+	 * The booking card's "Continue" link for the window, at the car's own point.
+	 *
+	 * @param array<string, mixed>  $atts
+	 * @param array<string, string> $window Completed window (self::window()).
+	 */
+	private static function continue_url(int $vehicle_id, array $atts, array $window, int $location_id): string
+	{
+		return VehicleCardLinks::booking_url(
+			array(
+				'id'           => $vehicle_id,
+				'booking_url'  => \MHMRentiva\Admin\Frontend\Shortcodes\Core\BookingUrl::base_url(),
+				'location_id'  => $location_id,
+				'availability' => array( 'is_available' => true ),
+			),
+			$atts,
+			array(
+				'pickup_date'     => $window['pickup_date'],
+				'pickup_time'     => $window['pickup_time'],
+				'return_date'     => $window['return_date'],
+				'return_time'     => $window['pickup_time'],
+				'pickup_location' => $location_id > 0 ? (string) $location_id : '',
+			)
 		);
 	}
 

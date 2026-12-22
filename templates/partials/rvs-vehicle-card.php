@@ -161,7 +161,7 @@ $mhmrentiva_fav_label   = $mhmrentiva_card['favorite']['active'] ? __('Remove fr
 					</div>
 				<?php endif; ?>
 				<?php if ($mhmrentiva_card['booking']['show']) : ?>
-					<?php if ($mhmrentiva_card['available']) : ?>
+					<?php if ($mhmrentiva_card['available'] && empty($mhmrentiva_card['booking']['disabled'])) : ?>
 						<a class="rvs-btn rvs-btn--primary rvs-card__select" href="<?php echo esc_url($mhmrentiva_card['booking']['url']); ?>" data-testid="vehicle-book-btn"><?php echo esc_html($mhmrentiva_card['booking']['label']); ?></a>
 					<?php else : ?>
 						<button type="button" class="rvs-btn rvs-btn--primary rvs-card__select" data-testid="vehicle-book-btn" disabled><?php echo esc_html($mhmrentiva_card['booking']['label']); ?></button>

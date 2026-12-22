@@ -1,0 +1,1089 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MHMRentiva\Tests\Admin\Payment\WooCommerce;
+
+use MHMRentiva\Admin\Booking\Pricing\PricingCalendar;
+use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
+use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
+use MHMRentiva\Admin\Booking\Pricing\PricingUnavailable;
+use MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney;
+use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
+use MHMRentiva\Tests\Support\WooCommerceFixtures;
+use MHMRentiva\Tests\Support\WooCommerceOptionSandbox;
+use ReflectionProperty;
+use WP_UnitTestCase;
+
+/**
+ * K3 Task 2.7 (spec §7, §11.8): an open cart's rental line still to be
+ * booked moves to the current price, every money field together; the
+ * customer is told once and the checkout is refused once. Lines tied to a
+ * booking or an order never move.
+ *
+ * @covers \MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge::calculate_totals
+ * @covers \MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge::refuse_repriced_rental_at_checkout
+ * @covers \MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge::store_api_cart_errors
+ * @covers \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::payment_fields
+ */
+final class CartRepriceTest extends WP_UnitTestCase
+{
+	use WooCommerceFixtures;
+	use WooCommerceOptionSandbox;
+
+	private const NOTICE = 'The price of your rental changed. Please check the new total.';
+
+	private const DEPOSIT_NOTICE = 'The deposit is no longer available for this pickup time, so the full amount is now due. Please check the new total and place the order again.';
+
+	private int $vehicle_id;
+
+	/** @var array<string, mixed> */
+	private array $settings = array();
+
+	public function setUp(): void
+	{
+		parent::setUp();
+		$this->require_woocommerce();
+
+		$this->vehicle_id = (int) self::factory()->post->create(
+			array(
+				'post_type'   => 'mhmrentiva_vehicle',
+				'post_status' => 'publish',
+				'post_title'  => 'Reprice Sedan',
+			)
+		);
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '1000');
+		update_post_meta($this->vehicle_id, '_mhmrentiva_vehicle_status', 'active');
+
+		$this->settings = array(
+			'mhmrentiva_rental_deposit_type'     => 'percentage',
+			'mhmrentiva_rental_deposit_rate'     => 30,
+			'mhmrentiva_vehicle_min_rental_days' => 1,
+			'mhmrentiva_vehicle_max_rental_days' => 30,
+		);
+		add_filter('pre_option_mhmrentiva_settings', array( $this, 'settings_filter' ));
+
+		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
+		PricingCalendar::reset_request_state();
+		PricingUnavailable::reset_request_state();
+
+		$this->sandbox_option('woocommerce_calc_taxes', 'no');
+		wp_set_current_user(0);
+		$this->ensure_booking_product('1');
+		wc_load_cart();
+		WC()->cart->empty_cart();
+		wc_clear_notices();
+		WC()->session->__unset('refresh_totals');
+		set_current_screen('front');
+		$this->forget_request_flags();
+	}
+
+	public function tearDown(): void
+	{
+		remove_filter('pre_option_mhmrentiva_settings', array( $this, 'settings_filter' ));
+		remove_all_filters('woocommerce_is_checkout');
+		remove_all_filters('woocommerce_is_cart');
+		remove_all_filters('wp_doing_ajax');
+		remove_filter('mhmrentiva_vehicle_remaining_policy', array( $this, 'online_policy' ));
+		unset($_POST['payment_type'], $_POST['nonce'], $_REQUEST['nonce']);
+		if (function_exists('WC') && WC()->session) {
+			WC()->session->__unset('refresh_totals');
+		}
+		unset($GLOBALS['wp']->query_vars['order-pay']);
+		$this->restore_sandboxed_options();
+		if (function_exists('WC') && isset(WC()->cart)) {
+			WC()->cart->empty_cart();
+		}
+		if (function_exists('wc_clear_notices')) {
+			wc_clear_notices();
+		}
+		$this->forget_request_flags();
+		delete_option(PricingCalendarStore::OPTION);
+		delete_option(PricingCalendarStore::FLAG);
+		delete_option(PricingCalendarMigration::WELCOME_OPTION);
+		PricingCalendarStore::forget();
+		PricingCalendar::reset_request_state();
+		PricingUnavailable::reset_request_state();
+		parent::tearDown();
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	public function settings_filter(): array
+	{
+		return $this->settings;
+	}
+
+	// ------------------------------------------------------------ reprice
+
+	public function test_open_cart_line_moves_to_new_price_all_money_fields(): void
+	{
+		$key = $this->add_rental();
+		WC()->cart->calculate_totals();
+		$this->assertEqualsWithDelta(600.0, (float) WC()->cart->get_total('edit'), 0.001, 'Unchanged price: the line stays as added.');
+		$this->assertArrayNotHasKey(WooCommerceBridge::PRICE_UNCONFIRMED, WC()->cart->cart_contents[ $key ]);
+
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+
+		$line = WC()->cart->cart_contents[ $key ];
+		$data = $line['mhmrentiva_booking_data'];
+		$this->assertSame('deposit', $data['payment_type']);
+		$this->assertEqualsWithDelta(3000.0, (float) $data['total_price'], 0.001);
+		$this->assertEqualsWithDelta(900.0, (float) $data['deposit_amount'], 0.001);
+		$this->assertEqualsWithDelta(2100.0, (float) $data['remaining_amount'], 0.001);
+		$this->assertEqualsWithDelta(900.0, (float) $line['mhmrentiva_booking_price'], 0.001);
+		$this->assertEqualsWithDelta(900.0, (float) $line['line_total'], 0.001);
+		$this->assertEqualsWithDelta(900.0, (float) WC()->cart->get_total('edit'), 0.001);
+		$this->assertTrue($line[ WooCommerceBridge::PRICE_UNCONFIRMED ]);
+		$this->assertSame('Jane Doe', $data['customer_name'], 'Every other snapshot key is kept.');
+
+		// What the order line carries is the new snapshot.
+		$item = new \WC_Order_Item_Product();
+		WooCommerceBridge::add_order_item_meta($item, $key, $line, wc_create_order());
+		$stored = $item->get_meta('_mhmrentiva_booking_data');
+		$this->assertEqualsWithDelta(3000.0, (float) $stored['total_price'], 0.001);
+		$this->assertEqualsWithDelta(900.0, (float) $stored['deposit_amount'], 0.001);
+		$this->assertEqualsWithDelta(2100.0, (float) $stored['remaining_amount'], 0.001);
+		$this->assertEqualsWithDelta(900.0, (float) $item->get_meta('_mhmrentiva_booking_price'), 0.001);
+	}
+
+	public function test_classic_notice_once(): void
+	{
+		$this->add_rental(30);
+		$this->add_rental(40);
+		$this->raise_prices(1.5);
+
+		WC()->cart->calculate_totals();
+		WC()->cart->calculate_totals();
+
+		$this->assertSame(1, $this->notice_count(self::NOTICE), 'Two repriced lines, two totals runs: one notice.');
+		$this->assertSame(0, wc_notice_count('error'));
+	}
+
+	public function test_store_api_cart_errors_refuses_once_then_passes(): void
+	{
+		$this->add_rental();
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+
+		$first = new \WP_Error();
+		WooCommerceBridge::store_api_cart_errors($first, WC()->cart);
+		$this->assertSame(array( self::NOTICE ), $first->get_error_messages('mhmrentiva_price_changed'));
+
+		WC()->cart->calculate_totals();
+		$second = new \WP_Error();
+		WooCommerceBridge::store_api_cart_errors($second, WC()->cart);
+		$this->assertSame(array(), $second->get_error_messages('mhmrentiva_price_changed'), 'The new total stands; the next attempt goes through.');
+	}
+
+	public function test_checkout_submit_during_change_refused_once(): void
+	{
+		$key = $this->add_rental();
+		WC()->cart->calculate_totals();
+
+		// The price changes while the customer is on the checkout page; the
+		// submission totals the cart before it validates.
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+		$first = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $first);
+		$this->assertSame(array( self::NOTICE ), $first->get_error_messages());
+		$this->assertArrayNotHasKey(WooCommerceBridge::PRICE_UNCONFIRMED, WC()->cart->cart_contents[ $key ], 'The refusal clears the mark.');
+
+		$this->forget_request_flags();
+		WC()->cart->calculate_totals();
+		$second = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $second);
+		$this->assertFalse($second->has_errors());
+		$this->assertEqualsWithDelta(900.0, (float) WC()->cart->get_total('edit'), 0.001, 'The order is placed on the total shown.');
+	}
+
+	public function test_reprice_in_other_request_still_refused_at_checkout(): void
+	{
+		$key = $this->add_rental();
+		$this->raise_prices(1.5);
+
+		// Request 1: the cart page reprices (and saves the line to the session).
+		WC()->cart->calculate_totals();
+		$session_cart = WC()->session->get('cart');
+		$this->assertTrue($session_cart[ $key ][ WooCommerceBridge::PRICE_UNCONFIRMED ] ?? false, 'The mark lives in the session, not in the request.');
+
+		// Request 2: the checkout sees no difference, but the mark refuses once.
+		$this->forget_request_flags();
+		wc_clear_notices();
+		WC()->cart->calculate_totals();
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+		$this->assertSame(array( self::NOTICE ), $errors->get_error_messages());
+		$this->assertSame(0, $this->notice_count(self::NOTICE), 'Nothing changed in this request: no second cart notice.');
+
+		$session_cart = WC()->session->get('cart');
+		$this->assertArrayNotHasKey(WooCommerceBridge::PRICE_UNCONFIRMED, $session_cart[ $key ], 'Cleared in the session too.');
+	}
+
+	public function test_deposit_eligibility_change_updates_payment_type_with_amounts(): void
+	{
+		$key = $this->add_rental();
+		$this->raise_prices(1.5);
+		$this->settings['mhmrentiva_rental_deposit_rate'] = 0;
+
+		WC()->cart->calculate_totals();
+
+		$line = WC()->cart->cart_contents[ $key ];
+		$data = $line['mhmrentiva_booking_data'];
+		$this->assertSame('full', $data['payment_type'], 'The type changes with the amounts, never apart from them.');
+		$this->assertEqualsWithDelta(3000.0, (float) $data['total_price'], 0.001);
+		$this->assertEqualsWithDelta(3000.0, (float) $data['deposit_amount'], 0.001);
+		$this->assertEqualsWithDelta(0.0, (float) $data['remaining_amount'], 0.001);
+		$this->assertSame('full_payment', $data['deposit_type']);
+		$this->assertEqualsWithDelta(3000.0, (float) $line['mhmrentiva_booking_price'], 0.001);
+		$this->assertEqualsWithDelta(3000.0, (float) WC()->cart->get_total('edit'), 0.001);
+	}
+
+	/**
+	 * Review Focus 1: a line added before this release (no `addon_lines`, no
+	 * `addon_quantities`, `deposit_percentage` or `dropoff_time`, the payment
+	 * type only implied by the amounts).
+	 */
+	public function test_legacy_cart_snapshot_reprices_without_fatal(): void
+	{
+		$snapshot = $this->snapshot(30);
+		unset($snapshot['addon_lines'], $snapshot['addon_quantities'], $snapshot['deposit_percentage'], $snapshot['dropoff_time'], $snapshot['payment_type']);
+		$key = $this->put_line(
+			array(
+				'mhmrentiva_booking_data'    => $snapshot,
+				'mhmrentiva_booking_price'   => 600.0,
+				'mhmrentiva_booking_pending' => true,
+			)
+		);
+
+		WC()->cart->calculate_totals();
+		$this->assertArrayNotHasKey('addon_lines', WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data'], 'Unchanged price: the old shape is left alone.');
+
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+
+		$data = WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data'];
+		$this->assertSame('deposit', $data['payment_type']);
+		$this->assertEqualsWithDelta(3000.0, (float) $data['total_price'], 0.001);
+		$this->assertEqualsWithDelta(900.0, (float) $data['deposit_amount'], 0.001);
+		$this->assertSame(array(), $data['addon_lines']);
+		$this->assertSame('jane@example.com', $data['customer_email']);
+		$this->assertEqualsWithDelta(900.0, (float) WC()->cart->get_total('edit'), 0.001);
+	}
+
+	// ------------------------------------------------------------- exempt
+
+	public function test_remaining_payment_line_not_repriced(): void
+	{
+		// A line paying for a booking that exists (RemainingCartRule's test).
+		$key = $this->put_line(
+			array(
+				'mhmrentiva_booking_id'      => 4242,
+				'mhmrentiva_booking_data'    => $this->snapshot(30),
+				'mhmrentiva_booking_price'   => 600.0,
+				'mhmrentiva_booking_pending' => true,
+			)
+		);
+		$this->raise_prices(1.5);
+
+		WC()->cart->calculate_totals();
+
+		$this->assert_line_untouched($key);
+	}
+
+	public function test_admin_payment_link_line_not_repriced(): void
+	{
+		// process_payment(): a snapshot naming the booking it pays for.
+		$snapshot               = $this->snapshot(30);
+		$snapshot['booking_id'] = 4243;
+		$key                    = $this->put_line(
+			array(
+				'mhmrentiva_booking_data'    => $snapshot,
+				'mhmrentiva_booking_price'   => 600.0,
+				'mhmrentiva_booking_pending' => true,
+			)
+		);
+		// A transfer is the add-on's to price.
+		$transfer                 = $this->snapshot(50);
+		$transfer['booking_type'] = 'transfer';
+		$transfer_key             = $this->put_line(
+			array(
+				'mhmrentiva_booking_data'    => $transfer,
+				'mhmrentiva_booking_price'   => 600.0,
+				'mhmrentiva_booking_pending' => true,
+			)
+		);
+		$this->raise_prices(1.5);
+
+		WC()->cart->calculate_totals();
+
+		$this->assert_line_untouched($key);
+		$this->assert_line_untouched($transfer_key);
+	}
+
+	public function test_order_pay_and_paid_order_not_repriced(): void
+	{
+		// A paid order keeps the snapshot it was placed with.
+		$key  = $this->add_rental();
+		$line = WC()->cart->cart_contents[ $key ];
+		$item = new \WC_Order_Item_Product();
+		WooCommerceBridge::add_order_item_meta($item, $key, $line, wc_create_order());
+		$order = wc_create_order();
+		$order->add_item($item);
+		$order->set_total('600');
+		$order->set_status('processing');
+		$order->save();
+
+		// The order-pay page (remaining payments and admin payment links are
+		// paid there) never moves the cart.
+		add_filter('woocommerce_is_checkout', '__return_true');
+		$GLOBALS['wp']->query_vars['order-pay'] = $order->get_id();
+		$this->raise_prices(1.5);
+
+		WC()->cart->calculate_totals();
+		$this->assert_line_untouched($key);
+
+		$reloaded = wc_get_order($order->get_id());
+		foreach ($reloaded->get_items() as $order_item) {
+			$this->assertEqualsWithDelta(2000.0, (float) $order_item->get_meta('_mhmrentiva_booking_data')['total_price'], 0.001);
+			$this->assertEqualsWithDelta(600.0, (float) $order_item->get_meta('_mhmrentiva_booking_price'), 0.001);
+		}
+		$this->assertEqualsWithDelta(600.0, (float) $reloaded->get_total(), 0.001);
+
+		// Off the order-pay page the open cart line does move.
+		unset($GLOBALS['wp']->query_vars['order-pay']);
+		WC()->cart->calculate_totals();
+		$this->assertEqualsWithDelta(3000.0, (float) WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data']['total_price'], 0.001);
+	}
+
+	public function test_unreadable_calendar_leaves_line_and_refuses_checkout(): void
+	{
+		$key = $this->add_rental();
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Test fixture: a raw row update_option() would serialize.
+		$wpdb->update($wpdb->options, array( 'option_value' => 'not a calendar' ), array( 'option_name' => PricingCalendarStore::OPTION ));
+		PricingCalendarStore::forget();
+		PricingCalendar::reset_request_state();
+
+		WC()->cart->calculate_totals();
+		$this->assert_line_untouched($key);
+		$this->assertContains('cart_reprice', PricingUnavailable::logged_entries());
+
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+		$this->assertSame(array( PricingUnavailable::customer_message() ), $errors->get_error_messages('mhmrentiva_price_unavailable'), 'No default price: the checkout stops.');
+	}
+
+	/**
+	 * Every validation of a request refuses while the last repricing could not
+	 * read the calendar; a repricing that can read it ends the refusal.
+	 */
+	public function test_unreadable_calendar_refuses_every_validation_until_repriced(): void
+	{
+		$this->add_rental();
+		global $wpdb;
+		$stored = $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", PricingCalendarStore::OPTION));
+		$wpdb->update($wpdb->options, array( 'option_value' => 'not a calendar' ), array( 'option_name' => PricingCalendarStore::OPTION ));
+		PricingCalendarStore::forget();
+		PricingCalendar::reset_request_state();
+		WC()->cart->calculate_totals();
+
+		foreach (array( 'first', 'second' ) as $validation) {
+			$errors = new \WP_Error();
+			WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+			$this->assertSame(array( 'mhmrentiva_price_unavailable' ), $errors->get_error_codes(), "Classic, {$validation} validation.");
+			$errors = new \WP_Error();
+			WooCommerceBridge::store_api_cart_errors($errors, WC()->cart);
+			$this->assertContains('mhmrentiva_price_unavailable', $errors->get_error_codes(), "Store API, {$validation} validation.");
+		}
+
+		$wpdb->update($wpdb->options, array( 'option_value' => $stored ), array( 'option_name' => PricingCalendarStore::OPTION ));
+		PricingCalendarStore::forget();
+		PricingCalendar::reset_request_state();
+		WC()->cart->calculate_totals();
+
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+		$this->assertSame(array(), $errors->get_error_codes(), 'The price was read again: nothing to refuse.');
+	}
+
+	/**
+	 * Fix round 1: a line that can no longer be priced (daily price gone) is
+	 * not charged its stale snapshot. Every checkout is refused -- classic and
+	 * Store API, in any later request -- until it can be priced again.
+	 */
+	public function test_unpriceable_line_refuses_checkout(): void
+	{
+		$key = $this->add_rental();
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '0');
+
+		// Request 1: the cart page totals; the line is kept as it was.
+		WC()->cart->calculate_totals();
+		$this->assert_line_untouched($key);
+		$session_cart = WC()->session->get('cart');
+		$this->assertTrue($session_cart[ $key ][ WooCommerceBridge::PRICE_REFUSED ] ?? false, 'The refusal lives in the session.');
+
+		// Classic checkout, twice: refused both times (no price to accept).
+		foreach (array( 1, 2 ) as $attempt) {
+			$this->forget_request_flags();
+			WC()->cart->calculate_totals();
+			$errors = new \WP_Error();
+			WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+			$this->assertSame(array( $this->unpriceable_message() ), $errors->get_error_messages('mhmrentiva_price_not_calculated'), 'Classic attempt ' . $attempt);
+		}
+
+		// Store API, twice.
+		foreach (array( 1, 2 ) as $attempt) {
+			$this->forget_request_flags();
+			WC()->cart->calculate_totals();
+			$errors = new \WP_Error();
+			WooCommerceBridge::store_api_cart_errors($errors, WC()->cart);
+			$this->assertSame(array( $this->unpriceable_message() ), $errors->get_error_messages('mhmrentiva_price_not_calculated'), 'Store API attempt ' . $attempt);
+		}
+		$this->assert_line_untouched($key);
+
+		// Priced again: the refusal goes, and the checkout passes.
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '1000');
+		$this->forget_request_flags();
+		WC()->cart->calculate_totals();
+		$this->assertArrayNotHasKey(WooCommerceBridge::PRICE_REFUSED, WC()->cart->cart_contents[ $key ]);
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+		$this->assertFalse($errors->has_errors());
+	}
+
+	// ----------------------------------------- classic checkout refresh
+
+	/**
+	 * The refusal reloads the order review: WooCommerce sends `refresh` from
+	 * this session key, and without it the page keeps the old total.
+	 */
+	public function test_classic_refusal_refreshes_the_order_review(): void
+	{
+		$this->add_rental();
+		WC()->cart->calculate_totals();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), new \WP_Error());
+		$this->assertNull(WC()->session->get('refresh_totals'), 'Nothing repriced: no refresh.');
+
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), new \WP_Error());
+		$this->assertTrue(WC()->session->get('refresh_totals'));
+
+		// The next submission is clean.
+		WC()->session->__unset('refresh_totals');
+		$this->forget_request_flags();
+		WC()->cart->calculate_totals();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), new \WP_Error());
+		$this->assertNull(WC()->session->get('refresh_totals'));
+	}
+
+	public function test_deposit_refusal_refreshes_the_order_review(): void
+	{
+		$this->add_rental();
+		$this->end_deposits();
+		WC()->cart->calculate_totals();
+
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+		$this->assertSame(array( self::DEPOSIT_NOTICE ), $errors->get_error_messages('mhmrentiva_deposit_unavailable'));
+		$this->assertTrue(WC()->session->get('refresh_totals'));
+	}
+
+	public function test_store_api_and_unpriceable_refusals_do_not_ask_for_a_refresh(): void
+	{
+		$this->add_rental();
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+		$errors = new \WP_Error();
+		WooCommerceBridge::store_api_cart_errors($errors, WC()->cart);
+		$this->assertTrue($errors->has_errors());
+		$this->assertNull(WC()->session->get('refresh_totals'), 'The Store API answers with its own cart.');
+
+		WC()->cart->empty_cart();
+		$this->raise_prices(1.0);
+		$this->add_rental();
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '0');
+		WC()->cart->calculate_totals();
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+		$this->assertTrue($errors->has_errors());
+		$this->assertNull(WC()->session->get('refresh_totals'), 'No total changed.');
+	}
+
+	/**
+	 * A mini-cart block in another tab reads the cart through the Store API;
+	 * that must not spend the refusal the open classic checkout still owes.
+	 */
+	public function test_store_api_cart_read_keeps_the_classic_refusal(): void
+	{
+		$key      = $this->add_rental();
+		$snapshot = WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data'];
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+
+		$read = new \WP_Error();
+		WooCommerceBridge::store_api_cart_errors($read, WC()->cart);
+		$this->assertSame(array( self::NOTICE ), $read->get_error_messages('mhmrentiva_price_changed'));
+
+		// The marks never leave the cart line: not in its id, its snapshot or the order line.
+		$line = WC()->cart->cart_contents[ $key ];
+		$this->assertTrue($line[ WooCommerceBridge::PRICE_UNCONFIRMED_CLASSIC ]);
+		$this->assertSame($key, $line['key']);
+		$this->assertSame(array_keys($snapshot), array_keys($line['mhmrentiva_booking_data']));
+		$item = new \WC_Order_Item_Product();
+		WooCommerceBridge::add_order_item_meta($item, $key, $line, wc_create_order());
+		foreach ($item->get_meta_data() as $meta) {
+			$this->assertStringNotContainsString('unconfirmed', $meta->key);
+		}
+
+		// Next request: the classic checkout.
+		$this->forget_request_flags();
+		WC()->cart->calculate_totals();
+		$first = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $first);
+		$this->assertSame(array( self::NOTICE ), $first->get_error_messages());
+		$session_line = WC()->session->get('cart')[ $key ];
+		$this->assertArrayNotHasKey(WooCommerceBridge::PRICE_UNCONFIRMED, $session_line);
+		$this->assertArrayNotHasKey(WooCommerceBridge::PRICE_UNCONFIRMED_CLASSIC, $session_line);
+
+		$this->forget_request_flags();
+		WC()->cart->calculate_totals();
+		$second = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $second);
+		$this->assertFalse($second->has_errors());
+	}
+
+	// ------------------------------------------------------ late deposit
+
+	/**
+	 * @return array<string, array{0: array<string, mixed>}>
+	 */
+	public function late_deposit_lines(): array
+	{
+		return array(
+			'rental'   => array( array() ),
+			'transfer' => array( array( 'booking_type' => 'transfer', 'transfer_origin_id' => 7 ) ),
+		);
+	}
+
+	/**
+	 * @dataProvider late_deposit_lines
+	 * @param array<string, mixed> $extra
+	 */
+	public function test_store_api_cart_read_keeps_the_classic_deposit_refusal(array $extra): void
+	{
+		$key = $this->add_rental(30, $extra);
+		$this->end_deposits();
+
+		// Request 1: a mini-cart block reads the cart.
+		WC()->cart->calculate_totals();
+		$read = new \WP_Error();
+		WooCommerceBridge::store_api_cart_errors($read, WC()->cart);
+		$this->assertSame(array( self::DEPOSIT_NOTICE ), $read->get_error_messages('mhmrentiva_deposit_unavailable'));
+		$again = new \WP_Error();
+		WooCommerceBridge::store_api_cart_errors($again, WC()->cart);
+		$this->assertSame(array(), $again->get_error_messages('mhmrentiva_deposit_unavailable'), 'The Store API says it once.');
+
+		$this->assert_classic_refuses_the_deposit_once($key);
+	}
+
+	/**
+	 * @dataProvider late_deposit_lines
+	 * @param array<string, mixed> $extra
+	 */
+	public function test_late_deposit_repriced_in_an_earlier_request_is_still_refused(array $extra): void
+	{
+		$key = $this->add_rental(30, $extra);
+		$this->end_deposits();
+
+		// Request 1: the cart page, or the order review, totals the cart.
+		WC()->cart->calculate_totals();
+
+		$this->assert_classic_refuses_the_deposit_once($key);
+	}
+
+	/**
+	 * The deposit ends and the price changes: the customer hears why the full
+	 * amount is due, whichever came first.
+	 */
+	public function test_the_lost_deposit_is_named_when_the_price_changed_too(): void
+	{
+		// Both in one totals run.
+		$this->add_rental();
+		$this->end_deposits();
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+		$this->assertEqualsWithDelta(3000.0, (float) WC()->cart->get_total('edit'), 0.001);
+		$this->assert_only_the_deposit_refusal('both at once');
+
+		// The price first.
+		$this->restart_with_deposits();
+		$this->add_rental();
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+		$this->end_deposits();
+		WC()->cart->calculate_totals();
+		$this->assert_only_the_deposit_refusal('price, then deposit');
+
+		// The deposit first.
+		$this->restart_with_deposits();
+		$this->add_rental();
+		$this->end_deposits();
+		WC()->cart->calculate_totals();
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+		$this->assertEqualsWithDelta(3000.0, (float) WC()->cart->get_total('edit'), 0.001);
+		$this->assert_only_the_deposit_refusal('deposit, then price');
+	}
+
+	// ----------------------------------------------- payment option cards
+
+	public function test_order_review_fragment_redraws_the_payment_options(): void
+	{
+		$this->add_rental();
+		$this->choose_payment('full');
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+
+		$html = $this->payment_fragment();
+		$this->assertStringStartsWith('<div id="mhm-booking-payment-type"', $html, 'The selector is the root element, with nothing before it.');
+		$this->assertStringEndsWith('</div>', $html);
+		$this->assertSame(array( 'deposit' => '900', 'full' => '3000' ), $this->option_amounts($html));
+		$this->assertMatchesRegularExpression('/value="full"\s+checked/', $html);
+	}
+
+	public function test_order_review_fragment_drops_a_late_deposit(): void
+	{
+		$this->add_rental();
+		$this->end_deposits();
+		WC()->cart->calculate_totals();
+
+		$html = $this->payment_fragment();
+		$this->assertSame(array( 'full' => '2000' ), $this->option_amounts($html));
+		$this->assertMatchesRegularExpression('/value="full"\s+checked/', $html);
+	}
+
+	public function test_order_review_fragment_covers_a_transfer(): void
+	{
+		$this->add_rental(30, array( 'booking_type' => 'transfer', 'transfer_origin_id' => 7 ));
+
+		$this->assertSame(array( 'deposit' => '600', 'full' => '2000' ), $this->option_amounts($this->payment_fragment()));
+	}
+
+	public function test_order_review_fragment_absent_without_a_booking(): void
+	{
+		$product = new \WC_Product_Simple();
+		$product->set_name('Sunglasses');
+		$product->set_regular_price('25');
+		$product->save();
+		WC()->cart->add_to_cart($product->get_id(), 1);
+
+		$this->assertSame(array( 'a' => 'b' ), CheckoutJourney::order_review_fragments(array( 'a' => 'b' )));
+	}
+
+	// ------------------------------------------------- full, then deposit
+
+	/**
+	 * "Full" picked at checkout keeps the deposit on the snapshot, so the
+	 * customer can go back to it; a repricing must not take that away.
+	 */
+	public function test_reprice_in_full_keeps_the_deposit_choice(): void
+	{
+		$key = $this->add_rental();
+		$this->choose_payment('full');
+		$this->assertStringContainsString('value="deposit"', $this->payment_options(), 'Before the change the deposit is offered.');
+
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+
+		$line = WC()->cart->cart_contents[ $key ];
+		$data = $line['mhmrentiva_booking_data'];
+		$this->assertSame('full', $data['payment_type']);
+		$this->assertEqualsWithDelta(3000.0, (float) $data['total_price'], 0.001);
+		$this->assertEqualsWithDelta(900.0, (float) $data['deposit_amount'], 0.001);
+		$this->assertEqualsWithDelta(0.0, (float) $data['remaining_amount'], 0.001);
+		$this->assertSame('percentage', $data['deposit_type']);
+		$this->assertEqualsWithDelta(3000.0, (float) $line['mhmrentiva_booking_price'], 0.001);
+		$this->assertEqualsWithDelta(3000.0, (float) WC()->cart->get_total('edit'), 0.001, 'The full total is charged.');
+		$this->assertStringContainsString('value="deposit"', $this->payment_options());
+
+		$this->choose_payment('deposit');
+		$line = WC()->cart->cart_contents[ $key ];
+		$data = $line['mhmrentiva_booking_data'];
+		$this->assertSame('deposit', $data['payment_type']);
+		$this->assertEqualsWithDelta(900.0, (float) $data['deposit_amount'], 0.001);
+		$this->assertEqualsWithDelta(2100.0, (float) $data['remaining_amount'], 0.001);
+		$this->assertEqualsWithDelta(900.0, (float) $line['mhmrentiva_booking_price'], 0.001);
+		$this->assertEqualsWithDelta(900.0, (float) WC()->cart->get_total('edit'), 0.001);
+	}
+
+	public function test_reprice_in_full_offers_no_deposit_when_none_is_allowed(): void
+	{
+		$key = $this->add_rental();
+		$this->choose_payment('full');
+		$this->raise_prices(1.5);
+		$this->settings['mhmrentiva_rental_deposit_rate'] = 0;
+		WC()->cart->calculate_totals();
+
+		$data = WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data'];
+		$this->assertEqualsWithDelta(3000.0, (float) $data['deposit_amount'], 0.001);
+		$this->assertSame('full_payment', $data['deposit_type']);
+		$this->assertStringNotContainsString('value="deposit"', $this->payment_options());
+
+		$this->choose_payment('deposit');
+		$this->assertSame('full', WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data']['payment_type']);
+	}
+
+	/**
+	 * "Full" picked on the booking form is a full-payment line from the start
+	 * (deposit = total): the checkout offers no deposit, repriced or not.
+	 */
+	public function test_reprice_of_a_form_full_line_stays_full_only(): void
+	{
+		$snapshot = array_replace(
+			$this->snapshot(30),
+			array( 'payment_type' => 'full', 'deposit_amount' => 2000.0, 'remaining_amount' => 0.0, 'deposit_type' => 'full_payment', 'payment_display' => 'Full Payment' )
+		);
+		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($snapshot, 2000.0));
+		$this->assertStringNotContainsString('value="deposit"', $this->payment_options());
+
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+
+		$this->assertEqualsWithDelta(3000.0, (float) WC()->cart->get_total('edit'), 0.001);
+		$this->assertStringNotContainsString('value="deposit"', $this->payment_options());
+	}
+
+	// ------------------------------------------------- unpriceable notice
+
+	public function test_unpriceable_line_is_named_on_the_classic_cart_page_only(): void
+	{
+		wp_update_post(array( 'ID' => $this->vehicle_id, 'post_title' => 'Sedan <5 & "Co"' ));
+		$this->add_rental(30);
+		$this->add_rental(40);
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '0');
+		$message = $this->unpriceable_message();
+		$this->assertStringNotContainsString('<5', $message, 'The title is escaped.');
+
+		// Any other page, the checkout and an AJAX request: no notice.
+		WC()->cart->calculate_totals();
+		$this->assertSame(0, $this->notice_count($message));
+		add_filter('woocommerce_is_cart', '__return_true');
+		add_filter('woocommerce_is_checkout', '__return_true');
+		WC()->cart->calculate_totals();
+		$this->assertSame(0, $this->notice_count($message), 'Checkout says it as an error.');
+		remove_all_filters('woocommerce_is_checkout');
+		add_filter('wp_doing_ajax', '__return_true');
+		WC()->cart->calculate_totals();
+		$this->assertSame(0, $this->notice_count($message), 'AJAX');
+		remove_all_filters('wp_doing_ajax');
+		$uri                    = $_SERVER['REQUEST_URI'] ?? '';
+		$_SERVER['REQUEST_URI'] = '/' . rest_get_url_prefix() . '/wc/store/v1/cart';
+		WC()->cart->calculate_totals();
+		$_SERVER['REQUEST_URI'] = $uri;
+		$this->assertSame(0, $this->notice_count($message), 'Store API');
+
+		// The cart page: once, whatever the number of lines and totals runs.
+		WC()->cart->calculate_totals();
+		WC()->cart->calculate_totals();
+		$this->assertSame(1, $this->notice_count($message));
+
+		// A later request with the notice still unprinted: still one.
+		$this->forget_request_flags();
+		WC()->cart->calculate_totals();
+		$this->assertSame(1, $this->notice_count($message));
+
+		// Printed: a later totals run of the same request leaves none behind.
+		wc_clear_notices();
+		WC()->cart->calculate_totals();
+		$this->assertSame(0, $this->notice_count($message));
+	}
+
+	/**
+	 * A cart page with the Cart block: `mhmrentiva_classic_cart` (default on)
+	 * draws the classic cart in its place, which must name the line; with it
+	 * off the block is drawn and shows the Store API error.
+	 *
+	 * @dataProvider classic_cart_settings
+	 */
+	public function test_block_cart_page_notice_follows_the_cart_that_is_drawn(?string $setting, int $expected): void
+	{
+		if (null !== $setting) {
+			$this->settings['mhmrentiva_classic_cart'] = $setting;
+		}
+		$page = (int) self::factory()->post->create(array( 'post_type' => 'page', 'post_content' => '<!-- wp:woocommerce/cart /-->' ));
+		$this->sandbox_option('woocommerce_cart_page_id', (string) $page);
+		$this->add_rental();
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '0');
+		add_filter('woocommerce_is_cart', '__return_true');
+
+		WC()->cart->calculate_totals();
+		WC()->cart->calculate_totals();
+
+		$this->assertSame($expected, $this->notice_count($this->unpriceable_message()));
+	}
+
+	/**
+	 * @return array<string, array{0: string|null, 1: int}>
+	 */
+	public function classic_cart_settings(): array
+	{
+		return array(
+			'default'          => array( null, 1 ),
+			'classic cart on'  => array( '1', 1 ),
+			'classic cart off' => array( '0', 0 ),
+		);
+	}
+
+	public function test_deposit_rate_change_alone_does_not_reprice(): void
+	{
+		$key = $this->add_rental();
+		$this->settings['mhmrentiva_rental_deposit_rate'] = 25;
+
+		WC()->cart->calculate_totals();
+
+		$this->assert_line_untouched($key);
+		$this->assertEqualsWithDelta(1400.0, (float) WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data']['remaining_amount'], 0.001);
+		$this->assertSame(0, $this->notice_count(self::NOTICE));
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+		$this->assertFalse($errors->has_errors(), 'The rate the customer was shown stands.');
+	}
+
+	// ----------------------------------------------------------- fixtures
+
+	/**
+	 * Every calendar day costs $base times the daily rate.
+	 */
+	private function raise_prices(float $base): void
+	{
+		$calendar                    = PricingCalendarFixture::neutral();
+		$calendar['base_multiplier'] = $base;
+		PricingCalendarFixture::set($calendar);
+		PricingCalendar::reset_request_state();
+	}
+
+	/**
+	 * @param mixed $policy
+	 */
+	public function online_policy($policy): string
+	{
+		unset($policy);
+
+		return 'online';
+	}
+
+	/**
+	 * The remainder is due online and its deadline has passed for every
+	 * pickup these tests use: no deposit any more.
+	 */
+	private function end_deposits(): void
+	{
+		$this->settings['mhmrentiva_booking_cancellation_deadline_hours'] = 60 * 24;
+		add_filter('mhmrentiva_vehicle_remaining_policy', array( $this, 'online_policy' ));
+	}
+
+	private function restart_with_deposits(): void
+	{
+		unset($this->settings['mhmrentiva_booking_cancellation_deadline_hours']);
+		remove_filter('mhmrentiva_vehicle_remaining_policy', array( $this, 'online_policy' ));
+		WC()->cart->empty_cart();
+		$this->raise_prices(1.0);
+		$this->forget_request_flags();
+	}
+
+	/**
+	 * The next requests' classic checkouts: refused once for the deposit, then clean.
+	 */
+	private function assert_classic_refuses_the_deposit_once(string $key): void
+	{
+		$this->forget_request_flags();
+		WC()->cart->calculate_totals();
+		$first = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $first);
+		$this->assertSame(array( self::DEPOSIT_NOTICE ), $first->get_error_messages());
+		$session_line = WC()->session->get('cart')[ $key ];
+		$this->assertArrayNotHasKey(WooCommerceBridge::PRICE_UNCONFIRMED, $session_line);
+		$this->assertArrayNotHasKey(WooCommerceBridge::PRICE_UNCONFIRMED_CLASSIC, $session_line);
+
+		$this->forget_request_flags();
+		WC()->cart->calculate_totals();
+		$second = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $second);
+		$this->assertFalse($second->has_errors());
+		$this->assertEqualsWithDelta(2000.0, (float) WC()->cart->get_total('edit'), 0.001);
+	}
+
+	private function assert_only_the_deposit_refusal(string $case): void
+	{
+		$store = new \WP_Error();
+		WooCommerceBridge::store_api_cart_errors($store, WC()->cart);
+		$this->assertSame(array( self::DEPOSIT_NOTICE ), $store->get_error_messages('mhmrentiva_deposit_unavailable'), $case . ', Store API');
+
+		$this->forget_request_flags();
+		$classic = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $classic);
+		$this->assertSame(array( self::DEPOSIT_NOTICE ), $classic->get_error_messages(), $case . ', classic');
+	}
+
+	private function payment_fragment(): string
+	{
+		$fragments = CheckoutJourney::order_review_fragments(array());
+		$this->assertArrayHasKey('#mhm-booking-payment-type', $fragments);
+
+		return $fragments['#mhm-booking-payment-type'];
+	}
+
+	/**
+	 * @return array<string, string> Offered payment type => its amount.
+	 */
+	private function option_amounts(string $html): array
+	{
+		preg_match_all('/value="(deposit|full)".*?data-amount="([^"]*)"/s', $html, $found);
+
+		return array_combine($found[1], $found[2]);
+	}
+
+	/**
+	 * @param array<string, mixed> $extra Snapshot keys to add or replace.
+	 */
+	private function add_rental(int $offset = 30, array $extra = array()): string
+	{
+		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart(array_replace($this->snapshot($offset), $extra), 600.0));
+
+		$keys = array_keys(WC()->cart->get_cart());
+		return (string) end($keys);
+	}
+
+	/**
+	 * A line put in the cart as an older release (or another path) left it.
+	 *
+	 * @param array<string, mixed> $cart_item_data
+	 */
+	private function put_line(array $cart_item_data): string
+	{
+		$product = $this->ensure_booking_product('1');
+		$key     = WC()->cart->add_to_cart($product->get_id(), 1, 0, array(), $cart_item_data);
+		$this->assertIsString($key);
+
+		return $key;
+	}
+
+	private function assert_line_untouched(string $key): void
+	{
+		$line = WC()->cart->cart_contents[ $key ];
+		$this->assertEqualsWithDelta(2000.0, (float) $line['mhmrentiva_booking_data']['total_price'], 0.001);
+		$this->assertEqualsWithDelta(600.0, (float) $line['mhmrentiva_booking_data']['deposit_amount'], 0.001);
+		$this->assertEqualsWithDelta(600.0, (float) $line['mhmrentiva_booking_price'], 0.001);
+		$this->assertArrayNotHasKey(WooCommerceBridge::PRICE_UNCONFIRMED, $line);
+	}
+
+	private function day(int $offset): string
+	{
+		return wp_date('Y-m-d', time() + $offset * DAY_IN_SECONDS);
+	}
+
+	/**
+	 * A two-day rental at 1000 a day, 30% deposit: 2000 total, 600 deposit.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function snapshot(int $offset): array
+	{
+		return array(
+			'vehicle_id'          => $this->vehicle_id,
+			'pickup_date'         => $this->day($offset),
+			'pickup_time'         => '10:00',
+			'dropoff_date'        => $this->day($offset + 2),
+			'dropoff_time'        => '10:00',
+			'guests'              => 1,
+			'customer_user_id'    => 0,
+			'customer_name'       => 'Jane Doe',
+			'customer_first_name' => 'Jane',
+			'customer_last_name'  => 'Doe',
+			'customer_email'      => 'jane@example.com',
+			'customer_phone'      => '5551112233',
+			'payment_type'        => 'deposit',
+			'deposit_amount'      => 600.0,
+			'remaining_amount'    => 1400.0,
+			'deposit_type'        => 'percentage',
+			'deposit_percentage'  => 30.0,
+			'payment_display'     => 'Deposit',
+			'total_price'         => 2000.0,
+			'rental_days'         => 2,
+			'selected_addons'     => array(),
+			'addon_quantities'    => array(),
+		);
+	}
+
+	/**
+	 * What the checkout says of a line that has no price now.
+	 */
+	private function unpriceable_message(): string
+	{
+		return 'The price of "' . esc_html(get_the_title($this->vehicle_id)) . '" cannot be calculated right now. Remove it from your cart to continue, or contact us.';
+	}
+
+	/**
+	 * The checkout's payment choice, sent the way its radio sends it.
+	 */
+	private function choose_payment(string $type): void
+	{
+		$_POST['payment_type'] = $type;
+		$_POST['nonce']        = wp_create_nonce('mhmrentiva_booking_payment_type');
+		$_REQUEST['nonce']     = $_POST['nonce'];
+		$die                   = static fn() => static function (): void {
+			throw new \WPAjaxDieContinueException();
+		};
+		add_filter('wp_doing_ajax', '__return_true');
+		add_filter('wp_die_ajax_handler', $die);
+		ob_start();
+		try {
+			WooCommerceBridge::ajax_update_payment_type();
+		} catch (\WPAjaxDieContinueException $e) {
+			unset($e);
+		} finally {
+			$body = (string) ob_get_clean();
+			remove_filter('wp_die_ajax_handler', $die);
+			remove_filter('wp_doing_ajax', '__return_true');
+		}
+		$this->assertTrue(json_decode($body, true)['success'] ?? false, $body);
+		WC()->cart->calculate_totals();
+	}
+
+	private function payment_options(): string
+	{
+		ob_start();
+		WooCommerceBridge::display_payment_type_field();
+
+		return (string) ob_get_clean();
+	}
+
+	private function notice_count(string $message): int
+	{
+		$count = 0;
+		foreach (wc_get_notices('notice') as $notice) {
+			if ($message === ( is_array($notice) ? ( $notice['notice'] ?? '' ) : $notice )) {
+				++$count;
+			}
+		}
+
+		return $count;
+	}
+
+	private function forget_request_flags(): void
+	{
+		foreach (array( 'rental_price_notice_added', 'rental_price_unavailable', 'unpriceable_notice_added' ) as $name) {
+			if (property_exists(WooCommerceBridge::class, $name)) {
+				$flag = new ReflectionProperty(WooCommerceBridge::class, $name);
+				$flag->setAccessible(true);
+				$flag->setValue(null, false);
+			}
+		}
+	}
+}

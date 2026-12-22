@@ -364,6 +364,10 @@ final class RepaymentClaimTest extends WP_UnitTestCase
 		$order = $this->pending_order();
 		$this->store_api($order);
 		$booking_id = (int) wc_get_order($order->get_id())->get_meta('_mhmrentiva_booking_id');
+		// The retry's session already names the order: its line, already
+		// booked, is never repriced (K3 Task 2.7) -- the fixture's snapshot
+		// total is not the vehicle's current price.
+		WC()->session->set($session_key, $order->get_id());
 
 		$key = WC()->cart->add_to_cart(
 			$this->product->get_id(),
@@ -377,7 +381,6 @@ final class RepaymentClaimTest extends WP_UnitTestCase
 			)
 		);
 		$this->assertIsString($key);
-		WC()->session->set($session_key, $order->get_id());
 
 		return array( wc_get_order($order->get_id()), $booking_id, $key );
 	}

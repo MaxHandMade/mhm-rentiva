@@ -1329,21 +1329,10 @@ final class BookingForm extends AbstractShortcode {
 			if (! empty($customer_first_name) || ! empty($customer_last_name)) {
 				$customer_name = trim($customer_first_name . ' ' . $customer_last_name);
 			}
-			$payment_type = $req->text('payment_type', 'deposit');
-
-			// No deposit applies to this vehicle (its own rate, else the global
-			// rental setting, is 0 / "Full payment"): charge the whole total
-			// rather than a 0 "deposit".
-			if (\MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator::resolve_rate($vehicle_id) <= 0) {
-				$payment_type = 'full';
-			}
-
-			// Same refusal the price quote makes. Anything else used to be
-			// accepted and stored: DepositCalculator read it as a deposit while
-			// the amount below charged the full total, so the booking carried a
-			// remaining balance the customer had already paid.
-			if (! in_array($payment_type, array( 'deposit', 'full' ), true)) {
-				return self::failed(__('Invalid payment type.', 'mhm-rentiva'));
+			// Same refusal the price quote makes (requested_payment_type()).
+			$payment_type = self::requested_payment_type($vehicle_id, $req->text('payment_type', 'deposit'));
+			if (null === $payment_type) {
+				return self::failed(self::invalid_payment_type_message());
 			}
 
 			// ⭐ WooCommerce only - payment_method and payment_gateway removed
@@ -1478,23 +1467,17 @@ final class BookingForm extends AbstractShortcode {
 				$user_id = 0; // Will be set when order is created in WooCommerce checkout
 			}
 
-			// Calculate deposit
-			$deposit_result = \MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator::calculate_booking_deposit(
-				$vehicle_id,
-				$days,
-				$payment_type,
-				$selected_addons,
-				$start_ts, // ⭐ Pass start timestamp for weekend multiplier
-				$selection->quantities()
-			);
-
-			if (! $deposit_result['success']) {
-				return self::failed(__('Price could not be calculated.', 'mhm-rentiva'));
+			// The money of this rental, as the cart and the order will carry it
+			// (payment_fields(); the cart reprices an open line through it too).
+			$money = self::payment_fields($vehicle_id, $start_ts, $end_ts, $selected_addons, $selection->quantities(), $payment_type);
+			if (is_wp_error($money)) {
+				return self::failed($money->get_error_message());
 			}
 
 			// The payment that was priced: a deposit the pickup date no longer
 			// allows was priced as a full payment.
-			$payment_type = (string) $deposit_result['payment_type'];
+			$payment_type  = $money['payment_type'];
+			$amount_to_pay = $money['amount_to_pay'];
 
 			// ⭐ PAYMENT GATEWAY INTEGRATION: Use interface-based payment gateway
 			// This allows different payment systems (WooCommerce, custom gateways, etc.)
@@ -1503,15 +1486,6 @@ final class BookingForm extends AbstractShortcode {
 			$payment_gateway = self::get_active_payment_gateway();
 
 			if ($payment_gateway && $payment_gateway->is_available()) {
-				// ✅ Fix: Use raw numeric values instead of formatted string
-				$amount_to_pay = 0.0;
-
-				if ($payment_type === 'deposit') {
-					$amount_to_pay = floatval($deposit_result['deposit_amount']);
-				} else {
-					$amount_to_pay = floatval($deposit_result['total_amount']);
-				}
-
 				// Prepare booking data to store in payment system
 				// ⭐ Customer information is optional - Payment gateway checkout will collect it
 				$booking_data_for_payment = array(
@@ -1530,12 +1504,12 @@ final class BookingForm extends AbstractShortcode {
 					'payment_type'        => $payment_type,
 					'payment_method'      => $payment_gateway->get_gateway_name(),
 					'payment_gateway'     => $payment_gateway->get_gateway_name(),
-					'deposit_amount'      => $deposit_result['deposit_amount'],
-					'remaining_amount'    => $deposit_result['remaining_amount'],
-					'deposit_type'        => $deposit_result['deposit_type'],
-					'deposit_percentage'  => $deposit_result['deposit_percentage'] ?? 0,
-					'payment_display'     => $deposit_result['payment_display'],
-					'total_price'         => $deposit_result['total_amount'],
+					'deposit_amount'      => $money['deposit_amount'],
+					'remaining_amount'    => $money['remaining_amount'],
+					'deposit_type'        => $money['deposit_type'],
+					'deposit_percentage'  => $money['deposit_percentage'],
+					'payment_display'     => $money['payment_display'],
+					'total_price'         => $money['total_price'],
 					'rental_days'         => $days,
 					'selected_addons'     => $selected_addons,
 					'addon_quantities'    => $selection->quantities(),
@@ -1564,9 +1538,9 @@ final class BookingForm extends AbstractShortcode {
 									'pickup_date'      => $pickup_date,
 									'dropoff_date'     => $dropoff_date,
 									'days'             => $days,
-									'total_price'      => $deposit_result['total_amount'],
-									'deposit_amount'   => $deposit_result['deposit_amount'],
-									'remaining_amount' => $deposit_result['remaining_amount'],
+									'total_price'      => $money['total_price'],
+									'deposit_amount'   => $money['deposit_amount'],
+									'remaining_amount' => $money['remaining_amount'],
 									'payment_type'     => $payment_type,
 									'payment_method'   => $payment_gateway->get_gateway_name(),
 									'addons'           => $selected_addons,
@@ -1589,11 +1563,95 @@ final class BookingForm extends AbstractShortcode {
 			// ⭐ No payment gateway available
 			// This code should not be reached if a payment gateway is active (should be handled above)
 			return self::failed(__('No payment gateway is available. Please contact the site administrator.', 'mhm-rentiva'));
+		} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+			// The pricing calendar cannot be read: no price, so nothing is sold (spec §2).
+			$e->report('booking_form_submit', array( 'vehicle_id' => $req->int('vehicle_id') ));
+			return self::failed(\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message());
 		} catch (\InvalidArgumentException $e) {
 			return self::failed($e->getMessage());
 		} catch (\Exception $e) {
 			return self::failed(self::safe_message($e));
 		}
+	}
+
+	/**
+	 * The payment type a rental is priced with before the deposit rules run:
+	 * `full` when no deposit applies to the vehicle (its own rate, else the
+	 * global rental setting, is 0 / "Full payment"), else what was asked for.
+	 * Null for anything but `deposit` / `full`.
+	 *
+	 * Anything else used to be accepted and stored: DepositCalculator read it
+	 * as a deposit while the amount charged the full total, so the booking
+	 * carried a remaining balance the customer had already paid.
+	 */
+	private static function requested_payment_type(int $vehicle_id, string $requested): ?string
+	{
+		if (\MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator::resolve_rate($vehicle_id) <= 0) {
+			$requested = 'full';
+		}
+
+		return in_array($requested, array( 'deposit', 'full' ), true) ? $requested : null;
+	}
+
+	private static function invalid_payment_type_message(): string
+	{
+		return __('Invalid payment type.', 'mhm-rentiva');
+	}
+
+	/**
+	 * The money of a rental as the booking form submits it to the cart: the
+	 * eight fields the cart line and the order carry, always together.
+	 *
+	 * The effective payment type is part of the answer: when the deposit is
+	 * no longer allowed (no deposit rate, no day left to pay an online
+	 * remainder) the rental is priced as a full payment, and an old type
+	 * never meets a new amount. The submission and the cart's repricing of an
+	 * open line (WooCommerceBridge) both read it, so there is one copy.
+	 *
+	 * @param int                    $vehicle_id             Vehicle.
+	 * @param int                    $start_ts               Pickup instant.
+	 * @param int                    $end_ts                 Return instant.
+	 * @param array<int, int>        $addon_ids              Selected add-ons.
+	 * @param array<int|string, int> $quantities             Add-on id => quantity.
+	 * @param string                 $requested_payment_type `deposit` or `full`.
+	 * @return array{payment_type: string, total_price: float, deposit_amount: float, remaining_amount: float, deposit_type: string, deposit_percentage: float, payment_display: string, amount_to_pay: float}|\WP_Error
+	 * @throws \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable When the pricing calendar cannot be read.
+	 */
+	public static function payment_fields(int $vehicle_id, int $start_ts, int $end_ts, array $addon_ids, array $quantities, string $requested_payment_type)
+	{
+		$payment_type = self::requested_payment_type($vehicle_id, $requested_payment_type);
+		if (null === $payment_type) {
+			return new \WP_Error('mhmrentiva_invalid_payment_type', self::invalid_payment_type_message());
+		}
+
+		$days           = \MHMRentiva\Admin\Booking\Helpers\Util::rental_days($start_ts, $end_ts);
+		$deposit_result = \MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator::calculate_booking_deposit(
+			$vehicle_id,
+			$days,
+			$payment_type,
+			$addon_ids,
+			$start_ts, // ⭐ Pass start timestamp for weekend multiplier
+			$quantities
+		);
+
+		if (empty($deposit_result['success'])) {
+			return new \WP_Error('mhmrentiva_price_not_calculated', __('Price could not be calculated.', 'mhm-rentiva'));
+		}
+
+		$payment_type = (string) $deposit_result['payment_type'];
+		$total        = (float) $deposit_result['total_amount'];
+		$deposit      = (float) $deposit_result['deposit_amount'];
+
+		return array(
+			'payment_type'       => $payment_type,
+			'total_price'        => $total,
+			'deposit_amount'     => $deposit,
+			'remaining_amount'   => (float) $deposit_result['remaining_amount'],
+			'deposit_type'       => (string) $deposit_result['deposit_type'],
+			'deposit_percentage' => (float) ( $deposit_result['deposit_percentage'] ?? 0 ),
+			'payment_display'    => (string) $deposit_result['payment_display'],
+			'amount_to_pay'      => 'deposit' === $payment_type ? $deposit : $total,
+		);
 	}
 
 	/**
@@ -1781,6 +1839,10 @@ final class BookingForm extends AbstractShortcode {
 			$response_data['location_name'] = null !== $location ? (string) $location->name : '';
 
 			return self::succeeded($response_data);
+		} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+			// The pricing calendar cannot be read: no price, so nothing is sold (spec §2).
+			$e->report('booking_form_quote', array( 'vehicle_id' => $req->int('vehicle_id') ));
+			return self::failed(\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message());
 		} catch (\InvalidArgumentException $e) {
 			return self::failed($e->getMessage());
 		} catch (\Exception $e) {
@@ -2050,6 +2112,10 @@ final class BookingForm extends AbstractShortcode {
 			}
 
 			return $result['ok'] ? self::succeeded($result) : self::refused($result);
+		} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+			// The pricing calendar cannot be read: no price, so nothing is sold (spec §2).
+			$e->report('booking_form_availability', array( 'vehicle_id' => $req->int('vehicle_id') ));
+			return self::failed(\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message());
 		} catch (\InvalidArgumentException $e) {
 			return self::failed($e->getMessage());
 		} catch (\Exception $e) {

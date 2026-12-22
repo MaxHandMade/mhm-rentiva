@@ -220,19 +220,7 @@ final class Availability {
 			'currency_position' => $currency_position,
 		);
 
-		// Add additional information on success
-		if ( $result['ok'] ) {
-			$response_data = array_merge(
-				$response_data,
-				array(
-					'days'          => $result['days'],
-					'price_per_day' => $result['price_per_day'],
-					'total_price'   => $result['total_price'],
-					'start_ts'      => $result['start_ts'],
-					'end_ts'        => $result['end_ts'],
-				)
-			);
-		}
+		$response_data = self::with_result_fields( $response_data, $result );
 
 		return new \WP_REST_Response( $response_data, $result['ok'] ? 200 : 400 );
 	}
@@ -267,25 +255,61 @@ final class Availability {
 			'currency_position' => $currency_position,
 		);
 
-		// Add additional information on success
-		if ( $result['ok'] ) {
-			$response_data = array_merge(
+		$response_data = self::with_result_fields( $response_data, $result );
+
+		// Add alternative vehicles (if available). A suggestion the calendar could
+		// not price carries `price_unavailable` and no total (Util).
+		if ( isset( $result['alternatives'] ) && ! empty( $result['alternatives'] ) ) {
+			$response_data['alternatives'] = $result['alternatives'];
+			foreach ( $result['alternatives'] as $alternative ) {
+				if ( ! empty( $alternative['price_unavailable'] ) ) {
+					$response_data['price_unavailable'] = true;
+					break;
+				}
+			}
+		}
+
+		return new \WP_REST_Response( $response_data, $result['ok'] ? 200 : 400 );
+	}
+
+	/**
+	 * The availability answer's own fields on success: days, the window and
+	 * its price. When the pricing calendar cannot be read (plan D14 (2)) the
+	 * answer is still 200 with its availability, but carries no price fields:
+	 * `price_unavailable: true` and the customer message instead.
+	 *
+	 * @param array<string, mixed> $response_data
+	 * @param array<string, mixed> $result Util::check_availability*() answer.
+	 * @return array<string, mixed>
+	 */
+	private static function with_result_fields( array $response_data, array $result ): array {
+		if ( ! $result['ok'] ) {
+			return $response_data;
+		}
+
+		if ( ! empty( $result['price_unavailable'] ) ) {
+			$response_data['message'] = \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message();
+
+			return array_merge(
 				$response_data,
 				array(
-					'days'          => $result['days'],
-					'price_per_day' => $result['price_per_day'],
-					'total_price'   => $result['total_price'],
-					'start_ts'      => $result['start_ts'],
-					'end_ts'        => $result['end_ts'],
+					'days'              => $result['days'],
+					'price_unavailable' => true,
+					'start_ts'          => $result['start_ts'],
+					'end_ts'            => $result['end_ts'],
 				)
 			);
 		}
 
-		// Add alternative vehicles (if available)
-		if ( isset( $result['alternatives'] ) && ! empty( $result['alternatives'] ) ) {
-			$response_data['alternatives'] = $result['alternatives'];
-		}
-
-		return new \WP_REST_Response( $response_data, $result['ok'] ? 200 : 400 );
+		return array_merge(
+			$response_data,
+			array(
+				'days'          => $result['days'],
+				'price_per_day' => $result['price_per_day'],
+				'total_price'   => $result['total_price'],
+				'start_ts'      => $result['start_ts'],
+				'end_ts'        => $result['end_ts'],
+			)
+		);
 	}
 }

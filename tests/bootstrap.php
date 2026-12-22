@@ -550,6 +550,60 @@ tests_add_filter('muplugins_loaded', function () {
 
 	\MHMRentiva\Admin\Core\Utilities\DatabaseMigrator::run_migrations();
 
+	// The 4.11.0 pricing step reads settings (SettingsCore::get), which memoizes
+	// the defaults map. Here that happens on muplugins_loaded, before
+	// WooCommerce has loaded -- earlier than production's plugins_loaded run --
+	// so a frozen map would carry WooCommerce-less defaults (currency) into
+	// every test. Drop it; the first real read rebuilds it.
+	if (class_exists(\MHMRentiva\Admin\Settings\Core\SettingsCore::class)) {
+		$defaults_cache = new \ReflectionProperty(\MHMRentiva\Admin\Settings\Core\SettingsCore::class, 'defaults_cache');
+		$defaults_cache->setAccessible(true);
+		$defaults_cache->setValue(null, null);
+	}
+
+	// The 4.11.0 step also migrated the pricing calendar. Tests start from the
+	// 6.6.2 baseline instead -- not migrated, the engine reading the legacy
+	// settings through the adapter -- so a test that writes legacy pricing
+	// settings is priced by them. A test that needs a migrated site says so
+	// (PricingCalendarFixture::set(), or PricingCalendarMigration::run()).
+	if (class_exists(\MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::class)) {
+		delete_option(\MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::OPTION);
+		delete_option(\MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::FLAG);
+		delete_option(\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::WELCOME_OPTION);
+		delete_option(\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::TZ_NOTICE);
+		\MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::forget();
+		\MHMRentiva\Admin\Booking\Pricing\PricingCalendar::reset_request_state();
+		\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::reset_request_state();
+
+		// The whole suite is one PHP process, while the pricing calendar is
+		// resolved once per request. Every test starts as a new request on the
+		// not-migrated baseline: ResetsPricingRequestStateListener (phpunit.xml)
+		// deletes the pricing rows a plugin lock may have committed and drops
+		// the request copies, WooCommerceBridge's included, before set_up().
+		//
+		// Inside a test, the copy is also dropped when a transaction starts or
+		// is rolled back -- the test case's own (WP_UnitTestCase_Base::
+		// start_transaction() sends 'START TRANSACTION;' with the semicolon,
+		// tear_down() 'ROLLBACK') and the plugin's lock helpers'.
+		//
+		// Nothing drops it when the legacy settings change: production does
+		// not either (PricingCalendarSettingsWriteTest pins that), so a test
+		// states the calendar it prices against (PricingCalendarFixture) and a
+		// test that changes the legacy settings mid-test forgets the store
+		// itself, as the settings save must (K3 PR 3).
+		add_filter(
+			'query',
+			static function ($query) {
+				if (is_string($query) && in_array(rtrim(strtoupper(trim($query)), "; \t\n\r"), array( 'START TRANSACTION', 'ROLLBACK' ), true)) {
+					\MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::forget();
+					\MHMRentiva\Admin\Booking\Pricing\PricingCalendar::reset_request_state();
+					\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::reset_request_state();
+				}
+				return $query;
+			}
+		);
+	}
+
 	$critical_tables = array(
 		'payment_log',
 		'sessions',

@@ -17,6 +17,8 @@
     <listeners>
         <!-- LocationContext caches per process; drop it before every test. -->
         <listener class="MHMRentiva\Tests\Support\ResetsLocationContextListener" file="tests/Support/ResetsLocationContextListener.php"/>
+        <!-- Pricing rows and per-request state: a new request on a not-migrated site before every test. -->
+        <listener class="MHMRentiva\Tests\Support\ResetsPricingRequestStateListener" file="tests/Support/ResetsPricingRequestStateListener.php"/>
     </listeners>
     <coverage processUncoveredFiles="true">
         <include>

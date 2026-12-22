@@ -155,6 +155,36 @@ describe( 'manual booking layout', () => {
 		expect( $( '.mhm-price-details .mhm-price-item' ) ).toHaveLength( 4 );
 	} );
 
+	test( 'day difference row is signed and shown only when not zero', async () => {
+		await load( markup() );
+		dates( '2099-04-01', '10:00', '2099-04-04', '10:00' );
+		const reply = ( surcharge ) => ( opts ) => {
+			opts.success( {
+				success: true,
+				data: { days: 3, price_per_day: 100, weekend_surcharge: surcharge, weekend_days: surcharge > 0 ? 1 : 0, vehicle_total: 300 + surcharge, addon_total: 0, total_amount: 300 + surcharge, final_total: 300 + surcharge, payment_type: 'full' },
+			} );
+			if ( opts.complete ) {
+				opts.complete();
+			}
+		};
+		const row = () => $( '.mhm-price-details .mhm-price-item' ).filter( ( i, el ) => $( el ).text().includes( 'Day difference' ) );
+
+		$( '#mhmrentiva_manual_vehicle_id' ).val( '1' );
+		$.ajax.mockImplementation( reply( -20 ) );
+		$( '#mhm-calculate-price' ).trigger( 'click' );
+		expect( row() ).toHaveLength( 1 );
+		expect( row().find( '.mhm-price-value' ).text() ).toBe( '\u221220' );
+
+		$.ajax.mockImplementation( reply( 30 ) );
+		$( '#mhm-calculate-price' ).trigger( 'click' );
+		expect( row().find( '.mhm-price-value' ).text() ).toBe( '+30' );
+
+		$.ajax.mockImplementation( reply( 0 ) );
+		$( '#mhm-calculate-price' ).trigger( 'click' );
+		expect( row() ).toHaveLength( 0 );
+		expect( $( '.mhm-price-details' ).text() ).not.toContain( 'Weekend' );
+	} );
+
 	test( 'a slow earlier price answer cannot overwrite a newer one', async () => {
 		await load( markup() );
 		dates( '2099-04-01', '10:00', '2099-04-04', '10:00' );

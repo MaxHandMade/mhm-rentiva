@@ -4365,16 +4365,6 @@ msgstr ""
 msgid "Daily Price"
 msgstr ""
 
-#: src/Admin/Booking/Meta/ManualBookingMetaBox.php:227
-msgid "Weekend Difference:"
-msgstr ""
-
-#. translators: %d: number of weekend days in the rental.
-#: src/Admin/Booking/Meta/ManualBookingMetaBox.php:229
-#, php-format
-msgid "%d weekend day(s)"
-msgstr ""
-
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:230
 msgid "Drop-off date must be after pick-up date."
 msgstr ""
@@ -9515,10 +9505,6 @@ msgid "Rental, %s day"
 msgid_plural "Rental, %s days"
 msgstr[0] ""
 msgstr[1] ""
-
-#: src/Admin/Frontend/Shortcodes/Rvs/RvsBreakdown.php:49
-msgid "Weekend difference"
-msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/Rvs/RvsBreakdown.php:56
 msgid "Add-on services"
@@ -20069,4 +20055,42 @@ msgstr ""
 
 #: src/Admin/Settings/Groups/VehicleManagementSettings.php:173
 msgid "Checked on the booking form, cart and checkout, manual bookings and booking edits."
+msgstr ""
+
+#: src/Admin/Booking/Meta/BookingEditPriceFloor.php:362
+msgid "The pricing calendar cannot be read, so the vehicle, dates and add-ons were not changed. Please try again."
+msgstr ""
+
+#: src/Admin/Booking/Meta/BookingMeta.php:1166
+msgid "The pricing calendar cannot be read, so the total was not recalculated. Check the booking price and save it again."
+msgstr ""
+
+#: src/Admin/Booking/Meta/ManualBookingMetaBox.php:230
+#: src/Admin/Frontend/Shortcodes/Rvs/RvsBreakdown.php:52
+msgid "Day difference"
+msgstr ""
+
+#: src/Admin/Booking/Pricing/PricingCalendarNotices.php:36
+msgid "The pricing calendar could not be found, so standard prices apply. Open Pricing calendar and save it again."
+msgstr ""
+
+#: src/Admin/Booking/Pricing/PricingCalendarNotices.php:41
+msgid "Prices at month boundaries were corrected: the old pricing read the month in the server timezone, the pricing calendar uses the booking date itself."
+msgstr ""
+
+#: src/Admin/Booking/Pricing/PricingUnavailable.php:38
+msgid "Prices cannot be calculated right now. Please try again."
+msgstr ""
+
+#: src/Admin/Booking/Pricing/PricingUnavailable.php:46
+msgid "The pricing calendar cannot be read, so no price could be calculated and nothing was saved. Please try again."
+msgstr ""
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1246
+msgid "The price of your rental changed. Please check the new total."
+msgstr ""
+
+#. translators: %s: Vehicle title
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1141
+msgid "The price of \"%s\" cannot be calculated right now. Remove it from your cart to continue, or contact us."
 msgstr ""

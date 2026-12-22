@@ -78,8 +78,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		add_filter('woocommerce_available_payment_gateways', array( self::class, 'without_cash_on_delivery' ), 10, 1);
 		// The list is only what is shown; these refuse on every classic entry.
 		add_action('woocommerce_after_checkout_validation', array( self::class, 'refuse_cash_on_delivery_at_checkout' ), 20, 2);
-		// A deposit line repriced to the full amount on this submission.
-		add_action('woocommerce_after_checkout_validation', array( self::class, 'refuse_repriced_deposit_at_checkout' ), 10, 2);
+		// A line moved to the current price, or from its deposit to the full
+		// amount, in any request since the customer last saw it.
+		add_action('woocommerce_after_checkout_validation', array( self::class, 'refuse_repriced_rental_at_checkout' ), 10, 2);
 		add_action('woocommerce_before_pay_action', array( self::class, 'refuse_cash_on_delivery_on_pay' ), 5, 1);
 		// A refused classic order-pay keeps no COD method (WooCommerce saves it
 		// before it counts the notices).
@@ -894,6 +895,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return;
 		}
 
+		self::reprice_rental_lines_to_current_price($cart);
 		self::reprice_late_deposit_lines($cart);
 
 		foreach ($cart->get_cart() as $cart_item) {
@@ -906,10 +908,441 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
-	 * This request repriced a deposit line to the full amount
-	 * (reprice_late_deposit_lines()); read once by the checkout refusals.
+	 * Cart-line mark: what the line charges was changed and the Store API has
+	 * not yet answered with the refusal for it. True for a new price,
+	 * UNCONFIRMED_DEPOSIT for a deposit turned into the full amount. Kept in
+	 * the session with the line, so a repricing in one request still refuses
+	 * the checkout of the next. Any Store API cart response reports the refusal and clears
+	 * the mark, a cart GET included (that client then holds the new total);
+	 * so does the classic refusal.
 	 */
-	private static bool $deposit_repriced = false;
+	public const PRICE_UNCONFIRMED = 'mhmrentiva_price_unconfirmed';
+
+	/**
+	 * The classic checkout's own copy of PRICE_UNCONFIRMED, set with it. Only
+	 * the classic refusal clears it: a Store API cart read (a mini-cart block
+	 * in another tab) tells the open classic checkout nothing.
+	 */
+	public const PRICE_UNCONFIRMED_CLASSIC = 'mhmrentiva_price_unconfirmed_classic';
+
+	/** The marks' value for a deposit that is no longer available (mark_unconfirmed()). */
+	private const UNCONFIRMED_DEPOSIT = 'deposit';
+
+	/**
+	 * Cart-line mark (true): the line cannot be priced now (its new quote is
+	 * an error). Kept in the session with the line, set and
+	 * cleared only by the repricing, and never cleared by a refusal: every
+	 * checkout is refused while it stands.
+	 */
+	public const PRICE_REFUSED = 'mhmrentiva_price_refused';
+
+	/** This request already said, on the classic cart, that a price changed. */
+	private static bool $rental_price_notice_added = false;
+
+	/** This request already named, on the classic cart, the lines without a price. */
+	private static bool $unpriceable_notice_added = false;
+
+	/**
+	 * The last repricing of this request could not read the calendar for a
+	 * rental line. Only a repricing changes it: every validation refuses.
+	 */
+	private static bool $rental_price_unavailable = false;
+
+	/**
+	 * Forget everything this class remembers for one request: the cart and
+	 * checkout flags, the unlocked-write outcome, the pay-page and cash on
+	 * delivery refusals and the request start.
+	 *
+	 * @internal For tests, which run many "requests" in one PHP process.
+	 */
+	public static function reset_request_state(): void
+	{
+		self::$rental_price_notice_added = false;
+		self::$unpriceable_notice_added  = false;
+		self::$rental_price_unavailable  = false;
+		self::$unlocked_outcome          = array();
+		self::$pay_page_refused          = 0;
+		self::$cod_was_the_only_gateway  = false;
+		self::$cod_refused_pay_order     = 0;
+		self::$request_started           = null;
+	}
+
+	/**
+	 * A rental line still to be booked is charged the current price, like any
+	 * WooCommerce product (spec §7).
+	 *
+	 * The line was priced when it entered the cart; the pricing calendar, the
+	 * daily price or the deposit terms may have changed since. One new quote
+	 * (BookingForm::payment_fields(), what the form submits) gives every
+	 * money field; when the total differs in cents, or the payment type
+	 * differs (rental_money_differs()), all of them, the add-on rows and the
+	 * charged amount are written
+	 * together, and the line is marked PRICE_UNCONFIRMED (and _CLASSIC): the
+	 * next checkout is refused once, so the order is not placed on a total the customer
+	 * has not seen. A snapshot from an older release (no `addon_lines`, fewer
+	 * keys) is rewritten in the same way, its other keys kept.
+	 *
+	 * Never repriced: a line paying for a booking that exists (an existing
+	 * booking's line, a retried order whose first attempt booked it), a
+	 * transfer (the add-on prices it), the order-pay page (remaining payments
+	 * and admin payment links are orders, paid there), and anything already
+	 * an order. When the calendar cannot be read the line is left as it is
+	 * and the checkout is refused (spec §2: no default price).
+	 *
+	 * @param mixed $cart The cart being totalled.
+	 */
+	private static function reprice_rental_lines_to_current_price($cart): void
+	{
+		if (! $cart instanceof \WC_Cart || self::is_order_pay_request()) {
+			return;
+		}
+
+		self::$rental_price_unavailable = false;
+
+		$changed = false;
+		foreach ($cart->get_cart() as $key => $cart_item) {
+			if (! is_array($cart_item) || ! self::is_repriceable_rental_line($cart_item)) {
+				continue;
+			}
+
+			$booking_data = $cart_item['mhmrentiva_booking_data'];
+			$vehicle_id   = (int) ( $booking_data['vehicle_id'] ?? 0 );
+			$pickup_time  = (string) ( $booking_data['pickup_time'] ?? '' );
+			$start_ts     = self::parse_datetime_to_timestamp( (string) ( $booking_data['pickup_date'] ?? '' ), $pickup_time);
+			// The form returns the vehicle at the pickup hour.
+			$end_ts = self::parse_datetime_to_timestamp( (string) ( $booking_data['dropoff_date'] ?? '' ), (string) ( $booking_data['dropoff_time'] ?? $pickup_time ));
+			if ($vehicle_id <= 0 || ! $start_ts || ! $end_ts || $end_ts <= $start_ts) {
+				continue;
+			}
+
+			$addon_ids  = is_array($booking_data['selected_addons'] ?? null) ? array_values(array_map('intval', $booking_data['selected_addons'])) : array();
+			$quantities = is_array($booking_data['addon_quantities'] ?? null) ? $booking_data['addon_quantities'] : array();
+			$requested  = self::snapshot_payment_type($booking_data);
+
+			try {
+				$money = \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::payment_fields($vehicle_id, $start_ts, $end_ts, $addon_ids, $quantities, $requested);
+
+				$deposit_choice = ! is_wp_error($money) && self::full_was_chosen_over_deposit($booking_data) && self::rental_money_differs($booking_data, $money)
+					? self::deposit_choice(\MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::payment_fields($vehicle_id, $start_ts, $end_ts, $addon_ids, $quantities, 'deposit'))
+					: array();
+			} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+				$e->report('cart_reprice', array( 'vehicle_id' => $vehicle_id ));
+				self::$rental_price_unavailable = true;
+				continue;
+			}
+			// No price at all now (the daily price is gone, the snapshot's
+			// payment type is unknown): the stale price is not charged. The line
+			// is kept and refused at every checkout until it can be priced again.
+			if (is_wp_error($money)) {
+				$cart->cart_contents[ $key ][ self::PRICE_REFUSED ] = true;
+				continue;
+			}
+			unset($cart->cart_contents[ $key ][ self::PRICE_REFUSED ]);
+
+			if (! self::rental_money_differs($booking_data, $money)) {
+				continue;
+			}
+
+			// A deposit no longer allowed for this pickup. With the same total that
+			// is all that changed: the late-deposit repricing's work
+			// (reprice_late_deposit_lines()).
+			$deposit_ended = 'deposit' === $requested && 'full' === $money['payment_type']
+				&& ! \MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed($vehicle_id, $start_ts);
+			if ($deposit_ended && self::cents($money['total_price']) === self::cents( (float) ( $booking_data['total_price'] ?? 0 ))) {
+				continue;
+			}
+
+			$money = array_replace($money, $deposit_choice);
+			foreach ($money as $field => $value) {
+				if ('amount_to_pay' !== $field) {
+					$booking_data[ $field ] = $value;
+				}
+			}
+			if (isset($booking_data['pay_now_price'])) {
+				$booking_data['pay_now_price'] = $money['amount_to_pay'];
+			}
+			$booking_data['addon_lines'] = self::price_rental_addon_lines($booking_data);
+
+			$cart->cart_contents[ $key ]['mhmrentiva_booking_data']  = $booking_data;
+			$cart->cart_contents[ $key ]['mhmrentiva_booking_price'] = $money['amount_to_pay'];
+			self::mark_unconfirmed($cart, (string) $key, $deposit_ended ? self::UNCONFIRMED_DEPOSIT : true);
+
+			$changed = true;
+		}
+
+		// The classic cart says so on the page; the block cart hears it as the
+		// checkout refusal (store_api_cart_errors()).
+		if ($changed && ! self::$rental_price_notice_added && function_exists('wc_add_notice')
+			&& ! ( function_exists('WC') && \WC()->is_store_api_request() )) {
+			wc_add_notice(self::rental_repriced_notice(), 'notice');
+			self::$rental_price_notice_added = true;
+		}
+
+		self::name_unpriceable_lines_on_cart_page($cart);
+	}
+
+	/**
+	 * Mark a line whose charge changed, for both checkouts; each refuses once.
+	 *
+	 * One reason per mark. When both apply, the lost deposit wins, whichever
+	 * came first: only its notice says that the full amount is now due, and it
+	 * too asks the customer to check the new total. The price notice alone
+	 * would leave the step from a deposit to the whole total unexplained.
+	 *
+	 * @param true|string $reason True for a new price, or UNCONFIRMED_DEPOSIT.
+	 */
+	private static function mark_unconfirmed(\WC_Cart $cart, string $key, $reason): void
+	{
+		foreach (array( self::PRICE_UNCONFIRMED, self::PRICE_UNCONFIRMED_CLASSIC ) as $mark) {
+			if (self::UNCONFIRMED_DEPOSIT !== ( $cart->cart_contents[ $key ][ $mark ] ?? null )) {
+				$cart->cart_contents[ $key ][ $mark ] = $reason;
+			}
+		}
+	}
+
+	/**
+	 * Say on the classic cart page which lines have no price, before the
+	 * checkout refuses them. Where the Cart block is drawn, it shows the Store
+	 * API's error.
+	 */
+	private static function name_unpriceable_lines_on_cart_page(\WC_Cart $cart): void
+	{
+		if (self::$unpriceable_notice_added || ! function_exists('wc_add_notice') || wp_doing_ajax() || \WC()->is_store_api_request()
+			|| ! \is_cart() || \is_checkout()) {
+			return;
+		}
+
+		$messages = self::unpriceable_line_messages($cart);
+		if (array() === $messages || CheckoutJourney::draws_cart_block()) {
+			return;
+		}
+
+		foreach ($messages as $message) {
+			// One left unprinted by an earlier request is still in the session.
+			if (! wc_has_notice($message, 'notice')) {
+				wc_add_notice($message, 'notice');
+			}
+		}
+		self::$unpriceable_notice_added = true;
+	}
+
+	/**
+	 * What to tell the customer of each line that has no price, once per
+	 * vehicle. Escaped: a WooCommerce notice and a Store API error are HTML.
+	 *
+	 * @return list<string>
+	 */
+	private static function unpriceable_line_messages(\WC_Cart $cart): array
+	{
+		$messages = array();
+		foreach ($cart->get_cart() as $cart_item) {
+			if (! is_array($cart_item) || empty($cart_item[ self::PRICE_REFUSED ])) {
+				continue;
+			}
+			$vehicle_id = (int) ( $cart_item['mhmrentiva_booking_data']['vehicle_id'] ?? 0 );
+
+			$messages[ $vehicle_id ] = sprintf(
+				/* translators: %s: Vehicle title */
+				__('The price of "%s" cannot be calculated right now. Remove it from your cart to continue, or contact us.', 'mhm-rentiva'),
+				esc_html(get_the_title($vehicle_id))
+			);
+		}
+
+		return array_values($messages);
+	}
+
+	/**
+	 * A rental still to be booked: pending, with its snapshot, not a transfer,
+	 * not a line for a booking that exists.
+	 *
+	 * @param array<string, mixed> $cart_item
+	 */
+	private static function is_repriceable_rental_line(array $cart_item): bool
+	{
+		if (empty($cart_item['mhmrentiva_booking_pending']) || ! isset($cart_item['mhmrentiva_booking_data']) || ! is_array($cart_item['mhmrentiva_booking_data'])) {
+			return false;
+		}
+		// A line that pays for an existing booking (RemainingCartRule's own test).
+		if (RemainingCartRule::is_existing_booking_line($cart_item)) {
+			return false;
+		}
+
+		$booking_data = $cart_item['mhmrentiva_booking_data'];
+		if (self::is_transfer_booking($booking_data)) {
+			return false;
+		}
+		// process_payment(): a snapshot of a booking that already exists.
+		if (! empty($booking_data['booking_id'])) {
+			return false;
+		}
+
+		// A retried order whose first attempt already booked this line.
+		return 0 === self::own_booking_of_cart_line($booking_data);
+	}
+
+	/**
+	 * Whether a new quote prices the line differently: its total in cents, or
+	 * its payment type (a deposit no longer offered).
+	 *
+	 * The deposit terms alone do not move a line: a rate changed in the
+	 * settings leaves the rate the customer was shown on the snapshot
+	 * (RentalMoneyParityTest). When the price does move, every field comes
+	 * from the one new quote, the deposit included.
+	 *
+	 * @param array<string, mixed> $booking_data The line's snapshot.
+	 * @param array<string, mixed> $money        BookingForm::payment_fields().
+	 */
+	private static function rental_money_differs(array $booking_data, array $money): bool
+	{
+		return self::snapshot_payment_type($booking_data) !== $money['payment_type']
+			|| self::cents( (float) ( $booking_data['total_price'] ?? 0 )) !== self::cents( (float) $money['total_price']);
+	}
+
+	/**
+	 * A line switched to "Full" at checkout (ajax_update_payment_type()): it
+	 * pays the total but keeps its deposit, so the customer can switch back.
+	 * "Full" chosen on the booking form has deposit = total and no way back.
+	 *
+	 * @param array<string, mixed> $booking_data The line's snapshot.
+	 */
+	private static function full_was_chosen_over_deposit(array $booking_data): bool
+	{
+		$deposit = self::cents( (float) ( $booking_data['deposit_amount'] ?? 0 ));
+
+		return 'full' === self::snapshot_payment_type($booking_data)
+			&& $deposit > 0 && $deposit < self::cents( (float) ( $booking_data['total_price'] ?? 0 ));
+	}
+
+	/**
+	 * The deposit fields such a line keeps beside its full charge, at the new
+	 * price; none when a deposit is no longer allowed.
+	 *
+	 * @param array<string, mixed>|\WP_Error $deposit_money BookingForm::payment_fields() for a deposit.
+	 * @return array<string, mixed>
+	 */
+	private static function deposit_choice($deposit_money): array
+	{
+		if (is_wp_error($deposit_money) || 'deposit' !== $deposit_money['payment_type']) {
+			return array();
+		}
+
+		return array_intersect_key($deposit_money, array_flip(array( 'deposit_amount', 'deposit_type', 'deposit_percentage', 'payment_display' )));
+	}
+
+	/**
+	 * An amount in the store currency's minor unit, for comparing two prices.
+	 */
+	private static function cents(float $amount): int
+	{
+		return Money::toMinor($amount);
+	}
+
+	/**
+	 * The order-pay page: it pays an existing order (a remaining payment, an
+	 * admin payment link), never the cart.
+	 */
+	private static function is_order_pay_request(): bool
+	{
+		return function_exists('is_checkout_pay_page') && is_checkout_pay_page();
+	}
+
+	private static function rental_repriced_notice(): string
+	{
+		return __('The price of your rental changed. Please check the new total.', 'mhm-rentiva');
+	}
+
+	/**
+	 * Refuse a checkout once when lines were repriced since the customer was
+	 * last told, each reason said once (mark_unconfirmed()), and for a rental
+	 * that could not be priced in this request (every time, until a repricing
+	 * can read the calendar). Clearing the mark is part of the
+	 * refusal: the next checkout charges the total now shown. A line that has no price (PRICE_REFUSED)
+	 * is refused every time; its mark stays until a repricing finds a price.
+	 *
+	 * The Store API reads and clears its own mark only; the classic checkout
+	 * reads PRICE_UNCONFIRMED_CLASSIC and clears both.
+	 *
+	 * @param \WP_Error $errors  The checkout's errors.
+	 * @param mixed     $cart    The cart.
+	 * @param bool      $classic The classic checkout asks, not the Store API.
+	 * @return bool Whether a repriced line was refused.
+	 */
+	private static function refuse_unconfirmed_rental_price(\WP_Error $errors, $cart, bool $classic): bool
+	{
+		if (self::$rental_price_unavailable) {
+			$errors->add('mhmrentiva_price_unavailable', \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message());
+		}
+
+		if (! $cart instanceof \WC_Cart) {
+			return false;
+		}
+
+		foreach (self::unpriceable_line_messages($cart) as $message) {
+			$errors->add('mhmrentiva_price_not_calculated', $message);
+		}
+
+		$mark            = $classic ? self::PRICE_UNCONFIRMED_CLASSIC : self::PRICE_UNCONFIRMED;
+		$deposit_changed = false;
+		$price_changed   = false;
+		foreach ($cart->get_cart() as $key => $cart_item) {
+			if (is_array($cart_item) && ! empty($cart_item[ $mark ])) {
+				if (self::UNCONFIRMED_DEPOSIT === $cart_item[ $mark ]) {
+					$deposit_changed = true;
+				} else {
+					$price_changed = true;
+				}
+				unset($cart->cart_contents[ $key ][ self::PRICE_UNCONFIRMED ]);
+				if ($classic) {
+					unset($cart->cart_contents[ $key ][ self::PRICE_UNCONFIRMED_CLASSIC ]);
+				}
+			}
+		}
+		if (! $deposit_changed && ! $price_changed) {
+			return false;
+		}
+
+		if ($deposit_changed) {
+			$errors->add('mhmrentiva_deposit_unavailable', self::deposit_repriced_notice());
+		}
+		if ($price_changed) {
+			$errors->add('mhmrentiva_price_changed', self::rental_repriced_notice());
+		}
+		// The totals were saved to the session before the checkout validated.
+		$cart->set_session();
+
+		return true;
+	}
+
+	/**
+	 * Classic checkout: the order is not placed on a total the customer has
+	 * not seen. A line moved to the current price
+	 * (reprice_rental_lines_to_current_price()) or from its deposit to the
+	 * full amount (reprice_late_deposit_lines(), transfers too) is refused
+	 * once; the next submission charges the total now shown.
+	 *
+	 * @param mixed $data   The posted checkout data.
+	 * @param mixed $errors The validation errors.
+	 */
+	public static function refuse_repriced_rental_at_checkout($data, $errors): void
+	{
+		unset($data);
+		if ($errors instanceof \WP_Error && function_exists('WC') && self::refuse_unconfirmed_rental_price($errors, \WC()->cart, true)) {
+			self::refresh_order_review();
+		}
+	}
+
+	/**
+	 * Have the classic checkout reload its order review after a refusal for a
+	 * new total. WooCommerce answers `refresh` from this session key, and
+	 * checkout.js updates the totals only then: without it the page keeps the
+	 * old total while the next submission charges the new one.
+	 */
+	private static function refresh_order_review(): void
+	{
+		if (function_exists('WC') && \WC()->session instanceof \WC_Session) {
+			\WC()->session->set('refresh_totals', true);
+		}
+	}
 
 	/**
 	 * A deposit line whose pickup no longer leaves a day to pay a remainder
@@ -921,7 +1354,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * line changes. The snapshot is rewritten as a full payment (deposit =
 	 * total), the shape every later step already reads as "no deposit": the
 	 * checkout's payment choice offers only full payment, and the booking is
-	 * written as one.
+	 * written as one. The line is marked, so the next checkout is refused once.
 	 *
 	 * @param mixed $cart The cart being totalled.
 	 */
@@ -963,41 +1396,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			$cart->cart_contents[ $key ]['mhmrentiva_booking_data']  = $booking_data;
 			$cart->cart_contents[ $key ]['mhmrentiva_booking_price'] = $total;
 
-			self::$deposit_repriced = true;
+			self::mark_unconfirmed($cart, (string) $key, self::UNCONFIRMED_DEPOSIT);
 		}
-	}
-
-	/**
-	 * Whether this request turned a deposit line into a full payment; asking
-	 * clears it, so a checkout is refused for it once.
-	 */
-	private static function take_deposit_repricing(): bool
-	{
-		$repriced               = self::$deposit_repriced;
-		self::$deposit_repriced = false;
-
-		return $repriced;
 	}
 
 	private static function deposit_repriced_notice(): string
 	{
 		return __('The deposit is no longer available for this pickup time, so the full amount is now due. Please check the new total and place the order again.', 'mhm-rentiva');
-	}
-
-	/**
-	 * Classic checkout: the order is not placed on a total the customer has
-	 * not seen. The submission that repriced a deposit line is refused once;
-	 * the next one charges the total now shown.
-	 *
-	 * @param mixed $data   The posted checkout data.
-	 * @param mixed $errors The validation errors.
-	 */
-	public static function refuse_repriced_deposit_at_checkout($data, $errors): void
-	{
-		unset($data);
-		if ($errors instanceof \WP_Error && self::take_deposit_repricing()) {
-			$errors->add('mhmrentiva_deposit_unavailable', self::deposit_repriced_notice());
-		}
 	}
 
 	/**
@@ -3279,8 +3684,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * woocommerce_check_cart_items, where validate_cart_availability() removes
 	 * a refused line.) A retry of the same order does not collide with the
 	 * booking its first attempt made (own_booking_of_cart_line()).
-	 * A Store API cart GET can consume the once-only deposit repricing refusal;
-	 * the customer has then seen the new total.
+	 * Any Store API cart response, a cart GET included, uses up the Store API's
+	 * own once-only refusal for a changed price or a lost deposit: that client
+	 * then holds the new total. The classic checkout keeps its own refusal
+	 * (PRICE_UNCONFIRMED_CLASSIC).
 	 *
 	 * @param \WP_Error $errors Collected by WooCommerce.
 	 * @param mixed     $cart   The cart.
@@ -3292,10 +3699,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		// The same once-only refusal the classic checkout makes
-		// (refuse_repriced_deposit_at_checkout()).
-		if (self::take_deposit_repricing()) {
-			$errors->add('mhmrentiva_deposit_unavailable', self::deposit_repriced_notice());
-		}
+		// (refuse_repriced_rental_at_checkout()), on a mark of its own.
+		self::refuse_unconfirmed_rental_price($errors, $cart, false);
 
 		$seen = array();
 		foreach ($cart->get_cart() as $cart_item) {

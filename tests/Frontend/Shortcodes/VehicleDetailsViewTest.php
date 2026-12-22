@@ -10,6 +10,7 @@ use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\VehicleDetailsView;
 use MHMRentiva\Admin\Frontend\Shortcodes\UnifiedSearch;
 use MHMRentiva\Admin\Frontend\Shortcodes\VehicleDetails;
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use WP_UnitTestCase;
 
 /**
@@ -46,15 +47,15 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 		update_post_meta($this->vehicle_id, '_mhmrentiva_fuel_type', 'hybrid');
 
 		update_option('mhmrentiva_settings', SettingsSanitizer::sanitize(array(
-			'current_active_tab'                    => 'vehicle',
-			'mhmrentiva_vehicle_base_price'         => '1.0',
-			'mhmrentiva_vehicle_weekend_multiplier' => '1.0',
+			'current_active_tab' => 'vehicle',
 		)));
 		$settings                                                   = get_option('mhmrentiva_settings');
 		$settings['mhmrentiva_rental_deposit_type']                 = 'percentage';
 		$settings['mhmrentiva_rental_deposit_rate']                 = 10;
 		$settings['mhmrentiva_booking_cancellation_deadline_hours'] = 24;
 		update_option('mhmrentiva_settings', $settings);
+		// A migrated site whose calendar charges every day at the daily rate.
+		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
 	}
 
 	public function tearDown(): void

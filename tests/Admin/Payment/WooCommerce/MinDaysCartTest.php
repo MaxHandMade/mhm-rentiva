@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Admin\Payment\WooCommerce;
 
+use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use WP_UnitTestCase;
 
@@ -41,6 +43,9 @@ final class MinDaysCartTest extends WP_UnitTestCase
 		update_post_meta($this->vehicle_id, '_mhmrentiva_vehicle_status', 'active');
 
 		$this->set_min_days(2);
+		// Every day at the daily rate: the unmigrated weekend surcharge would
+		// reprice the line whenever the pickup lands on a weekend.
+		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
 
 		wc_load_cart();
 		WC()->cart->empty_cart();
@@ -59,6 +64,9 @@ final class MinDaysCartTest extends WP_UnitTestCase
 		if (function_exists('wc_clear_notices')) {
 			wc_clear_notices();
 		}
+		delete_option(PricingCalendarStore::OPTION);
+		delete_option(PricingCalendarStore::FLAG);
+		PricingCalendarStore::forget();
 		parent::tearDown();
 	}
 

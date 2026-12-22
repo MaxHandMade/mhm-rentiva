@@ -456,6 +456,9 @@
 		displayPriceCalculation: function (data) {
 			const money = ManualBooking.formatMoney;
 			const text  = mhmManualBooking.text;
+			// The signed day difference of the weekday multipliers (a day below
+			// 1 makes it negative); shown only when it is not zero, in cents.
+			const dayDifference = Math.round( Number( data.weekend_surcharge || 0 ) * 100 ) / 100;
 			const priceHtml = `
 				<div class="mhm-price-item">
 					<span class="mhm-price-label">${text.rentalDays || 'Rental Days'}:</span>
@@ -465,10 +468,10 @@
 					<span class="mhm-price-label">${text.dailyPrice || 'Daily Price'}:</span>
 					<span class="mhm-price-value">${money(data.price_per_day)}</span>
 				</div>
-				${data.weekend_surcharge > 0 ? `
+				${dayDifference !== 0 ? `
 					<div class="mhm-price-item">
-					<span class="mhm-price-label">${text.weekendDifference || 'Weekend Difference:'} ${data.weekend_days ? `(${( text.weekendDaysCount || '%d weekend day(s)' ).replace( '%d', data.weekend_days )})` : ''}</span>
-					<span class="mhm-price-value">+${money(data.weekend_surcharge)}</span>
+					<span class="mhm-price-label">${text.dayDifference || 'Day difference'}:</span>
+					<span class="mhm-price-value">${dayDifference < 0 ? '\u2212' : '+'}${money(Math.abs(dayDifference))}</span>
 					</div>
 					` : ''}
 				<div class="mhm-price-item">

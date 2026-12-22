@@ -83,11 +83,23 @@ final class RemainingCartRule {
 		}
 
 		// A line for a booking that already exists follows the policy it was made under.
-		if (! empty($cart_item['mhmrentiva_booking_id'])) {
+		if (self::is_existing_booking_line($cart_item)) {
 			return RemainingPolicy::ONLINE === RemainingPolicy::of_booking( (int) $cart_item['mhmrentiva_booking_id']);
 		}
 
 		return false;
+	}
+
+	/**
+	 * Whether a cart line pays for a booking that already exists
+	 * (WooCommerceBridge::add_booking_to_cart()), not a rental still to be
+	 * booked. Such a line keeps the terms its booking was made under.
+	 *
+	 * @param array<string, mixed> $cart_item
+	 */
+	public static function is_existing_booking_line(array $cart_item): bool
+	{
+		return ! empty($cart_item['mhmrentiva_booking_id']);
 	}
 
 	/**

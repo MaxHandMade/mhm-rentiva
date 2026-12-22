@@ -71,6 +71,55 @@ describe( 'checkout payment type cards', () => {
 		expect( selected() ).toEqual( [ 'deposit' ] );
 	} );
 
+	describe( 'keyboard focus when WooCommerce replaces the block', () => {
+		const block = ( first ) => `<div id="mhm-booking-payment-type">${ page( first ) }</div>`;
+		const replaceBlock = ( first ) => {
+			$( '#mhm-booking-payment-type' ).replaceWith( block( first ) );
+			$( document.body ).trigger( 'updated_checkout' );
+		};
+
+		beforeEach( () => {
+			document.body.innerHTML = block( true ) + '<input id="phone">';
+		} );
+
+		test( 'focus inside the block goes to the checked radio of the new one', () => {
+			$( 'input[value="full"]' ).trigger( 'focus' );
+			replaceBlock( false );
+			expect( document.activeElement ).toBe( $( 'input[value="full"]' )[ 0 ] );
+
+			// And again: the radio focused by the script counts as focus inside.
+			replaceBlock( true );
+			expect( document.activeElement ).toBe( $( 'input[value="deposit"]' )[ 0 ] );
+		} );
+
+		test( 'focus elsewhere, or moved elsewhere before the answer, stays there', () => {
+			$( 'input[value="full"]' ).trigger( 'focus' );
+			$( '#phone' ).trigger( 'focus' );
+			replaceBlock( false );
+			expect( document.activeElement.id ).toBe( 'phone' );
+		} );
+
+		test( 'no focus on the page: none is taken', async () => {
+			replaceBlock( false );
+			expect( document.activeElement ).toBe( document.body );
+
+			// The customer clicked an empty part of the page before the answer.
+			const radio = $( 'input[value="full"]' )[ 0 ];
+			radio.focus();
+			radio.blur();
+			await new Promise( ( resolve ) => setTimeout( resolve, 5 ) );
+			replaceBlock( false );
+			expect( document.activeElement ).toBe( document.body );
+		} );
+
+		test( 'a block left in place keeps its focused radio', () => {
+			const radio = $( 'input[value="full"]' )[ 0 ];
+			radio.focus();
+			$( document.body ).trigger( 'updated_checkout' );
+			expect( document.activeElement ).toBe( radio );
+		} );
+	} );
+
 	test( 'the script no longer looks for the old class', () => {
 		const source = require( 'fs' ).readFileSync(
 			require( 'path' ).join( __dirname, '../../assets/js/frontend/checkout-payment-type.js' ),

@@ -426,20 +426,23 @@ final class ComparisonView {
 			) : array();
 			$card      = RvsCardView::from_vehicle($vehicle, $card_atts, $dates, $extra);
 			$price     = $card['price'];
+			// The pricing calendar cannot be read: the card's message in the price
+			// cell, and no "Select" (a booking with no price, spec §2).
+			$unpriced = ! empty($price['unavailable']);
 
 			$columns[] = array(
 				'id'            => $id,
 				'title'         => $card['title'],
 				'permalink'     => $card['permalink'],
 				'image'         => $card['image'],
-				'has_price'     => $price['has_price'],
+				'has_price'     => $price['has_price'] || $unpriced,
 				'is_total'      => $price['is_total'],
 				'price_html'    => $price['primary_html'] . $price['suffix'],
 				'days_label'    => self::days_label($price),
 				'booked'        => $card['booked'],
 				'booked_note'   => $card['booked_note'],
 				// A booked car goes to the vehicle page on its next free window, as on its card.
-				'booking_url'   => $card['booked'] ? $card['booked_url'] : $card['booking']['url'],
+				'booking_url'   => $card['booked'] ? $card['booked_url'] : ( $unpriced ? '' : $card['booking']['url'] ),
 				'booking_label' => $card['booked']
 					? __('See from that date', 'mhm-rentiva')
 					: _x('Select', 'comparison: choose this vehicle', 'mhm-rentiva'),
@@ -459,7 +462,7 @@ final class ComparisonView {
 	 */
 	private static function days_label(array $price): string
 	{
-		if (empty($price['has_price'])) {
+		if (empty($price['has_price']) || ! empty($price['unavailable'])) {
 			return '';
 		}
 		if (empty($price['is_total'])) {

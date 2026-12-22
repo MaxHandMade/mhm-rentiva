@@ -249,6 +249,9 @@ abstract class AbstractShortcode {
 				}
 			}
 
+			// A render that could not price (calendar unreadable) is not cached:
+			// the message must not outlive the error (spec §2).
+			$unpriced_before = \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::reported_count();
 			if ($flagged) {
 				++self::$rvs_shell_depth;
 			}
@@ -289,7 +292,7 @@ abstract class AbstractShortcode {
 			}
 
 			// Performance: Cache HTML (now stores the already-minified output)
-			if (! $is_preview) {
+			if (! $is_preview && \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::reported_count() === $unpriced_before) {
 				static::cache_html($cache_key, $html);
 			}
 
@@ -981,6 +984,25 @@ abstract class AbstractShortcode {
 			'cache_enabled' => static::is_caching_enabled(),
 			'cache_ttl'     => static::get_cache_ttl(),
 		);
+	}
+
+	/**
+	 * Retire the cached HTML of every registered shortcode built on this class.
+	 *
+	 * A price change (the pricing calendar, a vehicle's own period prices)
+	 * is not part of the HTML cache key (get_cache_key()), so the saver calls
+	 * this: each shortcode's version stamp is deleted and its old entries
+	 * expire unread. A registered class that is not an AbstractShortcode
+	 * (Account\UserDashboard) has no cleanup() and caches nothing here; it is
+	 * skipped.
+	 */
+	public static function flush_all_html_caches(): void
+	{
+		foreach (\MHMRentiva\Admin\Core\ShortcodeServiceProvider::registered_classes() as $class) {
+			if (is_subclass_of($class, self::class)) {
+				$class::cleanup();
+			}
+		}
 	}
 
 	/**

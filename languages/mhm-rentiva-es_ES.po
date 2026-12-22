@@ -2476,16 +2476,6 @@ msgstr "Crear reserva"
 msgid "Daily Price"
 msgstr "Precio diario"
 
-#: src/Admin/Booking/Meta/ManualBookingMetaBox.php:227
-msgid "Weekend Difference:"
-msgstr "Diferencia de fin de semana:"
-
-#. translators: %d: number of weekend days in the rental.
-#: src/Admin/Booking/Meta/ManualBookingMetaBox.php:229
-#, php-format
-msgid "%d weekend day(s)"
-msgstr "%d día(s) de fin de semana"
-
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:230
 msgid "Drop-off date must be after pick-up date."
 msgstr "La fecha de devolución debe ser posterior a la fecha de recogida."
@@ -6978,10 +6968,6 @@ msgid "Rental, %s day"
 msgid_plural "Rental, %s days"
 msgstr[0] "Alquiler, %s día"
 msgstr[1] "Alquiler, %s días"
-
-#: src/Admin/Frontend/Shortcodes/Rvs/RvsBreakdown.php:48
-msgid "Weekend difference"
-msgstr "Diferencia de fin de semana"
 
 #: src/Admin/Frontend/Shortcodes/Rvs/RvsBreakdown.php:55
 msgid "Add-on services"
@@ -17717,3 +17703,41 @@ msgstr "La duración mínima del alquiler subió de %1$d a %2$d días tras la va
 #: src/Admin/Settings/Groups/VehicleManagementSettings.php:173
 msgid "Checked on the booking form, cart and checkout, manual bookings and booking edits."
 msgstr "Se comprueba en el formulario de reserva, el carrito y el pago, en las reservas manuales y en las ediciones de reservas."
+
+#: src/Admin/Booking/Meta/BookingEditPriceFloor.php:362
+msgid "The pricing calendar cannot be read, so the vehicle, dates and add-ons were not changed. Please try again."
+msgstr "No se puede leer el calendario de precios, por lo que no se han cambiado el vehículo, las fechas ni los servicios adicionales. Inténtalo de nuevo."
+
+#: src/Admin/Booking/Meta/BookingMeta.php:1166
+msgid "The pricing calendar cannot be read, so the total was not recalculated. Check the booking price and save it again."
+msgstr "No se puede leer el calendario de precios, por lo que no se ha recalculado el total. Revisa el precio de la reserva y vuelve a guardarla."
+
+#: src/Admin/Booking/Meta/ManualBookingMetaBox.php:230
+#: src/Admin/Frontend/Shortcodes/Rvs/RvsBreakdown.php:52
+msgid "Day difference"
+msgstr "Diferencia por día"
+
+#: src/Admin/Booking/Pricing/PricingCalendarNotices.php:36
+msgid "The pricing calendar could not be found, so standard prices apply. Open Pricing calendar and save it again."
+msgstr "No se ha encontrado el calendario de precios, por lo que se aplican los precios estándar. Abre el calendario de precios y vuelve a guardarlo."
+
+#: src/Admin/Booking/Pricing/PricingCalendarNotices.php:41
+msgid "Prices at month boundaries were corrected: the old pricing read the month in the server timezone, the pricing calendar uses the booking date itself."
+msgstr "Se han corregido los precios en los cambios de mes: el cálculo anterior leía el mes en la zona horaria del servidor y el calendario de precios usa la propia fecha de la reserva."
+
+#: src/Admin/Booking/Pricing/PricingUnavailable.php:38
+msgid "Prices cannot be calculated right now. Please try again."
+msgstr "Ahora mismo no se pueden calcular los precios. Inténtalo de nuevo."
+
+#: src/Admin/Booking/Pricing/PricingUnavailable.php:46
+msgid "The pricing calendar cannot be read, so no price could be calculated and nothing was saved. Please try again."
+msgstr "No se puede leer el calendario de precios, por lo que no se ha podido calcular el precio ni se ha guardado nada. Inténtalo de nuevo."
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1246
+msgid "The price of your rental changed. Please check the new total."
+msgstr "El precio de tu alquiler ha cambiado. Revisa el nuevo total."
+
+#. translators: %s: Vehicle title
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1141
+msgid "The price of \"%s\" cannot be calculated right now. Remove it from your cart to continue, or contact us."
+msgstr "Ahora mismo no se puede calcular el precio de «%s». Quítalo del carrito para continuar o contacta con nosotros."

@@ -7,10 +7,12 @@ namespace MHMRentiva\Tests\Admin\Booking\Pricing;
 use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
+use MHMRentiva\Admin\Booking\Pricing\PricingCalendar;
 use MHMRentiva\Admin\Booking\Pricing\RentalPricing;
+use MHMRentiva\Admin\Frontend\Shortcodes\BookingForm;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
-use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use MHMRentiva\Tests\Support\WooCommerceOptionSandbox;
 use WP_UnitTestCase;
@@ -25,7 +27,15 @@ use WP_UnitTestCase;
  * and for a deposit, with one or two tax rates, tax-exclusive or -inclusive.
  *
  * Fixture: 1000/day, Monday -> Thursday in July, summer multiplier 1.3 on
- * = 3 x 1300 = 3900 in the store's price-entry convention.
+ * = 3 x 1300 = 3900 in the store's price-entry convention. The site is
+ * migrated: the pricing calendar holds the 6.6.2 default seasons with the
+ * switch on and Saturday/Sunday at 1.2 (PricingCalendarFixture).
+ *
+ * K3 spec §11.2: five calendar cases -- across a season boundary, a special
+ * period inside a season, a weekday multiplier below 1, a fixed day price
+ * (Pro's period override, simulated through the rule hook) on a Saturday,
+ * and a percentage deposit -- each priced the same by the form, the cart,
+ * the order and the remainder.
  *
  * @covers \MHMRentiva\Admin\Booking\Pricing\PriceDisplay
  * @covers \MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator::calculate_booking_deposit
@@ -42,6 +52,9 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 	/** @var int[] */
 	private array $rate_ids = array();
 
+	/** This test hooked the order-line meta writer itself. */
+	private bool $order_meta_hooked = false;
+
 	public function setUp(): void
 	{
 		parent::setUp();
@@ -54,17 +67,7 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 		));
 		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '1000');
 
-		update_option('mhmrentiva_settings', SettingsSanitizer::sanitize(array(
-			'current_active_tab'                    => 'vehicle',
-			'mhmrentiva_vehicle_base_price'         => '1.0',
-			'mhmrentiva_vehicle_weekend_multiplier' => '1.2',
-			'mhmrentiva_vehicle_seasonal_pricing'   => '1',
-			'vehicle_pricing'                       => array(
-				'seasonal_multipliers' => array(
-					'summer' => array( 'multiplier' => '1.3' ),
-				),
-			),
-		)));
+		PricingCalendarFixture::set(PricingCalendarFixture::default_seasons(true));
 		$this->set_deposit_rate(10);
 
 		$this->start_ts = (int) strtotime('2026-07-13 07:00:00 UTC');
@@ -92,6 +95,10 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 		}
 		foreach ($this->rate_ids as $rate_id) {
 			\WC_Tax::_delete_tax_rate($rate_id);
+		}
+		remove_all_filters(PricingCalendar::RULE_HOOK);
+		if ($this->order_meta_hooked) {
+			remove_action('woocommerce_checkout_create_order_line_item', array( WooCommerceBridge::class, 'add_order_item_meta' ), 10);
 		}
 		delete_option('mhmrentiva_settings');
 		$this->restore_sandboxed_options();
@@ -156,6 +163,37 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * The checkout total of a full-payment rental priced at exactly $amount:
+	 * one Tuesday in spring (multiplier 1.0, no weekend day) at $amount a day.
+	 * The cart charges a rental line its current price (K3 Task 2.7), so the
+	 * line must really cost what the rounding case needs.
+	 */
+	private function amount_checkout_total(float $amount): float
+	{
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', (string) $amount);
+
+		$added = WooCommerceBridge::add_booking_data_to_cart(
+			array(
+				'vehicle_id'   => $this->vehicle_id,
+				'pickup_date'  => '2026-04-14',
+				'pickup_time'  => '10:00',
+				'dropoff_date' => '2026-04-15',
+				'dropoff_time' => '10:00',
+				'payment_type' => 'full',
+				'total_price'  => $amount,
+			),
+			$amount
+		);
+		$this->assertTrue($added, 'The booking could not be added to the cart.');
+
+		WC()->cart->calculate_totals();
+		$line = current(WC()->cart->get_cart());
+		$this->assertEqualsWithDelta($amount, (float) $line['mhmrentiva_booking_price'], 0.0001, 'Sanity: the rental is priced at the amount under test.');
+
+		return (float) WC()->cart->get_total('edit');
+	}
+
+	/**
 	 * Cent-level parity with WC_Cart_Totals across the settings that change
 	 * its rounding. 1002.53 inclusive at 20% + 5% with line rounding is the
 	 * case wc_get_price_to_display() gets a cent wrong (1002.53 vs 1002.52).
@@ -191,11 +229,7 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 		$shown = PriceDisplay::for_cart($amount)['amount'];
 
 		$this->assertEqualsWithDelta(
-			$this->checkout_total(array(
-				'payment_type'   => 'full',
-				'total_amount'   => $amount,
-				'deposit_amount' => $amount,
-			)),
+			$this->amount_checkout_total($amount),
 			$shown,
 			0.0001
 		);
@@ -222,7 +256,7 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 
 		try {
 			$shown    = PriceDisplay::for_cart(1002.53)['amount'];
-			$checkout = $this->checkout_total(array( 'payment_type' => 'full', 'total_amount' => 1002.53, 'deposit_amount' => 1002.53 ));
+			$checkout = $this->amount_checkout_total(1002.53);
 		} finally {
 			WC()->customer->set_billing_country($previous[0]);
 			WC()->customer->set_shipping_country($previous[1]);
@@ -254,7 +288,7 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 
 		try {
 			$shown    = PriceDisplay::for_cart(1002.53)['amount'];
-			$checkout = $this->checkout_total(array( 'payment_type' => 'full', 'total_amount' => 1002.53, 'deposit_amount' => 1002.53 ));
+			$checkout = $this->amount_checkout_total(1002.53);
 
 			$this->sandbox_option('woocommerce_tax_display_cart', 'excl');
 			$label = PriceDisplay::for_cart(1002.53)['tax_label'];
@@ -420,5 +454,159 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 
 		$this->assertEqualsWithDelta(3900.0, PriceDisplay::for_cart((float) $quote['total_amount'])['amount'], 0.01);
 		$this->assertEqualsWithDelta(3900.0, $this->checkout_total($quote), 0.01);
+	}
+
+	// ------------------------------------------------ spec §11.2 calendar cases
+
+	/**
+	 * Monday 30 Aug -> Thursday 2 Sep 2027: two summer days (1.3) and the
+	 * first autumn day (1.1) = 1300 + 1300 + 1100.
+	 */
+	public function test_rental_across_a_season_boundary_prices_alike_everywhere(): void
+	{
+		$this->assert_form_cart_order_remaining('2027-08-30', '2027-09-02', 'full', 3700.0, 0.0);
+	}
+
+	/**
+	 * A one-day special period (x2.0) on Tuesday 13 Jul 2027, inside summer:
+	 * the special replaces the season that day = 1300 + 2000 + 1300.
+	 */
+	public function test_special_period_inside_a_season_prices_alike_everywhere(): void
+	{
+		$calendar              = PricingCalendarFixture::default_seasons(true);
+		$calendar['periods'][] = array( 'id' => 'p_00000a01', 'kind' => 'special', 'name' => 'Fair', 'start' => '2027-07-13', 'end' => '2027-07-13', 'multiplier' => 2.0 );
+		PricingCalendarFixture::set($calendar);
+
+		$this->assert_form_cart_order_remaining('2027-07-12', '2027-07-15', 'full', 4600.0, 0.0);
+	}
+
+	/**
+	 * Tuesday at 0.8 (a negative day difference): Monday 12 -> Thursday 15
+	 * Jul 2027 = 1300 + 1040 + 1300.
+	 */
+	public function test_weekday_multiplier_below_one_prices_alike_everywhere(): void
+	{
+		$calendar                  = PricingCalendarFixture::default_seasons(true);
+		$calendar['weekdays']['2'] = 0.8;
+		PricingCalendarFixture::set($calendar);
+
+		$this->assert_form_cart_order_remaining('2027-07-12', '2027-07-15', 'full', 3640.0, 0.0);
+	}
+
+	/**
+	 * Pro's fixed day price, simulated in Lite through the rule hook: Saturday
+	 * 17 Jul 2027 costs 500 flat, the weekend multiplier not applied. Friday
+	 * 16 -> Monday 19 = 1300 + 500 + 1300 x 1.2.
+	 */
+	public function test_fixed_day_price_on_a_saturday_prices_alike_everywhere(): void
+	{
+		add_filter(
+			PricingCalendar::RULE_HOOK,
+			static function (array $rule, int $vehicle_id, string $date): array {
+				if ('2027-07-17' !== $date) {
+					return $rule;
+				}
+				return array(
+					'kind'      => 'fixed',
+					'value'     => 500.0,
+					'period_id' => $rule['period_id'],
+					'source'    => 'test_fixed',
+					'weekday'   => false,
+				);
+			},
+			10,
+			3
+		);
+
+		$this->assert_form_cart_order_remaining('2027-07-16', '2027-07-19', 'full', 3360.0, 0.0);
+	}
+
+	/**
+	 * A 10% deposit of a summer rental: 390 now, 3510 at pickup.
+	 */
+	public function test_percentage_deposit_prices_alike_everywhere(): void
+	{
+		$this->assert_form_cart_order_remaining('2027-07-12', '2027-07-15', 'deposit', 3900.0, 390.0);
+	}
+
+	/**
+	 * One rental, 10:00 to 10:00, without tax so every figure is the price
+	 * itself: the form's quote (BookingForm::payment_fields(), what the form
+	 * shows and submits), the cart line (not repriced: the cart agrees), the
+	 * order line written at checkout and its remainder carry the same cents.
+	 */
+	private function assert_form_cart_order_remaining(string $pickup, string $dropoff, string $payment_type, float $total, float $deposit): void
+	{
+		$this->sandbox_option('woocommerce_calc_taxes', 'no');
+		if (false === has_action('woocommerce_checkout_create_order_line_item', array( WooCommerceBridge::class, 'add_order_item_meta' ))) {
+			add_action('woocommerce_checkout_create_order_line_item', array( WooCommerceBridge::class, 'add_order_item_meta' ), 10, 4);
+			$this->order_meta_hooked = true;
+		}
+
+		$span = Util::parse_datetimes($pickup, '10:00', $dropoff, '10:00');
+		$this->assertIsArray($span);
+		$form = BookingForm::payment_fields($this->vehicle_id, (int) $span['start_ts'], (int) $span['end_ts'], array(), array(), $payment_type);
+		$this->assertIsArray($form, 'The form could not price the rental.');
+		$this->assertSame($payment_type, $form['payment_type']);
+		$this->assertSame(self::cents($total), self::cents($form['total_price']), 'Form total.');
+		$now = 'deposit' === $payment_type ? $deposit : $total;
+		$this->assertSame(self::cents($now), self::cents($form['amount_to_pay']), 'Form, due now.');
+		$remaining = 'deposit' === $payment_type ? $total - $deposit : 0.0;
+		$this->assertSame(self::cents($remaining), self::cents($form['remaining_amount']), 'Form, at pickup.');
+
+		$added = WooCommerceBridge::add_booking_data_to_cart(
+			array(
+				'vehicle_id'         => $this->vehicle_id,
+				'pickup_date'        => $pickup,
+				'pickup_time'        => '10:00',
+				'dropoff_date'       => $dropoff,
+				'dropoff_time'       => '10:00',
+				'payment_type'       => $form['payment_type'],
+				'total_price'        => $form['total_price'],
+				'deposit_amount'     => $form['deposit_amount'],
+				'remaining_amount'   => $form['remaining_amount'],
+				'deposit_type'       => $form['deposit_type'],
+				'deposit_percentage' => $form['deposit_percentage'],
+				'payment_display'    => $form['payment_display'],
+				'rental_days'        => Util::rental_days((int) $span['start_ts'], (int) $span['end_ts']),
+			),
+			(float) $form['amount_to_pay']
+		);
+		$this->assertTrue($added, 'The booking could not be added to the cart.');
+		WC()->cart->calculate_totals();
+
+		$line = current(WC()->cart->get_cart());
+		$this->assertArrayNotHasKey(WooCommerceBridge::PRICE_UNCONFIRMED, $line, 'The cart re-quoted the line and found the same price.');
+		$this->assertSame(self::cents($total), self::cents($line['mhmrentiva_booking_data']['total_price']), 'Cart line total.');
+		$this->assertSame(self::cents($now), self::cents($line['mhmrentiva_booking_price']), 'Cart line, charged now.');
+		$this->assertSame(self::cents($now), self::cents(WC()->cart->get_total('edit')), 'Cart total.');
+
+		$order_id = WC()->checkout()->create_order(
+			array(
+				'payment_method'     => 'bacs',
+				'billing_first_name' => 'Jane',
+				'billing_last_name'  => 'Customer',
+				'billing_email'      => 'jane@example.com',
+				'billing_phone'      => '5551234567',
+				'billing_country'    => 'TR',
+			)
+		);
+		$this->assertIsInt($order_id, 'create_order() failed.');
+		$order = wc_get_order($order_id);
+		$item  = current($order->get_items());
+		$data  = $item->get_meta('_mhmrentiva_booking_data');
+		$this->assertIsArray($data, 'The order line carries the booking snapshot.');
+		$this->assertSame(self::cents($total), self::cents($data['total_price']), 'Order line total.');
+		$this->assertSame(self::cents($now), self::cents($order->get_total()), 'Order total, charged now.');
+		$this->assertSame(self::cents($remaining), self::cents($data['remaining_amount']), 'Order line, at pickup.');
+		$this->assertSame(self::cents($total), self::cents($order->get_total()) + self::cents($data['remaining_amount']), 'Charged now + remainder = the quoted total.');
+	}
+
+	/**
+	 * @param mixed $amount
+	 */
+	private static function cents($amount): int
+	{
+		return (int) round((float) $amount * 100);
 	}
 }

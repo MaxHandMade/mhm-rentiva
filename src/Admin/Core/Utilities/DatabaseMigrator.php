@@ -34,6 +34,16 @@ final class DatabaseMigrator {
 	 * Bump this when a new schema-creating migration is added so that
 	 * `version_compare()` triggers `run_migrations()` on existing installs.
 	 *
+	 * 4.11.0 (2026-12-20): PricingCalendarMigration::run() writes the pricing
+	 * calendar option (mhmrentiva_pricing_periods) from the 6.6.2 pricing
+	 * settings, verifies it, then its own done flag
+	 * (mhmrentiva_pricing_calendar_migrated). Called on every body run,
+	 * outside the booking_ts_done() condition (plan D12): it does not depend on
+	 * the 4.8.0 rebuild. Its result does not hold the stamp -- until the flag
+	 * exists the resolver builds the same calendar in memory, so prices do not
+	 * change -- and admin_init retries it (Plugin.php,
+	 * PricingCalendarMigration::maybe_run_from_hook()).
+	 *
 	 * 4.10.0 (2026-11-11): release_offline_manual_deadlines_4100() deletes the
 	 * payment deadline on bookings entered by hand and paid outside the site.
 	 * Before 6.4.0 every such booking got a 30-minute deadline; AutoCancel no
@@ -99,7 +109,7 @@ final class DatabaseMigrator {
 	 * ran 4.0.0. Every earlier step is idempotent (re-verified for the 3.15.0
 	 * bump), so the extra replay costs a run, not correctness.
 	 */
-	private const CURRENT_VERSION = '4.10.0';
+	private const CURRENT_VERSION = '4.11.0';
 
 	/**
 	 * Set to '1' once normalise_booking_timestamps_480() has gone through
@@ -574,6 +584,13 @@ final class DatabaseMigrator {
 			if (self::booking_ts_done()) {
 				self::release_offline_manual_deadlines_4100();
 			}
+			// 4.11.0: after the 6.0.0 rename and the settings steps above, so it
+			// reads the legacy pricing settings under their current names.
+			// Unconditional; run() catches every \Throwable and logs each failed
+			// attempt, so it cannot skip the index cleanup or the stamp below.
+			// A false result is retried by admin_init
+			// (PricingCalendarMigration::maybe_run_from_hook()).
+			\MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration::run();
 
 			// Retire the core-table index surface. RetiredIndexes is the single
 			// source of truth: uninstall.php calls the same method, against the

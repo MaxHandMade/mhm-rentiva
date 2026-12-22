@@ -98,18 +98,60 @@ final class Cache {
 	}
 
 	/**
-	 * Short hash of the vehicle's daily price and every setting RentalPricing reads.
+	 * Short hash of everything RentalPricing prices from: the vehicle's daily
+	 * price, the stored pricing calendar (its raw row, `extensions` included)
+	 * and the migration flag, then whatever `mhmrentiva_pricing_fingerprint_parts`
+	 * adds (a vehicle's own period prices).
+	 *
+	 * Before the migration (no row, no flag) the calendar is built from the
+	 * legacy settings in memory (PricingCalendar::resolved()), so those
+	 * settings are part of the hash until then.
+	 *
+	 * Never throws: an unreadable calendar is the `'unreadable'` part. The
+	 * price path itself stops on the same read (spec §2, plan D14).
+	 *
+	 * The calendar is read through PricingCalendarStore::read() only, never
+	 * get_option() (plan Global Constraints).
 	 */
 	private static function pricing_fingerprint( int $vehicle_id ): string {
-		$pricing = array(
-			\MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::get_price_per_day( $vehicle_id ),
-			\MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_vehicle_base_price', 1.0 ),
-			\MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_vehicle_weekend_multiplier', 1.2 ),
-			\MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_vehicle_seasonal_pricing', '0' ),
-			\MHMRentiva\Admin\Vehicle\Settings\VehiclePricingSettings::get_seasonal_multipliers(),
+		$flag = (string) get_option( \MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::FLAG, '' );
+
+		try {
+			$stored   = \MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore::read();
+			$calendar = $stored['raw'] ?? 'none';
+		} catch ( \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e ) {
+			$calendar = 'unreadable';
+		}
+
+		$parts = array(
+			'price_per_day' => \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::get_price_per_day( $vehicle_id ),
+			'calendar'      => $calendar,
+			'flag'          => $flag,
 		);
 
-		return substr( md5( (string) wp_json_encode( $pricing ) ), 0, 8 );
+		// Not migrated and no calendar row: the adapter prices from these.
+		if ( 'none' === $calendar && '1' !== $flag ) {
+			$parts['legacy'] = array(
+				\MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_vehicle_base_price', 1.0 ),
+				\MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_vehicle_weekend_multiplier', 1.2 ),
+				\MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_vehicle_seasonal_pricing', '0' ),
+				\MHMRentiva\Admin\Vehicle\Settings\VehiclePricingSettings::get_seasonal_multipliers(),
+			);
+		}
+
+		/**
+		 * Filters what the availability cache key's price fingerprint is made of.
+		 *
+		 * Anything that changes a vehicle's price and is not in the parts
+		 * (a per-vehicle period price, say) belongs here, or a cached total
+		 * outlives it.
+		 *
+		 * @param array<string, mixed> $parts      Fingerprint parts.
+		 * @param int                  $vehicle_id Vehicle.
+		 */
+		$parts = apply_filters( 'mhmrentiva_pricing_fingerprint_parts', $parts, $vehicle_id );
+
+		return substr( md5( (string) wp_json_encode( $parts ) ), 0, 8 );
 	}
 
 	/**

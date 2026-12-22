@@ -2,10 +2,11 @@
  * Checkout deposit/full payment-type selector.
  *
  * Extracted from the inline block that WooCommerceBridge::display_payment_type_field()
- * echoed inside the order-review area. That area is re-rendered by WooCommerce on every
- * `update_checkout`, so the change handler is bound by delegation (survives re-renders)
- * and the selected-state visual is re-applied on `updated_checkout` — mirroring how the
- * inline script re-ran each time it was re-injected. The nonce + ajax fallback come from
+ * echoed inside the order-review area. WooCommerce replaces the block on `update_checkout`
+ * when its markup changed (CheckoutJourney::order_review_fragments()), so the change
+ * handler is bound by delegation (survives re-renders) and the selected-state visual is
+ * re-applied on `updated_checkout` — mirroring how the inline script re-ran each time it
+ * was re-injected. The nonce + ajax fallback come from
  * the localized mhmCheckoutPaymentType object.
  */
 jQuery(document).ready(function($) {
@@ -32,8 +33,44 @@ jQuery(document).ready(function($) {
 		});
 	}
 
-	// WooCommerce replaces the order-review markup on refresh; re-apply the visual state.
-	$(document.body).on('updated_checkout', updateSelectedState);
+	// The element inside the block that has the focus, or had it when WooCommerce
+	// removed it with the old block; null once the customer moved the focus away.
+	var focusedInBlock = null;
+
+	$(document).on('focusin', function(event) {
+		focusedInBlock = $(event.target).closest('#mhm-booking-payment-type').length ? event.target : null;
+	});
+
+	$(document).on('focusout', '#mhm-booking-payment-type', function(event) {
+		var left = event.target;
+		// Some browsers fire this for a removed element too: look once it is settled.
+		setTimeout(function() {
+			if (focusedInBlock === left && document.contains(left) && document.activeElement !== left) {
+				focusedInBlock = null;
+			}
+		}, 0);
+	});
+
+	// A keyboard user goes on from the new block, not from the top of the page.
+	function restoreFocus() {
+		if (!focusedInBlock || document.contains(focusedInBlock)) {
+			return;
+		}
+		focusedInBlock = null;
+		if (document.activeElement && document.activeElement !== document.body) {
+			return;
+		}
+		var checked = document.querySelector('#mhm-booking-payment-type input[type="radio"]:checked');
+		if (checked) {
+			checked.focus({ preventScroll: true });
+		}
+	}
+
+	// WooCommerce replaces the block on refresh; re-apply the visual state and the focus.
+	$(document.body).on('updated_checkout', function() {
+		updateSelectedState();
+		restoreFocus();
+	});
 
 	// Delegated so it keeps working after the order review is re-rendered.
 	$(document).on('change', 'input[name="mhmrentiva_booking_payment_type"]', function() {
