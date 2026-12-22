@@ -138,10 +138,39 @@ final class VehiclesGridMetaSortTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A non-meta orderby ('title') must be completely unaffected -- proves
-	 * the rewrite is scoped to the 'price'/'featured' branches only.
+	 * Equal vehicles come newest first, then by ID, so the same ones fill a
+	 * limited grid on every view.
+	 *
+	 * @dataProvider sorts
 	 */
-	public function test_title_orderby_is_unaffected(): void {
+	public function test_equal_vehicles_keep_one_order( string $orderby ): void {
+		$ids = array();
+		foreach ( array( '2026-03-01', '2026-01-01', '2026-02-01', '2026-02-01', '2026-04-01' ) as $day ) {
+			$id = $this->make_vehicle( '200', '1' );
+			wp_update_post( array( 'ID' => $id, 'post_title' => 'Clio', 'post_date' => $day . ' 10:00:00', 'post_date_gmt' => $day . ' 10:00:00' ) );
+			$ids[] = $id;
+		}
+
+		$result = $this->get_vehicles( array( 'orderby' => $orderby, 'order' => 'ASC', 'limit' => '4' ) );
+
+		$this->assertSame( array( $ids[4], $ids[0], $ids[3], $ids[2] ), $result );
+	}
+
+	/**
+	 * @return array<string, array{0: string}>
+	 */
+	public function sorts(): array {
+		return array(
+			'title'    => array( 'title' ),
+			'price'    => array( 'price' ),
+			'featured' => array( 'featured' ),
+		);
+	}
+
+	/**
+	 * The default orderby ('title') still sorts by title.
+	 */
+	public function test_title_orderby_sorts_by_title(): void {
 		$b = self::factory()->post->create( array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'publish', 'post_title' => 'B Vehicle' ) );
 		$a = self::factory()->post->create( array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'publish', 'post_title' => 'A Vehicle' ) );
 

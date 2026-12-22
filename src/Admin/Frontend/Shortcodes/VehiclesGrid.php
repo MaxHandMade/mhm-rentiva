@@ -289,6 +289,9 @@ class VehiclesGrid extends AbstractShortcode {
 		// preserve cents precision -- a SIGNED cast would truncate '99.50'/
 		// '99.99' to the same integer and risk mis-ordering fractional
 		// prices (proven by a dedicated test case, not assumed).
+		//
+		// 'date' and 'ID' order the equal vehicles (as RatingSortHelper does):
+		// without them the limit keeps different ones from view to view.
 		$orderby_key = strtolower( (string) ( $atts['orderby'] ?? 'title' ) );
 		$sort_order  = strtoupper( (string) ( $atts['order'] ?? 'ASC' ) );
 		if ( $orderby_key === 'price' ) {
@@ -297,13 +300,26 @@ class VehiclesGrid extends AbstractShortcode {
 				'type'    => 'DECIMAL(10,2)',
 				'compare' => 'EXISTS',
 			);
-			$args['orderby']                  = array( 'price_sort' => $sort_order );
+			$args['orderby']                  = array(
+				'price_sort' => $sort_order,
+				'date'       => 'DESC',
+				'ID'         => 'DESC',
+			);
 		} elseif ( $orderby_key === 'featured' ) {
 			$args['meta_query']['featured_sort'] = array(
 				'key'     => '_mhmrentiva_featured',
 				'compare' => 'EXISTS',
 			);
-			$args['orderby']                     = array( 'featured_sort' => $sort_order );
+			$args['orderby']                     = array(
+				'featured_sort' => $sort_order,
+				'date'          => 'DESC',
+				'ID'            => 'DESC',
+			);
+		} elseif ( $orderby_key === 'title' || $orderby_key === 'date' ) {
+			$args['orderby'] = array( $orderby_key => $sort_order ) + array(
+				'date' => 'DESC',
+				'ID'   => 'DESC',
+			);
 		}
 
 		// Rating-based sorting & filtering (opt-in via shortcode attributes)

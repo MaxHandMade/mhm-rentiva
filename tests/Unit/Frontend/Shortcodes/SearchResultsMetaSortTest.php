@@ -62,7 +62,7 @@ final class SearchResultsMetaSortTest extends WP_UnitTestCase {
 	/**
 	 * @return int[] Vehicle IDs in result order.
 	 */
-	private function search( string $sort ): array {
+	private function search( string $sort, int $page = 1, int $per_page = 12 ): array {
 		$params = array(
 			'keyword'         => '',
 			'pickup_date'     => '',
@@ -79,10 +79,10 @@ final class SearchResultsMetaSortTest extends WP_UnitTestCase {
 			'year_max'        => 0,
 			'mileage_max'     => 0,
 			'sort'            => $sort,
-			'page'            => 1,
+			'page'            => $page,
 			'pickup_location' => array(),
 		);
-		$atts = array( 'results_per_page' => 12 );
+		$atts = array( 'results_per_page' => $per_page );
 
 		$method = new \ReflectionMethod( SearchResults::class, 'perform_search' );
 		$method->setAccessible( true );
@@ -179,5 +179,38 @@ final class SearchResultsMetaSortTest extends WP_UnitTestCase {
 		$this->assertCount( 2, $result );
 		$this->assertContains( $a, $result );
 		$this->assertContains( $b, $result );
+	}
+
+	/**
+	 * Vehicles equal in price, year and title: each is on exactly one page.
+	 * MySQL gives equal rows in any order, and in another one for the next
+	 * page's LIMIT, so every sort ends with the newest first, then the ID.
+	 *
+	 * @dataProvider sorts
+	 */
+	public function test_equal_vehicles_keep_one_order_across_pages( string $sort ): void {
+		$ids = array();
+		// The middle two share a date: the ID decides between them.
+		foreach ( array( '2026-03-01', '2026-01-01', '2026-02-01', '2026-02-01', '2026-04-01' ) as $day ) {
+			$id = $this->make_vehicle( '200', '2024' );
+			wp_update_post( array( 'ID' => $id, 'post_title' => 'Same Car', 'post_date' => $day . ' 10:00:00', 'post_date_gmt' => $day . ' 10:00:00' ) );
+			$ids[] = $id;
+		}
+
+		$pages = array_merge( $this->search( $sort, 1, 2 ), $this->search( $sort, 2, 2 ), $this->search( $sort, 3, 2 ) );
+
+		$this->assertSame( array( $ids[4], $ids[0], $ids[3], $ids[2], $ids[1] ), $pages );
+	}
+
+	/**
+	 * @return array<string, array{0: string}>
+	 */
+	public function sorts(): array {
+		$sorts = array( 'relevance' => array( 'relevance' ) );
+		foreach ( array_keys( SearchResults::get_sorting_options() ) as $sort ) {
+			$sorts[ $sort ] = array( (string) $sort );
+		}
+
+		return $sorts;
 	}
 }

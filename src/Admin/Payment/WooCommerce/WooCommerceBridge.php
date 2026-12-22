@@ -1239,11 +1239,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 	/**
 	 * The order-pay page: it pays an existing order (a remaining payment, an
-	 * admin payment link), never the cart.
+	 * admin payment link), never the cart. A page only: any address may carry
+	 * `order-pay`, a cart checkout's too (wc-ajax, Store API).
 	 */
 	private static function is_order_pay_request(): bool
 	{
-		return function_exists('is_checkout_pay_page') && is_checkout_pay_page();
+		return function_exists('is_checkout_pay_page') && is_checkout_pay_page() && ! wp_doing_ajax() && ! wp_is_rest_endpoint();
 	}
 
 	private static function rental_repriced_notice(): string
@@ -1345,6 +1346,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
+	 * How long before the remainder deadline a retried deposit is still taken,
+	 * in seconds: the time a gateway may need to answer.
+	 */
+	private const DEPOSIT_RETRY_MARGIN = HOUR_IN_SECONDS;
+
+	/**
 	 * A deposit line whose pickup no longer leaves a day to pay a remainder
 	 * collected online becomes a full payment.
 	 *
@@ -1356,11 +1363,14 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * checkout's payment choice offers only full payment, and the booking is
 	 * written as one. The line is marked, so the next checkout is refused once.
 	 *
+	 * Never changed: the order-pay page, and a line whose booking was made with
+	 * a deposit and still holds its dates (keeps_its_deposit()).
+	 *
 	 * @param mixed $cart The cart being totalled.
 	 */
 	private static function reprice_late_deposit_lines($cart): void
 	{
-		if (! $cart instanceof \WC_Cart) {
+		if (! $cart instanceof \WC_Cart || self::is_order_pay_request()) {
 			return;
 		}
 
@@ -1383,6 +1393,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			if (\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed($vehicle_id, $start_ts)) {
 				continue;
 			}
+			// Asked last: it reads the orders the session may be retrying.
+			if (self::keeps_its_deposit($cart_item, $booking_data)) {
+				continue;
+			}
 
 			$booking_data['payment_type']     = 'full';
 			$booking_data['deposit_amount']   = $total;
@@ -1398,6 +1412,40 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 			self::mark_unconfirmed($cart, (string) $key, self::UNCONFIRMED_DEPOSIT);
 		}
+	}
+
+	/**
+	 * Whether a line keeps its deposit because the booking it pays for was
+	 * made with one: the booking the line names, or the one the first attempt
+	 * of a retried order made.
+	 *
+	 * WooCommerce resumes an order only while the cart is the same. For a
+	 * changed one it makes a new order, whose booking is refused: the first
+	 * attempt's booking still holds the dates. So the deposit stays while that
+	 * booking holds them. Once it does not, the line is a new booking.
+	 *
+	 * Near the booking's own remainder deadline it does not stay: a deposit
+	 * that lands after it is lost with the booking (RemainingSchedule).
+	 *
+	 * @param array<string, mixed> $cart_item    The cart line.
+	 * @param array<string, mixed> $booking_data The line's snapshot.
+	 */
+	private static function keeps_its_deposit(array $cart_item, array $booking_data): bool
+	{
+		$booking_id = (int) ( $cart_item['mhmrentiva_booking_id'] ?? $booking_data['booking_id'] ?? 0 );
+		if ($booking_id <= 0) {
+			$booking_id = self::own_booking_of_cart_line($booking_data);
+		}
+		if ($booking_id <= 0 || 'deposit' !== get_post_meta($booking_id, '_mhmrentiva_payment_type', true) || self::booking_lost_its_dates($booking_id)) {
+			return false;
+		}
+		$deadline = \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::deadline_ts($booking_id);
+		if (null === $deadline) {
+			// Right only for a booking made with its remainder due at pickup.
+			return \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE !== \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id);
+		}
+
+		return time() + self::DEPOSIT_RETRY_MARGIN < $deadline;
 	}
 
 	private static function deposit_repriced_notice(): string

@@ -91,11 +91,12 @@ final class BookingAnonymizerLockTest extends WP_UnitTestCase
 		// The claim ends (the copy was sent and recorded).
 		delete_post_meta($id, LegalClaim::META);
 
-		// 119 seconds later: still left out.
-		update_post_meta($id, ErasureMarker::KEY, time() - ErasureMarker::WINDOW + 1);
+		// A minute before the window ends: still left out. The margin is wide
+		// because the query reads the clock again, a second or more later.
+		update_post_meta($id, ErasureMarker::KEY, time() - ErasureMarker::WINDOW + MINUTE_IN_SECONDS);
 		$this->assertNotContains($id, BookingMatcher::ids(self::EMAIL, 'queue', 50));
 
-		// 121 seconds later: found, and finished.
+		// A second after it: found, and finished.
 		update_post_meta($id, ErasureMarker::KEY, time() - ErasureMarker::WINDOW - 1);
 		BookingEraser::erase(self::EMAIL, 1);
 		$this->assertTrue(metadata_exists('post', $id, BookingMatcher::ERASED_KEY));

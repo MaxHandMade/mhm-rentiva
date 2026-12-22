@@ -160,6 +160,33 @@ final class EarlyTranslationDefaultsTest extends WP_UnitTestCase
     }
 
     /**
+     * The upgrade lane reads settings on plugins_loaded, before the add-on has
+     * added its group: that read must not fix the map for the whole request.
+     */
+    public function test_a_read_during_plugins_loaded_does_not_hide_a_group_added_later(): void
+    {
+        global $wp_current_filter;
+        $group = new class() {
+            /** @return array<string, string> */
+            public static function get_default_settings(): array
+            {
+                return array( 'mhmrentiva_test_late_group' => 'from the group' );
+            }
+        };
+        $class = get_class($group);
+
+        $wp_current_filter[] = 'plugins_loaded'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+        try {
+            SettingsCore::get('mhmrentiva_log_level');
+        } finally {
+            array_pop($wp_current_filter);
+        }
+        add_filter('mhmrentiva_settings_groups', static fn(array $groups): array => array_merge($groups, array( $class )));
+
+        $this->assertSame('from the group', SettingsCore::get('mhmrentiva_test_late_group'));
+    }
+
+    /**
      * Same class of defect, second site found by the sweep: the seasonal
      * pricing read path is the public booking form's, called once per rental
      * day, and it built the pricing defaults (9 translated strings) as an
