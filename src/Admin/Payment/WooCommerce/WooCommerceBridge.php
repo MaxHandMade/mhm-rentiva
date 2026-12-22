@@ -1356,11 +1356,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * checkout's payment choice offers only full payment, and the booking is
 	 * written as one. The line is marked, so the next checkout is refused once.
 	 *
+	 * Never changed: the order-pay page, and a line paying for a booking that
+	 * exists. A retried order's line is one while its booking's remainder can
+	 * still be paid (retry_keeps_its_deposit()).
+	 *
 	 * @param mixed $cart The cart being totalled.
 	 */
 	private static function reprice_late_deposit_lines($cart): void
 	{
-		if (! $cart instanceof \WC_Cart) {
+		if (! $cart instanceof \WC_Cart || self::is_order_pay_request()) {
 			return;
 		}
 
@@ -1383,6 +1387,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			if (\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed($vehicle_id, $start_ts)) {
 				continue;
 			}
+			if (RemainingCartRule::is_existing_booking_line($cart_item) || ! empty($booking_data['booking_id'])) {
+				continue;
+			}
+			// Asked last: it reads the orders the session may be retrying.
+			if (self::retry_keeps_its_deposit($booking_data)) {
+				continue;
+			}
 
 			$booking_data['payment_type']     = 'full';
 			$booking_data['deposit_amount']   = $total;
@@ -1398,6 +1409,30 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 			self::mark_unconfirmed($cart, (string) $key, self::UNCONFIRMED_DEPOSIT);
 		}
+	}
+
+	/**
+	 * Whether a line retries an order whose first attempt booked it, with time
+	 * left to pay that booking's remainder.
+	 *
+	 * WooCommerce resumes an order only at the same total. At another one it
+	 * makes a new order, whose booking is refused: the first attempt's booking
+	 * still holds the dates. So the deposit the booking was made with stays.
+	 * Past the booking's own deadline it does not: the deposit would be taken
+	 * and the booking then cancelled for its remainder (RemainingSchedule).
+	 *
+	 * @param array<string, mixed> $booking_data The line's snapshot.
+	 */
+	private static function retry_keeps_its_deposit(array $booking_data): bool
+	{
+		$booking_id = self::own_booking_of_cart_line($booking_data);
+		if ($booking_id <= 0) {
+			return false;
+		}
+		// None: a booking made with its remainder due at pickup.
+		$deadline = \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::deadline_ts($booking_id);
+
+		return null === $deadline || time() < $deadline;
 	}
 
 	private static function deposit_repriced_notice(): string

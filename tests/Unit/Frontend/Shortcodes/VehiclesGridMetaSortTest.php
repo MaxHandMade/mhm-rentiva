@@ -138,6 +138,35 @@ final class VehiclesGridMetaSortTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Equal vehicles come newest first, then by ID, so the same ones fill a
+	 * limited grid on every view.
+	 *
+	 * @dataProvider meta_sorts
+	 */
+	public function test_equal_vehicles_keep_one_order( string $orderby ): void {
+		$ids = array();
+		foreach ( array( '2026-03-01', '2026-01-01', '2026-02-01', '2026-02-01', '2026-04-01' ) as $day ) {
+			$id = $this->make_vehicle( '200', '1' );
+			wp_update_post( array( 'ID' => $id, 'post_date' => $day . ' 10:00:00', 'post_date_gmt' => $day . ' 10:00:00' ) );
+			$ids[] = $id;
+		}
+
+		$result = $this->get_vehicles( array( 'orderby' => $orderby, 'order' => 'ASC', 'limit' => '4' ) );
+
+		$this->assertSame( array( $ids[4], $ids[0], $ids[3], $ids[2] ), $result );
+	}
+
+	/**
+	 * @return array<string, array{0: string}>
+	 */
+	public function meta_sorts(): array {
+		return array(
+			'price'    => array( 'price' ),
+			'featured' => array( 'featured' ),
+		);
+	}
+
+	/**
 	 * A non-meta orderby ('title') must be completely unaffected -- proves
 	 * the rewrite is scoped to the 'price'/'featured' branches only.
 	 */

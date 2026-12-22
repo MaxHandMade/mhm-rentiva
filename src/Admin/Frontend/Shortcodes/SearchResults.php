@@ -1120,12 +1120,10 @@ final class SearchResults extends AbstractShortcode {
 				$args['orderby']                  = array( 'price_sort' => 'DESC' );
 				break;
 			case 'name_asc':
-				$args['orderby'] = 'title';
-				$args['order']   = 'ASC';
+				$args['orderby'] = array( 'title' => 'ASC' );
 				break;
 			case 'name_desc':
-				$args['orderby'] = 'title';
-				$args['order']   = 'DESC';
+				$args['orderby'] = array( 'title' => 'DESC' );
 				break;
 			case 'year_desc':
 				$args['meta_query']['year_sort'] = array(
@@ -1136,10 +1134,16 @@ final class SearchResults extends AbstractShortcode {
 				$args['orderby']                 = array( 'year_sort' => 'DESC' );
 				break;
 			default: // relevance
-				$args['orderby'] = 'title';
-				$args['order']   = 'ASC';
+				$args['orderby'] = array( 'title' => 'ASC' );
 				break;
 		}
+		// Equal vehicles need an order of their own: MySQL may return them
+		// differently for each page's LIMIT, and a vehicle would then be on two
+		// pages or on none. The same last keys as RatingSortHelper's.
+		$args['orderby'] += array(
+			'date' => 'DESC',
+			'ID'   => 'DESC',
+		);
 
 		// Meta query relation
 		if (count($args['meta_query']) > 1) {

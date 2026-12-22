@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Booking\Pricing\PricingCalendar;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
 use MHMRentiva\Admin\Booking\Pricing\PricingUnavailable;
+use MHMRentiva\Admin\Payment\Remaining\RemainingFreeze;
 use MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
@@ -605,6 +606,125 @@ final class CartRepriceTest extends WP_UnitTestCase
 		WC()->cart->calculate_totals();
 
 		$this->assert_classic_refuses_the_deposit_once($key);
+	}
+
+	/**
+	 * A line paying for a booking that exists keeps the terms the booking was
+	 * made under: its deposit stays when the time for a new one has passed.
+	 */
+	public function test_late_deposit_leaves_an_existing_booking_line(): void
+	{
+		$snapshot = $this->snapshot(30);
+		$by_line  = $this->put_line(
+			array(
+				'mhmrentiva_booking_id'      => 4242,
+				'mhmrentiva_booking_data'    => $snapshot,
+				'mhmrentiva_booking_price'   => 600.0,
+				'mhmrentiva_booking_pending' => true,
+			)
+		);
+		$snapshot['booking_id'] = 4243;
+		$by_snapshot            = $this->put_line(
+			array(
+				'mhmrentiva_booking_data'    => $snapshot,
+				'mhmrentiva_booking_price'   => 600.0,
+				'mhmrentiva_booking_pending' => true,
+			)
+		);
+		$this->end_deposits();
+
+		WC()->cart->calculate_totals();
+
+		$this->assert_line_untouched($by_line);
+		$this->assert_line_untouched($by_snapshot);
+	}
+
+	/**
+	 * The gateway failed and the customer tries again after the last moment
+	 * for a new deposit. The line still charges the deposit its booking was
+	 * made with: at another total WooCommerce makes a new order, refused for
+	 * the dates that booking holds.
+	 *
+	 * @dataProvider retried_lines
+	 * @param array<string, mixed> $extra
+	 * @param int|null             $deadline_in Seconds to the booking's remainder deadline; null for none.
+	 */
+	public function test_late_deposit_leaves_a_retried_order_line(array $extra, ?int $deadline_in, bool $kept): void
+	{
+		$key  = $this->add_rental(30, $extra);
+		$data = WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data'];
+
+		$order = wc_create_order();
+		$order->set_status('failed');
+		$order->save();
+		$booking = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
+		$zone    = wp_timezone();
+		foreach (
+			array(
+				'_mhmrentiva_woocommerce_order_id' => $order->get_id(),
+				'_mhmrentiva_vehicle_id'           => $this->vehicle_id,
+				'_mhmrentiva_start_ts'             => ( new \DateTimeImmutable($data['pickup_date'] . ' 10:00', $zone) )->getTimestamp(),
+				'_mhmrentiva_end_ts'               => ( new \DateTimeImmutable($data['dropoff_date'] . ' 10:00', $zone) )->getTimestamp(),
+			) as $meta_key => $value
+		) {
+			update_post_meta($booking, $meta_key, $value);
+		}
+		if (null !== $deadline_in) {
+			update_post_meta($booking, RemainingFreeze::DEADLINE_META, gmdate('Y-m-d H:i:s', time() + $deadline_in));
+		}
+		$this->end_deposits();
+
+		WC()->session->set('order_awaiting_payment', $order->get_id());
+		try {
+			WC()->cart->calculate_totals();
+			$errors = new \WP_Error();
+			WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+			if ($kept) {
+				$this->assert_line_untouched($key);
+				$this->assertSame(array(), $errors->get_error_codes(), 'Nothing changed: the retry is not refused.');
+			} else {
+				// A deposit paid now would be lost with the booking at the next sweep.
+				$this->assertSame('full', WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data']['payment_type']);
+				$this->assertSame(array( 'mhmrentiva_deposit_unavailable' ), $errors->get_error_codes());
+			}
+		} finally {
+			WC()->session->__unset('order_awaiting_payment');
+		}
+
+		// Without that order the same line is a new booking: no deposit any more.
+		WC()->cart->calculate_totals();
+		$this->assertSame('full', WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data']['payment_type']);
+	}
+
+	/**
+	 * @return array<string, array{0: array<string, mixed>, 1: int|null, 2: bool}>
+	 */
+	public function retried_lines(): array
+	{
+		$transfer = array( 'booking_type' => 'transfer', 'transfer_origin_id' => 7 );
+
+		return array(
+			'rental, remainder still payable'   => array( array(), HOUR_IN_SECONDS, true ),
+			'rental, remainder at pickup'       => array( array(), null, true ),
+			'rental, deadline passed'           => array( array(), -MINUTE_IN_SECONDS, false ),
+			'transfer, remainder still payable' => array( $transfer, HOUR_IN_SECONDS, true ),
+			'transfer, deadline passed'         => array( $transfer, -MINUTE_IN_SECONDS, false ),
+		);
+	}
+
+	public function test_late_deposit_does_not_move_the_cart_on_the_order_pay_page(): void
+	{
+		$key = $this->add_rental();
+		$this->end_deposits();
+		add_filter('woocommerce_is_checkout', '__return_true');
+		$GLOBALS['wp']->query_vars['order-pay'] = 1;
+
+		WC()->cart->calculate_totals();
+		$this->assert_line_untouched($key);
+
+		unset($GLOBALS['wp']->query_vars['order-pay']);
+		WC()->cart->calculate_totals();
+		$this->assertSame('full', WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data']['payment_type']);
 	}
 
 	/**
