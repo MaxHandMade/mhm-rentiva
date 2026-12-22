@@ -1078,7 +1078,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 	/**
 	 * Say on the classic cart page which lines have no price, before the
-	 * checkout refuses them. The Cart block shows the Store API's error.
+	 * checkout refuses them. Where the Cart block is drawn, it shows the Store
+	 * API's error.
 	 */
 	private static function name_unpriceable_lines_on_cart_page(\WC_Cart $cart): void
 	{
@@ -1088,7 +1089,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		$messages = self::unpriceable_line_messages($cart);
-		if (array() === $messages || CheckoutJourney::cart_uses_block()) {
+		if (array() === $messages || CheckoutJourney::draws_cart_block()) {
 			return;
 		}
 

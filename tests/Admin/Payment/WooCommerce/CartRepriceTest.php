@@ -641,8 +641,18 @@ final class CartRepriceTest extends WP_UnitTestCase
 		$this->assertSame(0, $this->notice_count($message));
 	}
 
-	public function test_block_cart_page_gets_no_classic_notice(): void
+	/**
+	 * A cart page with the Cart block: `mhmrentiva_classic_cart` (default on)
+	 * draws the classic cart in its place, which must name the line; with it
+	 * off the block is drawn and shows the Store API error.
+	 *
+	 * @dataProvider classic_cart_settings
+	 */
+	public function test_block_cart_page_notice_follows_the_cart_that_is_drawn(?string $setting, int $expected): void
 	{
+		if (null !== $setting) {
+			$this->settings['mhmrentiva_classic_cart'] = $setting;
+		}
 		$page = (int) self::factory()->post->create(array( 'post_type' => 'page', 'post_content' => '<!-- wp:woocommerce/cart /-->' ));
 		$this->sandbox_option('woocommerce_cart_page_id', (string) $page);
 		$this->add_rental();
@@ -650,8 +660,21 @@ final class CartRepriceTest extends WP_UnitTestCase
 		add_filter('woocommerce_is_cart', '__return_true');
 
 		WC()->cart->calculate_totals();
+		WC()->cart->calculate_totals();
 
-		$this->assertSame(0, $this->notice_count($this->unpriceable_message()), 'The Cart block shows the Store API error.');
+		$this->assertSame($expected, $this->notice_count($this->unpriceable_message()));
+	}
+
+	/**
+	 * @return array<string, array{0: string|null, 1: int}>
+	 */
+	public function classic_cart_settings(): array
+	{
+		return array(
+			'default'          => array( null, 1 ),
+			'classic cart on'  => array( '1', 1 ),
+			'classic cart off' => array( '0', 0 ),
+		);
 	}
 
 	public function test_deposit_rate_change_alone_does_not_reprice(): void

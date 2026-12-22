@@ -242,6 +242,16 @@ final class CheckoutJourney {
 	}
 
 	/**
+	 * Does the cart page draw the Cart block for this request? Having the block
+	 * on the page is not enough: pre_render_block() may draw the classic cart
+	 * in its place.
+	 */
+	public static function draws_cart_block(): bool
+	{
+		return self::cart_uses_block() && ! self::classic_cart_applies();
+	}
+
+	/**
 	 * The cart was emptied away from the cart page (WooCommerce does so after an
 	 * order is placed): the next cart of the session starts on the Cart block.
 	 * cart.js removes lines one by one, which does not fire this.
@@ -779,7 +789,7 @@ final class CheckoutJourney {
 	 * Does the cart page use the Cart block? WooCommerce's own helper, as in
 	 * checkout_uses_block().
 	 */
-	public static function cart_uses_block(): bool
+	private static function cart_uses_block(): bool
 	{
 		$utils = '\Automattic\WooCommerce\Blocks\Utils\CartCheckoutUtils';
 
