@@ -713,6 +713,45 @@ final class CartRepriceTest extends WP_UnitTestCase
 		);
 	}
 
+	/**
+	 * The vehicle takes the remainder at pickup now, but the first attempt's
+	 * booking still has its online date: that date decides, not the vehicle.
+	 *
+	 * @dataProvider booking_dates_after_a_policy_change
+	 */
+	public function test_a_retried_line_follows_its_bookings_date_after_a_policy_change(int $deadline_in, string $type): void
+	{
+		$key   = $this->add_rental(30);
+		$order = wc_create_order();
+		$order->set_status('failed');
+		$order->save();
+		$this->first_booking(
+			WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data'],
+			array(
+				'_mhmrentiva_woocommerce_order_id' => $order->get_id(),
+				RemainingPolicy::BOOKING_META      => RemainingPolicy::ONLINE,
+				RemainingFreeze::DEADLINE_META     => gmdate('Y-m-d H:i:s', time() + $deadline_in),
+			)
+		);
+
+		WC()->session->set('order_awaiting_payment', $order->get_id());
+		WC()->cart->calculate_totals();
+		WC()->session->__unset('order_awaiting_payment');
+
+		$this->assertSame($type, WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data']['payment_type']);
+	}
+
+	/**
+	 * @return array<string, array{0: int, 1: string}>
+	 */
+	public function booking_dates_after_a_policy_change(): array
+	{
+		return array(
+			'time left'       => array( 2 * HOUR_IN_SECONDS, 'deposit' ),
+			'within the hour' => array( 30 * MINUTE_IN_SECONDS, 'full' ),
+		);
+	}
+
 	public function test_late_deposit_does_not_move_the_cart_on_the_order_pay_page(): void
 	{
 		$key = $this->add_rental();

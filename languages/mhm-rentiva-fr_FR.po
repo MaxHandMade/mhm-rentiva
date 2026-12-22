@@ -11356,10 +11356,6 @@ msgstr "Configurez les règles de disponibilité des véhicules et les restricti
 msgid "Minimum Rental Days"
 msgstr "Durée minimale de location (jours)"
 
-#: src/Admin/Settings/Groups/VehicleManagementSettings.php:173
-msgid "Minimum number of rental days"
-msgstr "Nombre minimal de jours de location"
-
 #: src/Admin/Settings/Groups/VehicleManagementSettings.php:180 src/Admin/Setup/SetupWizard.php:515
 msgid "Maximum Rental Days"
 msgstr "Durée maximale de location (jours)"
@@ -17742,3 +17738,13 @@ msgstr "Le prix de votre location a changé. Veuillez vérifier le nouveau total
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1141
 msgid "The price of \"%s\" cannot be calculated right now. Remove it from your cart to continue, or contact us."
 msgstr "Le prix de « %s » ne peut pas être calculé pour le moment. Retirez ce véhicule du panier pour continuer, ou contactez-nous."
+
+#. translators: %d: the WooCommerce order number.
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2125
+#, php-format
+msgid "Replaced by order #%d: the customer changed the cart after a failed payment and placed the order again."
+msgstr "Remplacée par la commande #%d : le client a modifié le panier après un paiement échoué et a repassé la commande."
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2551
+msgid "The deposit for this booking can no longer be paid: there is not enough time left to pay the rest. Please make a new booking or contact us."
+msgstr "L’acompte de cette réservation ne peut plus être payé : il ne reste pas assez de temps pour régler le solde. Veuillez faire une nouvelle réservation ou nous contacter."
