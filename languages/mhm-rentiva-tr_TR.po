@@ -3316,16 +3316,6 @@ msgstr "Rezervasyon oluştur"
 msgid "Daily Price"
 msgstr "Günlük fiyat"
 
-#: src/Admin/Booking/Meta/ManualBookingMetaBox.php:227
-msgid "Weekend Difference:"
-msgstr "Hafta sonu farkı:"
-
-#. translators: %d: number of weekend days in the rental.
-#: src/Admin/Booking/Meta/ManualBookingMetaBox.php:229
-#, php-format
-msgid "%d weekend day(s)"
-msgstr "%d hafta sonu günü"
-
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:230
 msgid "Drop-off date must be after pick-up date."
 msgstr "Dönüş tarihi, teslim alma tarihinden sonra olmalıdır."
@@ -8650,10 +8640,6 @@ msgid "Rental, %s day"
 msgid_plural "Rental, %s days"
 msgstr[0] "Kiralama, %s gün"
 msgstr[1] "Kiralama, %s gün"
-
-#: src/Admin/Frontend/Shortcodes/Rvs/RvsBreakdown.php:48
-msgid "Weekend difference"
-msgstr "Hafta sonu farkı"
 
 #: src/Admin/Frontend/Shortcodes/Rvs/RvsBreakdown.php:55
 msgid "Add-on services"
@@ -21741,3 +21727,41 @@ msgstr "En az kiralama günü, ödeme doğrulamasından sonra %1$d değerinden %
 #: src/Admin/Settings/Groups/VehicleManagementSettings.php:173
 msgid "Checked on the booking form, cart and checkout, manual bookings and booking edits."
 msgstr "Rezervasyon formu, sepet ve ödeme, elle rezervasyon ve rezervasyon düzenlemede denetlenir."
+
+#: src/Admin/Booking/Meta/BookingEditPriceFloor.php:362
+msgid "The pricing calendar cannot be read, so the vehicle, dates and add-ons were not changed. Please try again."
+msgstr "Fiyat takvimi okunamıyor, bu yüzden araç, tarihler ve ek hizmetler değiştirilmedi. Lütfen tekrar deneyin."
+
+#: src/Admin/Booking/Meta/BookingMeta.php:1166
+msgid "The pricing calendar cannot be read, so the total was not recalculated. Check the booking price and save it again."
+msgstr "Fiyat takvimi okunamıyor, bu yüzden toplam yeniden hesaplanmadı. Rezervasyon fiyatını kontrol edip yeniden kaydedin."
+
+#: src/Admin/Booking/Meta/ManualBookingMetaBox.php:230
+#: src/Admin/Frontend/Shortcodes/Rvs/RvsBreakdown.php:52
+msgid "Day difference"
+msgstr "Gün farkı"
+
+#: src/Admin/Booking/Pricing/PricingCalendarNotices.php:36
+msgid "The pricing calendar could not be found, so standard prices apply. Open Pricing calendar and save it again."
+msgstr "Fiyat takvimi bulunamadı, bu yüzden standart fiyatlar geçerli. Fiyat takvimini açıp yeniden kaydedin."
+
+#: src/Admin/Booking/Pricing/PricingCalendarNotices.php:41
+msgid "Prices at month boundaries were corrected: the old pricing read the month in the server timezone, the pricing calendar uses the booking date itself."
+msgstr "Ay sınırlarındaki fiyatlar düzeltildi: eski fiyatlandırma ayı sunucunun saat dilimine göre okuyordu, fiyat takvimi doğrudan rezervasyon tarihini kullanır."
+
+#: src/Admin/Booking/Pricing/PricingUnavailable.php:38
+msgid "Prices cannot be calculated right now. Please try again."
+msgstr "Fiyatlar şu anda hesaplanamıyor. Lütfen tekrar deneyin."
+
+#: src/Admin/Booking/Pricing/PricingUnavailable.php:46
+msgid "The pricing calendar cannot be read, so no price could be calculated and nothing was saved. Please try again."
+msgstr "Fiyat takvimi okunamıyor, bu yüzden fiyat hesaplanamadı ve hiçbir şey kaydedilmedi. Lütfen tekrar deneyin."
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1246
+msgid "The price of your rental changed. Please check the new total."
+msgstr "Kiralamanızın fiyatı değişti. Lütfen yeni toplamı kontrol edin."
+
+#. translators: %s: Vehicle title
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1141
+msgid "The price of \"%s\" cannot be calculated right now. Remove it from your cart to continue, or contact us."
+msgstr "\"%s\" aracının fiyatı şu anda hesaplanamıyor. Devam etmek için aracı sepetinizden çıkarın ya da bizimle iletişime geçin."
