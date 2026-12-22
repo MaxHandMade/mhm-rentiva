@@ -609,34 +609,29 @@ final class CartRepriceTest extends WP_UnitTestCase
 	}
 
 	/**
-	 * A line paying for a booking that exists keeps the terms the booking was
-	 * made under: its deposit stays when the time for a new one has passed.
+	 * A line that names its booking answers to the same rule as a retry: the
+	 * booking's own state decides, not the id on the line.
 	 */
-	public function test_late_deposit_leaves_an_existing_booking_line(): void
+	public function test_late_deposit_asks_the_booking_a_line_names(): void
 	{
 		$snapshot = $this->snapshot(30);
-		$by_line  = $this->put_line(
-			array(
-				'mhmrentiva_booking_id'      => 4242,
-				'mhmrentiva_booking_data'    => $snapshot,
-				'mhmrentiva_booking_price'   => 600.0,
-				'mhmrentiva_booking_pending' => true,
-			)
+		$pending  = array(
+			'mhmrentiva_booking_price'   => 600.0,
+			'mhmrentiva_booking_pending' => true,
 		);
-		$snapshot['booking_id'] = 4243;
-		$by_snapshot            = $this->put_line(
-			array(
-				'mhmrentiva_booking_data'    => $snapshot,
-				'mhmrentiva_booking_price'   => 600.0,
-				'mhmrentiva_booking_pending' => true,
-			)
-		);
+		$open     = $this->first_booking($snapshot);
+		$gone     = $this->first_booking($snapshot, array( '_mhmrentiva_status' => 'cancelled' ));
+
+		$by_line     = $this->put_line($pending + array( 'mhmrentiva_booking_id' => $open, 'mhmrentiva_booking_data' => $snapshot ));
+		$by_snapshot = $this->put_line($pending + array( 'mhmrentiva_booking_data' => $snapshot + array( 'booking_id' => $open ) ));
+		$cancelled   = $this->put_line($pending + array( 'mhmrentiva_booking_id' => $gone, 'mhmrentiva_booking_data' => $snapshot ));
 		$this->end_deposits();
 
 		WC()->cart->calculate_totals();
 
 		$this->assert_line_untouched($by_line);
 		$this->assert_line_untouched($by_snapshot);
+		$this->assertSame('full', WC()->cart->cart_contents[ $cancelled ]['mhmrentiva_booking_data']['payment_type']);
 	}
 
 	/**
@@ -646,35 +641,28 @@ final class CartRepriceTest extends WP_UnitTestCase
 	 * the dates that booking holds.
 	 *
 	 * @dataProvider retried_lines
-	 * @param array<string, mixed> $extra
+	 * @param array<string, mixed> $extra       Added to the line's snapshot.
 	 * @param int|null             $deadline_in Seconds to the booking's remainder deadline; null for none.
+	 * @param array<string, mixed> $meta        The first booking's own values.
+	 * @param string               $session_key Where the session names the order.
 	 */
-	public function test_late_deposit_leaves_a_retried_order_line(array $extra, ?int $deadline_in, bool $kept): void
+	public function test_late_deposit_leaves_a_retried_order_line(array $extra, ?int $deadline_in, bool $kept, array $meta = array(), string $session_key = 'order_awaiting_payment'): void
 	{
 		$key  = $this->add_rental(30, $extra);
 		$data = WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data'];
 
 		$order = wc_create_order();
 		$order->set_status('failed');
+		$order->set_cart_hash(WC()->cart->get_cart_hash());
 		$order->save();
-		$booking = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
-		$zone    = wp_timezone();
-		foreach (
-			array(
-				'_mhmrentiva_woocommerce_order_id' => $order->get_id(),
-				'_mhmrentiva_vehicle_id'           => $this->vehicle_id,
-				'_mhmrentiva_start_ts'             => ( new \DateTimeImmutable($data['pickup_date'] . ' 10:00', $zone) )->getTimestamp(),
-				'_mhmrentiva_end_ts'               => ( new \DateTimeImmutable($data['dropoff_date'] . ' 10:00', $zone) )->getTimestamp(),
-			) as $meta_key => $value
-		) {
-			update_post_meta($booking, $meta_key, $value);
-		}
+		$meta['_mhmrentiva_woocommerce_order_id'] = $order->get_id();
 		if (null !== $deadline_in) {
-			update_post_meta($booking, RemainingFreeze::DEADLINE_META, gmdate('Y-m-d H:i:s', time() + $deadline_in));
+			$meta[ RemainingFreeze::DEADLINE_META ] = gmdate('Y-m-d H:i:s', time() + $deadline_in);
 		}
+		$this->first_booking($data, $meta);
 		$this->end_deposits();
 
-		WC()->session->set('order_awaiting_payment', $order->get_id());
+		WC()->session->set($session_key, $order->get_id());
 		try {
 			WC()->cart->calculate_totals();
 			$errors = new \WP_Error();
@@ -682,13 +670,13 @@ final class CartRepriceTest extends WP_UnitTestCase
 			if ($kept) {
 				$this->assert_line_untouched($key);
 				$this->assertSame(array(), $errors->get_error_codes(), 'Nothing changed: the retry is not refused.');
+				$this->assertTrue($order->has_cart_hash(WC()->cart->get_cart_hash()), 'WooCommerce resumes the order only at the same cart hash.');
 			} else {
-				// A deposit paid now would be lost with the booking at the next sweep.
 				$this->assertSame('full', WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data']['payment_type']);
 				$this->assertSame(array( 'mhmrentiva_deposit_unavailable' ), $errors->get_error_codes());
 			}
 		} finally {
-			WC()->session->__unset('order_awaiting_payment');
+			WC()->session->__unset($session_key);
 		}
 
 		// Without that order the same line is a new booking: no deposit any more.
@@ -697,18 +685,29 @@ final class CartRepriceTest extends WP_UnitTestCase
 	}
 
 	/**
-	 * @return array<string, array{0: array<string, mixed>, 1: int|null, 2: bool}>
+	 * @return array<string, array<int, mixed>>
 	 */
 	public function retried_lines(): array
 	{
 		$transfer = array( 'booking_type' => 'transfer', 'transfer_origin_id' => 7 );
+		$later    = 2 * HOUR_IN_SECONDS;
+		$lapsed   = array( '_mhmrentiva_payment_deadline' => gmdate('Y-m-d H:i:s', time() - MINUTE_IN_SECONDS) );
 
 		return array(
-			'rental, remainder still payable'   => array( array(), HOUR_IN_SECONDS, true ),
+			'rental, remainder still payable'   => array( array(), $later, true ),
 			'rental, remainder at pickup'       => array( array(), null, true ),
+			'block checkout draft'              => array( array(), $later, true, array(), 'store_api_draft_order' ),
+			'transfer, remainder still payable' => array( $transfer, $later, true ),
+			// A deposit paid now would be lost with the booking at the next sweep.
 			'rental, deadline passed'           => array( array(), -MINUTE_IN_SECONDS, false ),
-			'transfer, remainder still payable' => array( $transfer, HOUR_IN_SECONDS, true ),
 			'transfer, deadline passed'         => array( $transfer, -MINUTE_IN_SECONDS, false ),
+			// The gateway may answer after the deadline.
+			'rental, deadline within the hour'  => array( array(), HOUR_IN_SECONDS - MINUTE_IN_SECONDS, false ),
+			// The dates are free again: a new booking, under today's rule.
+			'booking cancelled'                 => array( array(), $later, false, array( '_mhmrentiva_status' => 'cancelled' ) ),
+			'payment window lapsed'             => array( array(), $later, false, $lapsed ),
+			// The full payment is the total that resumes its order.
+			'booking made as a full payment'    => array( array(), $later, false, array( '_mhmrentiva_payment_type' => 'full' ) ),
 		);
 	}
 
@@ -1085,6 +1084,32 @@ final class CartRepriceTest extends WP_UnitTestCase
 	 *
 	 * @param array<string, mixed> $cart_item_data
 	 */
+	/**
+	 * The booking a first attempt made for this snapshot, still waiting for
+	 * its payment.
+	 *
+	 * @param array<string, mixed> $snapshot The line's snapshot.
+	 * @param array<string, mixed> $meta     Values that differ from that.
+	 */
+	private function first_booking(array $snapshot, array $meta = array()): int
+	{
+		$zone    = wp_timezone();
+		$booking = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
+		$meta   += array(
+			'_mhmrentiva_vehicle_id'       => $this->vehicle_id,
+			'_mhmrentiva_start_ts'         => ( new \DateTimeImmutable($snapshot['pickup_date'] . ' 10:00', $zone) )->getTimestamp(),
+			'_mhmrentiva_end_ts'           => ( new \DateTimeImmutable($snapshot['dropoff_date'] . ' 10:00', $zone) )->getTimestamp(),
+			'_mhmrentiva_status'           => 'pending',
+			'_mhmrentiva_payment_type'     => 'deposit',
+			'_mhmrentiva_payment_deadline' => gmdate('Y-m-d H:i:s', time() + 30 * MINUTE_IN_SECONDS),
+		);
+		foreach ($meta as $meta_key => $value) {
+			update_post_meta($booking, $meta_key, $value);
+		}
+
+		return $booking;
+	}
+
 	private function put_line(array $cart_item_data): string
 	{
 		$product = $this->ensure_booking_product('1');

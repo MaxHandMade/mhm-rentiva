@@ -315,6 +315,11 @@ class VehiclesGrid extends AbstractShortcode {
 				'date'          => 'DESC',
 				'ID'            => 'DESC',
 			);
+		} elseif ( $orderby_key === 'title' || $orderby_key === 'date' ) {
+			$args['orderby'] = array( $orderby_key => $sort_order ) + array(
+				'date' => 'DESC',
+				'ID'   => 'DESC',
+			);
 		}
 
 		// Rating-based sorting & filtering (opt-in via shortcode attributes)

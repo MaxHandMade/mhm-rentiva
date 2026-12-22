@@ -468,6 +468,10 @@ final class SettingsCore {
 	 * the text domain loaded served untranslated defaults for the rest of
 	 * that request.
 	 *
+	 * Kept only once plugins_loaded is over: the upgrade lane reads settings
+	 * during it, before the add-on has added its group. A map kept then would
+	 * have none of the add-on's defaults for the rest of that request.
+	 *
 	 * @return array<string, mixed> Values may be Closure; resolve before use.
 	 */
 	private static function defaults_map(): array
@@ -527,7 +531,9 @@ final class SettingsCore {
 			}
 		}
 
-		self::$defaults_cache = $merged_defaults;
+		if (did_action('plugins_loaded') && ! doing_action('plugins_loaded')) {
+			self::$defaults_cache = $merged_defaults;
+		}
 
 		return $merged_defaults;
 	}
