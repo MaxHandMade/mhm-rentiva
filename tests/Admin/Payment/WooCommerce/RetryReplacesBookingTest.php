@@ -446,6 +446,68 @@ final class RetryReplacesBookingTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * After payment nothing can stop the order: its bookings stay, and the next
+	 * visit links the one whose line was not saved instead of booking it twice.
+	 */
+	public function test_a_paid_order_keeps_its_bookings_when_a_line_cannot_be_saved(): void
+	{
+		$other = $this->vehicle('Renault Clio');
+		$order = $this->order(array( $this->snapshot(), $this->snapshot(array( 'vehicle_id' => $other )) ));
+		$order->set_status('processing');
+		$order->save();
+		$boom = static function ($item) use ($other): void {
+			$data = $item->get_meta('_mhmrentiva_booking_data');
+			if ( (int) ( $data['vehicle_id'] ?? 0 ) === $other && $item->get_meta('_mhmrentiva_booking_id')) {
+				throw new \RuntimeException('the line was not saved');
+			}
+		};
+		$count = fn(): array => get_posts(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'any', 'fields' => 'ids', 'numberposts' => -1, 'orderby' => 'ID', 'order' => 'ASC', 'meta_key' => '_mhmrentiva_vehicle_id', 'meta_value' => array( $this->vehicle_id, $other ), 'meta_compare' => 'IN' ));
+
+		add_action('woocommerce_before_order_item_object_save', $boom);
+		WooCommerceBridge::create_booking_from_order_fallback($order->get_id());
+		remove_action('woocommerce_before_order_item_object_save', $boom);
+
+		$made = $count();
+		$this->assertCount(2, $made);
+		$this->assertCount(1, array_filter($this->booking_ids($order)), 'The premise: one line is not linked.');
+
+		WooCommerceBridge::create_booking_from_order_fallback($order->get_id());
+
+		$this->assertSame($made, $count());
+		$this->assertEqualsCanonicalizing($made, $this->booking_ids($order));
+	}
+
+	/**
+	 * The order that cannot be saved either does not leave the replaced
+	 * booking cancelled, nor hide why the checkout stopped. An Error, because
+	 * WC_Order::save() swallows an Exception itself.
+	 */
+	public function test_an_order_that_cannot_be_saved_still_gives_the_replaced_booking_back(): void
+	{
+		$first      = $this->place($this->order(array( $this->snapshot() )));
+		list($kept) = $this->booking_ids($first);
+		WC()->session->set('order_awaiting_payment', $first->get_id());
+		$order = $this->order(array( $this->full() ));
+		$boom  = static function ($saved) use ($order): void {
+			if ($saved->get_id() === $order->get_id()) {
+				throw new \Error('the order was not saved');
+			}
+		};
+
+		$said = '';
+		add_action('woocommerce_before_order_object_save', $boom);
+		try {
+			$this->place($order);
+		} catch (\Error $e) {
+			$said = $e->getMessage();
+		}
+		remove_action('woocommerce_before_order_object_save', $boom);
+
+		$this->assertSame('the order was not saved', $said);
+		$this->assertSame(Status::PENDING, $this->meta($kept, 'status'));
+	}
+
+	/**
 	 * "Full" chosen at the checkout keeps the line's deposit so the customer
 	 * can switch back; the booking is a full payment, with nothing left of it.
 	 */
@@ -466,28 +528,29 @@ final class RetryReplacesBookingTest extends WP_UnitTestCase
 	 *
 	 * @dataProvider unpaid_order_ends
 	 */
-	public function test_an_unpaid_order_does_not_undo_a_payment_recorded_by_hand(string $becomes): void
+	public function test_an_unpaid_order_does_not_undo_a_payment_recorded_by_hand(string $becomes, string $recorded): void
 	{
 		$order    = $this->place($this->order(array( $this->snapshot() )));
 		list($id) = $this->booking_ids($order);
-		update_post_meta($id, '_mhmrentiva_payment_status', 'paid');
+		update_post_meta($id, '_mhmrentiva_payment_status', $recorded);
 		update_post_meta($id, '_mhmrentiva_status', Status::CONFIRMED);
 
 		wc_get_order($order->get_id())->update_status($becomes);
 
-		$this->assertSame('paid', $this->meta($id, 'payment_status'));
+		$this->assertSame($recorded, $this->meta($id, 'payment_status'));
 		$this->assertSame(Status::CONFIRMED, $this->meta($id, 'status'));
 		$this->assertStringNotContainsString('cancelled automatically', $this->notes($order));
 	}
 
 	/**
-	 * @return array<string, array{0: string}>
+	 * @return array<string, array{0: string, 1: string}>
 	 */
 	public static function unpaid_order_ends(): array
 	{
 		return array(
-			'failed'  => array( 'failed' ),
-			'on hold' => array( 'on-hold' ),
+			'failed'                  => array( 'failed', 'paid' ),
+			'on hold'                 => array( 'on-hold', 'paid' ),
+			'failed, partly refunded' => array( 'failed', 'partially_refunded' ),
 		);
 	}
 

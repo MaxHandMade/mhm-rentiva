@@ -2099,6 +2099,28 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				} catch (\Throwable $e) {
 					// Booked, and then something after the lock threw, a
 					// listener of the line's save included.
+					if (! $halt) {
+						// The order is paid and nothing can stop it: its bookings
+						// stay. The next visit books the line that has none, or
+						// links the one made here (order_booking_for()).
+						AdvancedLogger::error(
+							'A line of a paid order was not booked, or not linked to its booking',
+							array(
+								'order_id'   => (int) $order_id,
+								'booking_id' => $made,
+								'error'      => $e->getMessage(),
+							),
+							AdvancedLogger::CATEGORY_BOOKING
+						);
+						if ($made > 0) {
+							$created[] = array(
+								'booking_id' => $made,
+								'data'       => $booking_data,
+								'item'       => $item,
+							);
+						}
+						continue;
+					}
 					if ($made > 0) {
 						$created[] = array(
 							'booking_id' => $made,
@@ -2306,6 +2328,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			try {
 				$booking['item']->save();
 			} catch (\Throwable $e) {
+				// The row itself, past the listener that threw: a line still
+				// naming the deleted booking would never be booked again.
+				wc_delete_order_item_meta($booking['item']->get_id(), '_mhmrentiva_booking_id');
+				wc_update_order_item_meta($booking['item']->get_id(), '_mhmrentiva_booking_pending', true);
 				AdvancedLogger::error(
 					'An order line could not be saved while its booking was taken back',
 					array(
@@ -2325,7 +2351,19 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		if (array() !== $created) {
 			$order->delete_meta_data('_mhmrentiva_booking_id');
-			$order->save();
+			try {
+				$order->save();
+			} catch (\Throwable $e) {
+				// The caller still has the replaced bookings to put back.
+				AdvancedLogger::error(
+					'An order could not be saved after its bookings were taken back',
+					array(
+						'order_id' => (int) $order->get_id(),
+						'error'    => $e->getMessage(),
+					),
+					AdvancedLogger::CATEGORY_BOOKING
+				);
+			}
 		}
 	}
 
@@ -4592,7 +4630,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			if (in_array($from, array( Status::CANCELLED, Status::REFUNDED, Status::NO_SHOW ), true)) {
 				return array( self::PAYMENT_CLOSED, $from );
 			}
-			if (! $was_paid && 'paid' === self::read_booking_meta($booking_id, '_mhmrentiva_payment_status')) {
+			if (! $was_paid && in_array(self::read_booking_meta($booking_id, '_mhmrentiva_payment_status'), array( 'paid', 'partially_refunded', 'refunded' ), true)) {
 				return array( self::PAYMENT_NOT_OURS, $from );
 			}
 
@@ -5756,11 +5794,14 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$total_deposit_amount   = 0.0;
 		$total_remaining_amount = 0.0;
 
-		$has_booking_items    = false;
+		$has_booking_items = false;
 		// One choice for the whole cart, and the page sends it as it loads: a
 		// line with a deposit of its own that still charges it keeps "Deposit"
-		// selected. A line that can only be paid in full does not decide.
+		// selected. A line that can only be paid in full does not decide, nor does
+		// a booking that already holds money while another line can still choose.
 		$charges_deposit = false;
+		$settled_deposit = false;
+		$open_choice     = false;
 		// A booking whose remainder is paid online is alone in its cart.
 		$remainder_online = false;
 
@@ -5783,7 +5824,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			$item_deposit_amount = 0.0;
 			$item_remaining      = 0.0;
 			$choice              = self::payment_choice_of_line($cart_item);
-			$charges_deposit     = $charges_deposit || ( null !== $choice && $choice['splits'] && 'deposit' === $choice['type'] );
+			if (null !== $choice && $choice['splits']) {
+				$takes_deposit = 'deposit' === $choice['type'];
+				if ($choice['settled']) {
+					$settled_deposit = $settled_deposit || $takes_deposit;
+				} else {
+					$open_choice     = true;
+					$charges_deposit = $charges_deposit || $takes_deposit;
+				}
+			}
 
 			if ($booking_id) {
 				// Existing booking
@@ -5826,7 +5875,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		// Nothing left for pickup: no deposit applies, the only choice is to pay in full.
-		$current_payment_type = $charges_deposit && $total_remaining_amount > 0 ? 'deposit' : 'full';
+		$takes_deposit        = $open_choice ? $charges_deposit : $settled_deposit;
+		$current_payment_type = $takes_deposit && $total_remaining_amount > 0 ? 'deposit' : 'full';
 
 		?>
 		<div id="mhm-booking-payment-type" class="mhm-checkout-payment-type rvs-shell">

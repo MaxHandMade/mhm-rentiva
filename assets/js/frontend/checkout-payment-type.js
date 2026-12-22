@@ -11,6 +11,7 @@
  */
 jQuery(document).ready(function($) {
 	var cfg = window.mhmCheckoutPaymentType || {};
+	var VEILED = '.woocommerce-checkout-payment, .woocommerce-checkout-review-order-table';
 
 	function ajaxUrl() {
 		return (window.wc_checkout_params && wc_checkout_params.ajax_url) || cfg.ajaxUrl || '';
@@ -29,6 +30,8 @@ jQuery(document).ready(function($) {
 	var saving = false;
 	var refreshing = false;
 	var needsRefresh = false;
+	var staleTotal = false;    // A refresh failed: the page may show an old total.
+	var staleRetried = false;  // The one more refresh asked for since has been used.
 
 	function refreshCheckout() {
 		needsRefresh = false;
@@ -100,7 +103,14 @@ jQuery(document).ready(function($) {
 	// WooCommerce asks this handler before it sends the order.
 	$('form.checkout').on('checkout_place_order', function() {
 		if (!saving && !refreshing) {
-			return;
+			if (!staleTotal || staleRetried) {
+				return;
+			}
+			// The cart may charge another total than the page shows: ask for
+			// the new one instead of placing the order, once.
+			staleRetried = true;
+			refreshCheckout();
+			return false;
 		}
 		if (refreshing) {
 			// The submission has just cancelled a refresh that was about to
@@ -110,11 +120,19 @@ jQuery(document).ready(function($) {
 		return false;
 	});
 
-	// A refresh that failed shows nothing new, and must not hold the order
-	// back for good; the server refuses a choice the cart does not carry.
+	// A refresh that failed shows nothing new, and must not hold the order back
+	// for good: the next attempt asks for it once more.
+	function refreshFailed() {
+		refreshing = false;
+		staleTotal = true;
+		if ($.fn.unblock) {
+			$(VEILED).unblock();
+		}
+	}
+
 	$(document).on('ajaxError', function(event, xhr, settings) {
 		if (settings && /update_order_review/.test(settings.url || '') && 'abort' !== xhr.statusText) {
-			refreshing = false;
+			refreshFailed();
 		}
 	});
 
@@ -160,8 +178,15 @@ jQuery(document).ready(function($) {
 	}
 
 	// WooCommerce replaces the block on refresh; re-apply the visual state and the focus.
-	$(document.body).on('updated_checkout', function() {
-		refreshing = false;
+	$(document.body).on('updated_checkout', function(event, data) {
+		// It says so for any answer, one without the new totals included.
+		if (refreshing && undefined !== data && !(data && data.fragments)) {
+			refreshFailed();
+		} else {
+			refreshing = false;
+			staleTotal = false;
+			staleRetried = false;
+		}
 		updateSelectedState();
 		restoreFocus();
 	});
@@ -174,7 +199,7 @@ jQuery(document).ready(function($) {
 		// The same veil WooCommerce puts there while it refreshes the totals,
 		// and takes away with the new ones.
 		if ($.fn.block) {
-			$('.woocommerce-checkout-payment, .woocommerce-checkout-review-order-table').block({
+			$(VEILED).block({
 				message: null,
 				overlayCSS: { background: '#fff', opacity: 0.6 }
 			});

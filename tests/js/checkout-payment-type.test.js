@@ -152,7 +152,34 @@ describe( 'checkout payment type cards', () => {
 			$( document ).trigger( 'ajaxError', [ { statusText: 'error' }, { url: '/other' } ] );
 			expect( mayPlaceOrder() ).toBe( false );
 			$( document ).trigger( 'ajaxError', [ { statusText: 'error' }, { url } ] );
+			updates.mockClear();
+
+			// The page may still show the old total: one more refresh first.
+			expect( mayPlaceOrder() ).toBe( false );
+			expect( updates ).toHaveBeenCalledTimes( 1 );
+			$( document ).trigger( 'ajaxError', [ { statusText: 'error' }, { url } ] );
 			expect( mayPlaceOrder() ).toBe( true );
+		} );
+
+		test( 'an answer without the new totals is a failed refresh', () => {
+			choose( 'full' );
+			succeed( requests[ 0 ] );
+			$( document.body ).trigger( 'updated_checkout', [ '<!DOCTYPE html>' ] );
+			expect( mayPlaceOrder() ).toBe( false );
+			$( document.body ).trigger( 'updated_checkout', [ { result: 'success', fragments: {} } ] );
+			expect( mayPlaceOrder() ).toBe( true );
+		} );
+
+		test( 'a refresh that failed lifts the veil', () => {
+			$.fn.block = jest.fn();
+			$.fn.unblock = jest.fn();
+			choose( 'full' );
+			succeed( requests[ 0 ] );
+			$( document ).trigger( 'ajaxError', [ { statusText: 'timeout' }, { url: '/?wc-ajax=update_order_review' } ] );
+
+			expect( $.fn.unblock ).toHaveBeenCalledTimes( 1 );
+			delete $.fn.block;
+			delete $.fn.unblock;
 		} );
 	} );
 

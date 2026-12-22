@@ -1127,6 +1127,23 @@ final class CartRepriceTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * A booking whose deposit is paid keeps its terms whatever is chosen: it
+	 * does not select "Deposit" again for the line that was switched to "Full".
+	 */
+	public function test_a_settled_booking_does_not_select_the_deposit_for_another_line(): void
+	{
+		$paid = $this->first_booking($this->snapshot(60), array( '_mhmrentiva_payment_status' => 'paid', '_mhmrentiva_total_price' => '2000', '_mhmrentiva_deposit_amount' => '600', '_mhmrentiva_remaining_amount' => '1400' ));
+		$this->put_line(array( 'mhmrentiva_booking_id' => $paid, 'mhmrentiva_booking_price' => 1400.0 ));
+		$this->assertSame('deposit', $this->selected_option($this->payment_options()), 'Alone, it shows its own terms.');
+
+		$this->add_rental();
+		$this->assertSame('deposit', $this->selected_option($this->payment_options()));
+
+		$this->choose_payment('full');
+		$this->assertSame('full', $this->selected_option($this->payment_options()));
+	}
+
+	/**
 	 * The remainder date of a retried deposit is its booking's: the vehicle's
 	 * terms may have changed since.
 	 */
