@@ -23,6 +23,7 @@ use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Admin\REST\Availability;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
+use MHMRentiva\Tests\Support\UserManagementCapabilities;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use WP_Ajax_UnitTestCase;
 
@@ -46,6 +47,7 @@ use WP_Ajax_UnitTestCase;
  */
 final class PricingUnavailableEntryPointsTest extends WP_Ajax_UnitTestCase
 {
+	use UserManagementCapabilities;
 	use WooCommerceFixtures;
 
 	/** @var string */
@@ -671,6 +673,8 @@ final class PricingUnavailableEntryPointsTest extends WP_Ajax_UnitTestCase
 
 	public function test_manual_booking_create_writes_nothing(): void
 	{
+		// The request names a new customer; on a network that needs this switch.
+		$this->allow_site_admins_to_create_users();
 		ManualBookingMetaBox::register();
 		$this->admin();
 		$this->corrupt_calendar();
