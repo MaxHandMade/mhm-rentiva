@@ -95,8 +95,18 @@ final class BookingMutex {
 
 	/**
 	 * The lock's name on the database server: one per site and booking.
+	 *
+	 * Named locks are shared by the whole server, not kept per database: two
+	 * sites on one server have a booking of the same number. The hash of the
+	 * database and the table prefix (which names the network's site too) keeps
+	 * the name under MySQL's 64 characters.
 	 */
 	public static function name( int $booking_id ): string {
-		return 'mhmrentiva_booking_' . get_current_blog_id() . '_' . $booking_id;
+		global $wpdb;
+
+		// constant(), guarded: DB_NAME is defined by wp-config.php, which static analysis never loads.
+		$db_name = defined( 'DB_NAME' ) ? (string) constant( 'DB_NAME' ) : '';
+
+		return 'mhmrentiva_booking_' . substr( md5( $db_name . '|' . $wpdb->get_blog_prefix() ), 0, 12 ) . '_' . $booking_id;
 	}
 }

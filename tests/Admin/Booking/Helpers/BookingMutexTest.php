@@ -107,6 +107,26 @@ final class BookingMutexTest extends WP_UnitTestCase
 		$this->other->unlock($name);
 	}
 
+	/**
+	 * Named locks are the server's, not the database's: another site there has
+	 * a booking of the same number.
+	 */
+	public function test_another_sites_booking_is_another_lock(): void
+	{
+		global $wpdb;
+		$name   = BookingMutex::name($this->booking_id);
+		$prefix = $wpdb->base_prefix;
+
+		$wpdb->base_prefix = 'other_';
+		$elsewhere         = BookingMutex::name($this->booking_id);
+		$longest           = BookingMutex::name(PHP_INT_MAX);
+		$wpdb->base_prefix = $prefix;
+
+		$this->assertNotSame($name, $elsewhere);
+		$this->assertSame($name, BookingMutex::name($this->booking_id));
+		$this->assertLessThanOrEqual(64, strlen($longest), 'MySQL refuses a longer name.');
+	}
+
 	public function test_another_bookings_lock_is_another_lock(): void
 	{
 		$this->assertTrue($this->other->lock(BookingMutex::name($this->booking_id + 1)));

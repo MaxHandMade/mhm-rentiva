@@ -69,6 +69,21 @@ final class BookingEditLayoutTest extends WP_UnitTestCase
 		yield 'fixed' => array( 'fixed', '500', '5850', 'Fixed Amount' );
 	}
 
+	/**
+	 * Paid in full at the checkout: an older booking still carries the deposit
+	 * it was offered, which is not how it was paid.
+	 */
+	public function test_deposit_type_text_of_a_full_payment(): void
+	{
+		$id = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking' ));
+		update_post_meta($id, '_mhmrentiva_payment_type', 'full');
+		update_post_meta($id, '_mhmrentiva_deposit_type', 'percentage');
+		update_post_meta($id, '_mhmrentiva_deposit_amount', '192.5');
+		update_post_meta($id, '_mhmrentiva_total_price', '1925');
+
+		$this->assertSame('Full Payment', BookingDepositMetaBox::deposit_type_text($id));
+	}
+
 	public function test_payment_box_title_is_payment_management(): void
 	{
 		global $wp_meta_boxes, $post, $pagenow;

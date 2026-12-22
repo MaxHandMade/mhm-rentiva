@@ -310,7 +310,7 @@ final class CheckoutJourney {
 			return;
 		}
 
-		self::render_journey(2, array( self::summary_vars($data, '', '') ));
+		self::render_journey(2, array( self::cart_summary_vars($data) ));
 	}
 
 	/**
@@ -405,7 +405,7 @@ final class CheckoutJourney {
 			return $fragments;
 		}
 
-		$fragments[ self::SUMMARY_SELECTOR ] = (string) Templates::render('partials/rvs/journey-summary', self::summary_vars($data, '', ''), true);
+		$fragments[ self::SUMMARY_SELECTOR ] = (string) Templates::render('partials/rvs/journey-summary', self::cart_summary_vars($data), true);
 
 		return $fragments;
 	}
@@ -576,11 +576,23 @@ final class CheckoutJourney {
 	}
 
 	/**
+	 * The same for the rental in the cart, before its booking exists.
+	 *
+	 * @param array<string, mixed> $data WooCommerceBridge::rental_cart_data().
+	 * @return array{summary: array<string, mixed>}
+	 */
+	private static function cart_summary_vars(array $data): array
+	{
+		return self::summary_vars($data, '', '', '', RentalMoneyLabels::STATE_DUE, WooCommerceBridge::booking_behind_cart_line($data));
+	}
+
+	/**
 	 * The snapshot's breakdown, its deposit row named after how the money stands.
 	 * The rate is the snapshot's own: the setting may have changed since.
 	 *
 	 * @param array<string, mixed> $snap       Cart or order line booking data.
-	 * @param int                  $booking_id The booking the snapshot belongs to, 0 before it exists.
+	 * @param int                  $booking_id The booking the snapshot belongs to, or the one a retried
+	 *                                         cart line takes its terms from; 0 for none.
 	 * @return array<string, mixed> RvsBreakdown::from_quote().
 	 */
 	public static function breakdown_of(array $snap, string $state = RentalMoneyLabels::STATE_DUE, int $booking_id = 0): array

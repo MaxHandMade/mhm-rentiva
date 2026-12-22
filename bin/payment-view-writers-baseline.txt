@@ -3,12 +3,12 @@ writer BookingEditVehicleMove::reevaluate
 writer BookingMeta::recalculate_booking_costs
 writer DepositManagementAjax::settle_under_lock
 writer Service::finish
-writer WooCommerceBridge::ajax_update_payment_type
 writer WooCommerceBridge::apply_order_refund_to_booking
 writer WooCommerceBridge::apply_order_status_to_booking
+writer WooCommerceBridge::apply_payment_type
 writer WooCommerceBridge::confirm_paid_booking
 writer WooCommerceBridge::mark_paid_unlocked
-writer WooCommerceBridge::save_checkout_payment_type
+writer WooCommerceBridge::reopen_payment
 writer WooCommerceBridge::settle_remaining_under_lock
 create ManualBookingMetaBox::ajax_create_booking
 create WooCommerceBridge::create_booking_from_data

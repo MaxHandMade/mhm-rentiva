@@ -17747,3 +17747,9 @@ msgstr "Ersetzt durch Bestellung #%d: Der Kunde hat nach einer fehlgeschlagenen 
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2551
 msgid "The deposit for this booking can no longer be paid: there is not enough time left to pay the rest. Please make a new booking or contact us."
 msgstr "Die Anzahlung für diese Buchung kann nicht mehr bezahlt werden: Die Zeit reicht nicht mehr aus, um den Rest zu bezahlen. Bitte buche neu oder kontaktiere uns."
+
+#. translators: 1: booking id, 2: the booking status it keeps.
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4879
+#, php-format
+msgid "The payment failed. Booking #%1$d keeps its status (%2$s). Check whether a payment is still due."
+msgstr "Die Zahlung ist fehlgeschlagen. Buchung #%1$d behält ihren Status (%2$s). Prüfe, ob noch eine Zahlung aussteht."

@@ -91,7 +91,7 @@ final class RentalMoneyLabels {
 		Templates::render(
 			'partials/rvs/breakdown',
 			array(
-				'breakdown'   => CheckoutJourney::breakdown_of($data),
+				'breakdown'   => CheckoutJourney::breakdown_of($data, self::STATE_DUE, WooCommerceBridge::booking_behind_cart_line($data)),
 				'collapsible' => false,
 			)
 		);

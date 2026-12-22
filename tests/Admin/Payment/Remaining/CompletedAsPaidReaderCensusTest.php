@@ -146,6 +146,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/WooCommerce/CancelledOrderRefundReview::settle_locked'         => array( self::LIFECYCLE, 1 ), // Same; money is read from PaymentState.
 		'Admin/Payment/WooCommerce/WooCommerceBridge::apply_order_status_to_booking'   => array( self::ORDER, 5 ), // +1: a reopened order (to completed) gets the open-review note.
 		'Admin/Payment/WooCommerce/WooCommerceBridge::remaining_paid_earlier'          => array( self::ORDER, 1 ),
+		'Admin/Payment/WooCommerce/WooCommerceBridge::reopen_payment'                  => array( self::LIFECYCLE, 1 ), // The order failed: an ended rental keeps its status, its debt is open again.
 		'Admin/Payment/WooCommerce/WooCommerceBridge::retry_remaining_settlement'      => array( self::ORDER, 1 ),
 		'Admin/Payment/WooCommerce/WooCommerceBridge::settle_fully_refunded_rental'    => array( self::LIFECYCLE, 1 ),
 		'Admin/Payment/WooCommerce/WooCommerceBridge::settle_remaining_under_lock'     => array( self::ORDER, 1 ),

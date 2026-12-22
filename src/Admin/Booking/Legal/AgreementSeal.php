@@ -206,7 +206,8 @@ final class AgreementSeal {
 			),
 			'services'              => self::services( $booking_id ),
 			'total'                 => self::meta( $booking_id, '_mhmrentiva_total_price' ),
-			'prepayment'            => self::meta( $booking_id, '_mhmrentiva_deposit_amount' ),
+			// A full payment may still carry the deposit it was offered.
+			'prepayment'            => self::meta( $booking_id, 'full' === self::meta( $booking_id, '_mhmrentiva_payment_type' ) ? '_mhmrentiva_total_price' : '_mhmrentiva_deposit_amount' ),
 			'remaining'             => self::meta( $booking_id, '_mhmrentiva_remaining_amount' ),
 			'currency'              => function_exists( 'get_woocommerce_currency' ) ? (string) get_woocommerce_currency() : '',
 			'security_deposit_note' => trim( (string) SettingsCore::get( 'mhmrentiva_booking_security_deposit_note', '' ) ),

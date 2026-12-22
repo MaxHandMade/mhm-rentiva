@@ -73,8 +73,8 @@ final class RatingSortHelper {
 	/**
 	 * Apply rating-based sort arguments to a WP_Query args array.
 	 *
-	 * Only acts on known rating orderby keys. Non-rating keys pass through untouched,
-	 * preserving backward compatibility with existing sort options (title, date, price, etc.).
+	 * Only acts on known rating orderby keys. Non-rating keys pass through untouched
+	 * (title, date, price, featured: apply_field_sort_args()).
 	 *
 	 * Tie-breaking order:
 	 * 1. Primary sort field (meta_value_num)
@@ -123,6 +123,61 @@ final class RatingSortHelper {
 
 		// Remove the simple 'order' key — compound orderby defines direction per-field
 		unset( $args['order'] );
+	}
+
+	/**
+	 * Sort a vehicle listing by price, featured, title or date: the `orderby`
+	 * values the list and the grid document besides the rating ones. Any other
+	 * value passes through untouched.
+	 *
+	 * A named meta_query clause and a compound orderby, not a top-level
+	 * 'meta_key'. 'date' and 'ID' order the equal vehicles, as above: without
+	 * them the limit keeps different ones from view to view.
+	 *
+	 * Price: 'DECIMAL(10,2)' keeps the cents a NUMERIC (SIGNED) cast drops. A
+	 * vehicle without a price is left out.
+	 *
+	 * Featured: a vehicle whose screen was never saved has no row for it, and is
+	 * as little featured as one that says '0'. An EXISTS clause would drop it
+	 * from the listing, so the NOT EXISTS clause is the one sorted by: it is a
+	 * LEFT JOIN on the key, which holds the value where there is one and NULL
+	 * where there is none.
+	 *
+	 * @param array  $args    WP_Query args array (modified by reference).
+	 * @param string $orderby The orderby value from shortcode attributes.
+	 * @param string $order   Sort direction: 'ASC' or 'DESC'.
+	 */
+	public static function apply_field_sort_args( array &$args, string $orderby, string $order = 'ASC' ): void {
+		$orderby = strtolower( trim( $orderby ) );
+		$order   = 'DESC' === strtoupper( trim( $order ) ) ? 'DESC' : 'ASC';
+		$ties    = array(
+			'date' => 'DESC',
+			'ID'   => 'DESC',
+		);
+
+		if ( 'price' === $orderby ) {
+			$args['meta_query']['price_sort'] = array(
+				'key'     => MetaKeys::VEHICLE_PRICE_PER_DAY,
+				'type'    => 'DECIMAL(10,2)',
+				'compare' => 'EXISTS',
+			);
+			$args['orderby']                  = array( 'price_sort' => $order ) + $ties;
+		} elseif ( 'featured' === $orderby ) {
+			$args['meta_query'][] = array(
+				'relation'      => 'OR',
+				array(
+					'key'     => MetaKeys::VEHICLE_FEATURED,
+					'compare' => 'EXISTS',
+				),
+				'featured_sort' => array(
+					'key'     => MetaKeys::VEHICLE_FEATURED,
+					'compare' => 'NOT EXISTS',
+				),
+			);
+			$args['orderby']      = array( 'featured_sort' => $order ) + $ties;
+		} elseif ( 'title' === $orderby || 'date' === $orderby ) {
+			$args['orderby'] = array( $orderby => $order ) + $ties;
+		}
 	}
 
 	/**

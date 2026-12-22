@@ -17749,3 +17749,9 @@ msgstr "Substituída pelo pedido #%d: o cliente alterou o carrinho após uma fal
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2551
 msgid "The deposit for this booking can no longer be paid: there is not enough time left to pay the rest. Please make a new booking or contact us."
 msgstr "O sinal desta reserva não pode mais ser pago: não há tempo suficiente para pagar o restante. Faça uma nova reserva ou fale conosco."
+
+#. translators: 1: booking id, 2: the booking status it keeps.
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4879
+#, php-format
+msgid "The payment failed. Booking #%1$d keeps its status (%2$s). Check whether a payment is still due."
+msgstr "O pagamento falhou. A reserva #%1$d mantém seu status (%2$s). Verifique se ainda há um pagamento pendente."
