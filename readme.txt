@@ -217,7 +217,7 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 
 = 6.6.3 =
 * MHM Rentiva Pro needs no update: Pro 6.8.1 works with this release. No database step runs on this update.
-* Fixed: on the booking screen, "Update" did nothing and showed no message for a booking without an agreement copy, for example one entered by staff. It saves again; empty fields in the "Handover and return" box no longer stop it.
+* Fixed: on the booking screen, "Update" did not save a booking without an agreement copy, for example one entered by staff, until both reason fields of the "Handover and return" box were filled in, one of them in the hidden Return tab. Empty fields in that box no longer stop it.
 
 = 6.6.2 =
 * MHM Rentiva Pro needs no update: Pro 6.8.1 works with this release. No database step runs on this update.
@@ -249,7 +249,7 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 == Upgrade Notice ==
 
 = 6.6.3 =
-Fixes "Update" doing nothing on bookings without an agreement copy, for example those entered by staff. No Pro update needed.
+Fixes "Update" not saving bookings without an agreement copy, for example those entered by staff. No Pro update needed.
 
 = 6.6.2 =
 Shows booked days in the booking form's and the vehicle page's date pickers, groups search-bar pickup locations by city and makes damage notes multi-line. No Pro update needed.
