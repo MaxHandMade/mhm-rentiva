@@ -1211,8 +1211,8 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 	{
 		global $wpdb;
 		self::legacy_source_uncached();
-		$filter = static fn() => array( 'mhmrentiva_vehicle_weekend_multiplier' => 1.7 );
-		add_filter($hook, $filter);
+		$filter = static fn($value, $option) => SettingsCore::OPTION_NAME === $option ? array( 'mhmrentiva_vehicle_weekend_multiplier' => 1.7 ) : $value;
+		add_filter($hook, $filter, 10, 2);
 		$break    = self::break_source_read();
 		$suppress = $wpdb->suppress_errors(true);
 		try {
@@ -1239,7 +1239,21 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 		return array(
 			'pre_option' => array( 'pre_option_' . SettingsCore::OPTION_NAME ),
 			'option'     => array( 'option_' . SettingsCore::OPTION_NAME ),
+			'generic'    => array( 'pre_option' ),
 		);
+	}
+
+	/** With a filter the values are not compared, but the second read must still succeed. */
+	public function test_failed_second_source_read_with_a_filter_is_a_mismatch(): void
+	{
+		self::legacy_source_uncached();
+		$filter = static fn($value) => $value;
+		add_filter('option_' . SettingsCore::OPTION_NAME, $filter);
+		try {
+			$this->assert_source_failure_then_real_values(1, 'source_mismatch');
+		} finally {
+			remove_filter('option_' . SettingsCore::OPTION_NAME, $filter);
+		}
 	}
 
 	private static function end_log_throttle(): void

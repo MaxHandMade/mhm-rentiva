@@ -160,14 +160,19 @@ final class PricingCalendarMigration {
 		}
 
 		$stored = null === $raw ? null : maybe_unserialize($raw);
-		// A filter on the option changes the value on purpose.
-		if (! is_array($stored) || has_filter('pre_option_' . $option) || has_filter('option_' . $option)) {
+		if (! is_array($stored)) {
 			return true;
 		}
 
+		$current    = get_option($option, array());
+		$notoptions = wp_cache_get('notoptions', 'options');
+		// A failed read is cached as "no such option".
+		$failed = is_array($notoptions) && isset($notoptions[ $option ]);
+		// A filter changes the value on purpose, so it is not compared.
+		$filtered = has_filter('pre_option') || has_filter('pre_option_' . $option) || has_filter('option_' . $option);
+
 		// Compared serialized: equal objects are not identical.
-		if (maybe_serialize($stored) !== maybe_serialize(get_option($option, array()))) {
-			// The failed read is now cached as "no such option".
+		if ($failed || ( ! $filtered && maybe_serialize($stored) !== maybe_serialize($current) )) {
 			PricingCalendarStore::drop_cached_option($option);
 			return 'source_mismatch';
 		}

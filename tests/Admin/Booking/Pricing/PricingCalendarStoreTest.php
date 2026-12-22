@@ -553,4 +553,35 @@ final class PricingCalendarStoreTest extends WP_UnitTestCase
 		);
 		$this->assertInstanceOf(\RuntimeException::class, new PricingUnavailable('read'));
 	}
+
+	/**
+	 * With a persistent object cache another request may have written an
+	 * option since this one loaded alloptions: that value must survive.
+	 */
+	public function test_drop_cached_option_keeps_what_another_request_wrote(): void
+	{
+		global $wp_object_cache;
+		$before          = $wp_object_cache;
+		$wp_object_cache = new class() extends \WP_Object_Cache {
+			/** @var array<string, array<string, mixed>> */
+			public array $shared = array();
+			public function get($key, $group = 'default', $force = false, &$found = null) {
+				if ($force && isset($this->shared[ $key ])) {
+					$this->set($key, $this->shared[ $key ], $group);
+				}
+				return parent::get($key, $group, $force, $found);
+			}
+		};
+		try {
+			foreach (array( 'alloptions', 'notoptions' ) as $key) {
+				wp_cache_set($key, array( 'dropped' => 'x', 'other' => 'old' ), 'options');
+				$wp_object_cache->shared[ $key ] = array( 'dropped' => 'x', 'other' => 'new' );
+			}
+			PricingCalendarStore::drop_cached_option('dropped');
+			$this->assertSame(array( 'other' => 'new' ), wp_cache_get('alloptions', 'options'));
+			$this->assertSame(array( 'other' => 'new' ), wp_cache_get('notoptions', 'options'));
+		} finally {
+			$wp_object_cache = $before;
+		}
+	}
 }

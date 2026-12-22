@@ -203,18 +203,21 @@ final class PricingCalendarStore {
 
 	/**
 	 * Make the next get_option() of $option read the database.
+	 *
+	 * The shared lists are read with $force, as core does: a copy loaded
+	 * earlier would undo what another request wrote since.
 	 */
 	public static function drop_cached_option(string $option): void
 	{
 		wp_cache_delete($option, 'options');
 
-		$alloptions = wp_cache_get('alloptions', 'options');
+		$alloptions = wp_cache_get('alloptions', 'options', true);
 		if (is_array($alloptions) && array_key_exists($option, $alloptions)) {
 			unset($alloptions[ $option ]);
 			wp_cache_set('alloptions', $alloptions, 'options');
 		}
 
-		$notoptions = wp_cache_get('notoptions', 'options');
+		$notoptions = wp_cache_get('notoptions', 'options', true);
 		if (is_array($notoptions) && isset($notoptions[ $option ])) {
 			unset($notoptions[ $option ]);
 			wp_cache_set('notoptions', $notoptions, 'options');
