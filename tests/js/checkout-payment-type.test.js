@@ -8,6 +8,9 @@
  * so the selected state comes back on `updated_checkout`, and a change still
  * posts the type and asks for that update.
  */
+// What WooCommerce hands over with the event when its refresh worked.
+const NEW_TOTALS = { result: 'success', fragments: { '.woocommerce-checkout-review-order-table': '<table></table>' } };
+
 describe( 'checkout payment type cards', () => {
 	let $;
 	let answer;
@@ -65,7 +68,7 @@ describe( 'checkout payment type cards', () => {
 		document.getElementById( 'cards' ).outerHTML = page( false );
 		expect( selected() ).toEqual( [] );
 
-		$( document.body ).trigger( 'updated_checkout' );
+		$( document.body ).trigger( 'updated_checkout', [ NEW_TOTALS ] );
 		expect( selected() ).toEqual( [ 'full' ] );
 
 		$( 'input[value="deposit"]' ).prop( 'checked', true ).trigger( 'change' );
@@ -101,7 +104,7 @@ describe( 'checkout payment type cards', () => {
 			// The attempt cancelled WooCommerce's pending refresh: it is asked again.
 			expect( updates ).toHaveBeenCalledTimes( 2 );
 
-			$( document.body ).trigger( 'updated_checkout' );
+			$( document.body ).trigger( 'updated_checkout', [ NEW_TOTALS ] );
 			expect( mayPlaceOrder() ).toBe( true );
 		} );
 
@@ -138,7 +141,7 @@ describe( 'checkout payment type cards', () => {
 			expect( requests ).toHaveLength( 1 );
 			// The refresh also lifts the veil.
 			expect( updates ).toHaveBeenCalledTimes( 1 );
-			$( document.body ).trigger( 'updated_checkout' );
+			$( document.body ).trigger( 'updated_checkout', [ NEW_TOTALS ] );
 			expect( mayPlaceOrder() ).toBe( true );
 		} );
 
@@ -161,13 +164,34 @@ describe( 'checkout payment type cards', () => {
 			expect( mayPlaceOrder() ).toBe( true );
 		} );
 
-		test( 'an answer without the new totals is a failed refresh', () => {
+		test.each( [
+			[ 'a page', '<!DOCTYPE html>' ],
+			[ 'nothing', undefined ],
+			[ 'no totals', { result: 'success', fragments: {} } ],
+		] )( 'an answer that carries %s is a failed refresh', ( _, data ) => {
 			choose( 'full' );
 			succeed( requests[ 0 ] );
-			$( document.body ).trigger( 'updated_checkout', [ '<!DOCTYPE html>' ] );
+			$( document.body ).trigger( 'updated_checkout', [ data ] );
+			// Another refresh without totals, not asked for here, proves nothing.
+			$( document.body ).trigger( 'updated_checkout', [ data ] );
 			expect( mayPlaceOrder() ).toBe( false );
-			$( document.body ).trigger( 'updated_checkout', [ { result: 'success', fragments: {} } ] );
+			$( document.body ).trigger( 'updated_checkout', [ NEW_TOTALS ] );
 			expect( mayPlaceOrder() ).toBe( true );
+		} );
+
+		test( 'every choice has its own one more refresh', () => {
+			const lose = () => $( document ).trigger( 'ajaxError', [ { statusText: 'error' }, { url: '/?wc-ajax=update_order_review' } ] );
+			choose( 'full' );
+			succeed( requests[ 0 ] );
+			lose();
+			expect( mayPlaceOrder() ).toBe( false );
+			lose();
+			expect( mayPlaceOrder() ).toBe( true );
+
+			choose( 'deposit' );
+			succeed( requests[ 1 ] );
+			lose();
+			expect( mayPlaceOrder() ).toBe( false );
 		} );
 
 		test( 'a refresh that failed lifts the veil', () => {
@@ -228,7 +252,7 @@ describe( 'checkout payment type cards', () => {
 		const block = ( first ) => `<div id="mhm-booking-payment-type">${ page( first ) }</div>`;
 		const replaceBlock = ( first ) => {
 			$( '#mhm-booking-payment-type' ).replaceWith( block( first ) );
-			$( document.body ).trigger( 'updated_checkout' );
+			$( document.body ).trigger( 'updated_checkout', [ NEW_TOTALS ] );
 		};
 
 		beforeEach( () => {
@@ -268,7 +292,7 @@ describe( 'checkout payment type cards', () => {
 		test( 'a block left in place keeps its focused radio', () => {
 			const radio = $( 'input[value="full"]' )[ 0 ];
 			radio.focus();
-			$( document.body ).trigger( 'updated_checkout' );
+			$( document.body ).trigger( 'updated_checkout', [ NEW_TOTALS ] );
 			expect( document.activeElement ).toBe( radio );
 		} );
 	} );

@@ -2113,6 +2113,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 							AdvancedLogger::CATEGORY_BOOKING
 						);
 						if ($made > 0) {
+							if (class_exists('MHMRentiva\Admin\Booking\Helpers\Cache')) {
+								\MHMRentiva\Admin\Booking\Helpers\Cache::invalidateVehicle($booking_data['vehicle_id']);
+							}
 							$created[] = array(
 								'booking_id' => $made,
 								'data'       => $booking_data,

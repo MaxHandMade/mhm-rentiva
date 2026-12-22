@@ -11,7 +11,8 @@
  */
 jQuery(document).ready(function($) {
 	var cfg = window.mhmCheckoutPaymentType || {};
-	var VEILED = '.woocommerce-checkout-payment, .woocommerce-checkout-review-order-table';
+	var TOTALS = '.woocommerce-checkout-review-order-table'; // The key of WooCommerce's fragment too.
+	var VEILED = '.woocommerce-checkout-payment, ' + TOTALS;
 
 	function ajaxUrl() {
 		return (window.wc_checkout_params && wc_checkout_params.ajax_url) || cfg.ajaxUrl || '';
@@ -179,13 +180,13 @@ jQuery(document).ready(function($) {
 
 	// WooCommerce replaces the block on refresh; re-apply the visual state and the focus.
 	$(document.body).on('updated_checkout', function(event, data) {
-		// It says so for any answer, one without the new totals included.
-		if (refreshing && undefined !== data && !(data && data.fragments)) {
-			refreshFailed();
-		} else {
+		// It says so for any answer: only one that carries the totals is new.
+		if (data && data.fragments && data.fragments[TOTALS]) {
 			refreshing = false;
 			staleTotal = false;
 			staleRetried = false;
+		} else if (refreshing) {
+			refreshFailed();
 		}
 		updateSelectedState();
 		restoreFocus();
@@ -205,6 +206,7 @@ jQuery(document).ready(function($) {
 			});
 		}
 		needsRefresh = true;
+		staleRetried = false;
 		savePaymentType($(this).val());
 	});
 });
