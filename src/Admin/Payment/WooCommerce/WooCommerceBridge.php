@@ -1352,6 +1352,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	private const REPLACED_BY_ORDER = '_mhmrentiva_replaced_by_order';
 
 	/**
+	 * An order whose payment the customer may still be trying again.
+	 */
+	private const RETRIED_ORDER_STATUSES = array( 'pending', 'failed', 'checkout-draft' );
+
+	/**
 	 * How long before the remainder deadline a retried deposit is still taken,
 	 * in seconds: the time a gateway may need to answer.
 	 */
@@ -1988,16 +1993,24 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				// Create booking from cart data
 				$replaces = 0;
 				$was      = '';
+				$made     = 0;
 				try {
 					$line_price = $item->get_meta('_mhmrentiva_booking_price', true);
 					$replaces   = $halt ? self::replaceable_booking($booking_data) : 0;
-					$booking_id = self::create_booking_from_data($booking_data, (int) $order_id, $halt, is_numeric($line_price) ? (float) $line_price : null, $replaces, $was);
+					$booking_id = self::create_booking_from_data($booking_data, (int) $order_id, $halt, is_numeric($line_price) ? (float) $line_price : null, $replaces, $was, $made);
 					if ($halt && ! $booking_id) {
 						self::halt_checkout(__('Your booking could not be created and no payment was taken. Please try again.', 'mhm-rentiva'), (int) $order_id);
 					}
 				} catch (\Throwable $e) {
+					// Booked, and then something after the lock threw.
+					if ($made > 0) {
+						$created[] = array(
+							'booking_id' => $made,
+							'data'       => $booking_data,
+							'item'       => $item,
+						);
+					}
 					if ('' !== $was) {
-						// Replaced, and then something after the lock threw.
 						$replaced[] = array( $replaces, $was );
 					}
 					self::take_back_bookings($order, $created);
@@ -2108,7 +2121,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * give the replaced ones back what they had, so that the customer still
 	 * holds the dates they held before. Silent -- nobody was told. Under the
 	 * vehicle's lock, only while the booking is still the cancelled one this
-	 * attempt left, and only on free dates.
+	 * attempt left, its order still waits for payment (it was not paid or
+	 * cancelled meanwhile), and the dates are free.
 	 *
 	 * @param list<array{0: int, 1: string}> $replaced Booking, the status it had.
 	 * @return list<array{0: int, 1: string}> Those that stay cancelled.
@@ -2118,22 +2132,29 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$gone = array();
 		foreach ($replaced as list($booking_id, $was)) {
 			list($vehicle_id, $start_ts, $end_ts) = self::booking_window($booking_id);
-			$outcome                              = self::decide_under_lock(
-				$vehicle_id,
-				$booking_id,
-				static function () use ($booking_id, $was, $vehicle_id, $start_ts, $end_ts): array {
-					// A payment that landed meanwhile may have taken it back.
-					if (Status::CANCELLED !== self::read_booking_meta($booking_id, '_mhmrentiva_status')) {
-						return array( 'kept' );
-					}
-					if (0 !== \MHMRentiva\Admin\Booking\Helpers\Util::count_overlaps_locked($vehicle_id, $start_ts, $end_ts, $booking_id)) {
-						return array( 'taken' );
-					}
-					self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_status', $was, Status::CANCELLED);
-
-					return array( 'back' );
+			$order_id                             = (int) get_post_meta($booking_id, '_mhmrentiva_woocommerce_order_id', true);
+			$put_back                             = static function () use ($booking_id, $order_id, $was, $vehicle_id, $start_ts, $end_ts): array {
+				if (Status::CANCELLED !== self::read_booking_meta($booking_id, '_mhmrentiva_status')) {
+					return array( 'kept' );
 				}
-			);
+				PaymentState::forgetLoadedOrders(array( $order_id ));
+				$order = wc_get_order($order_id);
+				if (! $order instanceof \WC_Order || ! $order->has_status(self::RETRIED_ORDER_STATUSES)) {
+					return array( 'settled' );
+				}
+				if (0 !== \MHMRentiva\Admin\Booking\Helpers\Util::count_overlaps_locked($vehicle_id, $start_ts, $end_ts, $booking_id)) {
+					return array( 'taken' );
+				}
+				self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_status', $was, Status::CANCELLED);
+
+				return array( 'back' );
+			};
+			try {
+				$outcome = self::decide_under_lock($vehicle_id, $booking_id, $put_back);
+			} catch (\Throwable $e) {
+				// The others still get theirs back; this one is announced.
+				$outcome = array( 'unknown' );
+			}
 			if ('back' !== $outcome[0] && 'kept' !== $outcome[0]) {
 				$gone[] = array( $booking_id, $was );
 			}
@@ -2534,7 +2555,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		foreach ($order_ids as $order_id) {
 			$order = self::latest_attempt($order_id);
-			if (null === $order || ! $order->has_status(array( 'pending', 'failed', 'checkout-draft' ))) {
+			if (null === $order || ! $order->has_status(self::RETRIED_ORDER_STATUSES)) {
 				continue;
 			}
 			$booking_id = self::order_booking_for($order->get_id(), $booking_data);
@@ -4021,10 +4042,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 *                               (its `_mhmrentiva_booking_price`); null when unknown.
 	 * @param int        $replaces   The unpaid booking this one takes the place of (replaceable_booking()); 0 for none.
 	 * @param string     $was        Set to the status that booking had once it is cancelled; '' when it was not touched.
+	 * @param int        $made       Set to the new booking's id once it is kept, for a caller that sees a later throw.
 	 */
-	private static function create_booking_from_data(array $booking_data, int $order_id, bool $halt = false, ?float $line_price = null, int $replaces = 0, string &$was = ''): ?int
+	private static function create_booking_from_data(array $booking_data, int $order_id, bool $halt = false, ?float $line_price = null, int $replaces = 0, string &$was = '', int &$made = 0): ?int
 	{
-		$was = '';
+		$was  = '';
+		$made = 0;
 
 		$booking_data['payment_type'] = self::snapshot_payment_type($booking_data);
 		$booking_data                 = self::with_order_contact($booking_data, $order_id);
@@ -4331,7 +4354,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				wp_cache_delete($replaces, 'post_meta');
 			}
 		}
-		if (! is_int($creation_result)) {
+		if (is_int($creation_result)) {
+			$made = $creation_result;
+		} else {
 			$was = '';
 		}
 
@@ -4650,6 +4675,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				// cancel the order with the booking: the Pay link led to a dead
 				// order and the failed-order e-mail went out twice.
 				if ('failed' === $new_status) {
+					// A booking that let go of its dates does not take them
+					// again because a payment failed: they may be someone
+					// else's, or those of the order placed instead
+					// (replaceable_booking()). Paying asks for them
+					// (claim_before_pay()).
+					wp_cache_delete($booking_id, 'post_meta');
+					if (Status::CANCELLED === Status::get($booking_id)) {
+						break;
+					}
 					update_post_meta($booking_id, '_mhmrentiva_payment_status', 'pending');
 					Status::update_status($booking_id, 'pending', get_current_user_id());
 					$order->add_order_note(__('The payment failed. The booking waits for payment: the customer can pay again on this order. If no payment comes in time, the booking is cancelled automatically.', 'mhm-rentiva'));

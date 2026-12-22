@@ -348,6 +348,78 @@ final class RetryReplacesBookingTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * What another request does to the first order while a later line of the
+	 * second one is still being booked.
+	 *
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public static function meanwhile(): array
+	{
+		return array(
+			'paid'      => array( 'processing', 'processing' ),
+			'cancelled' => array( 'cancelled', 'cancelled' ),
+		);
+	}
+
+	/**
+	 * @dataProvider meanwhile
+	 */
+	public function test_a_first_order_that_is_settled_meanwhile_does_not_get_its_booking_back(string $becomes, string $stays): void
+	{
+		$other = $this->vehicle('Renault Clio');
+		list($first, $old) = $this->failed_attempt(array( $this->snapshot(), $this->snapshot(array( 'vehicle_id' => $other )) ));
+		$this->hold_dates_of($old[1]);
+		$settle = static function ($data) use ($first, $other, $becomes): void {
+			if ( (int) ( $data['vehicle_id'] ?? 0 ) === $other) {
+				wc_get_order($first->get_id())->update_status($becomes);
+			}
+		};
+		add_action('mhmrentiva_before_booking_creation', $settle);
+
+		$this->refusal($this->order(array( $this->full(), $this->full(array( 'vehicle_id' => $other )) )));
+		remove_action('mhmrentiva_before_booking_creation', $settle);
+
+		$this->assertSame(Status::CANCELLED, $this->meta($old[0], 'status'));
+		$this->assertSame($stays, wc_get_order($first->get_id())->get_status());
+	}
+
+	public function test_a_throw_after_the_booking_was_made_takes_it_back(): void
+	{
+		list($first, list($old)) = $this->failed_attempt(array( $this->snapshot() ));
+		// The remainder events are written once the transaction has ended.
+		$boom = static function (string $query): string {
+			if (in_array('flush_after_commit', array_column(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS), 'function'), true)) {
+				throw new \LogicException('after the commit');
+			}
+			return $query;
+		};
+		$order = $this->order(array( $this->snapshot(array( 'guests' => 3 )) ));
+		add_filter('query', $boom);
+		$said = $this->refusal($order);
+		remove_filter('query', $boom);
+
+		$this->assertSame('after the commit', $said, 'The premise.');
+		$this->assertSame(Status::PENDING, $this->meta($old, 'status'), 'The first attempt stands.');
+		$this->assertSame('failed', wc_get_order($first->get_id())->get_status());
+		$this->assertSame(array( $old ), get_posts(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'any', 'fields' => 'ids', 'numberposts' => -1, 'meta_key' => '_mhmrentiva_vehicle_id', 'meta_value' => $this->vehicle_id )));
+	}
+
+	/**
+	 * A bank page left open: its answer comes after the customer chose the
+	 * other amount.
+	 */
+	public function test_a_late_failure_of_the_replaced_order_does_not_take_the_dates_again(): void
+	{
+		list($first, list($old)) = $this->failed_attempt(array( $this->snapshot() ));
+		list($new)               = $this->booking_ids($this->place($this->order(array( $this->full() ))));
+
+		wc_get_order($first->get_id())->update_status('failed');
+
+		$this->assertSame(Status::CANCELLED, $this->meta($old, 'status'));
+		$this->assertSame(Status::PENDING, $this->meta($new, 'status'));
+	}
+
+	/**
 	 * Someone else's confirmed booking over a booking's vehicle and dates.
 	 */
 	private function hold_dates_of(int $booking_id): void
