@@ -29,9 +29,18 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class HandoverMetaBox {
 
+	/**
+	 * The form the box's fields belong to. The box is drawn inside WordPress'
+	 * own edit form but saves through its own request; a field left to the edit
+	 * form is checked by the browser on "Update" and, when empty in a hidden
+	 * tab, stops the save without a message.
+	 */
+	public const FORM_ID = 'mhm-handover-form';
+
 	public static function register(): void {
 		add_action( 'add_meta_boxes', array( self::class, 'add' ) );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
+		add_action( 'admin_footer-post.php', array( self::class, 'print_form' ) );
 	}
 
 	public static function add(): void {
@@ -58,6 +67,7 @@ final class HandoverMetaBox {
 			'mhmHandover',
 			array(
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+				'formId'  => self::FORM_ID,
 				'nonce'   => wp_create_nonce( DocumentsMetaBox::NONCE ),
 				'failed'  => __( 'The request failed. Please try again.', 'mhm-rentiva' ),
 				'remove'  => __( 'Remove', 'mhm-rentiva' ),
@@ -70,6 +80,17 @@ final class HandoverMetaBox {
 				'noWay'   => __( 'Choose at least one way to give the record.', 'mhm-rentiva' ),
 			)
 		);
+	}
+
+	/**
+	 * The empty form the fields name; the script sends them, it never submits.
+	 */
+	public static function print_form(): void {
+		if ( 'mhmrentiva_booking' !== get_post_type() ) {
+			return;
+		}
+
+		echo '<form id="' . esc_attr( self::FORM_ID ) . '" method="dialog" hidden></form>';
 	}
 
 	public static function render( \WP_Post $post ): void {
@@ -94,6 +115,7 @@ final class HandoverMetaBox {
 			'checked'       => true,
 			'disabled'      => true,
 			'required'      => true,
+			'form'          => true,
 			'hidden'        => true,
 			'min'           => true,
 			'max'           => true,
@@ -146,7 +168,21 @@ final class HandoverMetaBox {
 		$html .= null === $return ? ( $closed ?? self::return_form( $booking_id, $status, null ) ) : self::issued( $booking_id, $return ) . ( isset( $closed ) ? '' : self::correction( self::return_form( $booking_id, $status, $return ), (int) $return['version'] ) );
 		$html .= '</div>';
 
-		return $html;
+		return self::own_fields( $html );
+	}
+
+	/**
+	 * Every field of the box names the box's own form, whichever part drew it.
+	 */
+	private static function own_fields( string $html ): string {
+		$tags = new \WP_HTML_Tag_Processor( $html );
+		while ( $tags->next_tag() ) {
+			if ( in_array( $tags->get_tag(), array( 'INPUT', 'TEXTAREA' ), true ) ) {
+				$tags->set_attribute( 'form', self::FORM_ID );
+			}
+		}
+
+		return $tags->get_updated_html();
 	}
 
 	/**

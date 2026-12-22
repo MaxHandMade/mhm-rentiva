@@ -129,6 +129,10 @@
 		}
 		row.appendChild(document.createTextNode(' '));
 		row.appendChild(removeButton());
+		// The box's fields are not WordPress' edit form's (HandoverMetaBox::FORM_ID).
+		row.querySelectorAll('input, textarea').forEach(function (input) {
+			input.setAttribute('form', config.formId);
+		});
 		rows.appendChild(row);
 		const empty = rows.parentNode.querySelector('[data-empty-note]');
 		if (empty && empty.previousElementSibling === rows) {
