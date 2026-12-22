@@ -13700,10 +13700,6 @@ msgstr ""
 msgid "Minimum Rental Days"
 msgstr "Minimum kiralama gün sayısı"
 
-#: src/Admin/Settings/Groups/VehicleManagementSettings.php:173
-msgid "Minimum number of rental days"
-msgstr "Minimum kiralama süresi"
-
 #: src/Admin/Settings/Groups/VehicleManagementSettings.php:180
 #: src/Admin/Setup/SetupWizard.php:515
 msgid "Maximum Rental Days"
@@ -21765,3 +21761,13 @@ msgstr "Kiralamanızın fiyatı değişti. Lütfen yeni toplamı kontrol edin."
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1141
 msgid "The price of \"%s\" cannot be calculated right now. Remove it from your cart to continue, or contact us."
 msgstr "\"%s\" aracının fiyatı şu anda hesaplanamıyor. Devam etmek için aracı sepetinizden çıkarın ya da bizimle iletişime geçin."
+
+#. translators: %d: the WooCommerce order number.
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2125
+#, php-format
+msgid "Replaced by order #%d: the customer changed the cart after a failed payment and placed the order again."
+msgstr "Yerini #%d numaralı sipariş aldı: müşteri başarısız ödemeden sonra sepeti değiştirip siparişi yeniden verdi."
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2551
+msgid "The deposit for this booking can no longer be paid: there is not enough time left to pay the rest. Please make a new booking or contact us."
+msgstr "Bu rezervasyonun kaporası artık ödenemiyor: kalan tutarı ödemek için yeterli süre kalmadı. Lütfen yeni bir rezervasyon yapın ya da bizimle iletişime geçin."
