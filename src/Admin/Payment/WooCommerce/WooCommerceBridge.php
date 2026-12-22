@@ -2154,6 +2154,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			} catch (\Throwable $e) {
 				// The others still get theirs back; this one is announced.
 				$outcome = array( 'unknown' );
+				AdvancedLogger::error_linked($e->getMessage(), $booking_id, array( 'reason' => 'replaced_not_put_back' ), AdvancedLogger::CATEGORY_BOOKING);
 			}
 			if ('back' !== $outcome[0] && 'kept' !== $outcome[0]) {
 				$gone[] = array( $booking_id, $was );
@@ -4681,11 +4682,17 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					// (replaceable_booking()). Paying asks for them
 					// (claim_before_pay()).
 					wp_cache_delete($booking_id, 'post_meta');
-					if (Status::CANCELLED === Status::get($booking_id)) {
+					$status = Status::get($booking_id);
+					if (Status::CANCELLED === $status) {
 						break;
 					}
 					update_post_meta($booking_id, '_mhmrentiva_payment_status', 'pending');
-					Status::update_status($booking_id, 'pending', get_current_user_id());
+					// Only a confirmed booking has a way to go. Asked for any
+					// other one, update_status() reads again, and could find it
+					// cancelled a moment ago and revive it.
+					if (Status::CONFIRMED === $status) {
+						Status::update_status($booking_id, 'pending', get_current_user_id());
+					}
 					$order->add_order_note(__('The payment failed. The booking waits for payment: the customer can pay again on this order. If no payment comes in time, the booking is cancelled automatically.', 'mhm-rentiva'));
 					break;
 				}

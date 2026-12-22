@@ -420,6 +420,27 @@ final class RetryReplacesBookingTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * The booking is replaced between the failure's read and its write.
+	 */
+	public function test_a_failure_that_crosses_the_replacement_does_not_take_the_dates_again(): void
+	{
+		list($first, list($old)) = $this->failed_attempt(array( $this->snapshot() ));
+		$first->update_status('pending');
+		$cancel = static function ($meta_id, $id, $key) use ($old): void {
+			if ( (int) $id === $old && '_mhmrentiva_payment_status' === $key) {
+				update_post_meta($old, '_mhmrentiva_status', Status::CANCELLED);
+			}
+		};
+		update_post_meta($old, '_mhmrentiva_payment_status', '');
+		add_action('updated_post_meta', $cancel, 10, 3);
+
+		wc_get_order($first->get_id())->update_status('failed');
+		remove_action('updated_post_meta', $cancel, 10);
+
+		$this->assertSame(Status::CANCELLED, $this->meta($old, 'status'));
+	}
+
+	/**
 	 * Someone else's confirmed booking over a booking's vehicle and dates.
 	 */
 	private function hold_dates_of(int $booking_id): void
