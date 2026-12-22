@@ -1986,21 +1986,26 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				}
 
 				// Create booking from cart data
+				$replaces = 0;
+				$was      = '';
 				try {
 					$line_price = $item->get_meta('_mhmrentiva_booking_price', true);
 					$replaces   = $halt ? self::replaceable_booking($booking_data) : 0;
-					$was        = '';
 					$booking_id = self::create_booking_from_data($booking_data, (int) $order_id, $halt, is_numeric($line_price) ? (float) $line_price : null, $replaces, $was);
-					if ($booking_id && '' !== $was) {
-						$replaced[] = array( $replaces, $was );
-					}
 					if ($halt && ! $booking_id) {
 						self::halt_checkout(__('Your booking could not be created and no payment was taken. Please try again.', 'mhm-rentiva'), (int) $order_id);
 					}
 				} catch (\Throwable $e) {
+					if ('' !== $was) {
+						// Replaced, and then something after the lock threw.
+						$replaced[] = array( $replaces, $was );
+					}
 					self::take_back_bookings($order, $created);
-					self::announce_replaced($replaced, (int) $order_id);
+					self::announce_replaced(self::put_back_replaced($replaced), (int) $order_id);
 					throw $e;
+				}
+				if ('' !== $was) {
+					$replaced[] = array( $replaces, $was );
 				}
 
 				if ($booking_id) {
@@ -2034,7 +2039,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			$refusal = self::claim_order_bookings($order, $existing);
 			if ('' !== $refusal) {
 				self::take_back_bookings($order, $created);
-				self::announce_replaced($replaced, (int) $order_id);
+				self::announce_replaced(self::put_back_replaced($replaced), (int) $order_id);
 				self::halt_checkout($refusal, (int) $order_id);
 			}
 		}
@@ -2099,13 +2104,52 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
+	 * A later line stopped the checkout and the new bookings were taken back:
+	 * give the replaced ones back what they had, so that the customer still
+	 * holds the dates they held before. Silent -- nobody was told. Under the
+	 * vehicle's lock, only while the booking is still the cancelled one this
+	 * attempt left, and only on free dates.
+	 *
+	 * @param list<array{0: int, 1: string}> $replaced Booking, the status it had.
+	 * @return list<array{0: int, 1: string}> Those that stay cancelled.
+	 */
+	private static function put_back_replaced(array $replaced): array
+	{
+		$gone = array();
+		foreach ($replaced as list($booking_id, $was)) {
+			list($vehicle_id, $start_ts, $end_ts) = self::booking_window($booking_id);
+			$outcome                              = self::decide_under_lock(
+				$vehicle_id,
+				$booking_id,
+				static function () use ($booking_id, $was, $vehicle_id, $start_ts, $end_ts): array {
+					// A payment that landed meanwhile may have taken it back.
+					if (Status::CANCELLED !== self::read_booking_meta($booking_id, '_mhmrentiva_status')) {
+						return array( 'kept' );
+					}
+					if (0 !== \MHMRentiva\Admin\Booking\Helpers\Util::count_overlaps_locked($vehicle_id, $start_ts, $end_ts, $booking_id)) {
+						return array( 'taken' );
+					}
+					self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_status', $was, Status::CANCELLED);
+
+					return array( 'back' );
+				}
+			);
+			if ('back' !== $outcome[0] && 'kept' !== $outcome[0]) {
+				$gone[] = array( $booking_id, $was );
+			}
+			if (class_exists('MHMRentiva\Admin\Booking\Helpers\Cache')) {
+				\MHMRentiva\Admin\Booking\Helpers\Cache::invalidateVehicle($vehicle_id);
+			}
+		}
+
+		return $gone;
+	}
+
+	/**
 	 * Tell everyone but the customer of the bookings this order replaced. The
 	 * customer is at the checkout for the same rental: a cancellation e-mail
 	 * would be about the booking they are paying for. The status hook cancels
 	 * the replaced booking's order (sync_completed_to_wc()).
-	 *
-	 * Also when a later line stopped the checkout: the new bookings were taken
-	 * back and the dates are free, as after any refused first attempt.
 	 *
 	 * @param list<array{0: int, 1: string}> $replaced Booking, the status it had.
 	 * @param int                            $order_id The order placed instead.
@@ -4028,13 +4072,16 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		// The last word on a deposit, before payment: the cart was totalled a
-		// moment ago, or on a request that does not reprice it. A deposit
-		// carried over from the booking this one replaces keeps that booking's
-		// terms; any other follows today's rule. Never asked after payment.
+		// moment ago, or on a request that does not reprice it. The booking this
+		// one replaces answers first, as in the cart
+		// (reprice_late_deposit_lines()): its deposit carries its terms over, or
+		// is too late whatever the vehicle says now. Any other deposit follows
+		// today's rule. Never asked after payment.
 		$is_deposit    = 'deposit' === $booking_data['payment_type'];
-		$carries_terms = $is_deposit && $replaces > 0 && true === self::booking_takes_deposit($replaces);
+		$own_answer    = $is_deposit && $replaces > 0 ? self::booking_takes_deposit($replaces) : null;
+		$carries_terms = true === $own_answer;
 		$may_deposit   = ! $is_deposit || \MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed( (int) $booking_data['vehicle_id'], $start_ts);
-		if ($halt && ! $carries_terms && ! $may_deposit) {
+		if ($halt && ! ( $own_answer ?? $may_deposit )) {
 			self::refresh_order_review();
 			self::halt_checkout(self::deposit_repriced_notice(), $order_id);
 		}

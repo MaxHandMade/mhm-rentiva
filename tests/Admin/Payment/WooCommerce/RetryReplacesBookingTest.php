@@ -156,6 +156,8 @@ final class RetryReplacesBookingTest extends WP_UnitTestCase
 		if ($classic) {
 			do_action('woocommerce_checkout_order_processed', $order->get_id(), array(), $order);
 		} else {
+			// Checkout::create_or_update_draft_order() names the order before the hook.
+			WC()->session->set('store_api_draft_order', $order->get_id());
 			do_action('woocommerce_store_api_checkout_order_processed', $order);
 		}
 
@@ -291,6 +293,73 @@ final class RetryReplacesBookingTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * All or nothing: the customer reads "not available" and must still hold
+	 * what they held before.
+	 *
+	 * @dataProvider checkout_kinds
+	 */
+	public function test_a_refused_later_line_gives_the_first_booking_back(bool $classic): void
+	{
+		$other = $this->vehicle('Renault Clio');
+		list($first, $old) = $this->failed_attempt(array( $this->snapshot(), $this->snapshot(array( 'vehicle_id' => $other )) ), $classic);
+		$this->hold_dates_of($old[1]);
+
+		$order = $this->order(array( $this->full(), $this->full(array( 'vehicle_id' => $other )) ));
+		$this->assertStringContainsString('no longer available', $this->refusal($order, $classic));
+
+		$this->assertSame(array( 0, 0 ), $this->booking_ids($order));
+		$this->assertSame(Status::PENDING, $this->meta($old[0], 'status'));
+		$this->assertSame(Status::PENDING, $this->meta($old[1], 'status'));
+		$this->assertSame('failed', wc_get_order($first->get_id())->get_status());
+		$this->assertSame(array(), $this->changes, 'Nobody hears of a change that did not stand.');
+
+		// The second vehicle leaves the cart: the first is still theirs to take.
+		$last = $this->place($this->order(array( $this->full() )), $classic);
+		$this->assertSame(Status::PENDING, $this->meta($this->booking_ids($last)[0], 'status'));
+	}
+
+	/**
+	 * @return array<string, array{0: bool}>
+	 */
+	public static function checkout_kinds(): array
+	{
+		return array(
+			'classic'   => array( true ),
+			'Store API' => array( false ),
+		);
+	}
+
+	public function test_a_first_booking_that_cannot_be_given_back_is_told_cancelled(): void
+	{
+		$other = $this->vehicle('Renault Clio');
+		list($first, $old) = $this->failed_attempt(array( $this->snapshot(), $this->snapshot(array( 'vehicle_id' => $other )) ));
+		$this->hold_dates_of($old[1]);
+		$block = static function ($check, $id, $key, $value) use ($old) {
+			return (int) $id === $old[0] && '_mhmrentiva_status' === $key && Status::PENDING === $value ? false : $check;
+		};
+		add_filter('update_post_metadata', $block, 10, 4);
+
+		$this->refusal($this->order(array( $this->full(), $this->full(array( 'vehicle_id' => $other )) )));
+		remove_filter('update_post_metadata', $block, 10);
+
+		$this->assertSame(Status::CANCELLED, $this->meta($old[0], 'status'));
+		$this->assertContains(array( $old[0], Status::PENDING, Status::CANCELLED ), $this->changes);
+		$this->assertSame('cancelled', wc_get_order($first->get_id())->get_status(), 'Nobody can pay for it.');
+	}
+
+	/**
+	 * Someone else's confirmed booking over a booking's vehicle and dates.
+	 */
+	private function hold_dates_of(int $booking_id): void
+	{
+		$stranger = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
+		foreach (array( 'vehicle_id', 'start_ts', 'end_ts' ) as $key) {
+			update_post_meta($stranger, '_mhmrentiva_' . $key, get_post_meta($booking_id, '_mhmrentiva_' . $key, true));
+		}
+		update_post_meta($stranger, '_mhmrentiva_status', Status::CONFIRMED);
+	}
+
+	/**
 	 * Seen in the browser: a cart refresh still running while the second order
 	 * was placed wrote the first order back into the session.
 	 */
@@ -330,11 +399,7 @@ final class RetryReplacesBookingTest extends WP_UnitTestCase
 	public function test_dates_someone_else_holds_are_refused_and_the_first_booking_stays(): void
 	{
 		list($first, list($old)) = $this->failed_attempt(array( $this->snapshot() ));
-		$stranger = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
-		foreach (array( 'vehicle_id', 'start_ts', 'end_ts' ) as $key) {
-			update_post_meta($stranger, '_mhmrentiva_' . $key, get_post_meta($old, '_mhmrentiva_' . $key, true));
-		}
-		update_post_meta($stranger, '_mhmrentiva_status', Status::CONFIRMED);
+		$this->hold_dates_of($old);
 
 		$this->assertStringContainsString('no longer available', $this->refusal($this->order(array( $this->full() ))));
 
@@ -394,6 +459,39 @@ final class RetryReplacesBookingTest extends WP_UnitTestCase
 		$this->assertSame($deadline, (string) get_post_meta($new, RemainingFreeze::DEADLINE_META, true));
 		$this->assertSame(RemainingPolicy::ONLINE, RemainingPolicy::of_booking($new));
 		$this->assertSame('48', (string) get_post_meta($new, \MHMRentiva\Admin\Booking\Helpers\CancellationWindow::FROZEN_HOURS_META, true));
+	}
+
+	/**
+	 * The cart line asks the first booking; so does the order.
+	 */
+	public function test_a_deposit_the_first_booking_can_no_longer_take_is_refused_whatever_the_vehicle_says_now(): void
+	{
+		list(, list($old)) = $this->failed_attempt(array( $this->snapshot() ));
+		$this->set_deadline($old, 30 * MINUTE_IN_SECONDS);
+		$this->assertSame(RemainingPolicy::PICKUP, RemainingPolicy::for_vehicle($this->vehicle_id), 'The premise.');
+
+		$this->assertStringContainsString('deposit is no longer available', $this->refusal($this->order(array( $this->snapshot(array( 'guests' => 3 )) ))));
+
+		$this->assertSame(Status::PENDING, $this->meta($old, 'status'));
+	}
+
+	public function test_remainder_terms_that_are_not_kept_book_nothing(): void
+	{
+		list(, list($old)) = $this->failed_attempt(array( $this->snapshot() ));
+		$this->set_deadline($old, 5 * HOUR_IN_SECONDS);
+		$block = static function ($check, $id, $key) use ($old) {
+			return (int) $id !== $old && RemainingPolicy::BOOKING_META === $key ? false : $check;
+		};
+		add_filter('update_post_metadata', $block, 10, 3);
+		add_filter('add_post_metadata', $block, 10, 3);
+
+		$order = $this->order(array( $this->snapshot(array( 'guests' => 3 )) ));
+		$said  = $this->refusal($order);
+		remove_filter('update_post_metadata', $block, 10);
+		remove_filter('add_post_metadata', $block, 10);
+
+		$this->assertStringContainsString('could not be created', $said);
+		$this->assertSame(array( 0 ), $this->booking_ids($order));
 	}
 
 	public function test_a_new_deposit_is_refused_once_its_time_has_passed(): void

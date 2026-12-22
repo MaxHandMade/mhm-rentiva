@@ -62,6 +62,9 @@ final class RemainingFreeze {
 	 * customer keeps the date they were given, or the remainder due at pickup,
 	 * whatever the vehicle's policy and the site's setting say now. In the same
 	 * transaction as apply(), and in its place.
+	 *
+	 * @throws \RuntimeException When a term was not kept: without its policy an
+	 *                           online remainder would read as due at pickup.
 	 */
 	public static function carry_over(int $from_booking_id, int $booking_id): void
 	{
@@ -69,6 +72,9 @@ final class RemainingFreeze {
 			$value = (string) get_post_meta($from_booking_id, $key, true);
 			if ('' !== $value) {
 				update_post_meta($booking_id, $key, $value);
+				if ( (string) get_post_meta($booking_id, $key, true) !== $value) {
+					throw new \RuntimeException('mhmrentiva_booking_write_failed');
+				}
 			}
 		}
 

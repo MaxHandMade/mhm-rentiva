@@ -440,6 +440,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_remaining_window_hours',
 			'_mhmrentiva_removed_details',
 			'_mhmrentiva_rental_days',
+			'_mhmrentiva_replaced_by_order',
 			'_mhmrentiva_report_at',
 			'_mhmrentiva_report_customer',
 			'_mhmrentiva_report_state',
