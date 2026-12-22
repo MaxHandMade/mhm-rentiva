@@ -1239,11 +1239,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 	/**
 	 * The order-pay page: it pays an existing order (a remaining payment, an
-	 * admin payment link), never the cart.
+	 * admin payment link), never the cart. A page only: any address may carry
+	 * `order-pay`, a cart checkout's too (wc-ajax, Store API).
 	 */
 	private static function is_order_pay_request(): bool
 	{
-		return function_exists('is_checkout_pay_page') && is_checkout_pay_page();
+		return function_exists('is_checkout_pay_page') && is_checkout_pay_page() && ! wp_doing_ajax() && ! wp_is_rest_endpoint();
 	}
 
 	private static function rental_repriced_notice(): string
@@ -1438,10 +1439,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		if ($booking_id <= 0 || 'deposit' !== get_post_meta($booking_id, '_mhmrentiva_payment_type', true) || self::booking_lost_its_dates($booking_id)) {
 			return false;
 		}
-		// None: a booking made with its remainder due at pickup.
 		$deadline = \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::deadline_ts($booking_id);
+		if (null === $deadline) {
+			// Right only for a booking made with its remainder due at pickup.
+			return \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE !== \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id);
+		}
 
-		return null === $deadline || time() + self::DEPOSIT_RETRY_MARGIN < $deadline;
+		return time() + self::DEPOSIT_RETRY_MARGIN < $deadline;
 	}
 
 	private static function deposit_repriced_notice(): string

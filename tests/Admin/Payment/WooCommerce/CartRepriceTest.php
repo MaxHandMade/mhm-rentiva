@@ -9,6 +9,7 @@ use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
 use MHMRentiva\Admin\Booking\Pricing\PricingUnavailable;
 use MHMRentiva\Admin\Payment\Remaining\RemainingFreeze;
+use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
@@ -696,6 +697,7 @@ final class CartRepriceTest extends WP_UnitTestCase
 		return array(
 			'rental, remainder still payable'   => array( array(), $later, true ),
 			'rental, remainder at pickup'       => array( array(), null, true ),
+			'online remainder, no deadline'     => array( array(), null, false, array( RemainingPolicy::BOOKING_META => RemainingPolicy::ONLINE ) ),
 			'block checkout draft'              => array( array(), $later, true, array(), 'store_api_draft_order' ),
 			'transfer, remainder still payable' => array( $transfer, $later, true ),
 			// A deposit paid now would be lost with the booking at the next sweep.
@@ -724,6 +726,38 @@ final class CartRepriceTest extends WP_UnitTestCase
 		unset($GLOBALS['wp']->query_vars['order-pay']);
 		WC()->cart->calculate_totals();
 		$this->assertSame('full', WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data']['payment_type']);
+	}
+
+	/**
+	 * Any address may carry `order-pay`, the ones that check the cart out too:
+	 * there the cart is what is paid, and it moves.
+	 *
+	 * @dataProvider cart_checkout_requests
+	 */
+	public function test_an_order_pay_address_does_not_shield_a_cart_checkout(string $request): void
+	{
+		$deposit = $this->add_rental();
+		$this->end_deposits();
+		add_filter('woocommerce_is_checkout', '__return_true');
+		add_filter($request, '__return_true');
+		$GLOBALS['wp']->query_vars['order-pay'] = 1;
+		try {
+			WC()->cart->calculate_totals();
+			$this->assertSame('full', WC()->cart->cart_contents[ $deposit ]['mhmrentiva_booking_data']['payment_type']);
+		} finally {
+			unset($GLOBALS['wp']->query_vars['order-pay']);
+		}
+	}
+
+	/**
+	 * @return array<string, array{0: string}>
+	 */
+	public function cart_checkout_requests(): array
+	{
+		return array(
+			'classic checkout (wc-ajax)' => array( 'wp_doing_ajax' ),
+			'block checkout (Store API)' => array( 'wp_is_rest_endpoint' ),
+		);
 	}
 
 	/**
