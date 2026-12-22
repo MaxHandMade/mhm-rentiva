@@ -1,5 +1,16 @@
 [
   {
+    "version": "6.6.3",
+    "date": "2026-12-22",
+    "type": "patch",
+    "title": "\"Güncelle\" sözleşme nüshası olmayan rezervasyonları yeniden kaydediyor",
+    "summary": "6.6.3, rezervasyon ekranında sözleşme nüshası olmayan rezervasyonları kaydetmeyen \"Güncelle\" düğmesini düzeltir. Güncellemede veritabanı adımı çalışmaz. MHM Rentiva Pro'nun güncellenmesi gerekmez: Pro 6.8.1 bu sürümle çalışır.",
+    "changes": [
+      "Düzeltildi: rezervasyon ekranındaki \"Güncelle\", sözleşme nüshası olmayan rezervasyonu (örneğin personelin girdiğini) kaydetmiyordu (6.6.0'dan beri). Tarayıcı önce \"Teslim ve iade\" kutusunun gerekçe alanlarını istiyordu; görünen alan doldurulunca gizli İade sekmesindeki öteki alan kaydı ileti göstermeden durduruyordu. Kutunun alanları artık \"Güncelle\"ye karışmaz. Teslim ya da iade tutanağı düzenlenirken bu gerekçeler yine istenir.",
+      "Düzeltildi: \"Teslim ve iade\" kutusundaki bir alanda Enter'a basmak artık rezervasyonu kaydedip kutuya yazılanları silmez."
+    ]
+  },
+  {
     "version": "6.6.2",
     "date": "2026-12-15",
     "type": "patch",
