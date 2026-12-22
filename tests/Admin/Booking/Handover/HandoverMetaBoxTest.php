@@ -108,7 +108,7 @@ final class HandoverMetaBoxTest extends WP_UnitTestCase
 
 		$this->assertMatchesRegularExpression('#<textarea[^>]*data-key="note"[^>]*>5 cm çizik\nboya kalkmış</textarea>#u', $html, 'The damage note keeps its line break in the correction form.');
 		$this->assertMatchesRegularExpression('#<textarea[^>]*data-key="note"[^>]*>Klima zayıf\nfan sesli</textarea>#u', $html, 'So does the fault note.');
-		$this->assertMatchesRegularExpression('#<input type="text" data-key="area"#', $html, 'Where on the vehicle stays one line.');
+		$this->assertMatchesRegularExpression('#<input [^>]*type="text" data-key="area"#', $html, 'Where on the vehicle stays one line.');
 		$this->assertDoesNotMatchRegularExpression('#<input[^>]*data-key="note"#', $html);
 		$this->assertSame(CanonicalHtml::of($html), CanonicalHtml::of(wp_kses($html, HandoverMetaBox::allowed_html())), 'The textarea survives the box kses list.');
 	}
@@ -119,8 +119,8 @@ final class HandoverMetaBoxTest extends WP_UnitTestCase
 
 		$html = HandoverMetaBox::render_html($this->booking);
 
-		$this->assertMatchesRegularExpression('/<input type="checkbox" data-method="email" disabled>/', $html);
-		$this->assertMatchesRegularExpression('/<input type="checkbox" data-method="printed" checked>/', $html);
+		$this->assertMatchesRegularExpression('/<input [^>]*type="checkbox" data-method="email" disabled>/', $html);
+		$this->assertMatchesRegularExpression('/<input [^>]*type="checkbox" data-method="printed" checked>/', $html);
 	}
 
 	public function test_status_option_follows_the_status(): void
@@ -160,6 +160,59 @@ final class HandoverMetaBoxTest extends WP_UnitTestCase
 		$this->assertStringContainsString("Lastik uyarısı yanıyor<br />\nKlima sıcak üflüyor", $html);
 		$this->assertStringContainsString('<td>0 %</td>', $html, 'the English format; a language may place the sign first');
 		$this->assertStringContainsString('mhm-legal-doc__refs', $html);
+	}
+
+	/**
+	 * The box sits inside WordPress' own edit form but saves through its own
+	 * request. A field left to that form is checked by the browser on "Update":
+	 * an empty reason, in a hidden tab, stopped the save without a word.
+	 *
+	 * @dataProvider box_states
+	 */
+	public function test_no_field_of_the_box_belongs_to_the_edit_form(bool $pickup_issued): void
+	{
+		if ($pickup_issued) {
+			HandoverAjax::issue($this->booking, HandoverRecord::PICKUP, $this->pickup_fields(), array( 'printed' ), 'pickup-1', false, array( 'agreement' => 'x' ));
+		}
+
+		$fields   = 0;
+		$required = 0;
+		$tags     = new \WP_HTML_Tag_Processor($this->printed());
+		while ($tags->next_tag()) {
+			if (! in_array($tags->get_tag(), array( 'INPUT', 'TEXTAREA', 'SELECT' ), true)) {
+				continue;
+			}
+			++$fields;
+			$required += null === $tags->get_attribute('required') ? 0 : 1;
+			$this->assertSame(HandoverMetaBox::FORM_ID, $tags->get_attribute('form'), (string) $tags->get_attribute('data-field'));
+		}
+
+		$this->assertGreaterThan(10, $fields);
+		$this->assertGreaterThan(0, $required, 'a needed field still says so to a screen reader');
+	}
+
+	/** @return array<string, array{bool}> */
+	public static function box_states(): array
+	{
+		return array(
+			'nothing issued, no agreement copy' => array( false ),
+			'handover issued, correction open'  => array( true ),
+		);
+	}
+
+	public function test_the_form_of_the_box_is_printed_outside_it(): void
+	{
+		$GLOBALS['post'] = get_post($this->booking);
+		ob_start();
+		HandoverMetaBox::print_form();
+		$this->assertStringContainsString('<form id="' . HandoverMetaBox::FORM_ID . '"', (string) ob_get_clean());
+		$this->assertStringNotContainsString('<form', $this->printed());
+
+		$GLOBALS['post'] = self::factory()->post->create_and_get();
+		ob_start();
+		HandoverMetaBox::print_form();
+		$this->assertSame('', (string) ob_get_clean(), 'only on the booking screen');
+		unset($GLOBALS['post']);
 	}
 
 	public function test_drawing_the_box_seals_nothing(): void
