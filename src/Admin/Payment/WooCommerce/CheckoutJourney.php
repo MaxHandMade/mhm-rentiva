@@ -374,9 +374,12 @@ final class CheckoutJourney {
 	}
 
 	/**
-	 * The summary again after every update_checkout, so a payment-type switch
-	 * (ajax_update_payment_type() writes it to the cart) shows or drops the
-	 * deposit rows. The value is the element's outer HTML: checkout.js calls
+	 * The summary and the payment options again after every update_checkout, so
+	 * a payment-type switch (ajax_update_payment_type() writes it to the cart)
+	 * shows or drops the deposit rows, and a repriced line's options carry the
+	 * amounts now charged. The options are for any Rentiva line, a transfer or
+	 * a mixed cart included; the summary for a single rental. A value is
+	 * the element's outer HTML: checkout.js calls
 	 * `$(key).replaceWith(value)`.
 	 *
 	 * @param mixed $fragments WooCommerce's order-review fragments.
@@ -386,6 +389,15 @@ final class CheckoutJourney {
 	{
 		if (! is_array($fragments)) {
 			return $fragments;
+		}
+
+		// Called directly: WooCommerce does not fire
+		// woocommerce_review_order_before_payment in an AJAX request.
+		ob_start();
+		WooCommerceBridge::display_payment_type_field();
+		$options = trim( (string) ob_get_clean());
+		if ('' !== $options) {
+			$fragments['#mhm-booking-payment-type'] = $options;
 		}
 
 		$data = WooCommerceBridge::rental_cart_data();

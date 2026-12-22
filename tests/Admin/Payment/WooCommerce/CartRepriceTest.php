@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Booking\Pricing\PricingCalendar;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
 use MHMRentiva\Admin\Booking\Pricing\PricingUnavailable;
+use MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
@@ -607,6 +608,51 @@ final class CartRepriceTest extends WP_UnitTestCase
 		$this->assert_only_the_deposit_refusal('deposit, then price');
 	}
 
+	// ----------------------------------------------- payment option cards
+
+	public function test_order_review_fragment_redraws_the_payment_options(): void
+	{
+		$this->add_rental();
+		$this->choose_payment('full');
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+
+		$html = $this->payment_fragment();
+		$this->assertStringStartsWith('<div id="mhm-booking-payment-type"', $html, 'The selector is the root element, with nothing before it.');
+		$this->assertStringEndsWith('</div>', $html);
+		$this->assertSame(array( 'deposit' => '900', 'full' => '3000' ), $this->option_amounts($html));
+		$this->assertMatchesRegularExpression('/value="full"\s+checked/', $html);
+	}
+
+	public function test_order_review_fragment_drops_a_late_deposit(): void
+	{
+		$this->add_rental();
+		$this->end_deposits();
+		WC()->cart->calculate_totals();
+
+		$html = $this->payment_fragment();
+		$this->assertSame(array( 'full' => '2000' ), $this->option_amounts($html));
+		$this->assertMatchesRegularExpression('/value="full"\s+checked/', $html);
+	}
+
+	public function test_order_review_fragment_covers_a_transfer(): void
+	{
+		$this->add_rental(30, array( 'booking_type' => 'transfer', 'transfer_origin_id' => 7 ));
+
+		$this->assertSame(array( 'deposit' => '600', 'full' => '2000' ), $this->option_amounts($this->payment_fragment()));
+	}
+
+	public function test_order_review_fragment_absent_without_a_booking(): void
+	{
+		$product = new \WC_Product_Simple();
+		$product->set_name('Sunglasses');
+		$product->set_regular_price('25');
+		$product->save();
+		WC()->cart->add_to_cart($product->get_id(), 1);
+
+		$this->assertSame(array( 'a' => 'b' ), CheckoutJourney::order_review_fragments(array( 'a' => 'b' )));
+	}
+
 	// ------------------------------------------------- full, then deposit
 
 	/**
@@ -850,6 +896,24 @@ final class CartRepriceTest extends WP_UnitTestCase
 		$classic = new \WP_Error();
 		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $classic);
 		$this->assertSame(array( self::DEPOSIT_NOTICE ), $classic->get_error_messages(), $case . ', classic');
+	}
+
+	private function payment_fragment(): string
+	{
+		$fragments = CheckoutJourney::order_review_fragments(array());
+		$this->assertArrayHasKey('#mhm-booking-payment-type', $fragments);
+
+		return $fragments['#mhm-booking-payment-type'];
+	}
+
+	/**
+	 * @return array<string, string> Offered payment type => its amount.
+	 */
+	private function option_amounts(string $html): array
+	{
+		preg_match_all('/value="(deposit|full)".*?data-amount="([^"]*)"/s', $html, $found);
+
+		return array_combine($found[1], $found[2]);
 	}
 
 	/**
