@@ -36,7 +36,7 @@ final class RatingSortHelper {
 	 *
 	 * @var array<string, string>
 	 */
-	private const ORDERBY_META_MAP = array(
+	public const ORDERBY_META_MAP = array(
 		'rating'         => '_mhmrentiva_rating_average',
 		'rating_average' => '_mhmrentiva_rating_average',
 		'rating_count'   => '_mhmrentiva_rating_count',
@@ -74,7 +74,10 @@ final class RatingSortHelper {
 	 * Apply rating-based sort arguments to a WP_Query args array.
 	 *
 	 * Only acts on known rating orderby keys. Non-rating keys pass through untouched
-	 * (title, date, price, featured: apply_field_sort_args()).
+	 * (title, date, price, featured...: apply_field_sort_args()).
+	 *
+	 * A vehicle nobody has reviewed stays in the listing, after the rated ones
+	 * when the order is descending.
 	 *
 	 * Tie-breaking order:
 	 * 1. Primary sort field (meta_value_num)
@@ -102,17 +105,8 @@ final class RatingSortHelper {
 
 		$meta_key = self::ORDERBY_META_MAP[ $orderby ];
 
-		// Named meta query for compound orderby
-		$args['meta_query'] = array_merge(
-			$args['meta_query'] ?? array(),
-			array(
-				'mhmrentiva_rating_sort' => array(
-					'key'     => $meta_key,
-					'type'    => 'NUMERIC',
-					'compare' => 'EXISTS',
-				),
-			)
-		);
+		// DECIMAL: a NUMERIC (SIGNED) cast reads 4.8 and 4.1 as the same 4.
+		$args['meta_query'][] = self::optional_sort_clause( 'mhmrentiva_rating_sort', $meta_key, 'DECIMAL(10,2)' );
 
 		// Compound orderby with tie-breakers
 		$args['orderby'] = array(
@@ -126,9 +120,13 @@ final class RatingSortHelper {
 	}
 
 	/**
-	 * Sort a vehicle listing by price, featured, title or date: the `orderby`
-	 * values the list and the grid document besides the rating ones. Any other
-	 * value passes through untouched.
+	 * Sort a vehicle listing by price, featured, title, date, newest or
+	 * popularity: the `orderby` values the listings offer besides the rating
+	 * ones. Any other value passes through untouched.
+	 *
+	 * Newest and popularity name their own direction, so `order` does not apply:
+	 * the list block's default order is ascending, and "Newest" came out oldest
+	 * first.
 	 *
 	 * A named meta_query clause and a compound orderby, not a top-level
 	 * 'meta_key'. 'date' and 'ID' order the equal vehicles, as above: without
@@ -138,10 +136,7 @@ final class RatingSortHelper {
 	 * vehicle without a price is left out.
 	 *
 	 * Featured: a vehicle whose screen was never saved has no row for it, and is
-	 * as little featured as one that says '0'. An EXISTS clause would drop it
-	 * from the listing, so the NOT EXISTS clause is the one sorted by: it is a
-	 * LEFT JOIN on the key, which holds the value where there is one and NULL
-	 * where there is none.
+	 * as little featured as one that says '0'.
 	 *
 	 * @param array  $args    WP_Query args array (modified by reference).
 	 * @param string $orderby The orderby value from shortcode attributes.
@@ -163,21 +158,42 @@ final class RatingSortHelper {
 			);
 			$args['orderby']                  = array( 'price_sort' => $order ) + $ties;
 		} elseif ( 'featured' === $orderby ) {
-			$args['meta_query'][] = array(
-				'relation'      => 'OR',
-				array(
-					'key'     => MetaKeys::VEHICLE_FEATURED,
-					'compare' => 'EXISTS',
-				),
-				'featured_sort' => array(
-					'key'     => MetaKeys::VEHICLE_FEATURED,
-					'compare' => 'NOT EXISTS',
-				),
-			);
+			$args['meta_query'][] = self::optional_sort_clause( 'featured_sort', MetaKeys::VEHICLE_FEATURED );
 			$args['orderby']      = array( 'featured_sort' => $order ) + $ties;
 		} elseif ( 'title' === $orderby || 'date' === $orderby ) {
 			$args['orderby'] = array( $orderby => $order ) + $ties;
+		} elseif ( 'newest' === $orderby ) {
+			$args['orderby'] = $ties;
+		} elseif ( 'popularity' === $orderby ) {
+			$args['orderby'] = array( 'comment_count' => 'DESC' ) + $ties;
 		}
+	}
+
+	/**
+	 * A meta_query clause to sort by a value some vehicles do not have.
+	 *
+	 * An EXISTS clause would drop those from the listing, so the NOT EXISTS
+	 * clause is the one sorted by: it is a LEFT JOIN on the key, which holds the
+	 * value where there is one and NULL where there is none.
+	 *
+	 * @param string $name     Clause name to use in 'orderby'.
+	 * @param string $meta_key Meta key to sort by.
+	 * @param string $type     Meta type to cast to.
+	 * @return array<int|string, mixed>
+	 */
+	private static function optional_sort_clause( string $name, string $meta_key, string $type = 'CHAR' ): array {
+		return array(
+			'relation' => 'OR',
+			array(
+				'key'     => $meta_key,
+				'compare' => 'EXISTS',
+			),
+			$name      => array(
+				'key'     => $meta_key,
+				'type'    => $type,
+				'compare' => 'NOT EXISTS',
+			),
+		);
 	}
 
 	/**

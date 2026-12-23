@@ -22,6 +22,7 @@ if (! defined('ABSPATH')) {
 
 use MHMRentiva\Admin\Frontend\Shortcodes\Core\AbstractShortcode;
 use MHMRentiva\Admin\Core\MetaKeys;
+use MHMRentiva\Admin\Vehicle\Helpers\RatingSortHelper;
 use MHMRentiva\Admin\Vehicle\PostType\Vehicle as PT_Vehicle;
 use WP_Query;
 
@@ -36,12 +37,14 @@ final class FeaturedVehicles extends AbstractShortcode {
 	private const EMPTY_LIST_TTL = 300;
 
 	/**
-	 * The meta keys that decide whether a vehicle is on a cached list.
+	 * The meta keys that decide whether a vehicle is on a cached list, and where.
 	 */
 	private const LIST_META_KEYS = array(
 		MetaKeys::VEHICLE_FEATURED,
 		MetaKeys::VEHICLE_LIFECYCLE_STATUS,
 		MetaKeys::VEHICLE_STATUS,
+		MetaKeys::VEHICLE_PRICE_PER_DAY,
+		...RatingSortHelper::ORDERBY_META_MAP,
 		...\MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::SERVICE_META_KEYS,
 	);
 
@@ -257,6 +260,10 @@ final class FeaturedVehicles extends AbstractShortcode {
 		} else {
 			// MUST filter by featured meta if no IDs provided.
 			$args['meta_query'][] = \MHMRentiva\Admin\Core\Utilities\MetaQueryHelper::get_featured_meta_query('1');
+			$orderby              = (string) ( $atts['orderby'] ?? 'date' );
+			$order                = (string) ( $atts['order'] ?? 'DESC' );
+			RatingSortHelper::apply_field_sort_args($args, $orderby, $order);
+			RatingSortHelper::apply_sort_args($args, $orderby, $order);
 		}
 
 		// Leave out the given vehicles (the similar-vehicles list drops its own page's vehicle).

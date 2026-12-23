@@ -516,7 +516,7 @@ Müsaitlik uçları `RateLimiter` ile IP başına sınırlanır — varsayılan 
 
 İlk iki uç geçerli bir `X-WP-Nonce` ister (oturum değil); `blocked-dates` nonce istemez.
 
-Bu ad alanındaki diğer rotalar yönetim ekranlarını (pano, fiyat takvimi, müşteriler, iletişim mesajları, kısa kod sayfaları, hakkında) besler ve yönetici düzeyi yetki ister (`manage_options`; müşteriler: `edit_users` / `delete_users`). Rentiva Pro kendi rotalarını ekler (lokasyonlar, bayi ve müşteri hesabı özellikleri).
+Bu ad alanındaki diğer rotalar yönetim ekranlarını (pano, fiyat takvimi, müşteriler, iletişim mesajları, kısa kod sayfaları, hakkında) besler ve yönetici düzeyi yetki ister (`manage_options`; müşteriler: `edit_users` / `delete_users`). MHM Rentiva Pro kendi rotalarını ekler (lokasyonlar, bayi ve müşteri hesabı özellikleri).
 
 ---
 
