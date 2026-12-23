@@ -80,14 +80,17 @@ export function AddButton( { kind, asks, onAdd } ) {
 }
 
 export function ExtensionHeads( { columns } ) {
-	return columns.map( ( { key, header } ) => (
-		<th key={ key } scope="col"><ColumnPart columnKey={ key } render={ () => header } /></th>
+	return columns.map( ( { key, header, numeric } ) => (
+		<th key={ key } scope="col" className={ numeric ? 'mhmui-table__num' : undefined }><ColumnPart columnKey={ key } render={ () => header } /></th>
 	) );
 }
 
+/** What the columns have to say under the table. */
+export const extensionNotes = ( columns ) => columns.map( ( { note } ) => note ).filter( ( note ) => note && typeof note === 'string' );
+
 export function ExtensionCells( { columns, period } ) {
 	return columns.map( ( column ) => (
-		<td key={ column.key } data-label={ headerText( column.header ) }>
+		<td key={ column.key } className={ column.numeric ? 'mhmui-table__num' : undefined } data-label={ headerText( column.header ) }>
 			<div className="mhm-pricing-calendar__cell">
 				<ColumnPart columnKey={ column.key } fallback="—" render={ () => column.render( period ) } />
 			</div>

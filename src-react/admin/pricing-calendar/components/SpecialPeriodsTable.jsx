@@ -2,7 +2,7 @@ import { __, _x } from '@wordpress/i18n';
 import DataTable from '../../../../vendor/mhm/ui-core/src-react/components/DataTable';
 import StatusBadge from '../../../../vendor/mhm/ui-core/src-react/components/StatusBadge';
 import Widget from '../../../../vendor/mhm/ui-core/src-react/components/Widget';
-import { AddButton, CellValue, EmptyState, ExtensionCells, ExtensionHeads, RowActions, shownName } from './PeriodRows';
+import { AddButton, CellValue, EmptyState, ExtensionCells, ExtensionHeads, extensionNotes, RowActions, shownName } from './PeriodRows';
 import { formats, getConfig } from '../format';
 import { isUnsaved } from '../state';
 
@@ -69,7 +69,10 @@ export default function SpecialPeriodsTable( { periods, savedPeriods, errors, co
 						layout="stack"
 						footer={
 							<p className="mhm-pricing-calendar__table-note">
-								{ __( 'Past periods do not affect prices. Bookings already made keep their price; this page does not change them.', 'mhm-rentiva' ) }
+								{ [
+									__( 'Past periods do not affect prices. Bookings already made keep their price; this page does not change them.', 'mhm-rentiva' ),
+									...extensionNotes( columns ),
+								].join( ' ' ) }
 							</p>
 						}
 					>
@@ -78,8 +81,8 @@ export default function SpecialPeriodsTable( { periods, savedPeriods, errors, co
 								<th scope="col">{ __( 'Special period', 'mhm-rentiva' ) }</th>
 								<th scope="col">{ datesLabel }</th>
 								<th scope="col" className="mhmui-table__num">{ multiplierLabel }</th>
-								<th scope="col">{ statusLabel }</th>
 								<ExtensionHeads columns={ columns } />
+								<th scope="col">{ statusLabel }</th>
 								<th scope="col"><span className="screen-reader-text">{ __( 'Actions', 'mhm-rentiva' ) }</span></th>
 							</tr>
 						</thead>
@@ -99,8 +102,8 @@ export default function SpecialPeriodsTable( { periods, savedPeriods, errors, co
 										<td className="mhmui-table__num" data-label={ multiplierLabel }>
 											<CellValue id={ period.id } cell="multiplier" errors={ errors }>{ `×${ number( period.multiplier ) }` }</CellValue>
 										</td>
-										<td data-label={ statusLabel }><StatusBadge tone={ status.tone }>{ status.text }</StatusBadge></td>
 										<ExtensionCells columns={ columns } period={ period } />
+										<td data-label={ statusLabel }><StatusBadge tone={ status.tone }>{ status.text }</StatusBadge></td>
 										<RowActions
 											rows={ rows }
 											index={ index }

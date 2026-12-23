@@ -197,7 +197,6 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 	{
 		$calendar = self::build(
 			array(
-				'mhmrentiva_vehicle_base_price'         => '-1',
 				'mhmrentiva_vehicle_weekend_multiplier' => '150',
 			) + self::seasons(array(
 				'spring' => array( 'months' => array( 3 ), 'multiplier' => 6.0 ),
@@ -208,8 +207,37 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 		);
 
 		$this->assertSame(array( 6.0, 0.05, 0.0, -1.0 ), array_column($calendar['periods'], 'multiplier'));
-		$this->assertSame(-1.0, $calendar['base_multiplier']);
 		$this->assertSame(150.0, $calendar['weekdays']['6']);
+	}
+
+	/**
+	 * The settings screen always held the base between 0.1 and 100; only code
+	 * could store another value. The engine priced zero and less as 1.
+	 *
+	 * @dataProvider base_prices
+	 *
+	 * @param mixed $stored
+	 */
+	public function test_base_multiplier_is_one_the_calendar_page_accepts($stored, float $expected): void
+	{
+		$this->assertSame($expected, self::build(array( 'mhmrentiva_vehicle_base_price' => $stored ))['base_multiplier']);
+	}
+
+	/**
+	 * @return array<string, array{mixed, float}>
+	 */
+	public static function base_prices(): array
+	{
+		return array(
+			'usual'          => array( '1.15', 1.15 ),
+			'lower limit'    => array( '0.1', 0.1 ),
+			'upper limit'    => array( '100', 100.0 ),
+			'zero'           => array( '0', 1.0 ),
+			'negative'       => array( '-1', 1.0 ),
+			'not a number'   => array( 'abc', 1.0 ),
+			'below the range' => array( '0.05', 0.1 ),
+			'above the range' => array( '1000', 100.0 ),
+		);
 	}
 
 	public function test_weekend_above_one_goes_to_sat_sun_else_one(): void

@@ -29,12 +29,16 @@ const NO_ERRORS = { fields: {}, general: [] };
  * Sort a refused draft's errors: what concerns this form, by field. Errors in
  * the rest of the draft are not this form's business; saving tells them.
  *
- * @param {Array}   errors        Result of placeErrors().
- * @param {string}  id            The period in the form.
- * @param {boolean} hasExtensions Whether extension fields of the form were changed.
+ * An extension error that names a period belongs to that one; one that names
+ * none may come from the fields changed here.
+ *
+ * @param {Array}    errors        Result of placeErrors().
+ * @param {string}   id            The period in the form.
+ * @param {string[]} others        Ids of the other periods.
+ * @param {boolean}  hasExtensions Whether extension fields of the form were changed.
  * @return {{fields: Object, general: string[]}|null} Null when the period itself is fine.
  */
-function ownErrors( errors, id, hasExtensions ) {
+function ownErrors( errors, id, others = [], hasExtensions = false ) {
 	const fields = {};
 	for ( const field of FIELDS ) {
 		const messages = messagesAt( errors, `period:${ id }:${ field }` );
@@ -42,8 +46,13 @@ function ownErrors( errors, id, hasExtensions ) {
 			fields[ field ] = messages;
 		}
 	}
+	const isOwnExtension = ( path ) => {
+		const [ root, ...keys ] = path.split( '.' );
+		return root === 'extensions' &&
+			( keys.includes( id ) || ( hasExtensions && ! others.some( ( other ) => keys.includes( other ) ) ) );
+	};
 	const general = errors
-		.filter( ( { path } ) => path === 'periods' || ( hasExtensions && path.startsWith( 'extensions' ) ) )
+		.filter( ( { path } ) => path === 'periods' || isOwnExtension( path ) )
 		.map( ( { message } ) => message );
 	return general.length || Object.keys( fields ).length ? { fields, general } : null;
 }
@@ -55,7 +64,7 @@ function ownErrors( errors, id, hasExtensions ) {
  * @param {string} id
  * @return {{fields: Object, general: string[]}} The form's errors.
  */
-const refusedFields = ( errors, id ) => ( { fields: ownErrors( errors, id, false )?.fields ?? {}, general: [] } );
+const refusedFields = ( errors, id ) => ( { fields: ownErrors( errors, id )?.fields ?? {}, general: [] } );
 
 export function formTitle( kind, isNew ) {
 	if ( kind === 'range' ) {
@@ -213,8 +222,9 @@ export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, erro
 			await pricingApi.preview( { draft: payload( next ), lookup: null } );
 		} catch ( error ) {
 			const fields = errorFields( error );
+			const ids = next.periods.map( ( period ) => period.id );
 			refused = fields
-				? ownErrors( placeErrors( fields, next.periods.map( ( period ) => period.id ) ), id, Object.keys( changes ).length > 0 )
+				? ownErrors( placeErrors( fields, ids ), id, ids.filter( ( other ) => other !== id ), Object.keys( changes ).length > 0 )
 				: { fields: {}, general: [ errorMessage( error ) ] };
 		}
 		if ( ! mounted.current ) {

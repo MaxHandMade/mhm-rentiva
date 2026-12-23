@@ -243,8 +243,10 @@ final class PricingCalendarValidator {
 		if (1 === preg_match('/^tmp_[0-9]+$/D', $sent_id)) {
 			do {
 				$id = 'p_' . bin2hex(random_bytes(4));
-				// Deleted ids stay reserved: data kept elsewhere for a deleted
-				// period must never attach to a new one.
+				// Ids this save deletes stay reserved too: data kept elsewhere for
+				// a deleted period must not attach to a new one. Nothing records
+				// the ids of earlier deletions; an owner removes its data on
+				// mhmrentiva_pricing_calendar_saved.
 			} while (isset($this->stored_periods[ $id ]) || in_array($id, $this->id_map, true));
 
 			$this->id_map[ $sent_id ] = $id;
@@ -490,7 +492,7 @@ final class PricingCalendarValidator {
 	 * A day in the site's language: with the site's date format, or without a
 	 * year for a yearly range.
 	 */
-	private static function display_date(string $kind, string $value): string
+	public static function display_date(string $kind, string $value): string
 	{
 		$is_range = 'range' === $kind;
 		$day      = new \DateTimeImmutable( ( $is_range ? self::LEAP_YEAR . '-' : '' ) . $value, new \DateTimeZone('UTC'));
@@ -523,6 +525,8 @@ final class PricingCalendarValidator {
 		 *
 		 * To refuse the data return a WP_Error; its data may hold
 		 * array( 'fields' => array( array( 'path' => 'extensions.owner.field', 'message' => '...' ) ) ).
+		 * For an error in one period's data, end the path with the period id the
+		 * client sent (a temporary one included): the period's form then shows it.
 		 *
 		 * @param array    $extensions  The stored extensions, by owner.
 		 * @param array    $payload     The client's calendar.

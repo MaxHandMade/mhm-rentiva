@@ -209,6 +209,8 @@ final class DatabaseCleanerAllowlistTest extends WP_UnitTestCase
 		// on the listings the cancellation took down.
 		'_mhmrentiva_vendor_ban_id',
 		'_mhmrentiva_vehicle_unpublished_by_vendor_revoke',
+		// Pro's period prices of a vehicle.
+		'_mhmrentiva_period_overrides',
 		// Pro's child seat add-on: comes pre-ticked on a transfer with
 		// children, and its own note for the customer.
 		'_mhmrentiva_addon_child_seat',

@@ -11,8 +11,10 @@ import { addAction, applyFilters, removeAction } from '@wordpress/hooks';
  * owner's data in the draft. In the form both work on the form's own copy,
  * which enters the draft together with the period.
  *
- * A column is `{ key, header, render( period ), edit( period ) }`. One that
- * lacks a part is left out, and one that throws leaves its place empty.
+ * A column is `{ key, header, render( period ), edit( period ) }`, with
+ * `numeric: true` when its cells hold figures and a string `note` for the text
+ * under the table. One that lacks a part is left out, and one that throws
+ * leaves its place empty.
  *
  * `edit()` also gets a period that is not finished: a new one has a temporary
  * id (`tmp_<n>`), and until they are filled in, an empty name, `null` as its
@@ -45,11 +47,11 @@ export function periodColumns( context ) {
 const reported = new Set();
 
 /**
- * The filter runs on every render; the same failure is logged once.
+ * Columns are built and drawn on every render; the same failure is logged once.
  *
  * @param {Error} error
  */
-function report( error ) {
+export function report( error ) {
 	if ( ! reported.has( String( error ) ) ) {
 		reported.add( String( error ) );
 		// eslint-disable-next-line no-console -- The column's author has to find it.
