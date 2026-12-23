@@ -97,7 +97,7 @@ final class TabRendererRegistry {
 			new BaseSettingsTabRenderer(
 				__( 'Vehicle Management', 'mhm-rentiva' ),
 				'vehicle',
-				__( 'Configure vehicle pricing, display options, and availability settings.', 'mhm-rentiva' ),
+				__( 'Configure vehicle display options and availability settings.', 'mhm-rentiva' ),
 				'\MHMRentiva\Admin\Settings\Groups\VehicleManagementSettings',
 				array( 'mhmrentiva_vehicle_pricing_section', 'mhmrentiva_vehicle_display_section', 'mhmrentiva_vehicle_availability_section', 'mhmrentiva_vehicle_comparison_section' )
 			)
