@@ -712,6 +712,10 @@ final class Plugin {
 		// retries it until its own done flag exists -- at most once per request,
 		// and never before the 4.11.0 body (the method checks both).
 		add_action('admin_init', array( Admin\Booking\Pricing\PricingCalendarMigration::class, 'maybe_run_from_hook' ), 15, 0);
+		// Until that migration has run, the calendar is built from the plugin
+		// settings, once per request: writing them must drop that copy.
+		add_action('update_option_mhmrentiva_settings', array( Admin\Booking\Pricing\PricingCalendarStore::class, 'forget' ), 10, 0);
+		add_action('add_option_mhmrentiva_settings', array( Admin\Booking\Pricing\PricingCalendarStore::class, 'forget' ), 10, 0);
 		// Finishes the 4.5.0 Elementor style id step after the migrator (priority 10)
 		// queued it in the same request; Elementor's managers exist by now.
 		add_action('admin_init', array( Admin\Core\Utilities\ElementorStyleIdMigration::class, 'run_pending_from_hook' ), 20, 0);

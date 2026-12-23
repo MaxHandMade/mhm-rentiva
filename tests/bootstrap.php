@@ -586,11 +586,12 @@ tests_add_filter('muplugins_loaded', function () {
 		// start_transaction() sends 'START TRANSACTION;' with the semicolon,
 		// tear_down() 'ROLLBACK') and the plugin's lock helpers'.
 		//
-		// Nothing drops it when the legacy settings change: production does
-		// not either (PricingCalendarSettingsWriteTest pins that), so a test
-		// states the calendar it prices against (PricingCalendarFixture) and a
-		// test that changes the legacy settings mid-test forgets the store
-		// itself, as the settings save must (K3 PR 3).
+		// Production also drops it when the legacy settings are written (the
+		// option hooks in Plugin::initialize_system_services(), pinned by
+		// PricingCalendarSettingsWriteTest). Those hooks are not registered
+		// here, so a test states the calendar it prices against
+		// (PricingCalendarFixture), and one that changes the legacy settings
+		// mid-test forgets the store itself.
 		add_filter(
 			'query',
 			static function ($query) {
