@@ -19,7 +19,7 @@
 ![PHP](https://img.shields.io/badge/PHP-8.1%2B-purple.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0%2B-green.svg)
 
-**WordPress için profesyonel araç kiralama yönetim sistemi.** Araç kiralama, rezervasyon, ödeme, müşteri yönetimi ve kapsamlı raporlama için eksiksiz, kurumsal düzeyde bir çözüm. WordPress en iyi uygulamalarıyla geliştirilmiş, tam uluslararasılaştırma desteği ile küresel pazarlara hazır.
+**WordPress için araç kiralama yönetimi.** Filonuzu, müsaitliği, rezervasyonları ve müşterileri WordPress yönetim panelinden yönetin; ön yüzdeki ödemeleri WooCommerce alır, böylece mevcut ödeme yöntemleriniz çalışmaya devam eder. WordPress en iyi uygulamalarıyla geliştirildi, altı dilde çevirisiyle gelir.
 
 Aşağıdaki **Lite** sütununda yer alan her şey eksiksiz çalışır: araç, rezervasyon veya ilan sınırı, özellik sayacı ya da kilitli ekran yoktur.
 
@@ -124,7 +124,7 @@ MHM Rentiva, araç kiralama işletmeleri için tasarlanmış kapsamlı bir WordP
   - Araç başına bir günlük fiyat; sezonlar, özel dönemler ve haftanın günleri bunu değiştirir (bkz. Fiyat Takvimi)
   - Araç özellikleri (marka, model, yıl, yakıt tipi, şanzıman, vb.)
   - Özellik ve ekipman listeleri
-  - Depozito ayarları (sabit veya yüzde)
+  - Depozito oranı (toplamın yüzdesi)
   - Müsaitlik durumu
   - Öne çıkan araç seçeneği
 - **Arama ve Filtreleme**: Kategori, durum ve fiyat aralığına göre gelişmiş filtreleme
@@ -516,7 +516,7 @@ Müsaitlik uçları `RateLimiter` ile IP başına sınırlanır — varsayılan 
 
 İlk iki uç geçerli bir `X-WP-Nonce` ister (oturum değil); `blocked-dates` nonce istemez.
 
-Bu ad alanındaki diğer rotalar yönetim ekranlarını (pano, müşteriler, iletişim mesajları, kısa kod sayfaları, hakkında) besler ve yönetici düzeyi yetki ister (`manage_options`; müşteriler: `edit_users` / `delete_users`). Rentiva Pro kendi rotalarını ekler (lokasyonlar, bayi ve müşteri hesabı özellikleri).
+Bu ad alanındaki diğer rotalar yönetim ekranlarını (pano, fiyat takvimi, müşteriler, iletişim mesajları, kısa kod sayfaları, hakkında) besler ve yönetici düzeyi yetki ister (`manage_options`; müşteriler: `edit_users` / `delete_users`). Rentiva Pro kendi rotalarını ekler (lokasyonlar, bayi ve müşteri hesabı özellikleri).
 
 ---
 
