@@ -623,6 +623,7 @@ src/Admin/PostTypes/Maintenance/AutoComplete.php
 src/Admin/PostTypes/Maintenance/EmailLogRetention.php
 src/Admin/PostTypes/Maintenance/LogRetention.php
 src/Admin/PostTypes/Utilities/ClientUtilities.php
+src/Admin/PricingCalendar/PricingCalendarValidator.php
 src/Admin/Privacy/AccountPersonalData.php
 src/Admin/Privacy/AppLogPersonalData.php
 src/Admin/Privacy/BookingAnonymizer.php
