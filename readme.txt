@@ -222,6 +222,7 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 * Changed: a rental waiting in the cart moves to the current price. If the total changed, the order is refused once so that the customer sees the new total before paying.
 * Fixed: after a declined payment the customer can try again, or switch between deposit and full payment, without being blocked by their own first attempt.
 * Fixed: a rental paid in full keeps no leftover deposit; a failed order no longer changes a rental under way or removes a payment recorded by hand; the vehicle list sorts by price and by featured as documented.
+* Fixed: on WordPress 7.2 the database step could stop one request with a fatal error when it wrote to the log.
 
 = 6.6.3 =
 * MHM Rentiva Pro needs no update: Pro 6.8.1 works with this release. No database step runs on this update.

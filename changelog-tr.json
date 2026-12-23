@@ -20,6 +20,7 @@
       "Düzeltildi: tamamı ödenen kiralama rezervasyonda, sözleşmede ve rezervasyon ekranında artık kapora kalıntısı olmadan kaydedilir.",
       "Düzeltildi: sipariş başarısız olduğunda ya da beklemeye alındığında süren kiralama durumunu korur, iptal edilmiş rezervasyon iptal kalır ve elle kaydedilmiş ödeme silinmez.",
       "Düzeltildi: [rentiva_vehicles_list] orderby=\"price\" ve orderby=\"featured\" ile belgelendiği gibi sıralar; öne çıkanlara göre sıralama listede ve ızgarada artık araç gizlemez. Seçilen sıralamada eşit olan araçlar sonuç sayfaları arasında aynı sırada kalır.",
+      "Düzeltildi: WordPress 7.2'de güncellemenin veritabanı adımı günlüğe satır yazdığında bir istek ölümcül hatayla durabiliyordu. Satır artık aynı istekte daha sonra yazılır.",
       "Düzeltildi: aynı veritabanı sunucusundaki iki site artık birbirinin rezervasyon kilidini beklemez.",
       "Geliştiriciler: yeni filtreler mhmrentiva_pricing_rule_for_date ve mhmrentiva_min_rental_days; yöneticiler için REST yolları mhm-rentiva/v1/pricing-calendar (GET, PUT), /pricing-calendar/preview ve /pricing-calendar/welcome-dismiss. Arama sonuçlarının ve ızgaranın araç sorguları orderby değerini dizi olarak verir."
     ]

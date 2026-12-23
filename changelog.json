@@ -20,6 +20,7 @@
       "Fixed: a rental paid in full is recorded without a leftover deposit on the booking, in the agreement and on the booking screen.",
       "Fixed: when an order fails or goes on hold, a rental under way keeps its status, a cancelled booking stays cancelled and a payment recorded by hand is kept.",
       "Fixed: [rentiva_vehicles_list] sorts by orderby=\"price\" and orderby=\"featured\" as documented, and sorting by featured no longer hides vehicles in the list and the grid. Vehicles that are equal in the chosen sort keep one order across result pages.",
+      "Fixed: on WordPress 7.2, the update could stop one request with a fatal error when its database step wrote a line to the log. The line is now written later in the same request.",
       "Fixed: two sites on one database server no longer wait for each other's booking lock.",
       "Developers: new filters mhmrentiva_pricing_rule_for_date and mhmrentiva_min_rental_days; REST routes mhm-rentiva/v1/pricing-calendar (GET, PUT), /pricing-calendar/preview and /pricing-calendar/welcome-dismiss for administrators. The vehicle queries of the search results and the grid pass orderby as an array."
     ]
