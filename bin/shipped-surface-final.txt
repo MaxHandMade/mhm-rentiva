@@ -193,6 +193,10 @@ build/admin/dashboard-rtl.css
 build/admin/dashboard.asset.php
 build/admin/dashboard.css
 build/admin/dashboard.js
+build/admin/pricing-calendar-rtl.css
+build/admin/pricing-calendar.asset.php
+build/admin/pricing-calendar.css
+build/admin/pricing-calendar.js
 build/admin/shortcode-pages-rtl.css
 build/admin/shortcode-pages.asset.php
 build/admin/shortcode-pages.css
@@ -351,6 +355,7 @@ src-react/admin/about/about.css
 src-react/admin/contact-messages/contact-messages.css
 src-react/admin/customers/customers.css
 src-react/admin/dashboard/dashboard.css
+src-react/admin/pricing-calendar/pricing-calendar.css
 src-react/admin/shortcode-pages/shortcode-pages.css
 src-react/shared/admin.css
 src/Admin/About/About.php
