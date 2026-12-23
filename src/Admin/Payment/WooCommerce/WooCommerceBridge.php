@@ -943,10 +943,14 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	private static bool $unpriceable_notice_added = false;
 
 	/**
-	 * The last repricing of this request could not read the calendar for a
-	 * rental line. Only a repricing changes it: every validation refuses.
+	 * The carts whose own last repricing in this request could not read the
+	 * calendar for a rental line. Only that cart's repricing changes its entry:
+	 * every validation of it refuses. Weak keys: one request may total several
+	 * carts, and a cart that is gone must not pass its state to a later object.
+	 *
+	 * @var \WeakMap<\WC_Cart, true>|null
 	 */
-	private static bool $rental_price_unavailable = false;
+	private static ?\WeakMap $unreadable_price_carts = null;
 
 	/**
 	 * Forget everything this class remembers for one request: the cart and
@@ -959,7 +963,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	{
 		self::$rental_price_notice_added = false;
 		self::$unpriceable_notice_added  = false;
-		self::$rental_price_unavailable  = false;
+		self::$unreadable_price_carts    = null;
 		self::$unlocked_outcome          = array();
 		self::$pay_page_refused          = 0;
 		self::$cod_was_the_only_gateway  = false;
@@ -997,7 +1001,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return;
 		}
 
-		self::$rental_price_unavailable = false;
+		self::$unreadable_price_carts ??= new \WeakMap();
+		unset(self::$unreadable_price_carts[ $cart ]);
 
 		$changed = false;
 		foreach ($cart->get_cart() as $key => $cart_item) {
@@ -1027,7 +1032,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					: array();
 			} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
 				$e->report('cart_reprice', array( 'vehicle_id' => $vehicle_id ));
-				self::$rental_price_unavailable = true;
+				self::$unreadable_price_carts[ $cart ] = true;
 				continue;
 			}
 			// No price at all now (the daily price is gone, the snapshot's
@@ -1292,12 +1297,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	private static function refuse_unconfirmed_rental_price(\WP_Error $errors, $cart, bool $classic): bool
 	{
-		if (self::$rental_price_unavailable) {
-			$errors->add('mhmrentiva_price_unavailable', \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message());
-		}
-
 		if (! $cart instanceof \WC_Cart) {
 			return false;
+		}
+
+		if (isset(self::$unreadable_price_carts[ $cart ])) {
+			$errors->add('mhmrentiva_price_unavailable', \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message());
 		}
 
 		foreach (self::unpriceable_line_messages($cart) as $message) {

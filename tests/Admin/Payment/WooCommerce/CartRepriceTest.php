@@ -15,7 +15,6 @@ use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use MHMRentiva\Tests\Support\WooCommerceOptionSandbox;
-use ReflectionProperty;
 use WP_UnitTestCase;
 
 /**
@@ -413,6 +412,58 @@ final class CartRepriceTest extends WP_UnitTestCase
 		$errors = new \WP_Error();
 		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
 		$this->assertSame(array(), $errors->get_error_codes(), 'The price was read again: nothing to refuse.');
+	}
+
+	/**
+	 * Another plugin may total carts of its own in the same request: only a
+	 * cart's own repricing says whether its price could be read.
+	 */
+	public function test_another_cart_does_not_end_the_unreadable_calendar_refusal(): void
+	{
+		$this->add_rental();
+		$other = clone WC()->cart;
+		$empty = new \WC_Cart();
+		$good  = $this->break_calendar();
+		WC()->cart->calculate_totals();
+		$this->assertContains('mhmrentiva_price_unavailable', $this->validation_codes());
+
+		// A cart without a rental, then a copy that can read the calendar again.
+		$empty->calculate_totals();
+		$this->assertContains('mhmrentiva_price_unavailable', $this->validation_codes(), 'An empty cart says nothing of the customer\'s.');
+		$this->repair_calendar($good);
+		$other->calculate_totals();
+		$this->assertContains('mhmrentiva_price_unavailable', $this->validation_codes(), 'Nor does a copy that was priced.');
+
+		WC()->cart->calculate_totals();
+		$this->assertSame(array(), $this->validation_codes(), 'Its own repricing ends the refusal.');
+	}
+
+	public function test_another_carts_unreadable_calendar_does_not_refuse_the_customer(): void
+	{
+		$this->add_rental();
+		WC()->cart->calculate_totals();
+		$other = clone WC()->cart;
+		$good  = $this->break_calendar();
+		$other->calculate_totals();
+
+		$this->assertSame(array(), $this->validation_codes(), 'The customer\'s own cart was priced.');
+		$errors = new \WP_Error();
+		WooCommerceBridge::store_api_cart_errors($errors, $other);
+		$this->assertContains('mhmrentiva_price_unavailable', $errors->get_error_codes(), 'The other one was not.');
+
+		// A cart made after that one is gone starts clean, whatever its object id.
+		$gone = \WeakReference::create($other);
+		unset($other);
+		gc_collect_cycles();
+		$this->assertNull($gone->get(), 'Nothing keeps a finished cart alive.');
+		$this->repair_calendar($good);
+		for ($i = 0; $i < 5; $i++) {
+			$next   = new \WC_Cart();
+			$errors = new \WP_Error();
+			WooCommerceBridge::store_api_cart_errors($errors, $next);
+			$this->assertNotContains('mhmrentiva_price_unavailable', $errors->get_error_codes());
+			unset($next);
+		}
 	}
 
 	/**
@@ -1227,6 +1278,42 @@ final class CartRepriceTest extends WP_UnitTestCase
 		return $errors;
 	}
 
+	/**
+	 * The stored calendar can no longer be read.
+	 *
+	 * @return string What was stored, for repair_calendar().
+	 */
+	private function break_calendar(): string
+	{
+		global $wpdb;
+		$stored = (string) $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", PricingCalendarStore::OPTION));
+		$this->repair_calendar('not a calendar');
+
+		return $stored;
+	}
+
+	private function repair_calendar(string $stored): void
+	{
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Test fixture: a raw row update_option() would serialize.
+		$wpdb->update($wpdb->options, array( 'option_value' => $stored ), array( 'option_name' => PricingCalendarStore::OPTION ));
+		PricingCalendarStore::forget();
+		PricingCalendar::reset_request_state();
+	}
+
+	/**
+	 * What a classic validation of the customer's cart refuses.
+	 *
+	 * @return list<string|int>
+	 */
+	private function validation_codes(): array
+	{
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+
+		return $errors->get_error_codes();
+	}
+
 	private function raise_prices(float $base): void
 	{
 		$calendar                    = PricingCalendarFixture::neutral();
@@ -1471,12 +1558,6 @@ final class CartRepriceTest extends WP_UnitTestCase
 
 	private function forget_request_flags(): void
 	{
-		foreach (array( 'rental_price_notice_added', 'rental_price_unavailable', 'unpriceable_notice_added' ) as $name) {
-			if (property_exists(WooCommerceBridge::class, $name)) {
-				$flag = new ReflectionProperty(WooCommerceBridge::class, $name);
-				$flag->setAccessible(true);
-				$flag->setValue(null, false);
-			}
-		}
+		WooCommerceBridge::reset_request_state();
 	}
 }
