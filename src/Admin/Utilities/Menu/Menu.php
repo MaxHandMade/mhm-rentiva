@@ -21,6 +21,7 @@ final class Menu {
 		// Register page hooks (Internal registration logic, without add_submenu_page)
 		\MHMRentiva\Admin\Customers\CustomersPage::register();
 		\MHMRentiva\Admin\ContactMessages\ContactMessagesPage::register();
+		\MHMRentiva\Admin\PricingCalendar\PricingCalendarPage::register();
 		\MHMRentiva\Admin\Utilities\Dashboard\DashboardPage::register();
 	}
 
@@ -83,6 +84,15 @@ final class Menu {
 			'manage_options',
 			'vehicle-settings',
 			array( new \MHMRentiva\Admin\Vehicle\Settings\VehicleSettings(), 'render_settings_page' )
+		);
+
+		add_submenu_page(
+			'mhm-rentiva',
+			\MHMRentiva\Admin\PricingCalendar\PricingCalendarPage::title(),
+			\MHMRentiva\Admin\PricingCalendar\PricingCalendarPage::title(),
+			'manage_options',
+			\MHMRentiva\Admin\PricingCalendar\PricingCalendarPage::SLUG,
+			array( new \MHMRentiva\Admin\PricingCalendar\PricingCalendarPage(), 'render' )
 		);
 
 		// 3. Bookings

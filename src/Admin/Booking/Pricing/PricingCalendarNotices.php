@@ -7,6 +7,8 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
+use MHMRentiva\Admin\PricingCalendar\PricingCalendarPage;
+
 /**
  * The admin notices of the pricing calendar: one that stays while the
  * calendar cannot be read, and the two one-shot ones of the migration.
@@ -21,9 +23,6 @@ if (! defined('ABSPATH')) {
  * absent, so a later rebuild does not bring a shown notice back.
  */
 final class PricingCalendarNotices {
-
-	/** The admin page that shows and repairs the calendar. */
-	public const PAGE_SLUG = 'mhm-rentiva-pricing-calendar';
 
 	public static function register(): void
 	{
@@ -60,7 +59,7 @@ final class PricingCalendarNotices {
 		printf(
 			'<div class="notice notice-error"><p>%1$s <a href="%2$s">%3$s</a></p></div>',
 			esc_html__('The pricing calendar cannot be read, so prices cannot be calculated and bookings are stopped.', 'mhm-rentiva'),
-			esc_url(admin_url('admin.php?page=' . self::PAGE_SLUG)),
+			esc_url(admin_url('admin.php?page=' . PricingCalendarPage::SLUG)),
 			esc_html__('Open the pricing calendar', 'mhm-rentiva')
 		);
 	}
