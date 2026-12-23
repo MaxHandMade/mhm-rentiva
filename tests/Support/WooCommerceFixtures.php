@@ -60,6 +60,21 @@ trait WooCommerceFixtures
 	}
 
 	/**
+	 * What WooCommerce collects of the customer's cart inside POST
+	 * /wc/store/v1/checkout, the Store API request that places the order.
+	 */
+	protected function store_api_checkout_errors(): \WP_Error
+	{
+		$request = new \WP_REST_Request('POST', '/wc/store/v1/checkout');
+		$errors  = new \WP_Error();
+		WooCommerceBridge::enter_store_checkout(null, array(), $request);
+		WooCommerceBridge::store_api_cart_errors($errors, WC()->cart);
+		WooCommerceBridge::leave_store_checkout(null, array(), $request);
+
+		return $errors;
+	}
+
+	/**
 	 * A paid WooCommerce order, bound to a booking in both directions.
 	 *
 	 * Both directions are load-bearing, not redundant:

@@ -992,7 +992,11 @@ abstract class AbstractShortcode {
 	 * A price change (the pricing calendar, a vehicle's own period prices)
 	 * is not part of the HTML cache key (get_cache_key()), so the saver calls
 	 * this: each shortcode's version stamp is deleted and its old entries
-	 * expire unread. A registered class that is not an AbstractShortcode
+	 * expire unread. The stamp goes whatever this request's own cache
+	 * conditions are: cleanup() asks those, and for the logged-in manager who
+	 * saves a price they say "no cache" while visitors are served one.
+	 *
+	 * A registered class that is not an AbstractShortcode
 	 * (Account\UserDashboard) has no cleanup() and caches nothing here; it is
 	 * skipped.
 	 */
@@ -1001,6 +1005,7 @@ abstract class AbstractShortcode {
 		foreach (\MHMRentiva\Admin\Core\ShortcodeServiceProvider::registered_classes() as $class) {
 			if (is_subclass_of($class, self::class)) {
 				$class::cleanup();
+				delete_transient('mhmrentiva_rv_cache_v_' . $class::get_shortcode_tag());
 			}
 		}
 	}

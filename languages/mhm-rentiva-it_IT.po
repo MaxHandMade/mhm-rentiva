@@ -198,6 +198,7 @@ msgid "Total Customers:"
 msgstr "Clienti totali:"
 
 #: src/Admin/About/Tabs/GeneralTab.php:267 src/Admin/Frontend/Widgets/Elementor/MyFavoritesWidget.php:95 src/Admin/Privacy/BookingExporter.php:104 src/Admin/Privacy/ContactPersonalData.php:188 templates/admin/partials/booking-popup.php:56 assets/blocks/my-favorites/index.js:49
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:285
 msgid "Name"
 msgstr "Nome"
 
@@ -665,6 +666,7 @@ msgid "Inactive"
 msgstr "Inattivo"
 
 #: src/Admin/Addons/AddonScreen.php:110 src/Admin/Core/AssetManager.php:1525
+#: src-react/admin/pricing-calendar/components/CalendarScreen.jsx:32
 msgid "Saving…"
 msgstr "Salvataggio in corso…"
 
@@ -792,6 +794,8 @@ msgid "Deactivate"
 msgstr "Disattiva"
 
 #: src/Admin/Addons/AddonScreen.php:766 src/Admin/Addons/AddonScreen.php:1057 src/Admin/Core/AssetManager.php:1212 src/Admin/Core/AssetManager.php:1337 src/Admin/Core/AssetManager.php:1651 templates/partials/rvs/review-card.php:81 templates/partials/rvs/review-delete-dialog.php:25
+#: src-react/admin/pricing-calendar/components/PeriodRows.jsx:133
+#: src-react/admin/pricing-calendar/components/PeriodRows.jsx:140
 msgid "Delete"
 msgstr "Elimina"
 
@@ -817,11 +821,13 @@ msgstr[0] "prenotazione"
 msgstr[1] "prenotazioni"
 
 #: src/Admin/Addons/AddonScreen.php:1047 src/Admin/Core/AssetManager.php:1652 src/Admin/Customers/CustomersPage.php:447 src/Admin/Setup/SetupWizard.php:297 src/Admin/Vehicle/ListTable/VehicleColumns.php:971 templates/partials/rvs/review-card.php:78 src-react/admin/shortcode-pages/components/ShortcodeRow.jsx:48
+#: src-react/admin/pricing-calendar/components/PeriodRows.jsx:123
 msgid "Edit"
 msgstr "Modifica"
 
 #. translators: %s: name of the additional service.
 #: src/Admin/Addons/AddonScreen.php:1056
+#: src-react/admin/pricing-calendar/components/PeriodRows.jsx:136
 #, php-format
 msgid "Delete %s"
 msgstr "Elimina %s"
@@ -1363,6 +1369,7 @@ msgid "Vehicle"
 msgstr "Veicolo"
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:278 templates/partials/rvs/account-bookings.php:56
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:47
 msgid "Dates"
 msgstr "Date"
 
@@ -1383,6 +1390,7 @@ msgid "Payment"
 msgstr "Pagamento"
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:283 src/Admin/Booking/Meta/BookingEditMetaBox.php:314 src/Admin/Booking/Meta/BookingMeta.php:382 src/Admin/Booking/Meta/ManualBookingMetaBox.php:723 src/Admin/Privacy/BookingExporter.php:100 src/Admin/Setup/SetupWizard.php:235 src/Admin/Setup/SetupWizard.php:277 src/Admin/Setup/SetupWizard.php:546 src/Admin/Utilities/ListTable/LogColumns.php:76 src/Admin/Utilities/ListTable/LogColumns.php:145 templates/account/payment-history.php:72 templates/partials/rvs/account-bookings.php:58 src-react/admin/contact-messages/components/ContactTable.jsx:68 src-react/admin/customers/components/CustomerTable.jsx:82 src-react/admin/dashboard/components/RecentBookings.jsx:65 src-react/admin/shortcode-pages/components/ShortcodeTable.jsx:15
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:49
 msgid "Status"
 msgstr "Stato"
 
@@ -1597,6 +1605,8 @@ msgid "Reopen this booking and keep the payment that arrived after the cancellat
 msgstr "Riaprire questa prenotazione e mantenere il pagamento arrivato dopo l'annullamento?"
 
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:122 src/Admin/Core/AssetManager.php:1223
+#: src-react/admin/pricing-calendar/components/SaveNotice.jsx:42
+#: src-react/admin/pricing-calendar/components/WelcomeNotice.jsx:7
 msgid "Dismiss this notice"
 msgstr "Ignora questo avviso"
 
@@ -2877,6 +2887,7 @@ msgid "Comparison page not configured"
 msgstr "Pagina di confronto non configurata"
 
 #: src/Admin/Core/AssetManager.php:683 src/Admin/Frontend/Shortcodes/AvailabilityCalendar.php:93 src/Admin/Frontend/Shortcodes/VehicleComparison.php:133 src/Admin/Frontend/Shortcodes/VehicleDetails.php:306
+#: src-react/admin/pricing-calendar/state.js:241
 msgid "Something went wrong. Please try again."
 msgstr "Si è verificato un problema. Riprova."
 
@@ -2993,6 +3004,10 @@ msgid "Are you sure?"
 msgstr "Sei sicuro?"
 
 #: src/Admin/Core/AssetManager.php:1210 src/Admin/Core/AssetManager.php:1484 src/Admin/Core/AssetManager.php:1648 src/Admin/Customers/AddCustomerPage.php:176 src/Admin/Customers/CustomersPage.php:580 src/Admin/Emails/Core/EmailTemplates.php:571 templates/account/account-details.php:189 templates/shortcodes/vehicle-rating-form.php:168 src-react/admin/contact-messages/components/ContactBulkBar.jsx:20 src-react/admin/contact-messages/ContactMessageDetail.jsx:214 src-react/admin/contact-messages/ContactMessageDetail.jsx:255 src-react/admin/shortcode-pages/components/ConfirmModal.jsx:32
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:333
+#: src-react/admin/pricing-calendar/components/PeriodRows.jsx:61
+#: src-react/admin/pricing-calendar/components/PeriodRows.jsx:141
+#: src-react/admin/pricing-calendar/components/SaveNotice.jsx:29
 msgid "Cancel"
 msgstr "Annulla"
 
@@ -3942,6 +3957,7 @@ msgstr "Aggiungi nuovo %s"
 #. translators: %s placeholder.
 #. translators: %s: Post type singular name
 #: src/Admin/Core/PostTypes/AbstractPostType.php:100 src/Admin/Core/PostTypes/AbstractPostType.php:222
+#: src-react/admin/pricing-calendar/components/PeriodRows.jsx:126
 #, php-format
 msgid "Edit %s"
 msgstr "Modifica %s"
@@ -5089,6 +5105,7 @@ msgid "Subject:"
 msgstr "Oggetto:"
 
 #: src/Admin/Emails/Core/EmailTemplates.php:576 src/Admin/Emails/Templates/EmailPreview.php:58 src/Admin/Settings/Groups/FrontendColorsSection.php:109
+#: src-react/admin/pricing-calendar/components/PreviewStrip.jsx:51
 msgid "Preview"
 msgstr "Anteprima"
 
@@ -5580,6 +5597,7 @@ msgid "You can add vehicles to favorites using the heart icon."
 msgstr "Puoi aggiungere veicoli ai preferiti con l'icona a forma di cuore."
 
 #: src/Admin/Frontend/Account/AccountController.php:471 templates/account/account-details.php:186 templates/admin/settings-page.php:76
+#: src-react/admin/pricing-calendar/components/CalendarScreen.jsx:32
 msgid "Save Changes"
 msgstr "Salva le modifiche"
 
@@ -7278,6 +7296,8 @@ msgstr "%1$s · %2$s"
 
 #. translators: 1: a results section's heading, e.g. "Booked for these dates"; 2: number of vehicles in it, e.g. "1 vehicle".
 #: src/Admin/Frontend/Shortcodes/SearchResults.php:1983
+#: src-react/admin/pricing-calendar/components/CalendarScreen.jsx:57
+#: src-react/admin/pricing-calendar/components/PreviewStrip.jsx:75
 #, php-format
 msgid "%1$s: %2$s"
 msgstr "%1$s: %2$s"
@@ -11312,45 +11332,9 @@ msgstr "vehicle"
 msgid "Vehicle Pricing Settings"
 msgstr "Impostazioni prezzi dei veicoli"
 
-#: src/Admin/Settings/Groups/VehicleManagementSettings.php:100
-msgid "Configure vehicle pricing rules, multipliers, and tax settings."
-msgstr "Configura le regole di prezzo, i moltiplicatori e le impostazioni fiscali dei veicoli."
-
-#: src/Admin/Settings/Groups/VehicleManagementSettings.php:107
-msgid "Base Price Multiplier"
-msgstr "Moltiplicatore del prezzo base"
-
-#: src/Admin/Settings/Groups/VehicleManagementSettings.php:110
-msgid "Base price multiplier for all vehicles (1.0 = normal price)"
-msgstr "Moltiplicatore del prezzo base per tutti i veicoli (1.0 = prezzo normale)"
-
-#: src/Admin/Settings/Groups/VehicleManagementSettings.php:117
-msgid "Weekend Price Multiplier"
-msgstr "Moltiplicatore del prezzo nel weekend"
-
-#: src/Admin/Settings/Groups/VehicleManagementSettings.php:120
-msgid "Weekend price multiplier (1.2 = 20% increase)"
-msgstr "Moltiplicatore del prezzo nel weekend (1.2 = aumento del 20%)"
-
-#: src/Admin/Settings/Groups/VehicleManagementSettings.php:140
-msgid "Enable Seasonal Pricing Multipliers"
-msgstr "Abilita i moltiplicatori di prezzo stagionali"
-
-#: src/Admin/Settings/Groups/VehicleManagementSettings.php:141
-msgid "Apply the seasonal multipliers below to booking prices. Leave unchecked to keep prices unaffected by season."
-msgstr "Applica i moltiplicatori stagionali qui sotto ai prezzi delle prenotazioni. Lascia deselezionato per non far influire la stagione sui prezzi."
-
-#: src/Admin/Settings/Groups/VehicleManagementSettings.php:153
-msgid "Seasonal Pricing"
-msgstr "Prezzi stagionali"
-
 #: src/Admin/Settings/Groups/VehicleManagementSettings.php:162
 msgid "Vehicle Availability Settings"
 msgstr "Impostazioni disponibilità veicoli"
-
-#: src/Admin/Settings/Groups/VehicleManagementSettings.php:163
-msgid "Configure vehicle availability rules and booking restrictions."
-msgstr "Configura le regole di disponibilità dei veicoli e le restrizioni sulle prenotazioni."
 
 #: src/Admin/Settings/Groups/VehicleManagementSettings.php:170 src/Admin/Setup/SetupWizard.php:511
 msgid "Minimum Rental Days"
@@ -11393,6 +11377,9 @@ msgid "This location will be used as a fallback if a vehicle has no specific loc
 msgstr "Questa sede verrà usata come riserva se un veicolo non ha una sede specifica e il suo proprietario (venditore) non ha impostato una sede predefinita."
 
 #: src/Admin/Settings/Groups/VehicleManagementSettings.php:298
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:305
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:84
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:48
 msgid "Multiplier"
 msgstr "Moltiplicatore"
 
@@ -11500,10 +11487,6 @@ msgstr "Vuoi davvero reimpostare questa scheda? L'operazione non può essere ann
 msgid "Vehicle Management"
 msgstr "Gestione veicoli"
 
-#: src/Admin/Settings/View/TabRendererRegistry.php:100
-msgid "Configure vehicle pricing, display options, and availability settings."
-msgstr "Configura prezzi dei veicoli, opzioni di visualizzazione e impostazioni di disponibilità."
-
 #: src/Admin/Settings/View/TabRendererRegistry.php:112
 msgid "Booking Management"
 msgstr "Gestione prenotazioni"
@@ -11605,6 +11588,8 @@ msgid "Next Execution"
 msgstr "Prossima esecuzione"
 
 #: src/Admin/Settings/View/Tabs/CronMonitorRenderer.php:108 src-react/admin/contact-messages/components/ContactTable.jsx:70 src-react/admin/shortcode-pages/components/ShortcodeTable.jsx:16
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:110
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:83
 msgid "Actions"
 msgstr "Azioni"
 
@@ -15523,6 +15508,7 @@ msgid "Yes, delete"
 msgstr "Sì, elimina"
 
 #: src-react/admin/contact-messages/components/ContactBulkBar.jsx:21 src-react/admin/contact-messages/ContactMessageDetail.jsx:215 src-react/admin/contact-messages/ContactMessageDetail.jsx:256
+#: src-react/admin/pricing-calendar/components/PeriodRows.jsx:142
 msgid "Deleting…"
 msgstr "Eliminazione in corso…"
 
@@ -15866,6 +15852,9 @@ msgid "Select a customer to see the details"
 msgstr "Seleziona un cliente per vederne i dettagli"
 
 #: src-react/admin/customers/components/CustomerPanel.jsx:119 src-react/admin/customers/CustomersPage.jsx:139
+#: src-react/admin/pricing-calendar/components/PeriodRows.jsx:62
+#: src-react/admin/pricing-calendar/components/PreviewStrip.jsx:62
+#: src-react/admin/pricing-calendar/components/SaveNotice.jsx:30
 msgid "Loading…"
 msgstr "Caricamento in corso…"
 
@@ -17754,3 +17743,665 @@ msgstr "L'acconto per questa prenotazione non può più essere pagato: non resta
 #, php-format
 msgid "The payment failed. Booking #%1$d keeps its status (%2$s). Check whether a payment is still due."
 msgstr "Il pagamento non è riuscito. La prenotazione #%1$d mantiene il suo stato (%2$s). Verifica se resta un pagamento da ricevere."
+
+#: src/Admin/Booking/Pricing/PricingCalendarNotices.php:61
+msgid "The pricing calendar cannot be read, so prices cannot be calculated and bookings are stopped."
+msgstr "Impossibile leggere il calendario dei prezzi, quindi i prezzi non possono essere calcolati e le prenotazioni sono sospese."
+
+#: src/Admin/Booking/Pricing/PricingCalendarNotices.php:63
+msgid "Open the pricing calendar"
+msgstr "Apri il calendario dei prezzi"
+
+#: src/Admin/PricingCalendar/PricingCalendarPage.php:33
+msgid "Pricing calendar"
+msgstr "Calendario dei prezzi"
+
+#: src/Admin/PricingCalendar/PricingCalendarPreview.php:118
+#: src-react/admin/pricing-calendar/preview.js:39
+msgid "Price rule of another plugin"
+msgstr "Regola di prezzo di un altro plugin"
+
+#: src/Admin/PricingCalendar/PricingCalendarPreview.php:125
+#: src-react/admin/pricing-calendar/components/BaseMultiplierCard.jsx:13
+#: src-react/admin/pricing-calendar/components/CalendarScreen.jsx:47
+msgid "Base price multiplier"
+msgstr "Moltiplicatore del prezzo base"
+
+#. translators: 1: season name, 2: part number of a season that is split over the year.
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:110
+#, php-format
+msgid "%1$s (%2$d)"
+msgstr "%1$s (%2$d)"
+
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:128
+msgid "Choose whether the calendar prices are on or off."
+msgstr "Scegli se i prezzi del calendario sono attivi o disattivati."
+
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:149
+#: src/Admin/PricingCalendar/REST/PricingCalendarRestController.php:309
+msgid "Some fields need your attention."
+msgstr "Alcuni campi sono da controllare."
+
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:184
+msgid "The list of periods could not be read. Reload the page and try again."
+msgstr "Impossibile leggere l'elenco dei periodi. Ricarica la pagina e riprova."
+
+#. translators: %s: the largest number of periods the calendar can hold.
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:192
+#, php-format
+msgid "The calendar can hold at most %s periods."
+msgstr "Il calendario può contenere al massimo %s periodi."
+
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:211
+msgid "This period is listed more than once."
+msgstr "Questo periodo compare più di una volta nell'elenco."
+
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:258
+msgid "This period no longer exists. Reload the page to see the current calendar."
+msgstr "Questo periodo non esiste più. Ricarica la pagina per vedere il calendario attuale."
+
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:302
+msgid "A saved season cannot become a special period, or the other way round. Delete it and add a new one."
+msgstr "Una stagione salvata non può diventare un periodo speciale, né viceversa. Eliminala e aggiungi una nuova voce."
+
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:305
+msgid "Choose a season or a special period."
+msgstr "Scegli una stagione o un periodo speciale."
+
+#. translators: %s: the largest number of characters.
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:322
+#, php-format
+msgid "The name can have at most %s characters."
+msgstr "Il nome può contenere al massimo %s caratteri."
+
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:326
+msgid "Enter a name."
+msgstr "Inserisci un nome."
+
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:337
+msgid "Please enter a valid day and month."
+msgstr "Inserisci un giorno e un mese validi."
+
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:342
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:203
+msgid "The end date cannot be before the start date."
+msgstr "La data di fine non può essere precedente alla data di inizio."
+
+#. translators: 1: smallest multiplier, 2: largest multiplier.
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:368
+#: src-react/admin/pricing-calendar/components/NumberInput.jsx:68
+#, php-format,js-format
+msgid "Enter a multiplier between %1$s and %2$s."
+msgstr "Inserisci un moltiplicatore compreso tra %1$s e %2$s."
+
+#. translators: 1: first day of another period, 2: its last day.
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:452
+#, php-format
+msgid "Overlaps a period without a name (%1$s → %2$s)."
+msgstr "Si sovrappone a un periodo senza nome (%1$s → %2$s)."
+
+#. translators: 1: name of another period, 2: its first day, 3: its last day.
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:455
+#, php-format
+msgid "Overlaps %1$s (%2$s → %3$s)."
+msgstr "Si sovrappone a \"%1$s\" (%2$s → %3$s)."
+
+#. translators: PHP date format for a day and month without a year, e.g. "1 December". See https://www.php.net/manual/datetime.format.php
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:499
+msgctxt "day and month date format"
+msgid "j F"
+msgstr "j F"
+
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:604
+msgid "This period could not be read. Reload the page and try again."
+msgstr "Impossibile leggere questo periodo. Ricarica la pagina e riprova."
+
+#: src/Admin/PricingCalendar/PricingCalendarValidator.php:609
+msgid "Another plugin sent calendar data that is not valid or is too large."
+msgstr "Un altro plugin ha inviato dati del calendario non validi o troppo grandi."
+
+#: src/Admin/PricingCalendar/REST/PricingCalendarRestController.php:189
+msgid "The pricing calendar could not be saved. Please try again."
+msgstr "Impossibile salvare il calendario dei prezzi. Riprova."
+
+#: src/Admin/PricingCalendar/REST/PricingCalendarRestController.php:302
+msgid "Enter a valid daily price."
+msgstr "Inserisci un prezzo giornaliero valido."
+
+#: src/Admin/PricingCalendar/REST/PricingCalendarRestController.php:325
+msgid "Finish the plugin update first."
+msgstr "Completa prima l'aggiornamento del plugin."
+
+#: src/Admin/PricingCalendar/REST/PricingCalendarRestController.php:330
+msgid "Someone else saved the calendar. Reload to see their changes."
+msgstr "Qualcun altro ha salvato il calendario. Ricaricalo per vedere le sue modifiche."
+
+#: src/Admin/Settings/Groups/VehicleManagementSettings.php:104
+msgid "Booking rules; they do not change the price."
+msgstr "Regole di prenotazione; non modificano il prezzo."
+
+#: src/Admin/Settings/Groups/VehicleManagementSettings.php:172
+msgid "Pricing settings have moved to the Pricing calendar."
+msgstr "Le impostazioni dei prezzi sono state spostate nel calendario dei prezzi."
+
+#: src/Admin/Settings/Groups/VehicleManagementSettings.php:173
+msgid "The base price multiplier, the weekday multipliers (the former weekend multiplier), seasons and special periods are now on one page."
+msgstr "Il moltiplicatore del prezzo base, i moltiplicatori per giorno della settimana (l'ex moltiplicatore del weekend), le stagioni e i periodi speciali sono ora in un'unica pagina."
+
+#: src/Admin/Settings/Groups/VehicleManagementSettings.php:178
+msgid "Your values were carried over unchanged."
+msgstr "I tuoi valori sono stati trasferiti senza modifiche."
+
+#: src/Admin/Settings/Groups/VehicleManagementSettings.php:186
+msgid "Open the Pricing calendar →"
+msgstr "Apri il calendario dei prezzi →"
+
+#: src/Admin/Settings/View/TabRendererRegistry.php:100
+msgid "Configure vehicle display options and availability settings."
+msgstr "Configura le opzioni di visualizzazione e le impostazioni di disponibilità dei veicoli."
+
+#: src-react/admin/pricing-calendar/App.jsx:34
+msgid "Try again"
+msgstr "Riprova"
+
+#: src-react/admin/pricing-calendar/App.jsx:39
+msgid "Loading the pricing calendar…"
+msgstr "Caricamento del calendario dei prezzi…"
+
+#: src-react/admin/pricing-calendar/components/BaseMultiplierCard.jsx:11
+msgid "All vehicles"
+msgstr "Tutti i veicoli"
+
+#: src-react/admin/pricing-calendar/components/BaseMultiplierCard.jsx:25
+msgid "Every vehicle's daily price is multiplied by this first (1.00 = as it is). It moved here from Settings."
+msgstr "Il prezzo giornaliero di ogni veicolo viene prima moltiplicato per questo valore (1,00 = invariato). Prima si trovava nelle Impostazioni."
+
+#. translators: %s: name of a season or special period.
+#: src-react/admin/pricing-calendar/components/CalendarScreen.jsx:179
+#, js-format
+msgid "%s is in the calendar but not saved yet."
+msgstr "%s è nel calendario, ma la modifica non è ancora stata salvata."
+
+#. translators: %s: name of a season or special period.
+#: src-react/admin/pricing-calendar/components/CalendarScreen.jsx:191
+#, js-format
+msgid "%s was removed. The change is not saved yet."
+msgstr "%s non è più nel calendario. La modifica non è ancora stata salvata."
+
+#: src-react/admin/pricing-calendar/components/CalendarScreen.jsx:227
+msgid "The saved calendar is damaged, so prices cannot be calculated and bookings are stopped. Default values are shown below: check them, enter your seasons again and save. Saving repairs the calendar."
+msgstr "Il calendario salvato è danneggiato, quindi i prezzi non possono essere calcolati e le prenotazioni sono sospese. Qui sotto vedi i valori predefiniti: controllali, inserisci di nuovo le tue stagioni e salva. Il salvataggio ripara il calendario."
+
+#: src-react/admin/pricing-calendar/components/CalendarScreen.jsx:232
+msgid "The saved calendar is missing, so prices are calculated without seasons and multipliers. Check the values below and save to create it again."
+msgstr "Il calendario salvato non è stato trovato, quindi i prezzi vengono calcolati senza stagioni né moltiplicatori. Controlla i valori qui sotto e salva per ricrearlo."
+
+#: src-react/admin/pricing-calendar/components/CalendarScreen.jsx:246
+msgid "Multipliers and calculation"
+msgstr "Moltiplicatori e calcolo"
+
+#. translators: 1: name and multiplier of a season or special period, 2: price.
+#: src-react/admin/pricing-calendar/components/DayLookup.jsx:25
+#, js-format
+msgid "(if switched on: × %1$s = %2$s)"
+msgstr "(se attivati: × %1$s = %2$s)"
+
+#: src-react/admin/pricing-calendar/components/DayLookup.jsx:31
+msgid "(the same if switched on)"
+msgstr "(uguale se attivati)"
+
+#. translators: 1: how the price is made up, 2: price.
+#: src-react/admin/pricing-calendar/components/DayLookup.jsx:35
+#, js-format
+msgid "(if switched on: %1$s = %2$s)"
+msgstr "(se attivati: %1$s = %2$s)"
+
+#. translators: 1: date, 2: weekday.
+#: src-react/admin/pricing-calendar/components/DayLookup.jsx:49
+#, js-format
+msgid "%1$s, %2$s:"
+msgstr "%1$s (%2$s):"
+
+#: src-react/admin/pricing-calendar/components/DayLookup.jsx:63
+msgid "<day/> season prices are off: <total/>"
+msgstr "<day/> i prezzi stagionali sono disattivati: <total/>"
+
+#: src-react/admin/pricing-calendar/components/DayLookup.jsx:65
+msgid "<day/> season prices are off: <formula/> = <total/>"
+msgstr "<day/> i prezzi stagionali sono disattivati: <formula/> = <total/>"
+
+#: src-react/admin/pricing-calendar/components/DayLookup.jsx:69
+msgid "<day/> nothing changes the price: <total/>"
+msgstr "<day/> nulla modifica il prezzo: <total/>"
+
+#: src-react/admin/pricing-calendar/components/DayLookup.jsx:71
+msgid "<day/> <formula/> = <total/>"
+msgstr "<day/> <formula/> = <total/>"
+
+#. translators: %s: the price under the stored calendar.
+#: src-react/admin/pricing-calendar/components/DayLookup.jsx:83
+#, js-format
+msgid "(not saved; now %s)"
+msgstr "(non salvato; ora %s)"
+
+#: src-react/admin/pricing-calendar/components/DayLookup.jsx:111
+msgid "Look up a day"
+msgstr "Controlla un giorno"
+
+#. translators: %s: currency symbol.
+#: src-react/admin/pricing-calendar/components/DayLookup.jsx:126
+#, js-format
+msgid "Sample daily price (%s)"
+msgstr "Prezzo giornaliero di esempio (%s)"
+
+#: src-react/admin/pricing-calendar/components/HowItWorks.jsx:8
+msgid "How the price is calculated"
+msgstr "Come viene calcolato il prezzo"
+
+#: src-react/admin/pricing-calendar/components/HowItWorks.jsx:10
+msgid "The vehicle's daily price × the base price multiplier."
+msgstr "Il prezzo giornaliero del veicolo × il moltiplicatore del prezzo base."
+
+#: src-react/admin/pricing-calendar/components/HowItWorks.jsx:11
+msgid "The multiplier of the special period that day is in; otherwise the season's; without either 1.00."
+msgstr "Il moltiplicatore del periodo speciale in cui cade il giorno; altrimenti quello della stagione; se mancano entrambi, 1,00."
+
+#: src-react/admin/pricing-calendar/components/HowItWorks.jsx:12
+msgid "The multiplier of the weekday."
+msgstr "Il moltiplicatore del giorno della settimana."
+
+#: src-react/admin/pricing-calendar/components/HowItWorks.jsx:13
+msgid "A rental that crosses into another season adds up each day by its own rule; the deposit and the remaining amount come from that total."
+msgstr "Se un noleggio passa in un'altra stagione, ogni giorno viene sommato secondo la propria regola; l'acconto e l'importo residuo derivano da questo totale."
+
+#: src-react/admin/pricing-calendar/components/HowItWorks.jsx:17
+msgid "The minimum and maximum rental days are booking rules. They stay in <a>Settings › Vehicle Management</a>."
+msgstr "I giorni minimi e massimi di noleggio sono regole di prenotazione. Restano in <a>Impostazioni › Gestione veicoli</a>."
+
+#. translators: %s: "Start" or "End (included)".
+#: src-react/admin/pricing-calendar/components/MonthDayField.jsx:33
+#, js-format
+msgid "%s: day"
+msgstr "%s: giorno"
+
+#: src-react/admin/pricing-calendar/components/MonthDayField.jsx:38
+msgid "Day"
+msgstr "Giorno"
+
+#. translators: %s: "Start" or "End (included)".
+#: src-react/admin/pricing-calendar/components/MonthDayField.jsx:44
+#, js-format
+msgid "%s: month"
+msgstr "%s: mese"
+
+#: src-react/admin/pricing-calendar/components/MonthDayField.jsx:59
+msgid "Month"
+msgstr "Mese"
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:62
+msgid "New season"
+msgstr "Nuova stagione"
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:62
+msgid "Edit season"
+msgstr "Modifica stagione"
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:64
+msgid "New special period"
+msgstr "Nuovo periodo speciale"
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:64
+msgid "Edit special period"
+msgstr "Modifica periodo speciale"
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:69
+msgid "Apply changes"
+msgstr "Applica modifiche"
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:71
+#: src-react/admin/pricing-calendar/components/PeriodRows.jsx:76
+msgid "Add season"
+msgstr "Aggiungi stagione"
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:71
+#: src-react/admin/pricing-calendar/components/PeriodRows.jsx:76
+msgid "Add special period"
+msgstr "Aggiungi periodo speciale"
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:241
+msgid "Start"
+msgstr "Inizio"
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:242
+msgid "End (included)"
+msgstr "Fine (inclusa)"
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:269
+msgid "Repeats every year"
+msgstr "Si ripete ogni anno"
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:270
+msgid "One time only; replaces the season on the same days"
+msgstr "Una sola volta; sostituisce la stagione negli stessi giorni"
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:278
+msgid "Apply or cancel the changes in this form first, then save."
+msgstr "Applica o annulla prima le modifiche in questo modulo, poi salva."
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:297
+msgid "Shown only in your list; customers do not see it."
+msgstr "Visibile solo nel tuo elenco; i clienti non lo vedono."
+
+#. translators: <effect/> is a percentage such as "+40%".
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:312
+msgid "<effect/> · on the vehicle's daily price"
+msgstr "<effect/> · sul prezzo giornaliero del veicolo"
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:315
+msgid "1.00 = no change"
+msgstr "1,00 = nessuna modifica"
+
+#: src-react/admin/pricing-calendar/components/PeriodForm.jsx:331
+msgid "Checking…"
+msgstr "Verifica in corso…"
+
+#. translators: 1: number of days, 2: multiplier.
+#: src-react/admin/pricing-calendar/components/PeriodInfo.jsx:16
+#, js-format
+msgid "This season prices %1$d day of the next 12 months with ×%2$s; the weekday multiplier still comes on top."
+msgid_plural "This season prices %1$d days of the next 12 months with ×%2$s; the weekday multiplier still comes on top."
+msgstr[0] "Questa stagione applica ×%2$s a %1$d giorno dei prossimi 12 mesi; il moltiplicatore del giorno della settimana si applica comunque in aggiunta."
+msgstr[1] "Questa stagione applica ×%2$s a %1$d giorni dei prossimi 12 mesi; il moltiplicatore del giorno della settimana si applica comunque in aggiunta."
+
+#. translators: 1: number of days, 2: multiplier.
+#: src-react/admin/pricing-calendar/components/PeriodInfo.jsx:24
+#, js-format
+msgid "This %1$d day is in no season. After saving, ×%2$s applies; the weekday multiplier still comes on top."
+msgid_plural "These %1$d days are in no season. After saving, ×%2$s applies; the weekday multiplier still comes on top."
+msgstr[0] "%1$d giorno non rientra in nessuna stagione. Dopo il salvataggio si applica ×%2$s; il moltiplicatore del giorno della settimana si applica comunque in aggiunta."
+msgstr[1] "Questi %1$d giorni non rientrano in nessuna stagione. Dopo il salvataggio si applica ×%2$s; il moltiplicatore del giorno della settimana si applica comunque in aggiunta."
+
+#. translators: 1: number of days, 2: multiplier of the special period, 3: multiplier of the season. <season/> is the season's name.
+#: src-react/admin/pricing-calendar/components/PeriodInfo.jsx:33
+#, js-format
+msgid "This %1$d day is in the season <season/>. After saving, this period's ×%2$s applies instead of ×%3$s; the weekday multiplier still comes on top."
+msgid_plural "These %1$d days are in the season <season/>. After saving, this period's ×%2$s applies instead of ×%3$s; the weekday multiplier still comes on top."
+msgstr[0] "%1$d giorno rientra nella stagione <season/>. Dopo il salvataggio si applica il ×%2$s di questo periodo invece di ×%3$s; il moltiplicatore del giorno della settimana si applica comunque in aggiunta."
+msgstr[1] "Questi %1$d giorni rientrano nella stagione <season/>. Dopo il salvataggio si applica il ×%2$s di questo periodo invece di ×%3$s; il moltiplicatore del giorno della settimana si applica comunque in aggiunta."
+
+#. translators: 1: number of days, 2: multiplier. <seasons/> is a season's name or a list of them.
+#: src-react/admin/pricing-calendar/components/PeriodInfo.jsx:45
+#, js-format
+msgid "Some of these %1$d days are in <seasons/>, the others in no season. After saving, this period's ×%2$s applies to all of them; the weekday multiplier still comes on top."
+msgstr "Alcuni di questi %1$d giorni rientrano in una stagione (<seasons/>), gli altri in nessuna. Dopo il salvataggio a tutti si applica il ×%2$s di questo periodo; il moltiplicatore del giorno della settimana si applica comunque in aggiunta."
+
+#. translators: 1: number of days, 2: multiplier. <seasons/> is a list of season names.
+#: src-react/admin/pricing-calendar/components/PeriodInfo.jsx:51
+#, js-format
+msgid "These %1$d days are in <seasons/>. After saving, this period's ×%2$s applies to all of them; the weekday multiplier still comes on top."
+msgstr "Questi %1$d giorni rientrano in più stagioni (<seasons/>). Dopo il salvataggio a tutti si applica il ×%2$s di questo periodo; il moltiplicatore del giorno della settimana si applica comunque in aggiunta."
+
+#. translators: <day/> is a date, <price/> and <total/> are prices.
+#: src-react/admin/pricing-calendar/components/PeriodInfo.jsx:66
+msgid "Example: on <day/> a vehicle at <price/> per day costs <total/>."
+msgstr "Esempio: <day/>, un veicolo da <price/> al giorno costa <total/>."
+
+#: src-react/admin/pricing-calendar/components/PeriodInfo.jsx:70
+msgid "Example: on <day/> a vehicle at <price/> per day costs <total/>, the same as now."
+msgstr "Esempio: <day/>, un veicolo da <price/> al giorno costa <total/>, come adesso."
+
+#: src-react/admin/pricing-calendar/components/PeriodInfo.jsx:72
+msgid "Example: on <day/> a vehicle at <price/> per day costs <total/> instead of <now/>."
+msgstr "Esempio: <day/>, un veicolo da <price/> al giorno costa <total/> invece di <now/>."
+
+#: src-react/admin/pricing-calendar/components/PeriodInfo.jsx:92
+msgid "Season and special period prices are switched off, so no price changes until you switch them on."
+msgstr "I prezzi di stagioni e periodi speciali sono disattivati, quindi nessun prezzo cambia finché non li attivi."
+
+#: src-react/admin/pricing-calendar/components/PeriodRows.jsx:18
+msgid "(no name)"
+msgstr "(senza nome)"
+
+#: src-react/admin/pricing-calendar/components/PeriodRows.jsx:59
+msgid "Your changes in the open form will be lost."
+msgstr "Le modifiche nel modulo aperto andranno perse."
+
+#: src-react/admin/pricing-calendar/components/PeriodRows.jsx:60
+msgid "Discard and open"
+msgstr "Scarta e apri"
+
+#. translators: %d: number of further changes in a month.
+#: src-react/admin/pricing-calendar/components/PreviewStrip.jsx:20
+#, js-format
+msgid "+%d more"
+msgstr "+%d in più"
+
+#. translators: 1: first month, 2: last month of the preview, both with the year.
+#: src-react/admin/pricing-calendar/components/PreviewStrip.jsx:47
+#, js-format
+msgid "Preview: %1$s – %2$s"
+msgstr "Anteprima: %1$s – %2$s"
+
+#: src-react/admin/pricing-calendar/components/PreviewStrip.jsx:54
+msgid "Which rule prices each day"
+msgstr "Quale regola determina il prezzo di ogni giorno"
+
+#: src-react/admin/pricing-calendar/components/PreviewStrip.jsx:58
+msgid "A value is empty or not valid. The preview shows the last valid calendar."
+msgstr "Un valore è vuoto o non valido. L'anteprima mostra l'ultimo calendario valido."
+
+#: src-react/admin/pricing-calendar/components/PreviewStrip.jsx:66
+msgid "Months"
+msgstr "Mesi"
+
+#: src-react/admin/pricing-calendar/components/PreviewStrip.jsx:93
+msgid "Colours"
+msgstr "Colori"
+
+#: src-react/admin/pricing-calendar/components/PreviewStrip.jsx:101
+msgid "Show the preview as text"
+msgstr "Mostra l'anteprima come testo"
+
+#: src-react/admin/pricing-calendar/components/SaveNotice.jsx:26
+msgid "Reload"
+msgstr "Ricarica"
+
+#: src-react/admin/pricing-calendar/components/SaveNotice.jsx:27
+msgid "Reload the calendar? Your unsaved changes will be lost."
+msgstr "Ricaricare il calendario? Le modifiche non salvate andranno perse."
+
+#: src-react/admin/pricing-calendar/components/SaveNotice.jsx:28
+msgid "Discard and reload"
+msgstr "Scarta e ricarica"
+
+#. translators: %s: list of months.
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:47
+#, js-format
+msgid "%s and some other days are in no season: vehicles are rented at their daily price then."
+msgstr "Nessuna stagione copre %s, né alcuni altri giorni: in quei giorni i veicoli vengono noleggiati al loro prezzo giornaliero."
+
+#. translators: %s: one month or a list of months.
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:53
+#, js-format
+msgid "%s is in no season: vehicles are rented at their daily price then."
+msgid_plural "%s are in no season: vehicles are rented at their daily price then."
+msgstr[0] "Nessuna stagione copre %s: in quei giorni i veicoli vengono noleggiati al loro prezzo giornaliero."
+msgstr[1] "Nessuna stagione copre %s: in quei giorni i veicoli vengono noleggiati al loro prezzo giornaliero."
+
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:57
+msgid "Some days are in no season: vehicles are rented at their daily price then."
+msgstr "Alcuni giorni non rientrano in nessuna stagione: in quei giorni i veicoli vengono noleggiati al loro prezzo giornaliero."
+
+#. translators: 1: season name, 2: its first day, 3: its last day.
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:62
+#, js-format
+msgid "%1$s passes New Year (%2$s → %3$s)."
+msgstr "%1$s va oltre Capodanno (%2$s → %3$s)."
+
+#. translators: 1: 29 February, 2: 28 February.
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:71
+#, js-format
+msgid "A season that ends on %1$s ends on %2$s in other years than leap years."
+msgstr "Una stagione che termina il %1$s termina il %2$s negli anni non bisestili."
+
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:83
+msgid "Dates (every year)"
+msgstr "Date (ogni anno)"
+
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:85
+msgid "Effect"
+msgstr "Effetto"
+
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:89
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:102
+msgid "Seasons"
+msgstr "Stagioni"
+
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:90
+msgid "Repeat every year. Seasons cannot overlap."
+msgstr "Si ripetono ogni anno. Le stagioni non possono sovrapporsi."
+
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:94
+msgid "No seasons yet."
+msgstr "Ancora nessuna stagione."
+
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:95
+msgid "Give parts of the year their own multiplier, for example high summer. On other days vehicles are rented at their daily price."
+msgstr "Assegna a parti dell'anno un moltiplicatore proprio, per esempio alla piena estate. Negli altri giorni i veicoli vengono noleggiati al loro prezzo giornaliero."
+
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:105
+msgid "Season"
+msgstr "Stagione"
+
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:120
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:11
+msgid "Not saved"
+msgstr "Da salvare"
+
+#: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:137
+msgid "Delete this season? These dates go back to the price without a rule."
+msgstr "Eliminare questa stagione? Queste date tornano al prezzo senza regola."
+
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:14
+msgctxt "status of a special price period"
+msgid "Past"
+msgstr "Passato"
+
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:17
+msgctxt "status of a special price period"
+msgid "Upcoming"
+msgstr "In arrivo"
+
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:18
+msgctxt "status of a special price period"
+msgid "Running"
+msgstr "In corso"
+
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:53
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:67
+msgid "Special periods"
+msgstr "Periodi speciali"
+
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:54
+msgid "One-time dates. They replace the season on the same day."
+msgstr "Date una tantum. Sostituiscono la stagione nello stesso giorno."
+
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:58
+msgid "No special periods yet."
+msgstr "Ancora nessun periodo speciale."
+
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:59
+msgid "Give one-time dates such as a holiday, a trade fair or New Year their own multiplier. A special period replaces the season on those days."
+msgstr "Assegna a date una tantum, come una festività, una fiera o Capodanno, un moltiplicatore proprio. In quei giorni il periodo speciale sostituisce la stagione."
+
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:72
+msgid "Past periods do not affect prices. Bookings already made keep their price; this page does not change them."
+msgstr "I periodi passati non influiscono sui prezzi. Le prenotazioni già effettuate mantengono il loro prezzo; questa pagina non le modifica."
+
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:78
+msgid "Special period"
+msgstr "Periodo speciale"
+
+#: src-react/admin/pricing-calendar/components/SpecialPeriodsTable.jsx:108
+msgid "Delete this special period?"
+msgstr "Eliminare questo periodo speciale?"
+
+#: src-react/admin/pricing-calendar/components/SwitchRow.jsx:8
+msgid "Vehicle cards without dates show the base price; a search with dates and the booking form show the real price."
+msgstr "Le schede dei veicoli senza date mostrano il prezzo base; la ricerca con le date e il modulo di prenotazione mostrano il prezzo effettivo."
+
+#: src-react/admin/pricing-calendar/components/SwitchRow.jsx:11
+msgid "Season prices were off in your previous settings and stayed off. The preview shows what happens if you switch them on."
+msgstr "Nelle impostazioni precedenti i prezzi stagionali erano disattivati e sono rimasti così. L'anteprima mostra cosa succede se li attivi."
+
+#: src-react/admin/pricing-calendar/components/SwitchRow.jsx:12
+msgid "The preview shows what happens if you switch them on."
+msgstr "L'anteprima mostra cosa succede se li attivi."
+
+#: src-react/admin/pricing-calendar/components/SwitchRow.jsx:26
+msgid "Apply season and special period prices"
+msgstr "Applica i prezzi di stagioni e periodi speciali"
+
+#: src-react/admin/pricing-calendar/components/SwitchRow.jsx:28
+msgid "While this is off, seasons and special periods are ignored (not deleted). Weekday multipliers always apply."
+msgstr "Finché l'opzione è disattivata, stagioni e periodi speciali vengono ignorati (non eliminati). I moltiplicatori per giorno della settimana si applicano sempre."
+
+#: src-react/admin/pricing-calendar/components/WeekdaysCard.jsx:39
+msgid "Weekdays"
+msgstr "Giorni della settimana"
+
+#: src-react/admin/pricing-calendar/components/WeekdaysCard.jsx:39
+msgid "On top of the season"
+msgstr "In aggiunta alla stagione"
+
+#: src-react/admin/pricing-calendar/components/WeekdaysCard.jsx:52
+msgid "1.00 = no change. The old \"weekend multiplier\" is now on Saturday and Sunday."
+msgstr "1,00 = nessuna modifica. Il vecchio \"moltiplicatore del weekend\" è ora su sabato e domenica."
+
+#: src-react/admin/pricing-calendar/components/WelcomeNotice.jsx:8
+msgid "The pricing calendar is here."
+msgstr "È arrivato il calendario dei prezzi."
+
+#: src-react/admin/pricing-calendar/components/WelcomeNotice.jsx:9
+msgid "Your seasons and your weekend multiplier were moved here; no price changed. You can now set seasons to the day and add special periods for one-time dates such as a holiday or a trade fair."
+msgstr "Le tue stagioni e il tuo moltiplicatore del weekend sono stati spostati qui; nessun prezzo è cambiato. Ora puoi definire le stagioni al giorno esatto e aggiungere periodi speciali per date una tantum, come una festività o una fiera."
+
+#: src-react/admin/pricing-calendar/preview.js:39
+msgid "No rule"
+msgstr "Nessuna regola"
+
+#. translators: 1: name of a price rule, 2: amount of money.
+#: src-react/admin/pricing-calendar/preview.js:46
+#, js-format
+msgid "%1$s: %2$s per day"
+msgstr "%1$s: %2$s al giorno"
+
+#. translators: %s: name and multiplier of a period.
+#: src-react/admin/pricing-calendar/preview.js:64
+#, js-format
+msgid "%s, special period"
+msgstr "%s, periodo speciale"
+
+#. translators: %s: name and multiplier of a season or special period.
+#: src-react/admin/pricing-calendar/preview.js:68
+#, js-format
+msgid "%s (not saved)"
+msgstr "%s (da salvare)"
+
+#. translators: 1: day of the month, 2: name of a season.
+#: src-react/admin/pricing-calendar/preview.js:97
+#, js-format
+msgid "%1$d %2$s ends"
+msgstr "%1$d: fine %2$s"
+
+#: src-react/admin/pricing-calendar/preview.js:166
+msgid "Special period (replaces the season)"
+msgstr "Periodo speciale (sostituisce la stagione)"
+
+#: src-react/admin/pricing-calendar/preview.js:169
+msgid "Change that is not saved"
+msgstr "Modifica non salvata"
+
+#: src-react/admin/pricing-calendar/state.js:319
+msgid "Pricing calendar saved."
+msgstr "Calendario dei prezzi salvato."

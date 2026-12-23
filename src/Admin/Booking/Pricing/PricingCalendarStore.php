@@ -56,27 +56,39 @@ final class PricingCalendarStore {
 			return self::$cache[ $blog_id ];
 		}
 
-		$raw = self::read_raw(self::OPTION);
-		if (null === $raw) {
-			$result = array(
-				'exists' => false,
-				'raw'    => null,
-				'data'   => null,
-			);
-		} else {
-			$data = maybe_unserialize($raw);
-			if (! self::is_calendar($data)) {
-				throw new PricingUnavailable('corrupt');
-			}
-			$result = array(
-				'exists' => true,
-				'raw'    => $raw,
-				'data'   => $data,
-			);
+		$row = self::read_for_edit();
+		if ($row['corrupt']) {
+			throw new PricingUnavailable('corrupt');
 		}
 
-		self::$cache[ $blog_id ] = $result;
-		return $result;
+		self::$cache[ $blog_id ] = array(
+			'exists' => $row['exists'],
+			'raw'    => $row['raw'],
+			'data'   => $row['data'],
+		);
+		return self::$cache[ $blog_id ];
+	}
+
+	/**
+	 * The calendar for the screen that edits it, read from the database every
+	 * time. Unlike read() it hands out a corrupt row, with its raw value and
+	 * no data, so a save can replace it; never price from this.
+	 *
+	 * @return array{exists: bool, raw: ?string, data: ?array<string, mixed>, corrupt: bool}
+	 * @throws PricingUnavailable 'read' on a database error.
+	 */
+	public static function read_for_edit(): array
+	{
+		$raw  = self::read_raw(self::OPTION);
+		$data = null === $raw ? null : maybe_unserialize($raw);
+		$data = self::is_calendar($data) ? $data : null;
+
+		return array(
+			'exists'  => null !== $raw,
+			'raw'     => $raw,
+			'data'    => $data,
+			'corrupt' => null !== $raw && null === $data,
+		);
 	}
 
 	/**
@@ -194,11 +206,19 @@ final class PricingCalendarStore {
 
 	/**
 	 * Clear every copy a later read could otherwise trust.
+	 *
+	 * The row is written by now, so a failing object cache must not turn the
+	 * answer into an error: this class never reads through that cache.
 	 */
 	private static function after_write(): void
 	{
-		self::drop_cached_option(self::OPTION);
 		self::forget();
+		try {
+			self::drop_cached_option(self::OPTION);
+		} catch (\Throwable $e) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The exception stops here; without this line its cause would be lost.
+			error_log('MHM Rentiva: pricing calendar written, but its cached option could not be cleared: ' . get_class($e) . ': ' . $e->getMessage());
+		}
 	}
 
 	/**

@@ -350,7 +350,7 @@ final class Plugin {
 		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Meta\BookingEditNotice')) {
 			\MHMRentiva\Admin\Booking\Meta\BookingEditNotice::register();
 		}
-		// One-shot notices of the pricing calendar migration (missing calendar, timezone).
+		// Notices of the pricing calendar (unreadable; one-shot: missing, timezone).
 		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Pricing\PricingCalendarNotices')) {
 			\MHMRentiva\Admin\Booking\Pricing\PricingCalendarNotices::register();
 		}
@@ -536,6 +536,11 @@ final class Plugin {
 			add_action('rest_api_init', [ '\\MHMRentiva\\Admin\\ContactMessages\\REST\\ContactMessagesRestController', 'register_routes' ]);
 		}
 
+		// Pricing calendar REST — context-agnostic for the same reason as Customers above.
+		if ($this->is_class_available('\\MHMRentiva\\Admin\\PricingCalendar\\REST\\PricingCalendarRestController')) {
+			add_action('rest_api_init', [ '\\MHMRentiva\\Admin\\PricingCalendar\\REST\\PricingCalendarRestController', 'register_routes' ]);
+		}
+
 		// ShortcodePages REST endpoints — must be context-agnostic (same reason as
 		// Customers above: rest_api_init fires on REST requests where is_admin() is
 		// false, so initialize_admin_services() is skipped entirely).
@@ -707,6 +712,10 @@ final class Plugin {
 		// retries it until its own done flag exists -- at most once per request,
 		// and never before the 4.11.0 body (the method checks both).
 		add_action('admin_init', array( Admin\Booking\Pricing\PricingCalendarMigration::class, 'maybe_run_from_hook' ), 15, 0);
+		// Until that migration has run, the calendar is built from the plugin
+		// settings, once per request: writing them must drop that copy.
+		add_action('update_option_mhmrentiva_settings', array( Admin\Booking\Pricing\PricingCalendarStore::class, 'forget' ), 10, 0);
+		add_action('add_option_mhmrentiva_settings', array( Admin\Booking\Pricing\PricingCalendarStore::class, 'forget' ), 10, 0);
 		// Finishes the 4.5.0 Elementor style id step after the migrator (priority 10)
 		// queued it in the same request; Elementor's managers exist by now.
 		add_action('admin_init', array( Admin\Core\Utilities\ElementorStyleIdMigration::class, 'run_pending_from_hook' ), 20, 0);

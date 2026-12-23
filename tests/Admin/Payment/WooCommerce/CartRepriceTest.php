@@ -15,7 +15,6 @@ use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use MHMRentiva\Tests\Support\WooCommerceOptionSandbox;
-use ReflectionProperty;
 use WP_UnitTestCase;
 
 /**
@@ -173,14 +172,109 @@ final class CartRepriceTest extends WP_UnitTestCase
 		$this->raise_prices(1.5);
 		WC()->cart->calculate_totals();
 
-		$first = new \WP_Error();
-		WooCommerceBridge::store_api_cart_errors($first, WC()->cart);
+		$first = $this->store_api_checkout_errors();
 		$this->assertSame(array( self::NOTICE ), $first->get_error_messages('mhmrentiva_price_changed'));
 
 		WC()->cart->calculate_totals();
-		$second = new \WP_Error();
-		WooCommerceBridge::store_api_cart_errors($second, WC()->cart);
+		$second = $this->store_api_checkout_errors();
 		$this->assertSame(array(), $second->get_error_messages('mhmrentiva_price_changed'), 'The new total stands; the next attempt goes through.');
+	}
+
+	/**
+	 * A mini-cart, a second tab or a prefetch reads the cart without showing
+	 * anybody the message: the checkout still owes its refusal.
+	 */
+	public function test_store_api_cart_reads_do_not_use_up_the_checkout_refusal(): void
+	{
+		$key = $this->add_rental();
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+
+		foreach (array( 'first', 'second' ) as $read) {
+			$errors = new \WP_Error();
+			WooCommerceBridge::store_api_cart_errors($errors, WC()->cart);
+			$this->assertSame(array( self::NOTICE ), $errors->get_error_messages('mhmrentiva_price_changed'), $read . ' read');
+		}
+		$this->assertTrue(WC()->session->get('cart')[ $key ][ WooCommerceBridge::PRICE_UNCONFIRMED ] ?? false);
+
+		$this->assertSame(array( self::NOTICE ), $this->store_api_checkout_errors()->get_error_messages('mhmrentiva_price_changed'));
+		$this->assertArrayNotHasKey(WooCommerceBridge::PRICE_UNCONFIRMED, WC()->session->get('cart')[ $key ]);
+		$this->assertFalse($this->store_api_checkout_errors()->has_errors(), 'Refused once.');
+	}
+
+	/**
+	 * The routes themselves: only POST /checkout uses the refusal up, and the
+	 * POST after it places the order.
+	 *
+	 * Its own process: the route defines WOOCOMMERCE_CHECKOUT.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_only_the_store_api_checkout_post_uses_up_the_refusal(): void
+	{
+		$this->sandbox_option('woocommerce_bacs_settings', array( 'enabled' => 'yes', 'title' => 'Bank transfer' ));
+		WC()->payment_gateways()->init();
+		WooCommerceBridge::register();
+		add_filter('woocommerce_store_api_disable_nonce_check', '__return_true');
+
+		$this->add_rental();
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+
+		foreach (array( 'first', 'second' ) as $read) {
+			$cart = $this->store_api('GET', 'cart');
+			$this->assertSame(200, $cart->get_status());
+			$this->assertStringContainsString(self::NOTICE, (string) wp_json_encode($cart->get_data()), $read . ' cart read');
+		}
+		$this->assertSame(409, $this->store_api('PUT', 'checkout', array( 'payment_method' => 'bacs' ), array( '__experimental_calc_totals' => true ))->get_status(), 'A form change is not the order.');
+
+		$refused = $this->store_api('POST', 'checkout');
+		$this->assertSame(409, $refused->get_status());
+		$this->assertSame('mhmrentiva_price_changed', $refused->get_data()['code']);
+		$sent = json_decode( (string) wp_json_encode($refused->get_data()), true);
+		$this->assertSame('90000', $sent['data']['cart']['totals']['total_price'] ?? null, 'The refusal brings the new total, in minor units.');
+
+		$placed = $this->store_api('POST', 'checkout');
+		$this->assertSame(200, $placed->get_status(), (string) wp_json_encode($placed->get_data()));
+		$this->assertEqualsWithDelta(900.0, (float) wc_get_order( (int) $placed->get_data()['order_id'])->get_total(), 0.001);
+	}
+
+	/**
+	 * The Checkout block shows the first error of a refused order: a changed
+	 * price behind another reason has not been said yet.
+	 *
+	 * Its own process: the route defines WOOCOMMERCE_CHECKOUT.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_a_store_api_refusal_for_another_reason_keeps_the_changed_price(): void
+	{
+		$this->sandbox_option('woocommerce_bacs_settings', array( 'enabled' => 'yes', 'title' => 'Bank transfer' ));
+		WC()->payment_gateways()->init();
+		WooCommerceBridge::register();
+		add_filter('woocommerce_store_api_disable_nonce_check', '__return_true');
+
+		$other = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'publish', 'post_title' => 'Priceless Van' ));
+		update_post_meta($other, '_mhmrentiva_price_per_day', '1000');
+		update_post_meta($other, '_mhmrentiva_vehicle_status', 'active');
+		$this->add_rental();
+		$unpriceable = $this->add_rental(40, array( 'vehicle_id' => $other ));
+		$this->raise_prices(1.5);
+		update_post_meta($other, '_mhmrentiva_price_per_day', '0');
+
+		$first = $this->store_api('POST', 'checkout');
+		$this->assertSame(409, $first->get_status());
+		$this->assertSame('mhmrentiva_price_not_calculated', $first->get_data()['code']);
+
+		$this->assertSame(200, $this->store_api('POST', 'cart/remove-item', array( 'key' => $unpriceable ))->get_status());
+		$second = $this->store_api('POST', 'checkout');
+		$this->assertSame('mhmrentiva_price_changed', $second->get_data()['code'] ?? null, 'The changed price is said once it is the reason.');
+
+		$placed = $this->store_api('POST', 'checkout');
+		$this->assertSame(200, $placed->get_status(), (string) wp_json_encode($placed->get_data()));
+		$this->assertEqualsWithDelta(900.0, (float) wc_get_order( (int) $placed->get_data()['order_id'])->get_total(), 0.001);
 	}
 
 	public function test_checkout_submit_during_change_refused_once(): void
@@ -416,6 +510,58 @@ final class CartRepriceTest extends WP_UnitTestCase
 	}
 
 	/**
+	 * Another plugin may total carts of its own in the same request: only a
+	 * cart's own repricing says whether its price could be read.
+	 */
+	public function test_another_cart_does_not_end_the_unreadable_calendar_refusal(): void
+	{
+		$this->add_rental();
+		$other = clone WC()->cart;
+		$empty = new \WC_Cart();
+		$good  = $this->break_calendar();
+		WC()->cart->calculate_totals();
+		$this->assertContains('mhmrentiva_price_unavailable', $this->validation_codes());
+
+		// A cart without a rental, then a copy that can read the calendar again.
+		$empty->calculate_totals();
+		$this->assertContains('mhmrentiva_price_unavailable', $this->validation_codes(), 'An empty cart says nothing of the customer\'s.');
+		$this->repair_calendar($good);
+		$other->calculate_totals();
+		$this->assertContains('mhmrentiva_price_unavailable', $this->validation_codes(), 'Nor does a copy that was priced.');
+
+		WC()->cart->calculate_totals();
+		$this->assertSame(array(), $this->validation_codes(), 'Its own repricing ends the refusal.');
+	}
+
+	public function test_another_carts_unreadable_calendar_does_not_refuse_the_customer(): void
+	{
+		$this->add_rental();
+		WC()->cart->calculate_totals();
+		$other = clone WC()->cart;
+		$good  = $this->break_calendar();
+		$other->calculate_totals();
+
+		$this->assertSame(array(), $this->validation_codes(), 'The customer\'s own cart was priced.');
+		$errors = new \WP_Error();
+		WooCommerceBridge::store_api_cart_errors($errors, $other);
+		$this->assertContains('mhmrentiva_price_unavailable', $errors->get_error_codes(), 'The other one was not.');
+
+		// A cart made after that one is gone starts clean, whatever its object id.
+		$gone = \WeakReference::create($other);
+		unset($other);
+		gc_collect_cycles();
+		$this->assertNull($gone->get(), 'Nothing keeps a finished cart alive.');
+		$this->repair_calendar($good);
+		for ($i = 0; $i < 5; $i++) {
+			$next   = new \WC_Cart();
+			$errors = new \WP_Error();
+			WooCommerceBridge::store_api_cart_errors($errors, $next);
+			$this->assertNotContains('mhmrentiva_price_unavailable', $errors->get_error_codes());
+			unset($next);
+		}
+	}
+
+	/**
 	 * Fix round 1: a line that can no longer be priced (daily price gone) is
 	 * not charged its stale snapshot. Every checkout is refused -- classic and
 	 * Store API, in any later request -- until it can be priced again.
@@ -484,6 +630,43 @@ final class CartRepriceTest extends WP_UnitTestCase
 		WC()->cart->calculate_totals();
 		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), new \WP_Error());
 		$this->assertNull(WC()->session->get('refresh_totals'));
+	}
+
+	/**
+	 * The submission's own totals run queues the cart notice, and WooCommerce
+	 * prints every queued notice beside the refusal.
+	 */
+	public function test_a_classic_refusal_says_the_changed_price_once(): void
+	{
+		$this->add_rental();
+		$this->choose_payment('full');
+		wc_add_notice('Something else.', 'notice');
+		wc_add_notice('Saved.', 'success');
+		$this->raise_prices(1.5);
+
+		$errors = $this->checkout_errors('full');
+
+		$this->assertSame(array( self::NOTICE ), $errors->get_error_messages());
+		$this->assertSame(0, $this->notice_count(self::NOTICE), 'The refusal says it.');
+		$this->assertSame(1, $this->notice_count('Something else.'), 'No other notice is touched.');
+		$this->assertTrue(wc_has_notice('Saved.', 'success'));
+	}
+
+	/**
+	 * A deposit refusal has another text: the price notice is not a repeat of it.
+	 */
+	public function test_a_deposit_refusal_leaves_the_price_notice(): void
+	{
+		$this->add_rental();
+		$this->end_deposits();
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+
+		$this->assertSame(array( self::DEPOSIT_NOTICE ), $errors->get_error_messages(), 'Once.');
+		$this->assertSame(1, $this->notice_count(self::NOTICE));
 	}
 
 	public function test_deposit_refusal_refreshes_the_order_review(): void
@@ -589,9 +772,8 @@ final class CartRepriceTest extends WP_UnitTestCase
 		$read = new \WP_Error();
 		WooCommerceBridge::store_api_cart_errors($read, WC()->cart);
 		$this->assertSame(array( self::DEPOSIT_NOTICE ), $read->get_error_messages('mhmrentiva_deposit_unavailable'));
-		$again = new \WP_Error();
-		WooCommerceBridge::store_api_cart_errors($again, WC()->cart);
-		$this->assertSame(array(), $again->get_error_messages('mhmrentiva_deposit_unavailable'), 'The Store API says it once.');
+		$this->assertSame(array( self::DEPOSIT_NOTICE ), $this->store_api_checkout_errors()->get_error_messages('mhmrentiva_deposit_unavailable'), 'The read did not use it up.');
+		$this->assertSame(array(), $this->store_api_checkout_errors()->get_error_messages('mhmrentiva_deposit_unavailable'), 'The Store API checkout says it once.');
 
 		$this->assert_classic_refuses_the_deposit_once($key);
 	}
@@ -970,7 +1152,7 @@ final class CartRepriceTest extends WP_UnitTestCase
 		add_filter('woocommerce_is_cart', '__return_true');
 		add_filter('woocommerce_is_checkout', '__return_true');
 		WC()->cart->calculate_totals();
-		$this->assertSame(0, $this->notice_count($message), 'Checkout says it as an error.');
+		$this->assertSame(0, $this->notice_count($message), 'The checkout form prints it itself.');
 		remove_all_filters('woocommerce_is_checkout');
 		add_filter('wp_doing_ajax', '__return_true');
 		WC()->cart->calculate_totals();
@@ -1032,6 +1214,66 @@ final class CartRepriceTest extends WP_UnitTestCase
 			'classic cart on'  => array( '1', 1 ),
 			'classic cart off' => array( '0', 0 ),
 		);
+	}
+
+	/**
+	 * The classic checkout names the line as it opens, before anybody fills the
+	 * form in. As an error on the page, not a queued one: WooCommerce draws no
+	 * form while an error is queued, and its script takes printed errors away
+	 * when it shows the refusal of a submission.
+	 */
+	public function test_unpriceable_line_is_named_when_the_classic_checkout_opens(): void
+	{
+		$this->add_rental(30);
+		$this->add_rental(40);
+		$this->assertStringNotContainsString('cannot be calculated', $this->checkout_page(), 'Every line has a price.');
+
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '0');
+		$this->forget_request_flags();
+		$message = $this->unpriceable_message();
+		$html    = $this->checkout_page();
+		$this->assertSame(1, substr_count($html, $message), 'Two lines of one vehicle: said once.');
+		$this->assertMatchesRegularExpression('/class="[^"]*(?:woocommerce-error|is-error)[^"]*".*?' . preg_quote($message, '/') . '/s', $html);
+		$this->assertStringContainsString('name="checkout"', $html, 'The form is still drawn.');
+		$this->assertSame(array(), wc_get_notices(), 'Nothing is left for a later page.');
+
+		// The order review the page asks for next.
+		$this->forget_request_flags();
+		add_filter('wp_doing_ajax', '__return_true');
+		WC()->cart->calculate_totals();
+		$fragments = implode('', CheckoutJourney::order_review_fragments(array()));
+		$this->assertSame(array(), wc_get_notices(), 'The order review does not repeat it.');
+		$this->assertStringNotContainsString($message, $fragments);
+
+		// The submission: the refusal alone.
+		$errors = $this->checkout_errors(null);
+		$this->assertSame(array( $message ), $errors->get_error_messages());
+		$this->assertSame(array(), wc_get_notices());
+		remove_all_filters('wp_doing_ajax');
+	}
+
+	/**
+	 * Without JavaScript the submission draws the page itself, its refusals on top.
+	 */
+	public function test_a_submission_that_draws_the_checkout_names_the_line_once(): void
+	{
+		$this->add_rental();
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '0');
+		$message = $this->unpriceable_message();
+
+		$errors = $this->checkout_errors(null);
+		foreach ($errors->get_error_messages() as $text) {
+			wc_add_notice($text, 'error');
+		}
+		$_POST['billing_first_name'] = 'Jane';
+		try {
+			$html = $this->checkout_page();
+		} finally {
+			unset($_POST['billing_first_name']);
+		}
+
+		$this->assertStringContainsString('name="checkout"', $html);
+		$this->assertSame(1, substr_count($html, $message));
 	}
 
 	public function test_deposit_rate_change_alone_does_not_reprice(): void
@@ -1225,6 +1467,87 @@ final class CartRepriceTest extends WP_UnitTestCase
 		unset($_POST['woocommerce-process-checkout-nonce'], $_POST['mhmrentiva_booking_payment_type']);
 
 		return $errors;
+	}
+
+	/**
+	 * The classic checkout page, drawn by WooCommerce's shortcode.
+	 */
+	private function checkout_page(): string
+	{
+		add_filter('woocommerce_is_checkout', '__return_true');
+		try {
+			return do_shortcode('[woocommerce_checkout]');
+		} finally {
+			remove_filter('woocommerce_is_checkout', '__return_true');
+		}
+	}
+
+	/**
+	 * One Store API request, dispatched to its route.
+	 *
+	 * @param array<string, mixed> $body  Added to a customer's checkout data on a POST.
+	 * @param array<string, mixed> $query
+	 */
+	private function store_api(string $method, string $route, array $body = array(), array $query = array()): \WP_REST_Response
+	{
+		$request = new \WP_REST_Request($method, '/wc/store/v1/' . $route);
+		$request->set_query_params($query);
+		if ('POST' === $method) {
+			$address = array(
+				'first_name' => 'Jane',
+				'last_name'  => 'Doe',
+				'address_1'  => 'Street 1',
+				'city'       => 'Istanbul',
+				'postcode'   => '34000',
+				'country'    => 'TR',
+				'state'      => 'TR34',
+				'email'      => 'jane@example.com',
+				'phone'      => '5551112233',
+			);
+			$body   += array( 'billing_address' => $address, 'shipping_address' => $address, 'payment_method' => 'bacs' );
+		}
+		if (array() !== $body) {
+			$request->set_header('Content-Type', 'application/json');
+			$request->set_body( (string) wp_json_encode($body));
+		}
+
+		return rest_get_server()->dispatch($request);
+	}
+
+	/**
+	 * The stored calendar can no longer be read.
+	 *
+	 * @return string What was stored, for repair_calendar().
+	 */
+	private function break_calendar(): string
+	{
+		global $wpdb;
+		$stored = (string) $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", PricingCalendarStore::OPTION));
+		$this->repair_calendar('not a calendar');
+
+		return $stored;
+	}
+
+	private function repair_calendar(string $stored): void
+	{
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Test fixture: a raw row update_option() would serialize.
+		$wpdb->update($wpdb->options, array( 'option_value' => $stored ), array( 'option_name' => PricingCalendarStore::OPTION ));
+		PricingCalendarStore::forget();
+		PricingCalendar::reset_request_state();
+	}
+
+	/**
+	 * What a classic validation of the customer's cart refuses.
+	 *
+	 * @return list<string|int>
+	 */
+	private function validation_codes(): array
+	{
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+
+		return $errors->get_error_codes();
 	}
 
 	private function raise_prices(float $base): void
@@ -1471,12 +1794,6 @@ final class CartRepriceTest extends WP_UnitTestCase
 
 	private function forget_request_flags(): void
 	{
-		foreach (array( 'rental_price_notice_added', 'rental_price_unavailable', 'unpriceable_notice_added' ) as $name) {
-			if (property_exists(WooCommerceBridge::class, $name)) {
-				$flag = new ReflectionProperty(WooCommerceBridge::class, $name);
-				$flag->setAccessible(true);
-				$flag->setValue(null, false);
-			}
-		}
+		WooCommerceBridge::reset_request_state();
 	}
 }

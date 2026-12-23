@@ -94,6 +94,67 @@ final class PricingCalendarNoticesTest extends WP_UnitTestCase
 		$this->assertSame('', self::render());
 	}
 
+	private static function put_raw(string $raw): void
+	{
+		global $wpdb;
+		$wpdb->replace($wpdb->options, array( 'option_name' => PricingCalendarStore::OPTION, 'option_value' => $raw, 'autoload' => 'no' ));
+		PricingCalendarStore::forget();
+	}
+
+	private function assert_unreadable_notice(string $html): void
+	{
+		$this->assertSame(1, substr_count($html, 'notice-error'));
+		$this->assertStringContainsString('The pricing calendar cannot be read, so prices cannot be calculated and bookings are stopped.', $html);
+		$this->assertStringContainsString('admin.php?page=mhm-rentiva-pricing-calendar', $html);
+	}
+
+	public function test_corrupt_calendar_notice_stays_until_repaired(): void
+	{
+		$this->as_role('administrator');
+		update_option(PricingCalendarStore::FLAG, '1');
+		self::put_raw('not a calendar');
+
+		$this->assert_unreadable_notice(self::render());
+		$this->assert_unreadable_notice(self::render());
+
+		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
+		$this->assertSame('', self::render());
+
+		self::put_raw('not a calendar');
+		$this->as_role('editor');
+		$this->assertSame('', self::render());
+	}
+
+	public function test_database_error_notice(): void
+	{
+		global $wpdb;
+		$this->as_role('administrator');
+		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
+		$break = static fn(string $query): string => 0 === strpos($query, 'SELECT option_value') && false !== strpos($query, PricingCalendarStore::OPTION) ? 'SELECT x FROM mhmrentiva_no_such_table' : $query;
+		add_filter('query', $break);
+		$suppress = $wpdb->suppress_errors(true);
+		$html     = self::render();
+		$wpdb->suppress_errors($suppress);
+		remove_filter('query', $break);
+
+		$this->assert_unreadable_notice($html);
+	}
+
+	public function test_a_healthy_calendar_costs_one_read_per_request(): void
+	{
+		global $wpdb;
+		$this->as_role('administrator');
+		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
+		$this->assertSame('', self::render()); // Warms the option caches.
+		PricingCalendarStore::forget();
+
+		$before = $wpdb->num_queries;
+		self::render();
+		$this->assertSame(1, $wpdb->num_queries - $before);
+		self::render();
+		$this->assertSame(1, $wpdb->num_queries - $before, 'The request copy is used.');
+	}
+
 	public function test_only_site_managers_see_or_consume_the_notices(): void
 	{
 		$this->as_role('editor');

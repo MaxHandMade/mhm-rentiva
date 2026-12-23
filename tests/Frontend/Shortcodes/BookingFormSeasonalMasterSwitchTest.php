@@ -7,7 +7,8 @@ namespace MHMRentiva\Tests\Frontend\Shortcodes;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
 use MHMRentiva\Admin\Frontend\Shortcodes\BookingForm;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
-use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
+use MHMRentiva\Admin\Vehicle\Settings\VehiclePricingSettings;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use MHMRentiva\Tests\Support\WooCommerceOptionSandbox;
 use WP_Ajax_UnitTestCase;
 
@@ -46,7 +47,7 @@ use WP_Ajax_UnitTestCase;
  *
  * K3: the switch and the multipliers are 6.6.2 settings, and since 6.7.0 they
  * price through the pricing calendar the migration builds from them. Each
- * case saves the settings on a not-yet-migrated site and runs the migration
+ * case stores the settings on a not-yet-migrated site and runs the migration
  * (PricingCalendarMigration::run()), so the claim is the same one end to end:
  * the saved switch decides whether the saved multiplier reaches the price.
  *
@@ -87,28 +88,20 @@ final class BookingFormSeasonalMasterSwitchTest extends WP_Ajax_UnitTestCase
     }
 
     /**
-     * Saves the whole 'vehicle' tab in one shot (matching the real form's
-     * single-POST shape, same as VehicleTabSeasonalPricingFieldsTest.php),
-     * pinning base/weekend multipliers and tax rate so only the seasonal
-     * switch differs between the two test cases below.
+     * The settings as 6.6.2 stored them, base and weekend pinned to 1.0 so
+     * only the seasonal switch differs between the two test cases below.
      */
     private function save_pricing_settings(bool $switch_on): void
     {
-        $input = array(
-            'current_active_tab'                    => 'vehicle',
-            'mhmrentiva_vehicle_base_price'         => '1.0',
-            'mhmrentiva_vehicle_weekend_multiplier' => '1.0',
-            'vehicle_pricing'                        => array(
-                'seasonal_multipliers' => array(
-                    'summer' => array( 'multiplier' => '2.75' ),
-                ),
-            ),
-        );
-        if ($switch_on) {
-            $input['mhmrentiva_vehicle_seasonal_pricing'] = '1';
-        }
+        $seasons = VehiclePricingSettings::get_default_settings();
+        $seasons['seasonal_multipliers']['summer']['multiplier'] = 2.75;
 
-        update_option('mhmrentiva_settings', SettingsSanitizer::sanitize($input));
+        PricingCalendarFixture::legacy(array(
+            'mhmrentiva_vehicle_base_price'         => 1.0,
+            'mhmrentiva_vehicle_weekend_multiplier' => 1.0,
+            'mhmrentiva_vehicle_seasonal_pricing'   => $switch_on ? '1' : '0',
+            'vehicle_pricing'                       => $seasons,
+        ));
 
         // The 6.7.0 upgrade: the saved settings become the pricing calendar.
         $this->assertTrue(PricingCalendarMigration::run(), 'The pricing calendar migration must succeed.');
@@ -189,7 +182,7 @@ final class BookingFormSeasonalMasterSwitchTest extends WP_Ajax_UnitTestCase
         $this->assertSame(
             '0',
             SettingsCore::get('mhmrentiva_vehicle_seasonal_pricing', '0'),
-            'Sanity: switch must still read as its "0" default -- this case never sets it.'
+            'Sanity: the switch is off.'
         );
 
         $data = $this->calculate_price();
@@ -203,10 +196,7 @@ final class BookingFormSeasonalMasterSwitchTest extends WP_Ajax_UnitTestCase
 
     /**
      * Case (b) -- the fix: saving the switch on makes the already-configured
-     * multiplier reach the price. RED until Part 1's field + sanitizer arm
-     * exist (pre-fix, the submitted '1' is silently dropped by the
-     * sanitizer -- no arm recognises the key -- so the switch stays '0' and
-     * this collapses to the same 3000.0 as case (a)).
+     * multiplier reach the price.
      */
     public function test_configured_multiplier_is_applied_once_switch_is_saved_on(): void
     {

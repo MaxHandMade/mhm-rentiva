@@ -13,7 +13,6 @@ use MHMRentiva\Admin\Booking\Pricing\RentalPricing;
 use MHMRentiva\Admin\Booking\Pricing\RentalQuote;
 use MHMRentiva\Admin\Frontend\Shortcodes\Card\RvsCardView;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
-use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
 use MHMRentiva\Tests\Support\LegacyQuoteOracle;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use MHMRentiva\Tests\Support\SiteClock;
@@ -98,29 +97,6 @@ final class RentalPricingTest extends WP_UnitTestCase
 		$calendar                    = PricingCalendarFixture::default_seasons(false);
 		$calendar['base_multiplier'] = $multiplier;
 		PricingCalendarFixture::set($calendar);
-	}
-
-	/**
-	 * The 6.6.2 pricing settings (legacy; read only by the migration).
-	 *
-	 * @param array<string, mixed> $overrides
-	 */
-	private function settings(array $overrides = array()): void
-	{
-		$input = array_merge(
-			array(
-				'current_active_tab'                    => 'vehicle',
-				'mhmrentiva_vehicle_base_price'         => '1.0',
-				'mhmrentiva_vehicle_weekend_multiplier' => '1.2',
-				'vehicle_pricing'                       => array(
-					'seasonal_multipliers' => array(
-						'summer' => array( 'multiplier' => '1.3' ),
-					),
-				),
-			),
-			$overrides
-		);
-		update_option('mhmrentiva_settings', SettingsSanitizer::sanitize($input));
 	}
 
 	private static function ts(string $utc): int
@@ -441,7 +417,7 @@ final class RentalPricingTest extends WP_UnitTestCase
 	 */
 	public function test_migrated_site_prices_from_the_calendar_not_settings(): void
 	{
-		$this->settings(array( 'mhmrentiva_vehicle_base_price' => '2.0' ));
+		PricingCalendarFixture::legacy(array( 'mhmrentiva_vehicle_base_price' => 2.0 ));
 		self::calendar(array( 'base_multiplier' => 1.1 ));
 
 		$quote = RentalPricing::quote($this->vehicle_id, self::ts(self::MONDAY), self::ts(self::THURSDAY));

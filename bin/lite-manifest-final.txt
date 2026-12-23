@@ -268,6 +268,10 @@ src/Admin/PostTypes/Maintenance/AutoComplete.php
 src/Admin/PostTypes/Maintenance/EmailLogRetention.php
 src/Admin/PostTypes/Maintenance/LogRetention.php
 src/Admin/PostTypes/Utilities/ClientUtilities.php
+src/Admin/PricingCalendar/PricingCalendarPage.php
+src/Admin/PricingCalendar/PricingCalendarPreview.php
+src/Admin/PricingCalendar/PricingCalendarValidator.php
+src/Admin/PricingCalendar/REST/PricingCalendarRestController.php
 src/Admin/REST/Availability.php
 src/Admin/REST/BlockedDates.php
 src/Admin/REST/EndpointListHelper.php

@@ -486,7 +486,6 @@ final class SettingsCore {
 			'mhmrentiva_endpoint_payment_history' => 'rentiva-payment-history',
 			'mhmrentiva_endpoint_edit_account'    => 'rentiva-edit-account',
 			'mhmrentiva_endpoint_messages'        => 'rentiva-messages',
-			'mhmrentiva_vehicle_base_price'       => 1.0,
 			'mhmrentiva_brand_name'               => get_bloginfo('name'),
 		);
 

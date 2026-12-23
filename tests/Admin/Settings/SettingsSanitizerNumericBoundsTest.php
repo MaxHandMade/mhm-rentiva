@@ -49,23 +49,6 @@ final class SettingsSanitizerNumericBoundsTest extends WP_UnitTestCase
 	}
 
 	/**
-	 * Both price multipliers declare max="100".
-	 */
-	public function test_price_multipliers_are_clamped_to_their_declared_max(): void
-	{
-		$result = $this->sanitize(
-			'vehicle',
-			array(
-				'mhmrentiva_vehicle_base_price'         => '9999',
-				'mhmrentiva_vehicle_weekend_multiplier' => '9999',
-			)
-		);
-
-		$this->assertSame( 100.0, (float) $result['mhmrentiva_vehicle_base_price'] );
-		$this->assertSame( 100.0, (float) $result['mhmrentiva_vehicle_weekend_multiplier'] );
-	}
-
-	/**
 	 * The seasonal multiplier had no clamp at all, so a negative value went
 	 * straight through — and it multiplies a price.
 	 */

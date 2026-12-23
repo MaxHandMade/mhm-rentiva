@@ -65,6 +65,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// Safety net: a rental order that still reaches the Store API gets its booking.
 		add_action('woocommerce_store_api_checkout_order_processed', array( self::class, 'store_api_order_processed' ), 10, 1);
 		add_action('woocommerce_store_api_cart_errors', array( self::class, 'store_api_cart_errors' ), 10, 2);
+		// That hook runs for every Store API cart response; these tell it the
+		// request that places the order.
+		add_filter('rest_request_before_callbacks', array( self::class, 'enter_store_checkout' ), 10, 3);
+		add_filter('rest_request_after_callbacks', array( self::class, 'leave_store_checkout' ), 10, 3);
 		// Above WooCommerce's own draft-status filter (999).
 		add_filter('woocommerce_valid_order_statuses_for_payment', array( self::class, 'refuse_payment_without_booking' ), 1000, 2);
 		// Classic order-pay form: before the gateway, a booking the order pays
@@ -81,6 +85,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// A line moved to the current price, or from its deposit to the full
 		// amount, in any request since the customer last saw it.
 		add_action('woocommerce_after_checkout_validation', array( self::class, 'refuse_repriced_rental_at_checkout' ), 10, 2);
+		add_action('woocommerce_before_checkout_form', array( self::class, 'name_unpriceable_lines_on_checkout_page' ), 10, 0);
 		add_action('woocommerce_before_pay_action', array( self::class, 'refuse_cash_on_delivery_on_pay' ), 5, 1);
 		// A refused classic order-pay keeps no COD method (WooCommerce saves it
 		// before it counts the notices).
@@ -912,9 +917,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * not yet answered with the refusal for it. True for a new price,
 	 * UNCONFIRMED_DEPOSIT for a deposit turned into the full amount. Kept in
 	 * the session with the line, so a repricing in one request still refuses
-	 * the checkout of the next. Any Store API cart response reports the refusal and clears
-	 * the mark, a cart GET included (that client then holds the new total);
-	 * so does the classic refusal.
+	 * the checkout of the next. Every Store API cart response reports it; only
+	 * the request that places the order (enter_store_checkout()) and the
+	 * classic refusal clear it. A 409 of that request for a locked order or a
+	 * changed session clears it too: it brings the cart, with this error in it.
+	 * A cart read may never reach the customer: the Mini-Cart block drops the
+	 * errors of the reads it makes on page load.
 	 */
 	public const PRICE_UNCONFIRMED = 'mhmrentiva_price_unconfirmed';
 
@@ -939,14 +947,21 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	/** This request already said, on the classic cart, that a price changed. */
 	private static bool $rental_price_notice_added = false;
 
-	/** This request already named, on the classic cart, the lines without a price. */
+	/** This request already named, on the classic cart or checkout, the lines without a price. */
 	private static bool $unpriceable_notice_added = false;
 
 	/**
-	 * The last repricing of this request could not read the calendar for a
-	 * rental line. Only a repricing changes it: every validation refuses.
+	 * The carts whose own last repricing in this request could not read the
+	 * calendar for a rental line. Only that cart's repricing changes its entry:
+	 * every validation of it refuses. Weak keys: one request may total several
+	 * carts, and a cart that is gone must not pass its state to a later object.
+	 *
+	 * @var \WeakMap<\WC_Cart, true>|null
 	 */
-	private static bool $rental_price_unavailable = false;
+	private static ?\WeakMap $unreadable_price_carts = null;
+
+	/** The Store API request placing an order, while it runs (enter_store_checkout()). */
+	private static ?\WP_REST_Request $store_checkout = null;
 
 	/**
 	 * Forget everything this class remembers for one request: the cart and
@@ -959,7 +974,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	{
 		self::$rental_price_notice_added = false;
 		self::$unpriceable_notice_added  = false;
-		self::$rental_price_unavailable  = false;
+		self::$unreadable_price_carts    = null;
+		self::$store_checkout            = null;
 		self::$unlocked_outcome          = array();
 		self::$pay_page_refused          = 0;
 		self::$cod_was_the_only_gateway  = false;
@@ -997,7 +1013,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return;
 		}
 
-		self::$rental_price_unavailable = false;
+		self::$unreadable_price_carts ??= new \WeakMap();
+		unset(self::$unreadable_price_carts[ $cart ]);
 
 		$changed = false;
 		foreach ($cart->get_cart() as $key => $cart_item) {
@@ -1027,7 +1044,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					: array();
 			} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
 				$e->report('cart_reprice', array( 'vehicle_id' => $vehicle_id ));
-				self::$rental_price_unavailable = true;
+				self::$unreadable_price_carts[ $cart ] = true;
 				continue;
 			}
 			// No price at all now (the daily price is gone, the snapshot's
@@ -1124,6 +1141,27 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			}
 		}
 		self::$unpriceable_notice_added = true;
+	}
+
+	/**
+	 * Say it when the classic checkout opens too, not only when it refuses.
+	 *
+	 * Printed here as an error rather than queued: WooCommerce draws no
+	 * checkout form while an error is queued, and checkout.js removes printed
+	 * errors, not plain notices, when it shows the refusal of a submission.
+	 * The order-review request does not run this hook.
+	 */
+	public static function name_unpriceable_lines_on_checkout_page(): void
+	{
+		$cart = function_exists('WC') ? \WC()->cart : null;
+		if (self::$unpriceable_notice_added || ! $cart instanceof \WC_Cart) {
+			return;
+		}
+
+		foreach (self::unpriceable_line_messages($cart) as $message) {
+			wc_print_notice($message, 'error');
+			self::$unpriceable_notice_added = true;
+		}
 	}
 
 	/**
@@ -1282,8 +1320,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * refusal: the next checkout charges the total now shown. A line that has no price (PRICE_REFUSED)
 	 * is refused every time; its mark stays until a repricing finds a price.
 	 *
-	 * The Store API reads and clears its own mark only; the classic checkout
-	 * reads PRICE_UNCONFIRMED_CLASSIC and clears both.
+	 * The Store API reads its own mark only, and clears it only while an order
+	 * is being placed: a cart response with an error in it does not stop the
+	 * Checkout block from sending the order. Any answer to that request that
+	 * brings the cart clears it (a 409 for a locked order or a changed session
+	 * too), but not one that has another error before it: the block shows the
+	 * first. The classic checkout reads PRICE_UNCONFIRMED_CLASSIC and clears
+	 * both.
 	 *
 	 * @param \WP_Error $errors  The checkout's errors.
 	 * @param mixed     $cart    The cart.
@@ -1292,12 +1335,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	private static function refuse_unconfirmed_rental_price(\WP_Error $errors, $cart, bool $classic): bool
 	{
-		if (self::$rental_price_unavailable) {
-			$errors->add('mhmrentiva_price_unavailable', \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message());
-		}
-
 		if (! $cart instanceof \WC_Cart) {
 			return false;
+		}
+
+		if (isset(self::$unreadable_price_carts[ $cart ])) {
+			$errors->add('mhmrentiva_price_unavailable', \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::customer_message());
 		}
 
 		foreach (self::unpriceable_line_messages($cart) as $message) {
@@ -1305,6 +1348,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		$mark            = $classic ? self::PRICE_UNCONFIRMED_CLASSIC : self::PRICE_UNCONFIRMED;
+		$told            = $classic || ( null !== self::$store_checkout && ! $errors->has_errors() );
 		$deposit_changed = false;
 		$price_changed   = false;
 		foreach ($cart->get_cart() as $key => $cart_item) {
@@ -1314,7 +1358,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				} else {
 					$price_changed = true;
 				}
-				unset($cart->cart_contents[ $key ][ self::PRICE_UNCONFIRMED ]);
+				if ($told) {
+					unset($cart->cart_contents[ $key ][ self::PRICE_UNCONFIRMED ]);
+				}
 				if ($classic) {
 					unset($cart->cart_contents[ $key ][ self::PRICE_UNCONFIRMED_CLASSIC ]);
 				}
@@ -1330,8 +1376,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		if ($price_changed) {
 			$errors->add('mhmrentiva_price_changed', self::rental_repriced_notice());
 		}
-		// The totals were saved to the session before the checkout validated.
-		$cart->set_session();
+		if ($told) {
+			// The totals were saved to the session before the checkout validated.
+			$cart->set_session();
+		}
 
 		return true;
 	}
@@ -1359,6 +1407,36 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		if ($repriced || $unsaved) {
 			self::refresh_order_review();
 		}
+		if (array() !== $errors->get_error_messages('mhmrentiva_price_changed')) {
+			self::drop_rental_repriced_notice();
+		}
+		if (array() !== $errors->get_error_messages('mhmrentiva_price_not_calculated')) {
+			// Without JavaScript this request goes on to draw the checkout.
+			self::$unpriceable_notice_added = true;
+		}
+	}
+
+	/**
+	 * Take the queued price notice back: the refusal says the same sentence,
+	 * and WooCommerce prints the queued notices beside it.
+	 */
+	private static function drop_rental_repriced_notice(): void
+	{
+		$all = wc_get_notices();
+		if (empty($all['notice'])) {
+			return;
+		}
+
+		$all['notice'] = array_values(
+			array_filter(
+				$all['notice'],
+				static fn($notice): bool => self::rental_repriced_notice() !== ( is_array($notice) ? ( $notice['notice'] ?? '' ) : $notice )
+			)
+		);
+		if (array() === $all['notice']) {
+			unset($all['notice']);
+		}
+		wc_set_notices($all);
 	}
 
 	/**
@@ -4066,15 +4144,56 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
+	 * `rest_request_before_callbacks`: remember the Store API request that
+	 * places an order (POST /wc/store/v1/checkout, on its own or in a batch).
+	 * The request object is asked, not the server's variables: the Checkout
+	 * block sends its form changes as a POST with a PUT override.
+	 *
+	 * @param mixed $response Passed through.
+	 * @param mixed $handler  Unused.
+	 * @param mixed $request  The REST request.
+	 * @return mixed
+	 */
+	public static function enter_store_checkout($response, $handler = null, $request = null)
+	{
+		unset($handler);
+		if ($request instanceof \WP_REST_Request && 'POST' === $request->get_method()
+			&& 1 === preg_match('#^/wc/store(?:/v\d+)?/checkout/?$#i', $request->get_route())) {
+			self::$store_checkout = $request;
+		}
+
+		return $response;
+	}
+
+	/**
+	 * `rest_request_after_callbacks`: that request is over.
+	 *
+	 * @param mixed $response Passed through.
+	 * @param mixed $handler  Unused.
+	 * @param mixed $request  The REST request.
+	 * @return mixed
+	 */
+	public static function leave_store_checkout($response, $handler = null, $request = null)
+	{
+		unset($handler);
+		if ($request === self::$store_checkout) {
+			self::$store_checkout = null;
+		}
+
+		return $response;
+	}
+
+	/**
 	 * The Store API's cart check on the checkout request: the same refusals as
 	 * validate_checkout_availability(), reported on the WP_Error it passes, and
 	 * on that request the line stays. (A cart GET goes through
 	 * woocommerce_check_cart_items, where validate_cart_availability() removes
 	 * a refused line.) A retry of the same order does not collide with the
 	 * booking its first attempt made (own_booking_of_cart_line()).
-	 * Any Store API cart response, a cart GET included, uses up the Store API's
-	 * own once-only refusal for a changed price or a lost deposit: that client
-	 * then holds the new total. The classic checkout keeps its own refusal
+	 * A changed price or a lost deposit is reported on every response until the
+	 * checkout request itself was refused for it, once, or was answered with a
+	 * 409 for a locked order or a changed session, which brings the cart
+	 * (PRICE_UNCONFIRMED). The classic checkout keeps its own refusal
 	 * (PRICE_UNCONFIRMED_CLASSIC).
 	 *
 	 * @param \WP_Error $errors Collected by WooCommerce.

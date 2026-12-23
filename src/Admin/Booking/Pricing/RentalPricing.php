@@ -65,25 +65,16 @@ final class RentalPricing {
 	 */
 	public static function quote_for_days(int $vehicle_id, int $days, int $start_ts, array $addon_ids = array(), array $quantities = array(), array $context = array()): RentalQuote
 	{
-		$days     = max(0, $days);
-		$calendar = PricingCalendar::current();
-
-		$base_multiplier = is_numeric($calendar['base_multiplier'] ?? null) ? (float) $calendar['base_multiplier'] : 1.0;
-		if ($base_multiplier <= 0) {
-			$base_multiplier = 1.0;
-		}
+		$days            = max(0, $days);
+		$calendar        = PricingCalendar::current();
+		$base_multiplier = self::base_multiplier($calendar);
 
 		$weekday_multipliers = array();
 		for ($iso = 1; $iso <= 7; $iso++) {
 			$weekday_multipliers[ $iso ] = PricingCalendar::weekday_multiplier($calendar, $iso);
 		}
 
-		$daily_price = VehicleDataHelper::get_price_per_day($vehicle_id);
-		if ($daily_price > 0) {
-			$daily_price *= $base_multiplier;
-		} else {
-			$daily_price = 0.0;
-		}
+		$daily_price = self::daily_price(VehicleDataHelper::get_price_per_day($vehicle_id), $base_multiplier);
 
 		$context = array_merge(
 			array(
@@ -109,19 +100,20 @@ final class RentalPricing {
 			$date      = $dates[ $i ] ?? '';
 			$standard  = $daily_price;
 			$wd        = 1.0;
+			$extra     = 0.0;
 			$source    = 'none';
 			$period_id = null;
 
 			if ('' !== $date) {
 				$rule      = PricingCalendar::rule_for_date($vehicle_id, $date, $context);
-				$standard  = 'fixed' === $rule['kind'] ? $rule['value'] : $daily_price * $rule['value'];
-				$wd        = $rule['weekday'] ? $weekday_multipliers[ ( ( $first_weekday - 1 + $i ) % 7 ) + 1 ] : 1.0;
+				$day       = self::day_price($rule, $daily_price, $weekday_multipliers[ ( ( $first_weekday - 1 + $i ) % 7 ) + 1 ]);
+				$standard  = $day['standard'];
+				$wd        = $day['weekday_multiplier'];
+				$extra     = $day['extra'];
 				$source    = $rule['source'];
 				$period_id = $rule['period_id'];
 			}
 
-			// The signed day difference: negative under a multiplier below 1.
-			$extra = 1.0 !== $wd ? ( $standard * $wd ) - $standard : 0.0;
 			if ($wd > 1.0) {
 				++$weekend_days;
 			}
@@ -160,6 +152,45 @@ final class RentalPricing {
 			$rental,
 			$addon_total,
 			$rental + $addon_total
+		);
+	}
+
+	/**
+	 * The base multiplier pricing uses: a stored one of 0 or less is ignored.
+	 *
+	 * @param array<string, mixed> $calendar
+	 */
+	public static function base_multiplier(array $calendar): float
+	{
+		$base = is_numeric($calendar['base_multiplier'] ?? null) ? (float) $calendar['base_multiplier'] : 1.0;
+		return $base > 0 ? $base : 1.0;
+	}
+
+	/**
+	 * A vehicle's price per day under the base multiplier; 0 when it has none.
+	 */
+	public static function daily_price(float $price_per_day, float $base_multiplier): float
+	{
+		return $price_per_day > 0 ? $price_per_day * $base_multiplier : 0.0;
+	}
+
+	/**
+	 * The price of one day under its rule: `standard` plus `extra`, the signed
+	 * weekday difference (negative under a multiplier below 1). The quote and
+	 * the calendar preview share it, so they cannot disagree. Not rounded.
+	 *
+	 * @param array{kind: string, value: float, weekday: bool} $rule PricingCalendar::rule_for_date().
+	 * @return array{standard: float, weekday_multiplier: float, extra: float}
+	 */
+	public static function day_price(array $rule, float $daily_price, float $weekday_multiplier): array
+	{
+		$standard = 'fixed' === $rule['kind'] ? $rule['value'] : $daily_price * $rule['value'];
+		$weekday  = $rule['weekday'] ? $weekday_multiplier : 1.0;
+
+		return array(
+			'standard'           => $standard,
+			'weekday_multiplier' => $weekday,
+			'extra'              => 1.0 !== $weekday ? ( $standard * $weekday ) - $standard : 0.0,
 		);
 	}
 }

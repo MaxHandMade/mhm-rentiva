@@ -14,7 +14,7 @@ use WP_UnitTestCase;
  * values, so any key it names but the submitted form does not contain is
  * written with its default. Two Frontend-tab fields — "Vehicles per page" and
  * "Default sort order" — were named in the Vehicle-tab branch, where neither is
- * rendered. Changing the tax rate on the Vehicle tab therefore silently reset
+ * rendered. Changing any field on the Vehicle tab therefore silently reset
  * both, on a screen that shows neither.
  *
  * The same trap was already understood two lines further down, where the card
@@ -45,8 +45,8 @@ final class CrossTabClobberTest extends WP_UnitTestCase
 		// because neither is rendered on that tab.
 		$result = SettingsSanitizer::sanitize(
 			array(
-				'current_active_tab'            => 'vehicle',
-				'mhmrentiva_vehicle_weekend_multiplier' => '1.2',
+				'current_active_tab'                 => 'vehicle',
+				'mhmrentiva_vehicle_min_rental_days' => '2',
 			)
 		);
 

@@ -193,6 +193,10 @@ build/admin/dashboard-rtl.css
 build/admin/dashboard.asset.php
 build/admin/dashboard.css
 build/admin/dashboard.js
+build/admin/pricing-calendar-rtl.css
+build/admin/pricing-calendar.asset.php
+build/admin/pricing-calendar.css
+build/admin/pricing-calendar.js
 build/admin/shortcode-pages-rtl.css
 build/admin/shortcode-pages.asset.php
 build/admin/shortcode-pages.css
@@ -212,6 +216,7 @@ languages/mhm-rentiva-de_DE-7883388e80883a380cf66b309dc74e1f.json
 languages/mhm-rentiva-de_DE-814d3324d8968c17db28d26d5b1a8685.json
 languages/mhm-rentiva-de_DE-82a2747ae572dc1545e68fda370c73c7.json
 languages/mhm-rentiva-de_DE-8503d94bc7921fd361d619781a80b0f7.json
+languages/mhm-rentiva-de_DE-8c98fef530a07af6965b9a5c8826e8b5.json
 languages/mhm-rentiva-de_DE-a3a34817f28bd3b8fe8c957380ffe549.json
 languages/mhm-rentiva-de_DE-aa1263246c3b619d68981e6080babdc6.json
 languages/mhm-rentiva-de_DE-ab29806885c55f8c1f140f7c1975d567.json
@@ -236,6 +241,7 @@ languages/mhm-rentiva-es_ES-7883388e80883a380cf66b309dc74e1f.json
 languages/mhm-rentiva-es_ES-814d3324d8968c17db28d26d5b1a8685.json
 languages/mhm-rentiva-es_ES-82a2747ae572dc1545e68fda370c73c7.json
 languages/mhm-rentiva-es_ES-8503d94bc7921fd361d619781a80b0f7.json
+languages/mhm-rentiva-es_ES-8c98fef530a07af6965b9a5c8826e8b5.json
 languages/mhm-rentiva-es_ES-a3a34817f28bd3b8fe8c957380ffe549.json
 languages/mhm-rentiva-es_ES-aa1263246c3b619d68981e6080babdc6.json
 languages/mhm-rentiva-es_ES-ab29806885c55f8c1f140f7c1975d567.json
@@ -260,6 +266,7 @@ languages/mhm-rentiva-fr_FR-7883388e80883a380cf66b309dc74e1f.json
 languages/mhm-rentiva-fr_FR-814d3324d8968c17db28d26d5b1a8685.json
 languages/mhm-rentiva-fr_FR-82a2747ae572dc1545e68fda370c73c7.json
 languages/mhm-rentiva-fr_FR-8503d94bc7921fd361d619781a80b0f7.json
+languages/mhm-rentiva-fr_FR-8c98fef530a07af6965b9a5c8826e8b5.json
 languages/mhm-rentiva-fr_FR-a3a34817f28bd3b8fe8c957380ffe549.json
 languages/mhm-rentiva-fr_FR-aa1263246c3b619d68981e6080babdc6.json
 languages/mhm-rentiva-fr_FR-ab29806885c55f8c1f140f7c1975d567.json
@@ -284,6 +291,7 @@ languages/mhm-rentiva-it_IT-7883388e80883a380cf66b309dc74e1f.json
 languages/mhm-rentiva-it_IT-814d3324d8968c17db28d26d5b1a8685.json
 languages/mhm-rentiva-it_IT-82a2747ae572dc1545e68fda370c73c7.json
 languages/mhm-rentiva-it_IT-8503d94bc7921fd361d619781a80b0f7.json
+languages/mhm-rentiva-it_IT-8c98fef530a07af6965b9a5c8826e8b5.json
 languages/mhm-rentiva-it_IT-a3a34817f28bd3b8fe8c957380ffe549.json
 languages/mhm-rentiva-it_IT-aa1263246c3b619d68981e6080babdc6.json
 languages/mhm-rentiva-it_IT-ab29806885c55f8c1f140f7c1975d567.json
@@ -308,6 +316,7 @@ languages/mhm-rentiva-pt_BR-7883388e80883a380cf66b309dc74e1f.json
 languages/mhm-rentiva-pt_BR-814d3324d8968c17db28d26d5b1a8685.json
 languages/mhm-rentiva-pt_BR-82a2747ae572dc1545e68fda370c73c7.json
 languages/mhm-rentiva-pt_BR-8503d94bc7921fd361d619781a80b0f7.json
+languages/mhm-rentiva-pt_BR-8c98fef530a07af6965b9a5c8826e8b5.json
 languages/mhm-rentiva-pt_BR-a3a34817f28bd3b8fe8c957380ffe549.json
 languages/mhm-rentiva-pt_BR-aa1263246c3b619d68981e6080babdc6.json
 languages/mhm-rentiva-pt_BR-ab29806885c55f8c1f140f7c1975d567.json
@@ -332,6 +341,7 @@ languages/mhm-rentiva-tr_TR-7883388e80883a380cf66b309dc74e1f.json
 languages/mhm-rentiva-tr_TR-814d3324d8968c17db28d26d5b1a8685.json
 languages/mhm-rentiva-tr_TR-82a2747ae572dc1545e68fda370c73c7.json
 languages/mhm-rentiva-tr_TR-8503d94bc7921fd361d619781a80b0f7.json
+languages/mhm-rentiva-tr_TR-8c98fef530a07af6965b9a5c8826e8b5.json
 languages/mhm-rentiva-tr_TR-a3a34817f28bd3b8fe8c957380ffe549.json
 languages/mhm-rentiva-tr_TR-aa1263246c3b619d68981e6080babdc6.json
 languages/mhm-rentiva-tr_TR-ab29806885c55f8c1f140f7c1975d567.json
@@ -351,6 +361,7 @@ src-react/admin/about/about.css
 src-react/admin/contact-messages/contact-messages.css
 src-react/admin/customers/customers.css
 src-react/admin/dashboard/dashboard.css
+src-react/admin/pricing-calendar/pricing-calendar.css
 src-react/admin/shortcode-pages/shortcode-pages.css
 src-react/shared/admin.css
 src/Admin/About/About.php
@@ -623,6 +634,10 @@ src/Admin/PostTypes/Maintenance/AutoComplete.php
 src/Admin/PostTypes/Maintenance/EmailLogRetention.php
 src/Admin/PostTypes/Maintenance/LogRetention.php
 src/Admin/PostTypes/Utilities/ClientUtilities.php
+src/Admin/PricingCalendar/PricingCalendarPage.php
+src/Admin/PricingCalendar/PricingCalendarPreview.php
+src/Admin/PricingCalendar/PricingCalendarValidator.php
+src/Admin/PricingCalendar/REST/PricingCalendarRestController.php
 src/Admin/Privacy/AccountPersonalData.php
 src/Admin/Privacy/AppLogPersonalData.php
 src/Admin/Privacy/BookingAnonymizer.php

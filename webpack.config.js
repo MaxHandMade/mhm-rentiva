@@ -15,6 +15,7 @@ module.exports = {
 		'admin/about':           './src-react/admin/about/index.js',
 		'admin/shortcode-pages': './src-react/admin/shortcode-pages/index.js',
 		'admin/contact-messages': './src-react/admin/contact-messages/index.js',
+		'admin/pricing-calendar': './src-react/admin/pricing-calendar/index.js',
 	},
 	output: {
 		...defaultConfig.output,

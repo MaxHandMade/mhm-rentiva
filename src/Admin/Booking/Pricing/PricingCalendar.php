@@ -45,6 +45,14 @@ final class PricingCalendar {
 	 */
 	private static array $resolved = array();
 
+	/**
+	 * Blog id => the calendar with_calendar() put in force, resolved, and the
+	 * daily price that stands in for vehicle 0.
+	 *
+	 * @var array<int, array{daily_price: float, generation: int, flag: bool, calendar: array<string, mixed>, enabled: bool, specials: list<array<string, mixed>>, ranges: array<string, array<string, mixed>>}>
+	 */
+	private static array $override = array();
+
 	/** One error_log per request for a broken hook result. */
 	private static bool $hook_error_logged = false;
 
@@ -60,6 +68,48 @@ final class PricingCalendar {
 	public static function current(): array
 	{
 		return self::resolved()['calendar'];
+	}
+
+	/**
+	 * Run $fn with $calendar in force for the current blog instead of the
+	 * stored one, which comes back whatever $fn does. Nothing is written.
+	 *
+	 * @template T
+	 * @param array<string, mixed> $calendar
+	 * @param callable(): T        $fn
+	 * @param float                $daily_price What rules for vehicle 0 (no vehicle in
+	 *                                          particular) take as its daily price: a fixed
+	 *                                          rule needs one above 0.
+	 * @return T
+	 */
+	public static function with_calendar(array $calendar, callable $fn, float $daily_price = 0.0)
+	{
+		$before  = self::$override;
+		$blog_id = get_current_blog_id();
+
+		self::$override[ $blog_id ] = array_merge(
+			array(
+				'daily_price' => $daily_price,
+				'generation'  => 0,
+				'flag'        => true,
+				'calendar'    => $calendar,
+			),
+			self::index($calendar)
+		);
+		try {
+			return $fn();
+		} finally {
+			self::$override = $before;
+		}
+	}
+
+	/**
+	 * Whether with_calendar() is in force for the current blog: a price made
+	 * now may be a draft's and must not be kept for customers.
+	 */
+	public static function is_overridden(): bool
+	{
+		return isset(self::$override[ get_current_blog_id() ]);
 	}
 
 	/**
@@ -148,6 +198,7 @@ final class PricingCalendar {
 	public static function reset_request_state(): void
 	{
 		self::$resolved          = array();
+		self::$override          = array();
 		self::$hook_error_logged = false;
 		self::$index_builds      = 0;
 	}
@@ -171,9 +222,13 @@ final class PricingCalendar {
 	 */
 	private static function resolved(): array
 	{
-		$blog_id    = get_current_blog_id();
+		$blog_id = get_current_blog_id();
+		if (isset(self::$override[ $blog_id ])) {
+			return self::$override[ $blog_id ];
+		}
+
 		$generation = PricingCalendarStore::generation();
-		$flag       = '1' === (string) get_option(PricingCalendarStore::FLAG, '');
+		$flag       = PricingCalendarMigration::is_done();
 
 		$cached = self::$resolved[ $blog_id ] ?? null;
 		if (null !== $cached && $cached['generation'] === $generation && $cached['flag'] === $flag) {
@@ -355,7 +410,7 @@ final class PricingCalendar {
 		if (! is_string($filtered['source']) || '' === $filtered['source']) {
 			return null;
 		}
-		if ('fixed' === $kind && ( false !== $filtered['weekday'] || VehicleDataHelper::get_price_per_day($vehicle_id) <= 0 )) {
+		if ('fixed' === $kind && ( false !== $filtered['weekday'] || self::daily_price($vehicle_id) <= 0 )) {
 			return null;
 		}
 
@@ -366,6 +421,12 @@ final class PricingCalendar {
 			'source'    => $filtered['source'],
 			'weekday'   => $filtered['weekday'],
 		);
+	}
+
+	private static function daily_price(int $vehicle_id): float
+	{
+		$override = self::$override[ get_current_blog_id() ] ?? null;
+		return 0 === $vehicle_id && null !== $override ? $override['daily_price'] : VehicleDataHelper::get_price_per_day($vehicle_id);
 	}
 
 	/**

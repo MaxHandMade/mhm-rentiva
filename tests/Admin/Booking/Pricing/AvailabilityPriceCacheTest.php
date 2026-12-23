@@ -157,6 +157,25 @@ final class AvailabilityPriceCacheTest extends WP_UnitTestCase
 		}
 	}
 
+	/**
+	 * The one who saves a price is logged in, and for that request the HTML
+	 * cache counts as off; the visitors' cached pages must still go.
+	 */
+	public function test_flush_all_html_caches_works_for_a_logged_in_manager(): void
+	{
+		wp_set_current_user(self::factory()->user->create(array( 'role' => 'administrator' )));
+		$stamps = array( 'mhmrentiva_rv_cache_v_rentiva_vehicle_details', 'mhmrentiva_rv_cache_v_rentiva_search_results', 'mhmrentiva_rv_cache_v_rentiva_vehicles_grid' );
+		foreach ($stamps as $stamp) {
+			set_transient($stamp, 'stamp', 60);
+		}
+
+		AbstractShortcode::flush_all_html_caches();
+
+		foreach ($stamps as $stamp) {
+			$this->assertFalse(get_transient($stamp), $stamp);
+		}
+	}
+
 	public function test_flush_all_html_caches_skips_non_abstract_shortcode_classes(): void
 	{
 		$classes = ShortcodeServiceProvider::registered_classes();
