@@ -1,10 +1,12 @@
 import { Component } from '@wordpress/element';
+import { report } from '../columns';
 
 const Content = ( { render } ) => render();
 
 /**
  * One header, cell or field of an extension column. What fails in there stays
- * in there: the rest of the screen holds a draft that is not saved yet.
+ * in there: the rest of the screen holds a draft that is not saved yet. The
+ * next render of the screen tries it again, since the period may have changed.
  *
  * @param {Object}   props
  * @param {string}   props.columnKey  For the log.
@@ -19,8 +21,14 @@ export default class ColumnPart extends Component {
 	}
 
 	componentDidCatch( error ) {
-		// eslint-disable-next-line no-console -- The column's author has to find it.
-		console.error( `Pricing calendar column "${ this.props.columnKey }" failed.`, error );
+		report( new Error( `Pricing calendar column "${ this.props.columnKey }" failed: ${ error }`, { cause: error } ) );
+	}
+
+	// A failure updates the state only, so this cannot loop.
+	componentDidUpdate( { render } ) {
+		if ( this.state.failed && render !== this.props.render ) {
+			this.setState( { failed: false } );
+		}
 	}
 
 	render() {

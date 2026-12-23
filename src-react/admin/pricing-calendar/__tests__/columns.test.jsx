@@ -215,6 +215,69 @@ describe( 'extension columns', () => {
 		expect( console ).toHaveErrored();
 	} );
 
+	test( 'a field that failed is tried again on the next change', async () => {
+		addFilter( FILTER, 'test', ( columns ) => [ ...columns, {
+			key: 'picky',
+			header: 'Picky',
+			render: () => '',
+			edit: ( { name } ) => {
+				if ( name === 'Bad' ) {
+					throw new Error( 'Field broke.' );
+				}
+				return <input aria-label="Picky" />;
+			},
+		} ] );
+		await open();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Add season' } ) );
+		const name = ( value ) => fireEvent.change( screen.getByLabelText( 'Name' ), { target: { value } } );
+		name( 'Bad' );
+		expect( screen.queryByLabelText( 'Picky' ) ).toBeNull();
+		name( 'Bad' + 'ger' );
+		expect( screen.getByLabelText( 'Picky' ) ).toBeTruthy();
+		expect( console ).toHaveErrored();
+	} );
+
+	test( 'a numeric column is aligned like the other figures, and its note is under the table', async () => {
+		addFilter( FILTER, 'test', ( columns, context ) => nightsColumn( columns, context ).map( ( column ) => ( { ...column, numeric: true, note: `Note ${ context.kind }.` } ) ) );
+		await open( { extensions: { owner: { nights: { [ winter.id ]: 5 } } } } );
+		expect( screen.getByText( /Note range\.$/ ) ).toBeTruthy();
+		expect( screen.getByText( /^Past periods .* Note special\.$/ ) ).toBeTruthy();
+		const table = within( screen.getByRole( 'table', { name: 'Seasons' } ) );
+		expect( table.getByRole( 'columnheader', { name: 'Nights Extra' } ).className ).toBe( 'mhmui-table__num' );
+		expect( table.getByText( '5' ).closest( 'td' ).className ).toBe( 'mhmui-table__num' );
+		expect( heads( 'Special periods' ) ).toEqual( [ 'Special period', 'Dates', 'Multiplier', 'Nights Extra', 'Status', 'Actions' ] );
+	} );
+
+	describe( 'a refused extension value', () => {
+		const refuseWith = async ( path, { touch } ) => {
+			addFilter( FILTER, 'test', nightsColumn );
+			await open();
+			fireEvent.click( screen.getByRole( 'button', { name: 'Edit Kış' } ) );
+			await act( () => jest.advanceTimersByTimeAsync( 700 ) );
+			if ( touch ) {
+				fireEvent.change( screen.getByLabelText( 'Nights' ), { target: { value: '9' } } );
+			}
+			pricingApi.preview.mockRejectedValue( { code: 'x', message: 'Refused.', data: { status: 400, fields: [ { path, message: 'Bad nights.' } ] } } );
+			fireEvent.submit( screen.getByRole( 'form' ) );
+			await act( () => jest.advanceTimersByTimeAsync( 700 ) );
+		};
+
+		test( 'that names this period is shown even when its field was not touched', async () => {
+			await refuseWith( `extensions.owner.nights.${ winter.id }`, { touch: false } );
+			expect( within( screen.getByRole( 'form' ) ).getByText( 'Bad nights.' ) ).toBeTruthy();
+		} );
+
+		test( 'that names another period does not hold this one back', async () => {
+			await refuseWith( `extensions.owner.nights.${ summer.id }`, { touch: true } );
+			expect( screen.queryByRole( 'form' ) ).toBeNull();
+		} );
+
+		test( 'that names no period is shown when extension fields were changed', async () => {
+			await refuseWith( 'extensions.owner', { touch: true } );
+			expect( within( screen.getByRole( 'form' ) ).getByText( 'Bad nights.' ) ).toBeTruthy();
+		} );
+	} );
+
 	test( 'a cancelled new period leaves no extension data', async () => {
 		addFilter( FILTER, 'test', nightsColumn );
 		await open();

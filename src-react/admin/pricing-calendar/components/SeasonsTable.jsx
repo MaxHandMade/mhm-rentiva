@@ -2,7 +2,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import DataTable from '../../../../vendor/mhm/ui-core/src-react/components/DataTable';
 import StatusBadge from '../../../../vendor/mhm/ui-core/src-react/components/StatusBadge';
 import Widget from '../../../../vendor/mhm/ui-core/src-react/components/Widget';
-import { AddButton, CellValue, EmptyState, ExtensionCells, ExtensionHeads, RowActions, shownName } from './PeriodRows';
+import { AddButton, CellValue, EmptyState, ExtensionCells, ExtensionHeads, extensionNotes, RowActions, shownName } from './PeriodRows';
 import { formats } from '../format';
 import { toneOf } from '../preview';
 import { isUnsaved } from '../state';
@@ -36,7 +36,7 @@ function daysWithoutSeason( seasons ) {
 	return { months, otherDays };
 }
 
-function TableNote( { seasons } ) {
+function TableNote( { seasons, columns } ) {
 	const { dayMonth, list, monthName } = formats();
 	const { months, otherDays } = daysWithoutSeason( seasons );
 	const names = list( months.map( monthName ) );
@@ -73,6 +73,7 @@ function TableNote( { seasons } ) {
 			dayMonth( '02-28' )
 		) );
 	}
+	notes.push( ...extensionNotes( columns ) );
 	return notes.length > 0 && <p className="mhm-pricing-calendar__table-note">{ notes.join( ' ' ) }</p>;
 }
 
@@ -99,7 +100,7 @@ export default function SeasonsTable( { periods, savedPeriods, errors, columns, 
 					<div className="mhmui-toolbar mhm-pricing-calendar__toolbar">
 						<AddButton kind="range" asks={ asks } onAdd={ onAdd } />
 					</div>
-					<DataTable caption={ __( 'Seasons', 'mhm-rentiva' ) } captionHidden layout="stack" footer={ <TableNote seasons={ periods } /> }>
+					<DataTable caption={ __( 'Seasons', 'mhm-rentiva' ) } captionHidden layout="stack" footer={ <TableNote seasons={ periods } columns={ columns } /> }>
 						<thead>
 							<tr>
 								<th scope="col">{ __( 'Season', 'mhm-rentiva' ) }</th>

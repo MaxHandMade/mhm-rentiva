@@ -343,8 +343,9 @@ final class PricingCalendarMigration {
 	/**
 	 * The calendar the legacy settings describe (spec §6.1–6.3, §6.5).
 	 *
-	 * Values are carried raw (the engine keeps its own base ≤ 0 guard); only
-	 * the casts the old engine applied on read are applied here.
+	 * Season and weekday values are carried raw; only the casts the old engine
+	 * applied on read are applied here. The base is brought into the calendar's
+	 * range, see base_multiplier().
 	 *
 	 * @return array{version: int, enabled: bool, base_multiplier: float, weekdays: array<int, float>, periods: list<array<string, mixed>>, extensions: array<string, mixed>}
 	 */
@@ -356,7 +357,7 @@ final class PricingCalendarMigration {
 		return array(
 			'version'         => 1,
 			'enabled'         => '1' === (string) SettingsCore::get('mhmrentiva_vehicle_seasonal_pricing', '0'),
-			'base_multiplier' => (float) SettingsCore::get('mhmrentiva_vehicle_base_price', 1.0),
+			'base_multiplier' => self::base_multiplier(),
 			'weekdays'        => array(
 				'1' => 1.0,
 				'2' => 1.0,
@@ -369,6 +370,20 @@ final class PricingCalendarMigration {
 			'periods'         => self::periods(),
 			'extensions'      => array(),
 		);
+	}
+
+	/**
+	 * The base multiplier within the 0.1–100 the calendar page accepts.
+	 *
+	 * The settings screen never stored another value, but code could. It is
+	 * written once, so a value the page can neither show rightly nor accept
+	 * back must not enter the calendar. Zero, less and no number become 1, the
+	 * factor the engine used for them.
+	 */
+	private static function base_multiplier(): float
+	{
+		$base = (float) SettingsCore::get('mhmrentiva_vehicle_base_price', 1.0);
+		return $base > 0 ? min(100.0, max(0.1, $base)) : 1.0;
 	}
 
 	/**

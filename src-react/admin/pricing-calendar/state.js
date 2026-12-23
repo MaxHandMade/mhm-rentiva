@@ -17,11 +17,12 @@ export const initialState = {
 };
 
 const isObject = ( value ) => typeof value === 'object' && value !== null;
-const isEmpty = ( value ) => isObject( value ) && Object.keys( value ).length === 0;
+const isEmptyMap = ( value ) => isObject( value ) && ! Array.isArray( value ) && Object.keys( value ).length === 0;
 
 /**
- * Deep equality of plain data. An empty map is equal to an empty list and to
- * a missing key: PHP cannot tell them apart in JSON.
+ * Deep equality of plain data. An empty map is equal to a missing key, and to
+ * an empty list: that is how PHP sends it. An empty list is not equal to a
+ * missing key; an owner may store one on purpose.
  *
  * @param {*} a
  * @param {*} b
@@ -31,7 +32,7 @@ export function isEqual( a, b ) {
 	if ( Object.is( a, b ) ) {
 		return true;
 	}
-	if ( ( isEmpty( a ) && b === undefined ) || ( isEmpty( b ) && a === undefined ) ) {
+	if ( ( isEmptyMap( a ) && b === undefined ) || ( isEmptyMap( b ) && a === undefined ) ) {
 		return true;
 	}
 	if ( ! isObject( a ) || ! isObject( b ) ) {

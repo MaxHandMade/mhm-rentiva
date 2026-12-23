@@ -69,6 +69,16 @@ describe( 'pricing calendar state', () => {
 		expect( emptied.draft.extensions ).toEqual( { owner: { note: 'new' } } );
 	} );
 
+	test( 'an empty list given to a period is a change; an empty map is not', () => {
+		const state = loaded( { extensions: { owner: { days: { p_a: 1 } } } } );
+		const set = ( days ) => run( state, { type: 'setExtensions', owner: 'owner', value: { days } } );
+		expect( isDirty( set( { p_a: 1, p_b: [] } ) ) ).toBe( true );
+		expect( isDirty( set( { p_a: 1, p_b: {} } ) ) ).toBe( false );
+		// PHP sends an empty map as an empty list.
+		const empty = loaded( { extensions: { owner: { days: [] } } } );
+		expect( isDirty( run( empty, { type: 'setExtensions', owner: 'owner', value: { days: {} } } ) ) ).toBe( false );
+	} );
+
 	test( 'extensions count for the dirty flag and are sent; a deleted new period leaves nothing behind', () => {
 		const state = run(
 			loaded( { extensions: { other: { a: 1 }, owner: { days: [] } } } ),
