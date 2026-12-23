@@ -1271,4 +1271,46 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 		$property->setAccessible(true);
 		$property->setValue(null, null);
 	}
+
+	/**
+	 * An object cache that cannot delete: when it fails on the settings row the
+	 * run stops before anything is written; when it fails only after the
+	 * calendar is stored, the run finishes as if nothing had happened.
+	 */
+	public function test_run_with_an_object_cache_that_throws(): void
+	{
+		global $wp_object_cache;
+		$before = $wp_object_cache;
+		$cache  = static fn(?string $only) => new class( $only ) extends \WP_Object_Cache {
+			private ?string $only;
+			public function __construct(?string $only)
+			{
+				parent::__construct();
+				$this->only = $only;
+			}
+			public function delete($key, $group = 'default', $deprecated = false) {
+				if (null === $this->only || $key === $this->only) {
+					throw new \RuntimeException('object cache is down');
+				}
+				return parent::delete($key, $group);
+			}
+		};
+		PricingCalendarFixture::legacy(array());
+
+		try {
+			$wp_object_cache = $cache(null);
+			$this->assertFalse(PricingCalendarMigration::run());
+			$this->assertNull(PricingCalendarStore::read_raw(PricingCalendarStore::OPTION));
+
+			$wp_object_cache = $cache(PricingCalendarStore::OPTION);
+			$this->assertTrue(PricingCalendarMigration::run());
+		} finally {
+			$wp_object_cache = $before;
+		}
+		wp_cache_flush();
+
+		$this->assertSame(serialize(PricingCalendarMigration::build_from_legacy()), PricingCalendarStore::read_raw(PricingCalendarStore::OPTION));
+		$this->assertSame('1', get_option(PricingCalendarStore::FLAG));
+		$this->assertSame('disabled', get_option(PricingCalendarMigration::WELCOME_OPTION));
+	}
 }

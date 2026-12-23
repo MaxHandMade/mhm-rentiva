@@ -607,4 +607,26 @@ final class PricingCalendarStoreTest extends WP_UnitTestCase
 			$wp_object_cache = $before;
 		}
 	}
+
+	public function test_a_write_is_ok_when_the_object_cache_throws(): void
+	{
+		global $wp_object_cache;
+		$before          = $wp_object_cache;
+		$wp_object_cache = new class() extends \WP_Object_Cache {
+			public function delete($key, $group = 'default', $deprecated = false) {
+				throw new \RuntimeException('object cache is down');
+			}
+		};
+		$first  = serialize(self::calendar());
+		$second = serialize(self::calendar(array( 'enabled' => true )));
+		try {
+			PricingCalendarStore::read();
+			$this->assertSame('ok', PricingCalendarStore::insert($first));
+			$this->assertSame($first, PricingCalendarStore::read()['raw'], 'The request copy is dropped.');
+			$this->assertSame('ok', PricingCalendarStore::compare_and_swap($first, $second));
+			$this->assertSame($second, PricingCalendarStore::read()['raw'], 'The request copy is dropped.');
+		} finally {
+			$wp_object_cache = $before;
+		}
+	}
 }

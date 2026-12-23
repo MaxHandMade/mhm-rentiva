@@ -206,11 +206,19 @@ final class PricingCalendarStore {
 
 	/**
 	 * Clear every copy a later read could otherwise trust.
+	 *
+	 * The row is written by now, so a failing object cache must not turn the
+	 * answer into an error: this class never reads through that cache.
 	 */
 	private static function after_write(): void
 	{
-		self::drop_cached_option(self::OPTION);
 		self::forget();
+		try {
+			self::drop_cached_option(self::OPTION);
+		} catch (\Throwable $e) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The exception stops here; without this line its cause would be lost.
+			error_log('MHM Rentiva: pricing calendar written, but its cached option could not be cleared: ' . get_class($e) . ': ' . $e->getMessage());
+		}
 	}
 
 	/**
