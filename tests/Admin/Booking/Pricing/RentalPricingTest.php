@@ -260,7 +260,6 @@ final class RentalPricingTest extends WP_UnitTestCase
 		$form = Util::parse_datetimes('2026-11-02', '01:00', '2026-11-04', '01:00');
 
 		$bridge = new ReflectionMethod(WooCommerceBridge::class, 'parse_datetime_to_timestamp');
-		$bridge->setAccessible(true);
 
 		$this->assertSame(array( $expected_start, $expected_end ), $card);
 		$this->assertIsArray($form);

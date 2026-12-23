@@ -338,7 +338,6 @@ final class RentalServiceTypeEnforcementTest extends WP_Ajax_UnitTestCase
 	private function create_booking(array $data): ?int
 	{
 		$method = new ReflectionMethod(WooCommerceBridge::class, 'create_booking_from_data');
-		$method->setAccessible(true);
 
 		return $method->invoke(null, $data, 0);
 	}

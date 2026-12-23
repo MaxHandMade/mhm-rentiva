@@ -101,7 +101,6 @@ class GhostProTabsTest extends WP_UnitTestCase
     private function get_email_type_tabs(): array
     {
         $method = new ReflectionMethod(EmailTemplates::class, 'get_email_type_tabs');
-        $method->setAccessible(true);
 
         return (array) $method->invoke(null);
     }

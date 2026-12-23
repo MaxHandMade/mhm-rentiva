@@ -147,7 +147,6 @@ final class CancelSettleRaceTest extends WP_UnitTestCase
 	private function forget_request_start(): void
 	{
 		$memo = new \ReflectionProperty(WooCommerceBridge::class, 'request_started');
-		$memo->setAccessible(true);
 		$memo->setValue(null, null);
 	}
 

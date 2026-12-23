@@ -209,7 +209,6 @@ final class FleetOccupancyMatrixTest extends WP_UnitTestCase
         update_option( 'time_format', 'g:i a' );
 
         $formatter = new \ReflectionMethod( FleetOccupancyMatrix::class, $method );
-        $formatter->setAccessible( true );
 
         $this->assertSame( $stored, $formatter->invoke( null, $stored ) );
     }

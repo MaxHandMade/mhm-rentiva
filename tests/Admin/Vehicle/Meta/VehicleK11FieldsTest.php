@@ -145,7 +145,6 @@ final class VehicleK11FieldsTest extends WP_UnitTestCase
 	public function test_booking_notes_are_saved_as_text(): void
 	{
 		$method = new ReflectionMethod(SettingsSanitizer::class, 'sanitize_booking_settings');
-		$method->setAccessible(true);
 		$clean = $method->invoke(
 			null,
 			array(

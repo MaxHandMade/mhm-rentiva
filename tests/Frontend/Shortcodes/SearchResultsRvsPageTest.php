@@ -578,7 +578,6 @@ final class SearchResultsRvsPageTest extends WP_Ajax_UnitTestCase
 		$booked = $this->vehicle_id('Zz Page One');
 		$this->book_window($booked);
 		$scoped = new \ReflectionMethod(SearchResults::class, 'scoped_query');
-		$scoped->setAccessible(true);
 
 		$inner_ids = null;
 		$inner_sql = '';

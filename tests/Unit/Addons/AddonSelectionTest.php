@@ -164,7 +164,6 @@ final class AddonSelectionTest extends WP_UnitTestCase
 		$this->assertSame(1, AddonSelection::max_quantity($seat));
 
 		$fields = ( new \ReflectionMethod(\MHMRentiva\Admin\Addons\AddonMeta::class, 'get_fields') );
-		$fields->setAccessible(true);
 		$all = $fields->invoke(null);
 		$this->assertArrayHasKey(MetaKeys::ADDON_MAX_QUANTITY, $all['addon_details']['fields']);
 		$this->assertSame('20', (string) $all['addon_details']['fields'][ MetaKeys::ADDON_MAX_QUANTITY ]['max']);

@@ -195,7 +195,6 @@ final class ContactFormSubmissionRulesTest extends WP_Ajax_UnitTestCase
 		wp_set_current_user($user);
 
 		$method = new \ReflectionMethod(ContactForm::class, 'own_booking_rows');
-		$method->setAccessible(true);
 		$rows = $method->invoke(null);
 
 		$this->assertCount(20, $rows);
@@ -400,12 +399,10 @@ final class ContactFormSubmissionRulesTest extends WP_Ajax_UnitTestCase
 	public function test_form_stays_out_of_the_html_cache(): void
 	{
 		$enabled = new \ReflectionMethod(ContactForm::class, 'is_caching_enabled');
-		$enabled->setAccessible(true);
 		add_filter('mhmrentiva_shortcode_html_cache_enabled', '__return_true', 999);
 		$this->assertFalse($enabled->invoke(null), 'R9: nonce and token carrying form.');
 
 		$key = new \ReflectionMethod(ContactForm::class, 'get_cache_key');
-		$key->setAccessible(true);
 		$this->assertSame('', $key->invoke(null, array()));
 	}
 }

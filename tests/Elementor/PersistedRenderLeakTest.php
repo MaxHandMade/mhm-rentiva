@@ -265,7 +265,6 @@ final class PersistedRenderLeakTest extends WP_UnitTestCase
 		$this->assertTrue(method_exists($widget, 'get_render_content_for_markdown'), 'This Elementor has no markdown render; the test would measure nothing.');
 
 		$method = new \ReflectionMethod($widget, 'get_render_content_for_markdown');
-		$method->setAccessible(true);
 
 		$this->assertSame('', $method->invoke($widget));
 		$this->assertSame('', $widget->render_markdown());

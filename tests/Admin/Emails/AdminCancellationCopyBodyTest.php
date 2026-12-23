@@ -53,7 +53,6 @@ final class AdminCancellationCopyBodyTest extends WP_UnitTestCase
 		$staff = (int) self::factory()->user->create(array( 'display_name' => 'Desk Clerk' ));
 
 		$method = new \ReflectionMethod(CancellationHandler::class, 'send_cancellation_email');
-		$method->setAccessible(true);
 		$this->assertTrue($method->invoke(null, $booking_id, 'changed plans', $staff));
 
 		$this->assertCount(1, $this->mails);

@@ -140,7 +140,6 @@ final class ParityControlsTest extends WP_UnitTestCase
 		$this->assertSame( 12, $ctrl['max'] );
 
 		$map = new \ReflectionMethod( AvailabilityCalendarWidget::class, 'prepare_shortcode_attributes' );
-		$map->setAccessible( true );
 		$this->assertSame( array( 'months_to_show' => '12' ), $map->invoke( $widget, array( 'months_to_show' => 99 ) ) );
 		$this->assertSame( array( 'months_to_show' => '1' ), $map->invoke( $widget, array( 'months_to_show' => 0 ) ) );
 		$this->assertSame( array( 'months_to_show' => '3' ), $map->invoke( $widget, array( 'months_to_show' => '3' ) ) );

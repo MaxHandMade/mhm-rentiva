@@ -10,7 +10,6 @@ class SearchResultsMultiInstanceIsolationTest extends WP_UnitTestCase
     public function test_search_results_defaults_include_card_visibility_toggles(): void
     {
         $method = new \ReflectionMethod(SearchResults::class, 'get_default_attributes');
-        $method->setAccessible(true);
         $defaults = $method->invoke(null);
 
         $this->assertArrayHasKey('show_features', $defaults);

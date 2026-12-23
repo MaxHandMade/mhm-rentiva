@@ -71,7 +71,6 @@ final class RefundWooCommerceMailTest extends WP_UnitTestCase
 		// as they were after every test, so a mailer built in an earlier test
 		// has lost its triggers: build it again.
 		$instance = new \ReflectionProperty(\WC_Emails::class, 'instance');
-		$instance->setAccessible(true);
 		$instance->setValue(null, null);
 		WC()->mailer();
 	}

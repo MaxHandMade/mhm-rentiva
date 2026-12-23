@@ -18,7 +18,6 @@ final class SetupWizardSystemStepTest extends WP_UnitTestCase
 	private function checks(): array
 	{
 		$method = new \ReflectionMethod(SetupWizard::class, 'get_system_checks');
-		$method->setAccessible(true);
 		$out = array();
 		foreach ($method->invoke(null) as $check) {
 			$out[ (string) $check['label'] ] = $check;
@@ -48,7 +47,6 @@ final class SetupWizardSystemStepTest extends WP_UnitTestCase
 	private function note(string $message): string
 	{
 		$method = new \ReflectionMethod(SetupWizard::class, 'render_check_note');
-		$method->setAccessible(true);
 		ob_start();
 		$method->invoke(null, $message);
 		return (string) ob_get_clean();

@@ -93,7 +93,6 @@ final class RefundMixedModeMessagingTest extends WP_UnitTestCase
     private function run_operation(int $amount_kurus, string $reason): array
     {
         $method = new ReflectionMethod(Service::class, 'runOperation');
-        $method->setAccessible(true);
 
         /** @var array{ok: bool, refunded: int, auto_refunded: int, manual_refunded: int, mode: string, txn_ids: array<int, string>, channel: string, message: string} $operation */
         $operation = $method->invoke(null, $this->booking_id, $amount_kurus, $reason);

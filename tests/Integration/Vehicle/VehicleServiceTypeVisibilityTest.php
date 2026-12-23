@@ -223,7 +223,6 @@ final class VehicleServiceTypeVisibilityTest extends WP_UnitTestCase
 	public function test_search_results_hide_transfer_only_vehicles(): void
 	{
 		$method = new ReflectionMethod(\MHMRentiva\Admin\Frontend\Shortcodes\SearchResults::class, 'perform_search');
-		$method->setAccessible(true);
 
 		$result = $method->invoke(
 			null,
@@ -253,7 +252,6 @@ final class VehicleServiceTypeVisibilityTest extends WP_UnitTestCase
 	public function test_booking_form_vehicle_dropdown_omits_transfer_only_vehicles(): void
 	{
 		$method = new ReflectionMethod(BookingForm::class, 'get_available_vehicles');
-		$method->setAccessible(true);
 
 		$ids = array_map('intval', wp_list_pluck($method->invoke(null), 'id'));
 
@@ -266,7 +264,6 @@ final class VehicleServiceTypeVisibilityTest extends WP_UnitTestCase
 	public function test_booking_form_refuses_to_preselect_a_transfer_only_vehicle(): void
 	{
 		$method = new ReflectionMethod(BookingForm::class, 'prepare_selected_vehicle');
-		$method->setAccessible(true);
 
 		$this->assertNull($method->invoke(null, $this->transfer_id, array()));
 		$this->assertNotNull($method->invoke(null, $this->both_id, array()), 'Positive control: a both-type vehicle is preselected.');
@@ -319,9 +316,7 @@ final class VehicleServiceTypeVisibilityTest extends WP_UnitTestCase
 	public function test_availability_calendar_refuses_a_pinned_transfer_only_vehicle(): void
 	{
 		$method = new ReflectionMethod(AvailabilityCalendar::class, 'prepare_template_data');
-		$method->setAccessible(true);
 		$attributes = new ReflectionMethod(AvailabilityCalendar::class, 'get_default_attributes');
-		$attributes->setAccessible(true);
 		$defaults = array_merge($attributes->invoke(null), array( 'show_pricing' => '0' ));
 
 		$pinned = static fn( int $id ): int => (int) $method->invoke(null, array_merge($defaults, array( 'vehicle_id' => (string) $id )))['vehicle_id'];

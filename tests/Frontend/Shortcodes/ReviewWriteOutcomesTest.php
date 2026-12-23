@@ -65,7 +65,6 @@ final class ReviewWriteOutcomesTest extends WP_Ajax_UnitTestCase
 		remove_filter('pre_comment_approved', array( ReviewEnforcer::class, 'apply_moderation_setting' ), 10);
 		$this->settings(array());
 		$property = new ReflectionProperty(CommentsSettings::class, 'runtime_cache');
-		$property->setAccessible(true);
 		$property->setValue(null, null);
 		wp_set_current_user(0);
 		parent::tearDown();
@@ -78,7 +77,6 @@ final class ReviewWriteOutcomesTest extends WP_Ajax_UnitTestCase
 	private function settings(array $approval, array $limits = array()): void
 	{
 		$property = new ReflectionProperty(CommentsSettings::class, 'runtime_cache');
-		$property->setAccessible(true);
 		$property->setValue(null, null);
 		$settings             = CommentsSettings::get_settings();
 		$settings['approval'] = $approval + (array) $settings['approval'];

@@ -14,7 +14,6 @@ final class ContactFormIngestionTest extends WP_UnitTestCase
 	private function call(string $method, array $args)
 	{
 		$m = new ReflectionMethod(ContactForm::class, $method);
-		$m->setAccessible(true);
 		return $m->invokeArgs(null, $args);
 	}
 
@@ -90,7 +89,6 @@ final class ContactFormIngestionTest extends WP_UnitTestCase
 	{
 		add_filter('mhmrentiva_contact_attachment_max_bytes', static fn() => PHP_INT_MAX);
 		$m = new ReflectionMethod(ContactForm::class, 'max_attachment_bytes');
-		$m->setAccessible(true);
 		$this->assertLessThanOrEqual(wp_max_upload_size(), $m->invoke(null));
 		remove_all_filters('mhmrentiva_contact_attachment_max_bytes');
 	}

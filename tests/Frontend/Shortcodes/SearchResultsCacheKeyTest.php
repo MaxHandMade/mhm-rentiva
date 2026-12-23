@@ -47,7 +47,6 @@ final class SearchResultsCacheKeyTest extends WP_UnitTestCase
 	private function flush_compare(): void
 	{
 		$prop = new \ReflectionProperty(\MHMRentiva\Admin\Services\CompareService::class, 'cached_list');
-		$prop->setAccessible(true);
 		$prop->setValue(null, null);
 	}
 

@@ -17,7 +17,6 @@ class CompareServiceTest extends \WP_UnitTestCase
         // Clear static cache in CompareService to ensure test isolation
         $reflection = new \ReflectionClass(CompareService::class);
         $property = $reflection->getProperty('cached_list');
-        $property->setAccessible(true);
         $property->setValue(null, null);
 
         // Clear any existing meta

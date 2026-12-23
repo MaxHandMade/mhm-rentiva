@@ -40,7 +40,6 @@ final class ContactFormAttachmentStoreTest extends WP_UnitTestCase
 			$file = array( 'name' => $name, 'type' => 'application/pdf', 'tmp_name' => $tmp, 'error' => UPLOAD_ERR_OK, 'size' => (int) filesize($tmp) );
 		}
 		$m = new \ReflectionMethod(ContactForm::class, 'process_submission');
-		$m->setAccessible(true);
 		return $m->invoke(null, array_merge(array( 'type' => 'general', 'name' => 'Ada', 'email' => 'ada@example.com', 'message' => 'Hi', 'auto_reply' => '0', \MHMRentiva\Admin\Frontend\Shortcodes\Contact\RenderStamp::FIELD => \MHMRentiva\Admin\Frontend\Shortcodes\Contact\RenderStamp::issue(\MHMRentiva\Admin\Frontend\Shortcodes\Contact\RenderStamp::FORM_CONTACT, time() - 60) ), $post), $file, $this->sideload());
 	}
 

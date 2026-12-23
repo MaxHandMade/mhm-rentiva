@@ -48,7 +48,6 @@ final class ContactFormOwnBookingTest extends WP_UnitTestCase
 	private function lookup(int $booking_id): int
 	{
 		$m = new \ReflectionMethod(ContactForm::class, 'own_booking_id');
-		$m->setAccessible(true);
 		return (int) $m->invoke(null, $booking_id);
 	}
 

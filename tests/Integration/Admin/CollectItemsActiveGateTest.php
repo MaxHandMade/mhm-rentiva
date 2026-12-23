@@ -10,7 +10,6 @@ final class CollectItemsActiveGateTest extends WP_UnitTestCase {
 
 	private function reset_map_cache(): void {
 		$ref = new \ReflectionProperty( VehicleFeatureHelper::class, 'fields_map_cache' );
-		$ref->setAccessible( true );
 		$ref->setValue( null, null );
 	}
 

@@ -1066,7 +1066,6 @@ final class RepaymentClaimTest extends WP_UnitTestCase
 	private function bridge(string $method, ...$args)
 	{
 		$m = new \ReflectionMethod(WooCommerceBridge::class, $method);
-		$m->setAccessible(true);
 
 		return $m->invoke(null, ...$args);
 	}

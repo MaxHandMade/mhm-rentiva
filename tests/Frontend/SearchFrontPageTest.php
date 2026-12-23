@@ -158,7 +158,6 @@ final class SearchFrontPageTest extends WP_UnitTestCase
 	{
 		remove_filter('request', array( SearchResults::class, 'route_front_page' ));
 		$register = new \ReflectionMethod(SearchResults::class, 'register_hooks');
-		$register->setAccessible(true);
 		$register->invoke(null);
 
 		$this->assertNotFalse(has_filter('request', array( SearchResults::class, 'route_front_page' )));

@@ -58,7 +58,6 @@ final class CustomersPageTargetGuardTest extends WP_UnitTestCase
     private function invoke(string $method): void
     {
         $ref = new \ReflectionMethod(CustomersPage::class, $method);
-        $ref->setAccessible(true);
         $ref->invoke(new CustomersPage());
     }
 

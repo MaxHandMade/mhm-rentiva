@@ -63,7 +63,6 @@ class BlockTranslationsTest extends WP_UnitTestCase
     private function lite_slugs(): array
     {
         $property = ( new ReflectionClass(BlockRegistry::class) )->getProperty('blocks');
-        $property->setAccessible(true);
 
         return array_keys((array) $property->getValue());
     }

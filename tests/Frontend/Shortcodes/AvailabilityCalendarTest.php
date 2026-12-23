@@ -326,7 +326,6 @@ class AvailabilityCalendarTest extends WP_UnitTestCase
 	public function test_guest_cache_key_separates_calendars_and_is_shared_between_guests(): void
 	{
 		$key = new \ReflectionMethod(\MHMRentiva\Admin\Frontend\Shortcodes\AvailabilityCalendar::class, 'get_cache_key');
-		$key->setAccessible(true);
 
 		$a = array(
 			'vehicle_id'     => '1',
@@ -347,7 +346,6 @@ class AvailabilityCalendarTest extends WP_UnitTestCase
 	{
 		$actions = new \ReflectionClass(\MHMRentiva\Admin\Settings\ShortcodePages\ShortcodePageActions::class);
 		$method  = $actions->getMethod('get_shortcode_markup');
-		$method->setAccessible(true);
 
 		$created = (string) $method->invoke($actions->newInstanceWithoutConstructor(), $shortcode);
 
@@ -392,7 +390,6 @@ class AvailabilityCalendarTest extends WP_UnitTestCase
 	public function test_cache_stamp_from_another_release_starts_a_new_one(): void
 	{
 		$key = new \ReflectionMethod(\MHMRentiva\Admin\Frontend\Shortcodes\AvailabilityCalendar::class, 'get_cache_key');
-		$key->setAccessible(true);
 		$stamp = 'mhmrentiva_rv_cache_v_rentiva_availability_calendar';
 		$atts  = array( 'vehicle_id' => '1' );
 

@@ -207,10 +207,8 @@ final class AddonQuantityAdminTest extends WP_UnitTestCase
 	{
 		$addon_id = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_addon' ));
 		$fields   = new \ReflectionMethod(\MHMRentiva\Admin\Addons\AddonMeta::class, 'get_fields');
-		$fields->setAccessible(true);
 		$field  = $fields->invoke(null)['addon_details']['fields'][ MetaKeys::ADDON_MAX_QUANTITY ];
 		$render = new \ReflectionMethod(\MHMRentiva\Admin\Addons\AddonMeta::class, 'render_field');
-		$render->setAccessible(true);
 
 		ob_start();
 		$render->invoke(null, get_post($addon_id), MetaKeys::ADDON_MAX_QUANTITY, $field);

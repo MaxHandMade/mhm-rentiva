@@ -55,7 +55,6 @@ final class VehiclesGridMetaSortTest extends WP_UnitTestCase {
 	 */
 	private function get_vehicles( array $atts, string $shortcode = VehiclesGrid::class ): array {
 		$method = new \ReflectionMethod( $shortcode, 'get_vehicles' );
-		$method->setAccessible( true );
 		$result = $method->invoke( null, $atts );
 
 		return array_map( static fn( $v ) => (int) $v['id'], $result );

@@ -300,7 +300,6 @@ final class BookingFormAddonQuantityTest extends WP_Ajax_UnitTestCase
 	private function create_booking(array $data): int
 	{
 		$method = new ReflectionMethod(WooCommerceBridge::class, 'create_booking_from_data');
-		$method->setAccessible(true);
 		$booking_id = $method->invoke(null, $data, 999);
 		$this->assertIsInt($booking_id, 'The booking could not be created.');
 		do_action('mhmrentiva_booking_created', $booking_id, $data);

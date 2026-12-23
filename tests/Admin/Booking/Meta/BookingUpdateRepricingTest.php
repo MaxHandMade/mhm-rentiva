@@ -150,7 +150,6 @@ final class BookingUpdateRepricingTest extends WP_UnitTestCase
 	public function test_production_registers_the_scope_around_the_writers(): void
 	{
 		$registered = new \ReflectionProperty(BookingMeta::class, 'registered');
-		$registered->setAccessible(true);
 		$was = $registered->getValue();
 		$registered->setValue(null, false);
 		remove_all_actions('save_post');

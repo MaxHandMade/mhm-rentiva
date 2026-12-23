@@ -85,7 +85,6 @@ final class ReactPageEnqueueAdapterTest extends WP_UnitTestCase {
 		 * not tidiness; it is the difference between a test and a decoration.
 		 */
 		$fallback_guard = new \ReflectionProperty( AssetManager::class, 'react_nonce_added' );
-		$fallback_guard->setAccessible( true );
 		$fallback_guard->setValue( null, false );
 	}
 

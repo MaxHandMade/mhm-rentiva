@@ -55,7 +55,6 @@ final class RefundLockTest extends WP_UnitTestCase
     {
         foreach (['depth', 'tokens'] as $property_name) {
             $property = new \ReflectionProperty(RefundLock::class, $property_name);
-            $property->setAccessible(true);
 
             $value = $property->getValue();
             unset($value[$booking_id]);

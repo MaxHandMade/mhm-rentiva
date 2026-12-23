@@ -92,7 +92,6 @@ final class EmailBookingNumberAndLinksTest extends WP_UnitTestCase
 	public function test_the_admin_preview_shows_the_same_number_as_the_real_email(): void
 	{
 		$build = new \ReflectionMethod( \MHMRentiva\Admin\Emails\Templates\EmailPreview::class, 'build_context' );
-		$build->setAccessible( true );
 		$preview = $build->invoke( null, $this->booking_id, 'customer', 'confirmed', 'booking_status_changed_customer' );
 
 		$this->assertSame( $this->order_number, $preview['booking']['display_id'] ?? null );

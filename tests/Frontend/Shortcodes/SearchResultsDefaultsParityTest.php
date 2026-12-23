@@ -10,7 +10,6 @@ class SearchResultsDefaultsParityTest extends WP_UnitTestCase
     public function test_block_defaults_match_shortcode_defaults_for_shared_fields()
     {
         $method = new \ReflectionMethod(SearchResults::class, 'get_default_attributes');
-        $method->setAccessible(true);
         $shortcode_defaults = $method->invoke(null);
 
         $block_json_path = dirname(__DIR__, 3) . '/assets/blocks/search-results/block.json';
@@ -46,7 +45,6 @@ class SearchResultsDefaultsParityTest extends WP_UnitTestCase
     public function test_sort_defaults_map_to_default_sort_contract()
     {
         $method = new \ReflectionMethod(SearchResults::class, 'get_default_attributes');
-        $method->setAccessible(true);
         $shortcode_defaults = $method->invoke(null);
 
         $block_json_path = dirname(__DIR__, 3) . '/assets/blocks/search-results/block.json';

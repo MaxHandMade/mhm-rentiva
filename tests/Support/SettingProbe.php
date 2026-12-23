@@ -122,7 +122,6 @@ final class SettingProbe
 	{
 		if (null === $blocks) {
 			$ref = new \ReflectionMethod(BlockRegistry::class, 'get_block_config');
-			$ref->setAccessible(true);
 			$blocks = (array) $ref->invoke(null);
 		}
 
@@ -383,7 +382,6 @@ final class SettingProbe
 		}
 
 		$prop = new \ReflectionProperty(\Elementor\Core\Frontend\Performance::class, 'is_frontend');
-		$prop->setAccessible(true);
 		$before  = $prop->getValue();
 		$widget  = WidgetFactory::make(self::widget_class($short));
 		$manager = \Elementor\Plugin::$instance->controls_manager;
@@ -682,7 +680,6 @@ final class SettingProbe
 			return self::$block_configs[ $slug ];
 		}
 		$ref = new \ReflectionMethod(BlockRegistry::class, 'get_block_config');
-		$ref->setAccessible(true);
 		$all = (array) $ref->invoke(null);
 		return (array) ( $all[ $slug ] ?? array() );
 	}

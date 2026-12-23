@@ -90,7 +90,6 @@ final class AddonSellabilityTest extends WP_UnitTestCase {
 	 */
 	private function booking_form_offers(): array {
 		$method = new ReflectionMethod( BookingForm::class, 'get_available_addons' );
-		$method->setAccessible( true );
 
 		return (array) $method->invoke( null );
 	}
@@ -179,7 +178,6 @@ final class AddonSellabilityTest extends WP_UnitTestCase {
 	 */
 	private function accept_submitted( array $request ): array {
 		$method = new ReflectionMethod( BookingForm::class, 'accept_submitted_selection' );
-		$method->setAccessible( true );
 
 		return $method->invoke( null, \MHMRentiva\Admin\Core\Security\VerifiedRequest::from( $request ) )->ids();
 	}

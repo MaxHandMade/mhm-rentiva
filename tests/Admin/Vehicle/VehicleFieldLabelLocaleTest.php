@@ -51,14 +51,12 @@ final class VehicleFieldLabelLocaleTest extends \WP_UnitTestCase
 	private function reset_feature_helper_cache(): void
 	{
 		$prop = new \ReflectionProperty(VehicleFeatureHelper::class, 'fields_map_cache');
-		$prop->setAccessible(true);
 		$prop->setValue(null, null);
 	}
 
 	private function default_details(): array
 	{
 		$method = new \ReflectionMethod(VehicleSettings::class, 'get_default_details');
-		$method->setAccessible(true);
 
 		return $method->invoke(null);
 	}

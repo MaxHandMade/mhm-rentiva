@@ -150,7 +150,6 @@ final class GalleryMetaChokeTest extends WP_UnitTestCase
 		$this->assertNotContains( $foreign, $ids, 'A stored foreign vendor image is not displayed.' );
 
 		$method = new \ReflectionMethod( VehicleDetails::class, 'get_gallery' );
-		$method->setAccessible( true );
 		$details = array_column( $method->invoke( null, $this->vehicle ), 'id' );
 		$this->assertContains( $good, $details );
 		$this->assertNotContains( $sensitive, $details );
@@ -175,7 +174,6 @@ final class GalleryMetaChokeTest extends WP_UnitTestCase
 
 		$this->raw_insert( self::META_KEY, $this->json( $adminer, $vetoed, $foreign ) );
 		$method = new \ReflectionMethod( VehicleDetails::class, 'get_gallery' );
-		$method->setAccessible( true );
 		foreach ( array(
 			array_column( VehicleGallery::get_gallery_for_frontend( $this->vehicle ), 'id' ),
 			array_column( $method->invoke( null, $this->vehicle ), 'id' ),
@@ -284,7 +282,6 @@ final class GalleryMetaChokeTest extends WP_UnitTestCase
 		$this->assertNotFalse( update_post_meta( $this->vehicle, self::META_KEY, array( $own ) ) );
 
 		$method = new \ReflectionMethod( VehicleDetails::class, 'get_gallery' );
-		$method->setAccessible( true );
 		$this->assertContains( $own, array_column( $method->invoke( null, $this->vehicle ), 'id' ) );
 	}
 
@@ -490,7 +487,6 @@ final class GalleryMetaChokeTest extends WP_UnitTestCase
 		$this->assertTrue( VehicleGallery::is_displayable_image( $this->vehicle, $own ) );
 
 		$method = new \ReflectionMethod( VehicleDetails::class, 'get_gallery' );
-		$method->setAccessible( true );
 		foreach ( array(
 			array_column( VehicleGallery::get_gallery_for_frontend( $this->vehicle ), 'id' ),
 			array_column( $method->invoke( null, $this->vehicle ), 'id' ),
@@ -533,7 +529,6 @@ final class GalleryMetaChokeTest extends WP_UnitTestCase
 
 		$this->assertSame( $all, array_column( VehicleGallery::get_gallery_for_frontend( $this->vehicle ), 'id' ) );
 		$method = new \ReflectionMethod( VehicleDetails::class, 'get_gallery' );
-		$method->setAccessible( true );
 		$this->assertSame( $all, array_column( $method->invoke( null, $this->vehicle ), 'id' ) );
 
 		// The vendor's write keeps every stored entry of trusted provenance.

@@ -112,7 +112,6 @@ class BlockRegistryLiteSeamTest extends WP_UnitTestCase
     private function get_declared_blocks(): array
     {
         $property = ( new ReflectionClass(BlockRegistry::class) )->getProperty('blocks');
-        $property->setAccessible(true);
 
         return (array) $property->getValue();
     }

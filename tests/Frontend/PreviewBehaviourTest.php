@@ -113,7 +113,6 @@ final class PreviewBehaviourTest extends WP_UnitTestCase
 	private static function forget_compare_cache(): void
 	{
 		$property = new \ReflectionProperty(CompareService::class, 'cached_list');
-		$property->setAccessible(true);
 		$property->setValue(null, null);
 	}
 

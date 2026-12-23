@@ -85,7 +85,6 @@ final class SearchResultsMetaSortTest extends WP_UnitTestCase {
 		$atts = array( 'results_per_page' => $per_page );
 
 		$method = new \ReflectionMethod( SearchResults::class, 'perform_search' );
-		$method->setAccessible( true );
 		$result = $method->invoke( null, $params, $atts );
 
 		return array_map( static fn( $v ) => (int) $v['id'], $result['vehicles'] );

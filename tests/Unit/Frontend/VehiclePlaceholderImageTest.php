@@ -154,7 +154,6 @@ final class VehiclePlaceholderImageTest extends WP_UnitTestCase {
 			\MHMRentiva\Admin\Frontend\Shortcodes\VehiclesList::class,
 		) as $class ) {
 			$method = new \ReflectionMethod( $class, 'get_placeholder_image_url' );
-			$method->setAccessible( true );
 
 			$this->assertSame(
 				$expected,
@@ -269,7 +268,6 @@ final class VehiclePlaceholderImageTest extends WP_UnitTestCase {
 	 */
 	public function test_booking_form_localizes_the_placeholder(): void {
 		$method = new \ReflectionMethod( \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::class, 'get_localized_data' );
-		$method->setAccessible( true );
 
 		$data = $method->invoke( null );
 

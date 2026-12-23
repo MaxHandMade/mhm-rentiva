@@ -29,7 +29,6 @@ class SchemaParityTest extends WP_UnitTestCase
         $service_provider = ShortcodeServiceProvider::instance();
         $reflection       = new ReflectionClass($service_provider);
         $method           = $reflection->getMethod('get_registry');
-        $method->setAccessible(true);
         $registry = $method->invoke($service_provider);
 
         foreach ($registry as $group => $shortcodes) {
@@ -44,7 +43,6 @@ class SchemaParityTest extends WP_UnitTestCase
                 }
 
                 $default_method = new ReflectionMethod($class, 'get_default_attributes');
-                $default_method->setAccessible(true);
                 $defaults = $default_method->invoke(null);
 
                 $schema = AllowlistRegistry::get_schema($tag);
@@ -137,7 +135,6 @@ class SchemaParityTest extends WP_UnitTestCase
 
         $reflection = new ReflectionClass(BlockRegistry::class);
         $property   = $reflection->getProperty('blocks');
-        $property->setAccessible(true);
         $registry   = $property->getValue();
 
         return $registry[$slug]['tag'] ?? null;
