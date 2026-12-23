@@ -56,27 +56,39 @@ final class PricingCalendarStore {
 			return self::$cache[ $blog_id ];
 		}
 
-		$raw = self::read_raw(self::OPTION);
-		if (null === $raw) {
-			$result = array(
-				'exists' => false,
-				'raw'    => null,
-				'data'   => null,
-			);
-		} else {
-			$data = maybe_unserialize($raw);
-			if (! self::is_calendar($data)) {
-				throw new PricingUnavailable('corrupt');
-			}
-			$result = array(
-				'exists' => true,
-				'raw'    => $raw,
-				'data'   => $data,
-			);
+		$row = self::read_for_edit();
+		if ($row['corrupt']) {
+			throw new PricingUnavailable('corrupt');
 		}
 
-		self::$cache[ $blog_id ] = $result;
-		return $result;
+		self::$cache[ $blog_id ] = array(
+			'exists' => $row['exists'],
+			'raw'    => $row['raw'],
+			'data'   => $row['data'],
+		);
+		return self::$cache[ $blog_id ];
+	}
+
+	/**
+	 * The calendar for the screen that edits it, read from the database every
+	 * time. Unlike read() it hands out a corrupt row, with its raw value and
+	 * no data, so a save can replace it; never price from this.
+	 *
+	 * @return array{exists: bool, raw: ?string, data: ?array<string, mixed>, corrupt: bool}
+	 * @throws PricingUnavailable 'read' on a database error.
+	 */
+	public static function read_for_edit(): array
+	{
+		$raw  = self::read_raw(self::OPTION);
+		$data = null === $raw ? null : maybe_unserialize($raw);
+		$data = self::is_calendar($data) ? $data : null;
+
+		return array(
+			'exists'  => null !== $raw,
+			'raw'     => $raw,
+			'data'    => $data,
+			'corrupt' => null !== $raw && null === $data,
+		);
 	}
 
 	/**

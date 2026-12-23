@@ -45,6 +45,13 @@ final class PricingCalendar {
 	 */
 	private static array $resolved = array();
 
+	/**
+	 * Blog id => the calendar with_calendar() put in force, resolved.
+	 *
+	 * @var array<int, array{generation: int, flag: bool, calendar: array<string, mixed>, enabled: bool, specials: list<array<string, mixed>>, ranges: array<string, array<string, mixed>>}>
+	 */
+	private static array $override = array();
+
 	/** One error_log per request for a broken hook result. */
 	private static bool $hook_error_logged = false;
 
@@ -60,6 +67,35 @@ final class PricingCalendar {
 	public static function current(): array
 	{
 		return self::resolved()['calendar'];
+	}
+
+	/**
+	 * Run $fn with $calendar in force for the current blog instead of the
+	 * stored one, which comes back whatever $fn does. Nothing is written.
+	 *
+	 * @template T
+	 * @param array<string, mixed> $calendar
+	 * @param callable(): T        $fn
+	 * @return T
+	 */
+	public static function with_calendar(array $calendar, callable $fn)
+	{
+		$before  = self::$override;
+		$blog_id = get_current_blog_id();
+
+		self::$override[ $blog_id ] = array_merge(
+			array(
+				'generation' => 0,
+				'flag'       => true,
+				'calendar'   => $calendar,
+			),
+			self::index($calendar)
+		);
+		try {
+			return $fn();
+		} finally {
+			self::$override = $before;
+		}
 	}
 
 	/**
@@ -148,6 +184,7 @@ final class PricingCalendar {
 	public static function reset_request_state(): void
 	{
 		self::$resolved          = array();
+		self::$override          = array();
 		self::$hook_error_logged = false;
 		self::$index_builds      = 0;
 	}
@@ -171,9 +208,13 @@ final class PricingCalendar {
 	 */
 	private static function resolved(): array
 	{
-		$blog_id    = get_current_blog_id();
+		$blog_id = get_current_blog_id();
+		if (isset(self::$override[ $blog_id ])) {
+			return self::$override[ $blog_id ];
+		}
+
 		$generation = PricingCalendarStore::generation();
-		$flag       = '1' === (string) get_option(PricingCalendarStore::FLAG, '');
+		$flag       = PricingCalendarMigration::is_done();
 
 		$cached = self::$resolved[ $blog_id ] ?? null;
 		if (null !== $cached && $cached['generation'] === $generation && $cached['flag'] === $flag) {

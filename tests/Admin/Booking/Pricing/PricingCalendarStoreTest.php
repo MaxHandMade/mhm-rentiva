@@ -188,6 +188,29 @@ final class PricingCalendarStoreTest extends WP_UnitTestCase
 		$this->assert_unavailable('corrupt');
 	}
 
+	public function test_read_for_edit_hands_out_the_raw_value_of_a_corrupt_row(): void
+	{
+		$this->assertSame(array( 'exists' => false, 'raw' => null, 'data' => null, 'corrupt' => false ), PricingCalendarStore::read_for_edit());
+
+		foreach (array( '', 'x', serialize(array( 'version' => 1 )) ) as $raw) {
+			delete_option(PricingCalendarStore::OPTION);
+			self::put_raw($raw);
+			$this->assertSame(array( 'exists' => true, 'raw' => $raw, 'data' => null, 'corrupt' => true ), PricingCalendarStore::read_for_edit());
+			$this->assert_unavailable('corrupt');
+		}
+	}
+
+	public function test_read_for_edit_does_not_use_the_request_copy(): void
+	{
+		global $wpdb;
+		self::put_raw(serialize(self::calendar()));
+		PricingCalendarStore::read();
+		$raw = serialize(self::calendar(array( 'base_multiplier' => 2 )));
+		$wpdb->update($wpdb->options, array( 'option_value' => $raw ), array( 'option_name' => PricingCalendarStore::OPTION ));
+
+		$this->assertSame($raw, PricingCalendarStore::read_for_edit()['raw']);
+	}
+
 	public function test_out_of_range_values_are_not_corrupt(): void
 	{
 		$calendar                    = self::calendar(array( 'base_multiplier' => -1 ));

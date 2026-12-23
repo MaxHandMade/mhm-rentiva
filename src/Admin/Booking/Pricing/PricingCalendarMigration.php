@@ -102,7 +102,7 @@ final class PricingCalendarMigration {
 	 */
 	private static function attempt()
 	{
-		if (self::flag_set()) {
+		if (self::is_done()) {
 			return true;
 		}
 		self::$attempted[ get_current_blog_id() ] = true;
@@ -222,7 +222,7 @@ final class PricingCalendarMigration {
 	 */
 	public static function maybe_run(): void
 	{
-		if (isset(self::$attempted[ get_current_blog_id() ]) || self::flag_set()) {
+		if (isset(self::$attempted[ get_current_blog_id() ]) || self::is_done()) {
 			return;
 		}
 		if (version_compare( (string) get_option('mhmrentiva_db_version', ''), self::BODY_VERSION, '<')) {
@@ -265,7 +265,7 @@ final class PricingCalendarMigration {
 		update_option(PricingCalendarStore::FLAG, '1', false);
 		// The resolver keys its copy on the store generation: rebuild from the option.
 		PricingCalendarStore::forget();
-		if (! self::flag_set()) {
+		if (! self::is_done()) {
 			return 'flag_write_failed';
 		}
 
@@ -279,7 +279,10 @@ final class PricingCalendarMigration {
 		return true;
 	}
 
-	private static function flag_set(): bool
+	/**
+	 * Whether this blog's migration has finished.
+	 */
+	public static function is_done(): bool
 	{
 		return '1' === (string) get_option(PricingCalendarStore::FLAG, '');
 	}

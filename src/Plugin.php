@@ -350,7 +350,7 @@ final class Plugin {
 		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Meta\BookingEditNotice')) {
 			\MHMRentiva\Admin\Booking\Meta\BookingEditNotice::register();
 		}
-		// One-shot notices of the pricing calendar migration (missing calendar, timezone).
+		// Notices of the pricing calendar (unreadable; one-shot: missing, timezone).
 		if ($this->is_class_available('\MHMRentiva\Admin\Booking\Pricing\PricingCalendarNotices')) {
 			\MHMRentiva\Admin\Booking\Pricing\PricingCalendarNotices::register();
 		}
@@ -534,6 +534,11 @@ final class Plugin {
 		// Contact Messages REST — context-agnostic for the same reason as Customers above.
 		if ($this->is_class_available('\\MHMRentiva\\Admin\\ContactMessages\\REST\\ContactMessagesRestController')) {
 			add_action('rest_api_init', [ '\\MHMRentiva\\Admin\\ContactMessages\\REST\\ContactMessagesRestController', 'register_routes' ]);
+		}
+
+		// Pricing calendar REST — context-agnostic for the same reason as Customers above.
+		if ($this->is_class_available('\\MHMRentiva\\Admin\\PricingCalendar\\REST\\PricingCalendarRestController')) {
+			add_action('rest_api_init', [ '\\MHMRentiva\\Admin\\PricingCalendar\\REST\\PricingCalendarRestController', 'register_routes' ]);
 		}
 
 		// ShortcodePages REST endpoints — must be context-agnostic (same reason as

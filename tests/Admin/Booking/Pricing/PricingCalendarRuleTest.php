@@ -690,4 +690,34 @@ final class PricingCalendarRuleTest extends WP_UnitTestCase
 		$log = (string) file_get_contents($this->log_file); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- test temp file.
 		$this->assertStringContainsString('source: none', $log);
 	}
+
+	public function test_with_calendar_applies_only_inside_the_callback(): void
+	{
+		$stored = self::calendar(array(), false);
+		PricingCalendarFixture::set($stored);
+		$rule  = static fn(): float => PricingCalendar::rule_for_date(0, '2027-08-14', array())['value'];
+		$draft = static fn(float $multiplier): array => self::calendar(
+			array( array( 'id' => 'p_00000001', 'kind' => 'range', 'name' => 'A', 'start' => '08-01', 'end' => '08-31', 'multiplier' => $multiplier ) )
+		);
+
+		$this->assertSame(1.0, $rule());
+		$seen = PricingCalendar::with_calendar(
+			$draft(2.0),
+			static fn(): array => array( $rule(), PricingCalendar::with_calendar($draft(3.0), $rule), $rule(), PricingCalendar::current() )
+		);
+		$this->assertSame(array( 2.0, 3.0, 2.0, $draft(2.0) ), $seen);
+		$this->assertSame(1.0, $rule());
+
+		try {
+			PricingCalendar::with_calendar(
+				$draft(2.0),
+				static function (): void {
+					throw new \LogicException('stop');
+				}
+			);
+			$this->fail('The exception must reach the caller.');
+		} catch (\LogicException $e) {
+			$this->assertSame($stored, PricingCalendar::current());
+		}
+	}
 }
