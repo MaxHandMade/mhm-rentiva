@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { addFilter, removeFilter } from '@wordpress/hooks';
 import App from '../App';
 import { pricingApi } from '../api';
-import { answer, config, previewFor, winter } from '../test-fixtures';
+import { answer, config, fair, previewFor, summer, winter } from '../test-fixtures';
 
 jest.mock( '@wordpress/components', () => ( { Spinner: () => null } ), { virtual: true } );
 jest.mock( '../api', () => ( {
@@ -108,6 +108,94 @@ describe( 'extension columns', () => {
 		const sent = pricingApi.save.mock.calls[ 0 ][ 0 ];
 		expect( sent.periods[ 3 ] ).toEqual( { id: 'tmp_1', kind: 'range', name: 'Spring break', start: '03-10', end: '03-20', multiplier: 1.1 } );
 		expect( sent.extensions ).toEqual( { owner: { nights: { tmp_1: 3 } } } );
+	} );
+
+	const special = ( name, start, end ) => {
+		const set = ( label, value ) => fireEvent.change( within( screen.getByRole( 'form' ) ).getByLabelText( label ), { target: { value } } );
+		set( 'Name', name );
+		set( 'Start', start );
+		set( 'End (included)', end );
+		set( 'Multiplier', '1.1' );
+		return set;
+	};
+	const addAlphaAndOpenBeta = async () => {
+		addFilter( FILTER, 'test', nightsColumn );
+		await open();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Add special period' } ) );
+		special( 'Alpha', '2027-05-01', '2027-05-02' )( 'Nights', '5' );
+		fireEvent.submit( screen.getByRole( 'form' ) );
+		await screen.findByRole( 'row', { name: /Alpha/ } );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Add special period' } ) );
+		special( 'Beta', '2027-05-10', '2027-05-12' )( 'Nights', '3' );
+		await act( () => jest.advanceTimersByTimeAsync( 700 ) );
+	};
+	const sentLast = async () => {
+		fireEvent.click( screen.getByRole( 'button', { name: 'Save Changes' } ) );
+		await screen.findByText( 'Pricing calendar saved.' );
+		return pricingApi.save.mock.calls.at( -1 )[ 0 ].extensions;
+	};
+
+	test( 'a form open over a save keeps the other periods\' data under their permanent ids', async () => {
+		await addAlphaAndOpenBeta();
+		const alpha = { ...fair, id: 'p_0000000a', name: 'Alpha', label: 'Alpha', start: '2027-05-01', end: '2027-05-02', multiplier: 1.1 };
+		pricingApi.save.mockResolvedValue( answer( { periods: [ winter, summer, fair, alpha ], extensions: { owner: { nights: { p_0000000a: 5 } } } } ) );
+		await sentLast();
+		expect( screen.getByLabelText( 'Nights' ).value ).toBe( '3' );
+		fireEvent.submit( screen.getByRole( 'form' ) );
+		await screen.findByRole( 'row', { name: /Beta/ } );
+		expect( await sentLast() ).toEqual( { owner: { nights: { p_0000000a: 5, tmp_2: 3 } } } );
+	} );
+
+	test( 'a period deleted while a form is open does not come back in its data', async () => {
+		await addAlphaAndOpenBeta();
+		pricingApi.save.mockResolvedValue( answer() );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Delete Alpha' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Delete' } ) );
+		await waitFor( () => expect( screen.queryByRole( 'row', { name: /Alpha/ } ) ).toBeNull() );
+		fireEvent.submit( screen.getByRole( 'form' ) );
+		await screen.findByRole( 'row', { name: /Beta/ } );
+		expect( await sentLast() ).toEqual( { owner: { nights: { tmp_2: 3 } } } );
+	} );
+
+	test( 'malformed columns are left out and logged; the good ones stay', async () => {
+		addFilter( FILTER, 'test', ( columns, context ) => [
+			null,
+			{ key: 'no-edit', header: 'No edit', render: () => 'x' },
+			{ header: 'No key', render: () => 'x', edit: () => null },
+			...nightsColumn( columns, context ),
+		] );
+		await open();
+		expect( heads( 'Seasons' ) ).toEqual( [ 'Season', 'Dates (every year)', 'Multiplier', 'Effect', 'Nights Extra', 'Actions' ] );
+		expect( console ).toHaveErrored();
+	} );
+
+	test( 'a filter that throws, or returns no list, costs only its columns', async () => {
+		addFilter( FILTER, 'test', () => {
+			throw new Error( 'Filter broke.' );
+		} );
+		await open();
+		expect( heads( 'Seasons' ) ).toHaveLength( 5 );
+		expect( console ).toHaveErrored();
+	} );
+
+	test( 'a cell, a header or a field that throws leaves the screen and the draft alone', async () => {
+		addFilter( FILTER, 'test', ( columns, context ) => [
+			{
+				key: 'bad',
+				header: { not: 'a node' },
+				render: () => {
+					throw new Error( 'Cell broke.' );
+				},
+				edit: () => ( { not: 'a node' } ),
+			},
+			...nightsColumn( columns, context ),
+		] );
+		await open( { extensions: { owner: { nights: { [ winter.id ]: 5 } } } } );
+		expect( within( screen.getByRole( 'row', { name: /Kış/ } ) ).getByText( '5' ) ).toBeTruthy();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Edit Kış' } ) );
+		expect( screen.getByLabelText( 'Nights' ).value ).toBe( '5' );
+		expect( screen.getByLabelText( 'Name' ).value ).toBe( 'Kış' );
+		expect( console ).toHaveErrored();
 	} );
 
 	test( 'a cancelled new period leaves no extension data', async () => {

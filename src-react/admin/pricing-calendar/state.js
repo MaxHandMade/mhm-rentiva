@@ -10,6 +10,8 @@ export const initialState = {
 	notices: { welcome: null, missing: false, corrupt: false },
 	nextTmp: 1,
 	errors: [],
+	// The errors as the last save was refused with; `errors` shrinks on edits.
+	refusal: null,
 	notice: null,
 	saving: false,
 };
@@ -128,22 +130,64 @@ export function renamePeriod( period, name, stored ) {
 	return original;
 }
 
+const isMap = ( value ) => isObject( value ) && ( ! Array.isArray( value ) || value.length === 0 );
+
+/**
+ * Put into `current` only what changed between `base` and `value`.
+ *
+ * @param {*} base    What the change started from.
+ * @param {*} value   The changed copy.
+ * @param {*} current What is there now.
+ * @return {*} The merged data.
+ */
+function merge( base, value, current ) {
+	if ( isEqual( base, value ) ) {
+		return current;
+	}
+	if ( ! isMap( value ) || ( current !== undefined && ! isMap( current ) ) ) {
+		return value;
+	}
+	const keys = new Set( [ ...Object.keys( value ), ...Object.keys( current ?? {} ) ] );
+	return Object.fromEntries(
+		[ ...keys ]
+			.map( ( key ) => [ key, merge( base?.[ key ], value[ key ], current?.[ key ] ) ] )
+			.filter( ( [ , merged ] ) => merged !== undefined )
+	);
+}
+
+/**
+ * Extension data with the changes made in the period form. An owner keeps the
+ * data of all periods in one value, and while the form is open a save or a
+ * deletion can change the other periods' part of it.
+ *
+ * @param {Object} extensions The draft's data by owner.
+ * @param {Object} changes    `{ base, value }` by owner.
+ * @return {Object} The data by owner.
+ */
+export function mergeExtensions( extensions, changes ) {
+	const merged = { ...extensions };
+	for ( const [ owner, { base, value } ] of Object.entries( changes ) ) {
+		merged[ owner ] = merge( base, value, extensions[ owner ] );
+	}
+	return merged;
+}
+
 /**
  * The calendar with a period added or replaced.
  *
  * @param {Object} calendar
  * @param {Object} period
- * @param {Object} extensions Values of the owners that changed with it.
+ * @param {Object} changes  Extension data that changed with it, see mergeExtensions().
  * @return {Object} A new calendar.
  */
-export function withPeriod( calendar, period, extensions = {} ) {
+export function withPeriod( calendar, period, changes = {} ) {
 	const known = calendar.periods.some( ( { id } ) => id === period.id );
 	return {
 		...calendar,
 		periods: known
 			? calendar.periods.map( ( row ) => ( row.id === period.id ? period : row ) )
 			: [ ...calendar.periods, period ],
-		extensions: { ...calendar.extensions, ...extensions },
+		extensions: mergeExtensions( calendar.extensions, changes ),
 	};
 }
 
@@ -274,11 +318,13 @@ export function reducer( state, action ) {
 				...fromAnswer( action.answer ),
 				notice: { tone: 'success', message: __( 'Pricing calendar saved.', 'mhm-rentiva' ), conflict: false },
 			};
-		case 'saveFailed':
+		case 'saveFailed': {
+			const errors = placeErrors( errorFields( action.error ) ?? [], action.ids );
 			return {
 				...state,
 				saving: false,
-				errors: placeErrors( errorFields( action.error ) ?? [], action.ids ),
+				errors,
+				refusal: errors,
 				notice: {
 					tone: 'danger',
 					invalid: errorFields( action.error ) !== null,
@@ -286,6 +332,7 @@ export function reducer( state, action ) {
 					conflict: action.error?.data?.status === 409,
 				},
 			};
+		}
 		case 'draftAccepted':
 			// Any other failure of the save still stands.
 			return state.notice?.invalid ? { ...state, errors: [], notice: null } : state;

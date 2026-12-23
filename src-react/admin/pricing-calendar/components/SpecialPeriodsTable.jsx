@@ -38,7 +38,9 @@ function inOrder( periods, today ) {
 	} );
 }
 
-export default function SpecialPeriodsTable( { periods, savedPeriods, errors, columns, onAdd, onEdit, onDelete } ) {
+const never = () => false;
+
+export default function SpecialPeriodsTable( { periods, savedPeriods, errors, columns, asks = never, onAdd, onEdit, onDelete } ) {
 	const { date, number } = formats();
 	const { today } = getConfig();
 	const rows = inOrder( periods, today );
@@ -53,13 +55,13 @@ export default function SpecialPeriodsTable( { periods, savedPeriods, errors, co
 			level={ 2 }
 		>
 			{ rows.length === 0 ? (
-				<EmptyState title={ __( 'No special periods yet.', 'mhm-rentiva' ) } kind="special" onAdd={ onAdd }>
+				<EmptyState title={ __( 'No special periods yet.', 'mhm-rentiva' ) } kind="special" asks={ asks } onAdd={ onAdd }>
 					{ __( 'Give one-time dates such as a holiday, a trade fair or New Year their own multiplier. A special period replaces the season on those days.', 'mhm-rentiva' ) }
 				</EmptyState>
 			) : (
 				<>
 					<div className="mhmui-toolbar mhm-pricing-calendar__toolbar">
-						<AddButton kind="special" onAdd={ onAdd } />
+						<AddButton kind="special" asks={ asks } onAdd={ onAdd } />
 					</div>
 					<DataTable
 						caption={ __( 'Special periods', 'mhm-rentiva' ) }
@@ -104,6 +106,7 @@ export default function SpecialPeriodsTable( { periods, savedPeriods, errors, co
 											index={ index }
 											errors={ errors }
 											confirmText={ __( 'Delete this special period?', 'mhm-rentiva' ) }
+											asks={ asks }
 											onEdit={ onEdit }
 											onDelete={ onDelete }
 										/>

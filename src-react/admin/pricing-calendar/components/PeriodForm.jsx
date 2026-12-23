@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import Button from '../../../../vendor/mhm/ui-core/src-react/components/Button';
 import Notice from '../../../../vendor/mhm/ui-core/src-react/components/Notice';
 import Widget from '../../../../vendor/mhm/ui-core/src-react/components/Widget';
+import ColumnPart from './ColumnPart';
 import FieldErrors, { errorProps } from './FieldErrors';
 import MonthDayField from './MonthDayField';
 import NumberInput, { MULTIPLIER } from './NumberInput';
@@ -11,12 +12,13 @@ import { pricingApi } from '../api';
 import { periodColumns } from '../columns';
 import { formats } from '../format';
 import { useInert, usePreview } from '../hooks';
+import { FORM_NAME_ID } from '../ids';
 import { describePeriod, sampleDay } from '../preview';
 import { rich } from '../rich';
-import { errorFields, errorMessage, mapKeys, messagesAt, payload, placeErrors, renamePeriod, withoutPeriod, withPeriod } from '../state';
+import { errorFields, errorMessage, isEqual, mapKeys, mergeExtensions, messagesAt, payload, placeErrors, renamePeriod, withoutPeriod, withPeriod } from '../state';
 
 const FIELDS = [ 'name', 'start', 'end', 'multiplier' ];
-const fieldId = ( field ) => `mhm-pricing-calendar-form-${ field }`;
+const fieldId = ( field ) => ( field === 'name' ? FORM_NAME_ID : `mhm-pricing-calendar-form-${ field }` );
 const isComplete = ( { name, start, end, multiplier } ) =>
 	name.trim() !== '' && /\d$/.test( start ) && /\d$/.test( end ) && ! start.startsWith( '-' ) && ! end.startsWith( '-' ) && multiplier !== null;
 
@@ -45,6 +47,15 @@ function ownErrors( errors, id, hasExtensions ) {
 	return general.length || Object.keys( fields ).length ? { fields, general } : null;
 }
 
+/**
+ * The part of a refused save that belongs to the period's own fields.
+ *
+ * @param {Array}  errors
+ * @param {string} id
+ * @return {{fields: Object, general: string[]}} The form's errors.
+ */
+const refusedFields = ( errors, id ) => ( { fields: ownErrors( errors, id, false )?.fields ?? {}, general: [] } );
+
 export function formTitle( kind, isNew ) {
 	if ( kind === 'range' ) {
 		return isNew ? __( 'New season', 'mhm-rentiva' ) : __( 'Edit season', 'mhm-rentiva' );
@@ -69,13 +80,15 @@ function submitLabel( kind, isNew ) {
  * @param {boolean}  props.isNew
  * @param {Object}   props.draft
  * @param {Array}    props.savedPeriods
- * @param {Array}    props.errors       Errors of the last refused save.
+ * @param {Array}    props.errors       What is left of the last refused save's errors.
+ * @param {Array}    props.refusal      All errors of that save; a new list for each refused save.
  * @param {Object}   props.lookup       `{ date, price }` of "Look up a day".
- * @param {Function} props.onSubmit     Gets the period and the changed extension data by owner.
+ * @param {Function} props.onSubmit     Gets the period and its extension data, see mergeExtensions().
  * @param {Function} props.onCancel
  * @param {Function} props.onChecking   Told when the server check starts and ends.
+ * @param {Function} props.onDirty      Told whether the form holds input of its own.
  */
-export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, errors: saveErrors, lookup, onSubmit, onCancel, onChecking } ) {
+export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, errors: saveErrors, refusal, lookup, onSubmit, onCancel, onChecking, onDirty } ) {
 	const existing = draft.periods.find( ( period ) => period.id === id );
 	const stored = savedPeriods.find( ( period ) => period.id === id );
 	const [ values, setValues ] = useState( () => {
@@ -84,8 +97,9 @@ export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, erro
 			? { name: existing.label, start: existing.start, end: existing.end, multiplier: existing.multiplier }
 			: { name: '', start: blank, end: blank, multiplier: null };
 	} );
-	const [ extensions, setExtensions ] = useState( {} );
-	const [ errors, setErrors ] = useState( NO_ERRORS );
+	const [ opened ] = useState( values );
+	const [ changes, setChanges ] = useState( {} );
+	const [ errors, setErrors ] = useState( () => refusedFields( saveErrors, id ) );
 	const [ checking, setChecking ] = useState( false );
 	const formRef = useRef( null );
 	const fieldsRef = useInert( checking );
@@ -115,31 +129,36 @@ export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, erro
 		if ( lastId.current !== id ) {
 			const old = lastId.current;
 			lastId.current = id;
-			setExtensions( ( data ) => mapKeys( data, ( key ) => ( key === old ? id : key ) ) );
+			setChanges( ( data ) => mapKeys( data, ( key ) => ( key === old ? id : key ) ) );
 		}
 	}, [ id ] );
 
+	// Once per refused save: an error cleared here must not come back.
+	const lastRefusal = useRef( refusal );
 	useEffect( () => {
-		const fields = ownErrors( saveErrors, id, false )?.fields;
-		if ( fields && Object.keys( fields ).length ) {
-			setErrors( { fields, general: [] } );
+		if ( refusal && refusal !== lastRefusal.current ) {
+			setErrors( refusedFields( refusal, id ) );
 		}
-	}, [ saveErrors, id ] );
+		lastRefusal.current = refusal;
+	}, [ refusal, id ] );
+
+	const dirty = ! isEqual( values, opened ) || Object.keys( changes ).length > 0;
+	useEffect( () => onDirty( dirty ), [ dirty, onDirty ] );
 
 	// What the days are without this period, and with it.
-	const without = usePreview( useMemo( () => payload( withoutPeriod( draft, id ) ), [ draft, id ] ), null );
-	const ready = isComplete( values ) && without.status === 'ok';
+	const draftWithout = useMemo( () => payload( withoutPeriod( draft, id ) ), [ draft, id ] );
+	const without = usePreview( draftWithout, null );
+	const ready = isComplete( values ) && without.status === 'ok' && without.request.draft === draftWithout;
 	const day = ready ? sampleDay( row, without.answer.days, lookup.date ) : null;
 	const price = lookup.price ?? 1000;
-	const withIt = usePreview(
-		useMemo( () => ( ready ? payload( withPeriod( draft, row, extensions ) ) : null ), [ ready, draft, row, extensions ] ),
-		useMemo( () => ( day ? { date: day, daily_price: price } : null ), [ day, price ] )
-	);
+	const draftWithIt = useMemo( () => ( ready ? payload( withPeriod( draft, row, changes ) ) : null ), [ ready, draft, row, changes ] );
+	const sample = useMemo( () => ( day ? { date: day, daily_price: price } : null ), [ day, price ] );
+	const withIt = usePreview( draftWithIt, sample );
+	// Until the answer to exactly this input is there, there is nothing to tell.
+	const answered = ready && withIt.status === 'ok' && withIt.request.draft === draftWithIt && withIt.request.lookup === sample;
 	const info = useMemo(
-		() => ( ready && withIt.status === 'ok'
-			? describePeriod( withIt.answer.days, without.answer.days, { ...row, id } )
-			: null ),
-		[ ready, withIt, without, row, id ]
+		() => ( answered ? describePeriod( withIt.answer.days, without.answer.days, { ...row, id } ) : null ),
+		[ answered, withIt, without, row, id ]
 	);
 
 	const change = ( field, value ) => {
@@ -170,7 +189,7 @@ export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, erro
 			return;
 		}
 
-		const next = withPeriod( draft, row, extensions );
+		const next = withPeriod( draft, row, changes );
 		let refused = null;
 		setErrors( NO_ERRORS );
 		setChecking( true );
@@ -180,7 +199,7 @@ export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, erro
 		} catch ( error ) {
 			const fields = errorFields( error );
 			refused = fields
-				? ownErrors( placeErrors( fields, next.periods.map( ( period ) => period.id ) ), id, Object.keys( extensions ).length > 0 )
+				? ownErrors( placeErrors( fields, next.periods.map( ( period ) => period.id ) ), id, Object.keys( changes ).length > 0 )
 				: { fields: {}, general: [ errorMessage( error ) ] };
 		}
 		if ( ! mounted.current ) {
@@ -193,15 +212,15 @@ export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, erro
 		if ( refused ) {
 			refuse( refused );
 		} else {
-			onSubmit( row, extensions );
+			onSubmit( row, changes );
 		}
 	};
 
 	const title = formTitle( kind, isNew );
 	const columns = periodColumns( {
 		kind,
-		extensions: { ...draft.extensions, ...extensions },
-		setExtensions: ( owner, value ) => setExtensions( ( data ) => ( { ...data, [ owner ]: value } ) ),
+		extensions: mergeExtensions( draft.extensions, changes ),
+		setExtensions: ( owner, value ) => setChanges( ( data ) => ( { ...data, [ owner ]: { base: draft.extensions[ owner ], value } } ) ),
 	} );
 	const effect = values.multiplier === null ? '' : formats().effect( values.multiplier );
 	const startLabel = __( 'Start', 'mhm-rentiva' );
@@ -279,14 +298,18 @@ export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, erro
 						<FieldErrors id={ `${ fieldId( 'multiplier' ) }-errors` } messages={ messages( 'multiplier' ) } />
 					</div>
 					{ columns.map( ( column ) => (
-						<div key={ column.key } className="mhm-pricing-calendar__field">{ column.edit( row ) }</div>
+						<div key={ column.key } className="mhm-pricing-calendar__field">
+							<ColumnPart columnKey={ column.key } render={ () => column.edit( row ) } />
+						</div>
 					) ) }
 				</div>
-				{ ready && withIt.status === 'ok' && (
-					<PeriodInfo kind={ kind } enabled={ draft.enabled } info={ info } lookup={ withIt.answer.lookup } price={ price } />
+				{ answered && (
+					<PeriodInfo kind={ kind } enabled={ draft.enabled } info={ info } lookup={ withIt.answer.lookup } price={ withIt.request.lookup?.daily_price } />
 				) }
 				<div className="mhmui-toolbar">
-					<Button type="submit" variant="primary" disabled={ checking }>{ submitLabel( kind, isNew ) }</Button>
+					<Button type="submit" variant="primary" disabled={ checking } aria-busy={ checking ? 'true' : undefined }>
+						{ checking ? __( 'Checking…', 'mhm-rentiva' ) : submitLabel( kind, isNew ) }
+					</Button>
 					<Button onClick={ onCancel }>{ __( 'Cancel', 'mhm-rentiva' ) }</Button>
 				</div>
 			</form>

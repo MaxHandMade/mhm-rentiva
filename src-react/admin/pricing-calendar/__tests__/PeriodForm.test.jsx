@@ -12,8 +12,8 @@ const calendar = ( () => {
 
 const setup = async ( over = {} ) => {
 	const props = {
-		kind: 'special', id: 'tmp_1', isNew: true, draft: calendar, savedPeriods: calendar.periods, errors: [],
-		lookup: { date: '2027-08-14', price: 1000 }, onSubmit: jest.fn(), onCancel: jest.fn(), onChecking: jest.fn(), ...over,
+		kind: 'special', id: 'tmp_1', isNew: true, draft: calendar, savedPeriods: calendar.periods, errors: [], refusal: null,
+		lookup: { date: '2027-08-14', price: 1000 }, onSubmit: jest.fn(), onCancel: jest.fn(), onChecking: jest.fn(), onDirty: jest.fn(), ...over,
 	};
 	const view = render( <PeriodForm { ...props } /> );
 	// The answer to the first request, the calendar without the period.
@@ -154,6 +154,30 @@ describe( 'period form', () => {
 		await waitFor( () => expect( info() ).toBeUndefined() );
 		// Typing alone never shows an error.
 		expect( screen.queryByText( 'Overlap.' ) ).toBeNull();
+	} );
+
+	test( 'the notice never mixes an old answer with new input', async () => {
+		const { container, props, rerender } = await setup();
+		const info = () => container.querySelector( '.mhmui-notice--info' )?.textContent;
+		fill();
+		await waitFor( () => expect( info() ).toContain( '1.000,00\u00a0₺ per day' ) );
+		type( 'Multiplier', '3' );
+		expect( info() ).toBeUndefined();
+		await waitFor( () => expect( info() ).toContain( '×3.00' ) );
+		rerender( <PeriodForm { ...props } lookup={ { date: '2027-08-14', price: 2000 } } /> );
+		expect( info() ).toBeUndefined();
+		await waitFor( () => expect( info() ).toContain( '2.000,00\u00a0₺ per day' ) );
+	} );
+
+	test( 'the button says that the period is being checked', async () => {
+		let reply;
+		const { props } = await setup();
+		fill();
+		pricingApi.preview.mockImplementation( () => new Promise( ( resolve ) => ( reply = resolve ) ) );
+		submit();
+		expect( screen.getByRole( 'button', { name: 'Checking…' } ).getAttribute( 'aria-disabled' ) ).toBe( 'true' );
+		await act( async () => reply( {} ) );
+		expect( props.onSubmit ).toHaveBeenCalled();
 	} );
 
 	test( 'with the switch off the notice says that nothing changes yet', async () => {

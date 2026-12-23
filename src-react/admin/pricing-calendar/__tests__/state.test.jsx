@@ -58,10 +58,21 @@ describe( 'pricing calendar state', () => {
 		expect( state.nextTmp ).toBe( 3 );
 	} );
 
+	test( 'only what the form changed goes into extension data that moved on meanwhile', () => {
+		const state = loaded( { extensions: { owner: { nights: { p_a: 5 }, note: 'new' } } } );
+		const base = { nights: { tmp_1: 5, p_gone: 7 }, note: 'old' };
+		const value = { nights: { tmp_1: 5, p_gone: 7, tmp_2: 3 }, note: 'old' };
+		const next = run( state, { type: 'putPeriod', period: added, extensions: { owner: { base, value } } } );
+		expect( next.draft.extensions ).toEqual( { owner: { nights: { p_a: 5, tmp_2: 3 }, note: 'new' } } );
+
+		const emptied = run( next, { type: 'putPeriod', period: added, extensions: { owner: { base: next.draft.extensions.owner, value: { note: 'new' } } } } );
+		expect( emptied.draft.extensions ).toEqual( { owner: { note: 'new' } } );
+	} );
+
 	test( 'extensions count for the dirty flag and are sent; a deleted new period leaves nothing behind', () => {
 		const state = run(
 			loaded( { extensions: { other: { a: 1 }, owner: { days: [] } } } ),
-			{ type: 'putPeriod', period: added, extensions: { owner: { days: { tmp_1: 3 } } } }
+			{ type: 'putPeriod', period: added, extensions: { owner: { base: { days: [] }, value: { days: { tmp_1: 3 } } } } }
 		);
 		expect( isDirty( state ) ).toBe( true );
 		expect( payload( state.draft ).extensions ).toEqual( { other: { a: 1 }, owner: { days: { tmp_1: 3 } } } );

@@ -11,14 +11,41 @@ import { addAction, applyFilters, removeAction } from '@wordpress/hooks';
  * owner's data in the draft. In the form both work on the form's own copy,
  * which enters the draft together with the period.
  *
- * A column is `{ key, header, render( period ), edit( period ) }`.
+ * A column is `{ key, header, render( period ), edit( period ) }`. One that
+ * lacks a part is left out, and one that throws leaves its place empty.
  */
 const FILTER = 'mhmRentiva.pricingCalendar.periodColumns';
 const LISTENER = 'mhm-rentiva/pricing-calendar';
 
+const isColumn = ( column ) =>
+	Boolean( column?.key ) && typeof column.render === 'function' && typeof column.edit === 'function';
+
 export function periodColumns( context ) {
-	const columns = applyFilters( FILTER, [], context );
-	return Array.isArray( columns ) ? columns : [];
+	try {
+		const columns = applyFilters( FILTER, [], context );
+		if ( ! Array.isArray( columns ) || ! columns.every( isColumn ) ) {
+			report( new TypeError( `${ FILTER } must return a list of { key, header, render, edit }.` ) );
+		}
+		return Array.isArray( columns ) ? columns.filter( isColumn ) : [];
+	} catch ( error ) {
+		report( error );
+		return [];
+	}
+}
+
+const reported = new Set();
+
+/**
+ * The filter runs on every render; the same failure is logged once.
+ *
+ * @param {Error} error
+ */
+function report( error ) {
+	if ( ! reported.has( String( error ) ) ) {
+		reported.add( String( error ) );
+		// eslint-disable-next-line no-console -- The column's author has to find it.
+		console.error( error );
+	}
 }
 
 /** Rerender when a script adds or removes its columns after the first render. */

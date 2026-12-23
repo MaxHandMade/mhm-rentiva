@@ -2,6 +2,7 @@
 import { __, sprintf } from '@wordpress/i18n';
 import Button from '../../../../vendor/mhm/ui-core/src-react/components/Button';
 import ConfirmButton from '../../../../vendor/mhm/ui-core/src-react/components/ConfirmButton';
+import ColumnPart from './ColumnPart';
 import FieldErrors from './FieldErrors';
 import { headerText } from '../columns';
 import { addId, editId } from '../ids';
@@ -35,22 +36,61 @@ export function CellValue( { id, cell, errors, children } ) {
 	);
 }
 
-export function AddButton( { kind, onAdd } ) {
+/**
+ * Opens a period in the form. When that would drop what is typed in there for
+ * another period, it asks first.
+ *
+ * @param {Object}   props
+ * @param {string}   props.id
+ * @param {boolean}  props.asks   Whether there is something to lose.
+ * @param {string}   props.label
+ * @param {Function} props.onOpen
+ * @param {Object}   props.rest   aria-* attributes.
+ */
+function OpenButton( { id, asks, label, onOpen, ...rest } ) {
+	if ( ! asks ) {
+		return <Button id={ id } size="sm" onClick={ onOpen } { ...rest }>{ label }</Button>;
+	}
+	const { 'aria-describedby': describedBy, ...aria } = rest;
 	return (
-		<Button id={ addId( kind ) } size="sm" onClick={ () => onAdd( kind ) }>
-			{ kind === 'range' ? __( 'Add season', 'mhm-rentiva' ) : __( 'Add special period', 'mhm-rentiva' ) }
-		</Button>
+		<ConfirmButton
+			id={ id }
+			label={ label }
+			confirmText={ __( 'Your changes in the open form will be lost.', 'mhm-rentiva' ) }
+			confirmLabel={ __( 'Discard and open', 'mhm-rentiva' ) }
+			cancelLabel={ __( 'Cancel', 'mhm-rentiva' ) }
+			busyText={ __( 'Loading…', 'mhm-rentiva' ) }
+			size="compact"
+			describedBy={ describedBy }
+			onConfirm={ onOpen }
+			{ ...aria }
+		/>
+	);
+}
+
+export function AddButton( { kind, asks, onAdd } ) {
+	return (
+		<OpenButton
+			id={ addId( kind ) }
+			asks={ asks( kind ) }
+			label={ kind === 'range' ? __( 'Add season', 'mhm-rentiva' ) : __( 'Add special period', 'mhm-rentiva' ) }
+			onOpen={ () => onAdd( kind ) }
+		/>
 	);
 }
 
 export function ExtensionHeads( { columns } ) {
-	return columns.map( ( { key, header } ) => <th key={ key } scope="col">{ header }</th> );
+	return columns.map( ( { key, header } ) => (
+		<th key={ key } scope="col"><ColumnPart columnKey={ key } render={ () => header } /></th>
+	) );
 }
 
 export function ExtensionCells( { columns, period } ) {
 	return columns.map( ( column ) => (
 		<td key={ column.key } data-label={ headerText( column.header ) }>
-			<div className="mhm-pricing-calendar__cell">{ column.render( period ) }</div>
+			<div className="mhm-pricing-calendar__cell">
+				<ColumnPart columnKey={ column.key } fallback="—" render={ () => column.render( period ) } />
+			</div>
 		</td>
 	) );
 }
@@ -61,10 +101,11 @@ export function ExtensionCells( { columns, period } ) {
  * @param {number}   props.index       This row.
  * @param {Array}    props.errors
  * @param {string}   props.confirmText
+ * @param {Function} props.asks        Whether opening this kind and id would drop typed input.
  * @param {Function} props.onEdit      Gets the period.
  * @param {Function} props.onDelete    Gets the period and the ids focus may go to, best first.
  */
-export function RowActions( { rows, index, errors, confirmText, onEdit, onDelete } ) {
+export function RowActions( { rows, index, errors, confirmText, asks, onEdit, onDelete } ) {
 	const period = rows[ index ];
 	const name = shownName( period );
 	const described = Object.keys( ERROR_FIELDS )
@@ -76,19 +117,18 @@ export function RowActions( { rows, index, errors, confirmText, onEdit, onDelete
 	return (
 		<td className="mhmui-table__actions">
 			<div className="mhm-pricing-calendar__row-actions">
-				<Button
+				<OpenButton
 					id={ editId( period.id ) }
-					size="sm"
+					asks={ asks( period.kind, period.id ) }
+					label={ __( 'Edit', 'mhm-rentiva' ) }
 					aria-label={ sprintf(
 						/* translators: %s: name of a season or special period. */
 						__( 'Edit %s', 'mhm-rentiva' ),
 						name
 					) }
 					aria-describedby={ described || undefined }
-					onClick={ () => onEdit( period ) }
-				>
-					{ __( 'Edit', 'mhm-rentiva' ) }
-				</Button>
+					onOpen={ () => onEdit( period ) }
+				/>
 				<ConfirmButton
 					label={ __( 'Delete', 'mhm-rentiva' ) }
 					aria-label={ sprintf(
@@ -109,12 +149,12 @@ export function RowActions( { rows, index, errors, confirmText, onEdit, onDelete
 	);
 }
 
-export function EmptyState( { title, children, kind, onAdd } ) {
+export function EmptyState( { title, children, kind, asks, onAdd } ) {
 	return (
 		<div className="mhm-pricing-calendar__empty">
 			<p><strong>{ title }</strong></p>
 			<p className="mhm-pricing-calendar__muted">{ children }</p>
-			<AddButton kind={ kind } onAdd={ onAdd } />
+			<AddButton kind={ kind } asks={ asks } onAdd={ onAdd } />
 		</div>
 	);
 }

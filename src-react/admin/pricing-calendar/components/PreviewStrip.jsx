@@ -58,6 +58,9 @@ export default function PreviewStrip( { days, status, message, children } ) {
 					{ __( 'A value is empty or not valid. The preview shows the last valid calendar.', 'mhm-rentiva' ) }
 				</p>
 			) }
+			{ status === 'waiting' && ! days && (
+				<p className="mhm-pricing-calendar__muted" role="status">{ __( 'Loading…', 'mhm-rentiva' ) }</p>
+			) }
 			{ months.length > 0 && (
 				<>
 					<ul className="mhm-pricing-calendar__months" aria-label={ __( 'Months', 'mhm-rentiva' ) }>

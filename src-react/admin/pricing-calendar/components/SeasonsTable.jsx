@@ -76,7 +76,9 @@ function TableNote( { seasons } ) {
 	return notes.length > 0 && <p className="mhm-pricing-calendar__table-note">{ notes.join( ' ' ) }</p>;
 }
 
-export default function SeasonsTable( { periods, savedPeriods, errors, columns, onAdd, onEdit, onDelete } ) {
+const never = () => false;
+
+export default function SeasonsTable( { periods, savedPeriods, errors, columns, asks = never, onAdd, onEdit, onDelete } ) {
 	const { dayMonth, effect, number } = formats();
 	const datesLabel = __( 'Dates (every year)', 'mhm-rentiva' );
 	const multiplierLabel = __( 'Multiplier', 'mhm-rentiva' );
@@ -89,13 +91,13 @@ export default function SeasonsTable( { periods, savedPeriods, errors, columns, 
 			level={ 2 }
 		>
 			{ periods.length === 0 ? (
-				<EmptyState title={ __( 'No seasons yet.', 'mhm-rentiva' ) } kind="range" onAdd={ onAdd }>
+				<EmptyState title={ __( 'No seasons yet.', 'mhm-rentiva' ) } kind="range" asks={ asks } onAdd={ onAdd }>
 					{ __( 'Give parts of the year their own multiplier, for example high summer. On other days vehicles are rented at their daily price.', 'mhm-rentiva' ) }
 				</EmptyState>
 			) : (
 				<>
 					<div className="mhmui-toolbar mhm-pricing-calendar__toolbar">
-						<AddButton kind="range" onAdd={ onAdd } />
+						<AddButton kind="range" asks={ asks } onAdd={ onAdd } />
 					</div>
 					<DataTable caption={ __( 'Seasons', 'mhm-rentiva' ) } captionHidden layout="stack" footer={ <TableNote seasons={ periods } /> }>
 						<thead>
@@ -133,6 +135,7 @@ export default function SeasonsTable( { periods, savedPeriods, errors, columns, 
 										index={ index }
 										errors={ errors }
 										confirmText={ __( 'Delete this season? These dates go back to the price without a rule.', 'mhm-rentiva' ) }
+										asks={ asks }
 										onEdit={ onEdit }
 										onDelete={ onDelete }
 									/>

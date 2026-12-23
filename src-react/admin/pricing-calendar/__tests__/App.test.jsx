@@ -245,6 +245,72 @@ describe( 'periods', () => {
 		expect( screen.getAllByRole( 'row', { name: /Expo/ } ) ).toHaveLength( 1 );
 	} );
 
+	const FORM_OVER = 'Your changes in the open form will be lost.';
+
+	test( 'edit on the row whose form is open only moves the focus there; a running check goes on', async () => {
+		await open();
+		const editFair = () => fireEvent.click( screen.getByRole( 'button', { name: 'Edit Trade fair' } ) );
+		editFair();
+		type( 'Multiplier', '1.6' );
+		let reply;
+		pricingApi.preview.mockImplementation( () => new Promise( ( resolve ) => ( reply = resolve ) ) );
+		fireEvent.submit( screen.getByRole( 'form' ) );
+		editFair();
+		expect( isLocked() ).toBe( true );
+		expect( screen.getByLabelText( 'Multiplier' ).value ).toBe( '1.6' );
+		await act( async () => reply( {} ) );
+		expect( within( row( /Trade fair/ ) ).getByText( '×1.60' ) ).toBeTruthy();
+
+		editFair();
+		screen.getByRole( 'button', { name: 'Edit Trade fair' } ).focus();
+		editFair();
+		expect( focused() ).toBe( screen.getByLabelText( 'Name' ) );
+	} );
+
+	test( 'the add button keeps what is typed in the open new form', async () => {
+		await open();
+		const add = () => fireEvent.click( within( screen.getByRole( 'table', { name: 'Seasons' } ).closest( '.mhmui-widget' ) ).getByRole( 'button', { name: 'Add season' } ) );
+		add();
+		type( 'Name', 'Autumn' );
+		add();
+		expect( screen.getByLabelText( 'Name' ).value ).toBe( 'Autumn' );
+		expect( focused() ).toBe( screen.getByLabelText( 'Name' ) );
+		await settle( 0 );
+	} );
+
+	test( 'another row asks before typed changes are dropped, and only then', async () => {
+		await open();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Edit Trade fair' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Edit High summer' } ) );
+		expect( screen.getByLabelText( 'Name' ).value ).toBe( 'High summer' );
+
+		type( 'Name', 'Hot summer' );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Edit Trade fair' } ) );
+		expect( screen.getByText( FORM_OVER ) ).toBeTruthy();
+		fireEvent.click( within( row( /Trade fair/ ) ).getByRole( 'button', { name: 'Cancel' } ) );
+		expect( screen.getByLabelText( 'Name' ).value ).toBe( 'Hot summer' );
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Add special period' } ) );
+		await act( async () => fireEvent.click( screen.getByRole( 'button', { name: 'Discard and open' } ) ) );
+		expect( screen.getByRole( 'form', { name: 'New special period' } ) ).toBeTruthy();
+		expect( screen.getByLabelText( 'Name' ).value ).toBe( '' );
+		expect( focused() ).toBe( screen.getByLabelText( 'Name' ) );
+		expect( isLocked() ).toBe( true );
+	} );
+
+	test( 'a save error cleared in the form does not come back when another field changes', async () => {
+		await open();
+		type( 'Friday', '1.1' );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Edit High summer' } ) );
+		pricingApi.save.mockRejectedValue( restError( 400, 'x', 'Some fields need your attention.', [ { path: 'periods.1.multiplier', message: 'Bad summer.' }, { path: 'enabled', message: 'Bad switch.' } ] ) );
+		fireEvent.click( saveButton() );
+		await waitFor( () => expect( screen.getByLabelText( 'Multiplier' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' ) );
+		type( 'Multiplier', '1.2' );
+		expect( screen.getByLabelText( 'Multiplier' ).getAttribute( 'aria-invalid' ) ).toBeNull();
+		fireEvent.click( screen.getByRole( 'checkbox' ) );
+		expect( screen.getByLabelText( 'Multiplier' ).getAttribute( 'aria-invalid' ) ).toBeNull();
+	} );
+
 	test( 'delete asks first; focus goes to a neighbour, then to the add button', async () => {
 		await open();
 		const remove = ( name ) => {
@@ -273,7 +339,58 @@ describe( 'periods', () => {
 	} );
 } );
 
+describe( 'multipliers out of range', () => {
+	const RANGE = 'Enter a multiplier between 0.1 and 100.';
+	const leaveField = ( label, value ) => {
+		fireEvent.focus( screen.getByLabelText( label ) );
+		type( label, value );
+		fireEvent.blur( screen.getByLabelText( label ) );
+	};
+
+	test.each( [ 'Base price multiplier', 'Friday' ] )( '%s is marked once it is left, and cleared when corrected', async ( label ) => {
+		await open();
+		const field = screen.getByLabelText( label );
+		fireEvent.focus( field );
+		type( label, '' );
+		expect( field.getAttribute( 'aria-invalid' ) ).toBeNull();
+		type( label, '500' );
+		fireEvent.blur( field );
+		expect( field.getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+		expect( field.getAttribute( 'aria-describedby' ).split( ' ' ).map( ( id ) => document.getElementById( id ).textContent ) ).toContain( RANGE );
+		type( label, '100' );
+		expect( field.getAttribute( 'aria-invalid' ) ).toBeNull();
+		leaveField( label, '' );
+		expect( screen.getByText( RANGE ) ).toBeTruthy();
+	} );
+
+	test( 'a stored value out of range is accepted as the server accepts it', async () => {
+		await open( { base_multiplier: 0.05 } );
+		leaveField( 'Base price multiplier', '0.05' );
+		expect( screen.queryByText( RANGE ) ).toBeNull();
+	} );
+
+	test( 'the server\'s message is not repeated', async () => {
+		await open();
+		leaveField( 'Friday', '500' );
+		pricingApi.save.mockRejectedValue( restError( 400, 'x', 'Some fields need your attention.', [ { path: 'weekdays.5', message: RANGE } ] ) );
+		fireEvent.click( saveButton() );
+		await screen.findByText( 'Some fields need your attention.' );
+		expect( screen.getAllByText( RANGE ) ).toHaveLength( 1 );
+	} );
+} );
+
 describe( 'preview', () => {
+	test( 'says that it is loading until the first answer', async () => {
+		pricingApi.get.mockResolvedValue( answer() );
+		let reply;
+		pricingApi.preview.mockImplementation( ( request ) => new Promise( ( resolve ) => ( reply = () => resolve( previewFor( request ) ) ) ) );
+		render( <App /> );
+		await screen.findByRole( 'table', { name: 'Seasons' } );
+		expect( screen.getByText( 'Loading…' ) ).toBeTruthy();
+		await act( async () => reply() );
+		expect( screen.queryByText( 'Loading…' ) ).toBeNull();
+	} );
+
 	test( 'the title carries the real months and each month a text alternative', async () => {
 		await open();
 		expect( screen.getByRole( 'heading', { name: /Preview: December 2026 – November 2027/ } ) ).toBeTruthy();
@@ -284,6 +401,7 @@ describe( 'preview', () => {
 		const { container } = await open();
 		await settle();
 		pricingApi.preview.mockClear();
+		fireEvent.focus( screen.getByLabelText( 'Friday' ) );
 		type( 'Friday', '1.' );
 		type( 'Friday', '1.1' );
 		await settle();

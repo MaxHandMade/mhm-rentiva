@@ -19,7 +19,7 @@ import { pricingApi } from '../api';
 import { periodColumns, useColumnUpdates } from '../columns';
 import { getConfig } from '../format';
 import { useFocusAfterRender, useInert, useLeaveGuard, usePreview } from '../hooks';
-import { addId, editId, SWITCH_ID } from '../ids';
+import { addId, editId, FORM_NAME_ID, SWITCH_ID } from '../ids';
 import { canSave, errorMessage, isDirty, messagesAt, payload } from '../state';
 
 const SAMPLE_PRICE = 1000;
@@ -64,6 +64,7 @@ export default function CalendarScreen( { state, dispatch } ) {
 	const { saved, draft, notices, errors, saving } = state;
 	const [ form, setForm ] = useState( null );
 	const [ checking, setChecking ] = useState( false );
+	const [ formDirty, setFormDirty ] = useState( false );
 	const [ announcement, setAnnouncement ] = useState( '' );
 	const [ date, setDate ] = useState( () => getConfig().today ?? '' );
 	const [ price, setPrice ] = useState( SAMPLE_PRICE );
@@ -108,11 +109,17 @@ export default function CalendarScreen( { state, dispatch } ) {
 		running.current = false;
 	};
 
+	const dropForm = () => {
+		setForm( null );
+		setChecking( false );
+		setFormDirty( false );
+	};
+	const isOpen = ( kind, id ) => form !== null && ( id ? form.id === id : form.isNew && form.kind === kind );
+
 	const reload = async () => {
 		try {
 			const answer = await pricingApi.get();
-			setForm( null );
-			setChecking( false );
+			dropForm();
 			dispatch( { type: 'loaded', answer } );
 			focusLater( SWITCH_ID );
 		} catch ( error ) {
@@ -131,7 +138,11 @@ export default function CalendarScreen( { state, dispatch } ) {
 	};
 
 	const openForm = ( kind, period ) => {
-		setChecking( false );
+		if ( isOpen( kind, period?.id ) ) {
+			document.getElementById( FORM_NAME_ID ).focus();
+			return;
+		}
+		dropForm();
 		if ( period ) {
 			setForm( { key: `${ period.id }-${ state.nextTmp }`, kind, id: period.id, isNew: false } );
 			return;
@@ -141,8 +152,7 @@ export default function CalendarScreen( { state, dispatch } ) {
 		setForm( { key: id, kind, id, isNew: true } );
 	};
 	const closeForm = () => {
-		setForm( null );
-		setChecking( false );
+		dropForm();
 		focusLater( form.isNew ? addId( form.kind ) : editId( form.id ), addId( form.kind ) );
 	};
 	const submitForm = ( period, extensions ) => {
@@ -157,8 +167,7 @@ export default function CalendarScreen( { state, dispatch } ) {
 	const deletePeriod = ( period, neighbours ) => {
 		dispatch( { type: 'deletePeriod', id: period.id } );
 		if ( form?.id === period.id ) {
-			setForm( null );
-			setChecking( false );
+			dropForm();
 		}
 		setAnnouncement( sprintf(
 			/* translators: %s: name of a season or special period. */
@@ -174,6 +183,7 @@ export default function CalendarScreen( { state, dispatch } ) {
 		savedPeriods: saved.periods,
 		errors,
 		columns: periodColumns( { kind, extensions: draft.extensions, setExtensions } ),
+		asks: ( target, id ) => formDirty && ! isOpen( target, id ),
 		onAdd: openForm,
 		onEdit: ( period ) => openForm( kind, period ),
 		onDelete: deletePeriod,
@@ -226,20 +236,24 @@ export default function CalendarScreen( { state, dispatch } ) {
 							draft={ draft }
 							savedPeriods={ saved.periods }
 							errors={ errors }
+							refusal={ state.refusal }
 							lookup={ { date, price } }
 							onSubmit={ submitForm }
 							onCancel={ closeForm }
 							onChecking={ setChecking }
+							onDirty={ setFormDirty }
 						/>
 					) : (
 						<>
 							<BaseMultiplierCard
 								value={ draft.base_multiplier }
+								stored={ saved.base_multiplier }
 								messages={ messagesAt( errors, 'base_multiplier' ) }
 								onChange={ ( value ) => dispatch( { type: 'setBase', value } ) }
 							/>
 							<WeekdaysCard
 								weekdays={ draft.weekdays }
+								saved={ saved.weekdays }
 								errors={ errors }
 								onChange={ ( day, value ) => dispatch( { type: 'setWeekday', day, value } ) }
 							/>
