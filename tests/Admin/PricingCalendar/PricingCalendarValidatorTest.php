@@ -476,6 +476,40 @@ namespace MHMRentiva\Tests\Admin\PricingCalendar {
 			$this->assertSame(array( 'periods.4.start' => array( 'Overlaps Kış (2) (1 December → 29 February).' ) ), $errors);
 		}
 
+		public function test_overlap_message_day_and_month_format_is_translatable(): void
+		{
+			$stored               = PricingCalendarFixture::default_seasons(true);
+			$payload              = self::over_json($stored);
+			$payload['periods'][] = self::row('tmp_1', 'range', '01-05', '01-08');
+
+			$translate = static fn(string $translated, string $text, string $context): string => 'j F' === $text && '' !== $context ? 'F j' : $translated;
+			add_filter('gettext_with_context_mhm-rentiva', $translate, 10, 3);
+			$errors = $this->errors(PricingCalendarValidator::validate($payload, $stored));
+			remove_filter('gettext_with_context_mhm-rentiva', $translate, 10);
+
+			$this->assertSame(array( 'periods.4.start' => array( 'Overlaps Winter (December 1 → February 29).' ) ), $errors);
+		}
+
+		/**
+		 * Overlaps grow with the square of the number of periods, and the live
+		 * preview sends the answer on every edit.
+		 */
+		public function test_at_most_three_overlap_errors_per_row(): void
+		{
+			$rows = array();
+			for ($i = 0; $i < 200; $i++) {
+				$rows[] = self::row('tmp_' . $i, 'special', '2027-01-01', '2027-01-31');
+			}
+
+			$errors = $this->errors(PricingCalendarValidator::validate(self::calendar($rows), PricingCalendar::explicit_default()));
+
+			$this->assertCount(200, $errors);
+			foreach ($errors as $path => $messages) {
+				$this->assertCount(3, $messages, $path);
+			}
+			$this->assertStringContainsString('Row tmp_1 ', $errors['periods.0.start'][0], 'The first ones in the list are named.');
+		}
+
 		// ---- Ids ------------------------------------------------------------
 
 		public function test_tmp_ids_mapped_existing_ids_unchanged(): void

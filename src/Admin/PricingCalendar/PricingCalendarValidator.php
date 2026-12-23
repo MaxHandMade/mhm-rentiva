@@ -30,6 +30,9 @@ final class PricingCalendarValidator {
 	/** Overlap checking compares every pair of periods. */
 	private const MAX_PERIODS = 200;
 
+	/** More would not help the manager, and the live preview sends them on every edit. */
+	private const MAX_OVERLAPS_PER_ROW = 3;
+
 	/** Limits of one owner's `extensions` value: serialized bytes, array levels. */
 	private const MAX_EXTENSION_BYTES = 65536;
 	private const MAX_EXTENSION_DEPTH = 4;
@@ -409,7 +412,7 @@ final class PricingCalendarValidator {
 	/**
 	 * Periods of one kind may not share a day. Two stored rows that already
 	 * did are left alone; otherwise every new or changed row of the pair gets
-	 * the error.
+	 * the error, for the first few periods it meets.
 	 *
 	 * @param list<array{path: string, period: array<string, mixed>, changed: bool}> $rows Rows with valid dates.
 	 */
@@ -420,6 +423,7 @@ final class PricingCalendarValidator {
 			if (! $row['changed']) {
 				continue;
 			}
+			$found = 0;
 			foreach ($rows as $j => $other) {
 				if ($i === $j || $row['period']['kind'] !== $other['period']['kind'] || ! self::share_a_day($row['period'], $other['period'])) {
 					continue;
@@ -433,6 +437,9 @@ final class PricingCalendarValidator {
 					self::display_date($other['period']['kind'], $other['period']['end'])
 				);
 				$this->error($row['path'], $messages[ $j ]);
+				if (++$found >= self::MAX_OVERLAPS_PER_ROW) {
+					break;
+				}
 			}
 		}
 	}
@@ -476,7 +483,10 @@ final class PricingCalendarValidator {
 	{
 		$is_range = 'range' === $kind;
 		$day      = new \DateTimeImmutable( ( $is_range ? self::LEAP_YEAR . '-' : '' ) . $value, new \DateTimeZone('UTC'));
-		$format   = $is_range ? 'j F' : (string) get_option('date_format', 'Y-m-d');
+		$format   = $is_range
+			/* translators: PHP date format for a day and month without a year, e.g. "1 December". See https://www.php.net/manual/datetime.format.php */
+			? _x('j F', 'day and month date format', 'mhm-rentiva')
+			: (string) get_option('date_format', 'Y-m-d');
 		return (string) wp_date($format, $day->getTimestamp(), $day->getTimezone());
 	}
 
