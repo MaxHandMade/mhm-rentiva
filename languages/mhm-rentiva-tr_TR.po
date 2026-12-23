@@ -22233,19 +22233,19 @@ msgstr "Değişiklikleri at ve yeniden yükle"
 #: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:47
 #, js-format
 msgid "%s and some other days are in no season: vehicles are rented at their daily price then."
-msgstr "%s ile başka bazı günler hiçbir sezonda değil: o günler aracın günlük fiyatıyla satılır."
+msgstr "%s ile başka bazı günler hiçbir sezonda değil: o günler araç günlük fiyatıyla kiralanır."
 
 #. translators: %s: one month or a list of months.
 #: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:53
 #, js-format
 msgid "%s is in no season: vehicles are rented at their daily price then."
 msgid_plural "%s are in no season: vehicles are rented at their daily price then."
-msgstr[0] "%s hiçbir sezonda değil: o günler aracın günlük fiyatıyla satılır."
-msgstr[1] "%s hiçbir sezonda değil: o günler aracın günlük fiyatıyla satılır."
+msgstr[0] "%s hiçbir sezonda değil: o günler araç günlük fiyatıyla kiralanır."
+msgstr[1] "%s hiçbir sezonda değil: o günler araç günlük fiyatıyla kiralanır."
 
 #: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:57
 msgid "Some days are in no season: vehicles are rented at their daily price then."
-msgstr "Bazı günler hiçbir sezonda değil: o günler aracın günlük fiyatıyla satılır."
+msgstr "Bazı günler hiçbir sezonda değil: o günler araç günlük fiyatıyla kiralanır."
 
 #. translators: 1: season name, 2: its first day, 3: its last day.
 #: src-react/admin/pricing-calendar/components/SeasonsTable.jsx:62
