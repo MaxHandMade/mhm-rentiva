@@ -37,6 +37,15 @@ describe( 'formats', () => {
 		expect( formats().dayMonth( '02-29' ) ).toBe( '29 February' );
 	} );
 
+	test( 'dates are Gregorian in every locale, as the stored ones are', () => {
+		window.mhmRentivaPricingCalendar = { ...config, locale: 'fa-IR', dateFormat: 'j F Y' };
+		expect( formats().monthName( 6 ) ).toBe( 'ژوئن' );
+		expect( formats().dayMonth( '06-01' ) ).toBe( '۱ ژوئن' );
+		expect( formats().date( '2027-06-01' ) ).toBe( '1 ژوئن 2027' );
+		window.mhmRentivaPricingCalendar = { ...config, locale: 'th' };
+		expect( formats().monthYear( '2027-06-01' ) ).toContain( '2027' );
+	} );
+
 	test( 'a locale Intl refuses does not break the screen', () => {
 		window.mhmRentivaPricingCalendar = { ...config, locale: 'not_a_locale!' };
 		expect( () => formats().number( 1.2 ) ).not.toThrow();

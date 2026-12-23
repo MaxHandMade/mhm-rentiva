@@ -36,10 +36,12 @@ function createFormats( config ) {
 		currencyPosition: currency.position,
 	} );
 	const numbers = new Intl.NumberFormat( locale, { minimumFractionDigits: 2, maximumFractionDigits: 6 } );
+	const limits = new Intl.NumberFormat( locale );
 	const percents = new Intl.NumberFormat( locale, { style: 'percent', maximumFractionDigits: 2, signDisplay: 'exceptZero' } );
 	const lists = new Intl.ListFormat( locale, { type: 'conjunction' } );
+	// Some locales have another calendar of their own; stored dates are Gregorian.
 	const dates = ( options ) => {
-		const format = new Intl.DateTimeFormat( locale, { ...options, timeZone: 'UTC' } );
+		const format = new Intl.DateTimeFormat( locale, { ...options, calendar: 'gregory', timeZone: 'UTC' } );
 		return ( ymd ) => format.format( toDate( ymd ) );
 	};
 	const month = dates( { month: 'long' } );
@@ -47,7 +49,7 @@ function createFormats( config ) {
 
 	// With the day beside it: some languages inflect the month name then.
 	const datePart = ( ymd, options, type ) =>
-		new Intl.DateTimeFormat( locale, { day: 'numeric', year: 'numeric', ...options, timeZone: 'UTC' } )
+		new Intl.DateTimeFormat( locale, { day: 'numeric', year: 'numeric', ...options, calendar: 'gregory', timeZone: 'UTC' } )
 			.formatToParts( toDate( ymd ) )
 			.find( ( part ) => part.type === type )?.value ?? '';
 
@@ -72,6 +74,8 @@ function createFormats( config ) {
 	return {
 		symbol,
 		number: ( value ) => numbers.format( value ),
+		/* A limit in a sentence, without the decimals a multiplier has. */
+		limit: ( value ) => limits.format( value ),
 		money: ( value ) => fmtMoney( value, symbol ),
 		// What a multiplier does to the price: "+10%", or '' when nothing.
 		effect: ( value ) => ( value === null || value === 1 ? '' : percents.format( value - 1 ) ),
