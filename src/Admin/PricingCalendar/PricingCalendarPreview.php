@@ -12,7 +12,7 @@ if (! defined('ABSPATH')) {
 }
 
 /**
- * What a calendar draft would charge, for the calendar screen (spec §8.2).
+ * What a calendar draft would charge, for the calendar screen.
  *
  * The rules come from the pricing resolver and the amounts from
  * RentalPricing, so the screen cannot show a price a booking would not get.

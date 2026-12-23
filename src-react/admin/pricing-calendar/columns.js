@@ -13,6 +13,15 @@ import { addAction, applyFilters, removeAction } from '@wordpress/hooks';
  *
  * A column is `{ key, header, render( period ), edit( period ) }`. One that
  * lacks a part is left out, and one that throws leaves its place empty.
+ *
+ * `edit()` also gets a period that is not finished: a new one has a temporary
+ * id (`tmp_<n>`), and until they are filled in, an empty name, `null` as its
+ * multiplier and `'-'` (season) or `''` (special period) as its dates.
+ *
+ * An owner's data about periods must be maps keyed by period id, at any depth,
+ * never lists of ids: only keys follow when a new period gets its permanent id
+ * or is deleted before it is saved. PHP sends an empty map inside that data
+ * as `[]`.
  */
 const FILTER = 'mhmRentiva.pricingCalendar.periodColumns';
 const LISTENER = 'mhm-rentiva/pricing-calendar';

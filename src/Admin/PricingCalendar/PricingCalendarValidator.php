@@ -10,8 +10,8 @@ if (! defined('ABSPATH')) {
 }
 
 /**
- * Turns an untrusted calendar payload into the exact array to store (spec §2,
- * §8.2, §8.3). Writes nothing: the save and the live preview both call it.
+ * Turns an untrusted calendar payload into the exact array to store. Writes
+ * nothing: the save and the live preview both call it.
  *
  * The caller compares serialized bytes, so what the client did not change
  * keeps its stored value and type (JSON turns 1.0 into 1). It is not checked
