@@ -42,7 +42,7 @@ final class SetupWizardSystemStepTest extends WP_UnitTestCase
 		$this->assertSame($header['php'] . '+', $checks['PHP Version']['expected']);
 		$this->assertSame($header['wp'] . '+', $checks['WordPress Version']['expected']);
 		$this->assertSame('7.0', $header['wp']);
-		$this->assertSame('8.1', $header['php']);
+		$this->assertSame('8.2', $header['php']);
 	}
 
 	private function note(string $message): string
