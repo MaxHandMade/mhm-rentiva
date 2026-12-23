@@ -234,12 +234,11 @@ describe( 'periods', () => {
 		await open();
 		await addExpo();
 		fireEvent.click( screen.getByRole( 'button', { name: 'Edit Expo' } ) );
-		type( 'Multiplier', '1.6' );
 		const expo = { ...fair, id: 'p_00000009', name: 'Expo', label: 'Expo', start: '2027-08-12', end: '2027-08-15', multiplier: 1.4 };
 		pricingApi.save.mockResolvedValue( answer( { periods: [ winter, summer, fair, expo ] } ) );
 		fireEvent.click( saveButton() );
 		await screen.findByText( 'Pricing calendar saved.' );
-		expect( screen.getByLabelText( 'Multiplier' ).value ).toBe( '1.6' );
+		type( 'Multiplier', '1.6' );
 		fireEvent.submit( screen.getByRole( 'form' ) );
 		await waitFor( () => expect( within( row( /Expo/ ) ).getByText( '×1.60' ) ).toBeTruthy() );
 		expect( screen.getAllByRole( 'row', { name: /Expo/ } ) ).toHaveLength( 1 );
@@ -336,6 +335,101 @@ describe( 'periods', () => {
 		fireEvent.click( screen.getByRole( 'button', { name: 'Delete' } ) );
 		await waitFor( () => expect( screen.queryByRole( 'form' ) ).toBeNull() );
 		expect( screen.getByText( 'No special periods yet.' ) ).toBeTruthy();
+	} );
+} );
+
+describe( 'input in the open form that is not in the calendar yet', () => {
+	const BLOCKED = 'Apply or cancel the changes in this form first, then save.';
+	const editSummer = async () => {
+		await open();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Edit High summer' } ) );
+		type( 'Multiplier', '1.5' );
+		await settle( 700 );
+	};
+
+	test( 'leaving is guarded until it is gone', async () => {
+		await editSummer();
+		expect( leave() ).toBe( true );
+		type( 'Multiplier', '1.3' );
+		expect( leave() ).toBe( false );
+		type( 'Multiplier', '1.5' );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Cancel' } ) );
+		expect( leave() ).toBe( false );
+	} );
+
+	test( 'saving sends nothing, says why in the form and goes there', async () => {
+		await editSummer();
+		const form = screen.getByRole( 'form' );
+		const widget = form.closest( '.mhmui-widget' );
+		form.getBoundingClientRect = () => ( { top: 5000 } );
+		widget.scrollIntoView = jest.fn();
+
+		// The calendar itself has no change yet.
+		expect( isLocked() ).toBe( false );
+		saveButton().focus();
+		fireEvent.click( saveButton() );
+		expect( within( form ).getByText( BLOCKED ).closest( '[aria-live="polite"]' ) ).not.toBeNull();
+		expect( focused() ).toBe( screen.getByLabelText( 'Name' ) );
+		expect( focused().getAttribute( 'aria-describedby' ).split( ' ' ).map( ( id ) => document.getElementById( id ).textContent ) ).toContain( BLOCKED );
+		expect( widget.scrollIntoView ).toHaveBeenCalledTimes( 1 );
+
+		// Nor with a change beside the form; pressing again goes there again.
+		fireEvent.click( screen.getByRole( 'checkbox' ) );
+		saveButton().focus();
+		fireEvent.click( saveButton() );
+		expect( focused() ).toBe( screen.getByLabelText( 'Name' ) );
+		expect( screen.getAllByText( BLOCKED ) ).toHaveLength( 1 );
+		expect( pricingApi.save ).not.toHaveBeenCalled();
+		await settle();
+	} );
+
+	test( 'applied, it is saved', async () => {
+		await editSummer();
+		fireEvent.click( saveButton() );
+		fireEvent.submit( screen.getByRole( 'form' ) );
+		await waitFor( () => expect( screen.queryByRole( 'form' ) ).toBeNull() );
+		expect( screen.queryByText( BLOCKED ) ).toBeNull();
+		pricingApi.save.mockResolvedValue( answer() );
+		fireEvent.click( saveButton() );
+		await screen.findByText( 'Pricing calendar saved.' );
+		expect( pricingApi.save.mock.calls[ 0 ][ 0 ].periods[ 1 ].multiplier ).toBe( 1.5 );
+	} );
+
+	test( 'cancelled, the rest is saved without it', async () => {
+		await editSummer();
+		fireEvent.click( screen.getByRole( 'checkbox' ) );
+		fireEvent.click( saveButton() );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Cancel' } ) );
+		expect( screen.queryByText( BLOCKED ) ).toBeNull();
+		pricingApi.save.mockResolvedValue( answer( { enabled: false } ) );
+		fireEvent.click( saveButton() );
+		await screen.findByText( 'Pricing calendar saved.' );
+		const [ sent ] = pricingApi.save.mock.calls[ 0 ];
+		expect( [ sent.enabled, sent.periods[ 1 ].multiplier ] ).toEqual( [ false, 1.3 ] );
+	} );
+
+	test( 'the message goes with the input and does not come back by itself', async () => {
+		await editSummer();
+		fireEvent.click( saveButton() );
+		type( 'Multiplier', '1.3' );
+		expect( screen.queryByText( BLOCKED ) ).toBeNull();
+		expect( isLocked() ).toBe( true );
+		type( 'Multiplier', '1.4' );
+		expect( screen.queryByText( BLOCKED ) ).toBeNull();
+		await settle();
+	} );
+
+	test( 'the success message of an earlier save does not answer a stopped one', async () => {
+		await open();
+		type( 'Friday', '1.1' );
+		pricingApi.save.mockResolvedValue( answer() );
+		fireEvent.click( saveButton() );
+		await screen.findByText( 'Pricing calendar saved.' );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Edit High summer' } ) );
+		type( 'Multiplier', '1.5' );
+		fireEvent.click( saveButton() );
+		expect( screen.queryByText( 'Pricing calendar saved.' ) ).toBeNull();
+		await settle();
 	} );
 } );
 

@@ -118,7 +118,7 @@ describe( 'extension columns', () => {
 		set( 'Multiplier', '1.1' );
 		return set;
 	};
-	const addAlphaAndOpenBeta = async () => {
+	const addAlphaAndOpenAnother = async () => {
 		addFilter( FILTER, 'test', nightsColumn );
 		await open();
 		fireEvent.click( screen.getByRole( 'button', { name: 'Add special period' } ) );
@@ -126,6 +126,9 @@ describe( 'extension columns', () => {
 		fireEvent.submit( screen.getByRole( 'form' ) );
 		await screen.findByRole( 'row', { name: /Alpha/ } );
 		fireEvent.click( screen.getByRole( 'button', { name: 'Add special period' } ) );
+		await act( () => jest.advanceTimersByTimeAsync( 700 ) );
+	};
+	const fillBeta = async () => {
 		special( 'Beta', '2027-05-10', '2027-05-12' )( 'Nights', '3' );
 		await act( () => jest.advanceTimersByTimeAsync( 700 ) );
 	};
@@ -136,18 +139,19 @@ describe( 'extension columns', () => {
 	};
 
 	test( 'a form open over a save keeps the other periods\' data under their permanent ids', async () => {
-		await addAlphaAndOpenBeta();
+		await addAlphaAndOpenAnother();
 		const alpha = { ...fair, id: 'p_0000000a', name: 'Alpha', label: 'Alpha', start: '2027-05-01', end: '2027-05-02', multiplier: 1.1 };
 		pricingApi.save.mockResolvedValue( answer( { periods: [ winter, summer, fair, alpha ], extensions: { owner: { nights: { p_0000000a: 5 } } } } ) );
 		await sentLast();
-		expect( screen.getByLabelText( 'Nights' ).value ).toBe( '3' );
+		await fillBeta();
 		fireEvent.submit( screen.getByRole( 'form' ) );
 		await screen.findByRole( 'row', { name: /Beta/ } );
 		expect( await sentLast() ).toEqual( { owner: { nights: { p_0000000a: 5, tmp_2: 3 } } } );
 	} );
 
 	test( 'a period deleted while a form is open does not come back in its data', async () => {
-		await addAlphaAndOpenBeta();
+		await addAlphaAndOpenAnother();
+		await fillBeta();
 		pricingApi.save.mockResolvedValue( answer() );
 		fireEvent.click( screen.getByRole( 'button', { name: 'Delete Alpha' } ) );
 		fireEvent.click( screen.getByRole( 'button', { name: 'Delete' } ) );
@@ -155,6 +159,19 @@ describe( 'extension columns', () => {
 		fireEvent.submit( screen.getByRole( 'form' ) );
 		await screen.findByRole( 'row', { name: /Beta/ } );
 		expect( await sentLast() ).toEqual( { owner: { nights: { tmp_2: 3 } } } );
+	} );
+
+	test( 'extension data put back as it was is no change', async () => {
+		addFilter( FILTER, 'test', nightsColumn );
+		await open( { extensions: { owner: { nights: { [ winter.id ]: 5 } } } } );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Edit Kış' } ) );
+		const isLocked = () => screen.getByRole( 'button', { name: 'Save Changes' } ).getAttribute( 'aria-disabled' ) === 'true';
+		const nights = ( value ) => fireEvent.change( screen.getByLabelText( 'Nights' ), { target: { value } } );
+		nights( '6' );
+		expect( isLocked() ).toBe( false );
+		nights( '5' );
+		expect( isLocked() ).toBe( true );
+		await act( () => jest.advanceTimersByTimeAsync( 700 ) );
 	} );
 
 	test( 'malformed columns are left out and logged; the good ones stay', async () => {

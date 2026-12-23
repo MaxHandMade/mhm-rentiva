@@ -112,6 +112,25 @@ describe( 'period form', () => {
 		expect( props.onSubmit ).not.toHaveBeenCalled();
 	} );
 
+	test( 'a refused save replaces the form\'s messages only when it has some for this period', async () => {
+		const { props, rerender } = await setup();
+		fill( { start: '2027-08-15', end: '2027-08-12' } );
+		submit();
+		const refuse = ( refusal ) => rerender( <PeriodForm { ...props } errors={ refusal } refusal={ refusal } /> );
+		// A conflict or a lost connection, another field, another period.
+		refuse( [] );
+		expect( messageOf( 'End (included)' ) ).toContain( 'The end date cannot be before the start date.' );
+		refuse( [
+			{ path: 'base_multiplier', place: 'base_multiplier', message: 'Bad base.' },
+			{ path: 'periods.0.end', place: 'period:p_00000001:end', message: 'Bad winter.' },
+		] );
+		expect( messageOf( 'End (included)' ) ).toContain( 'The end date cannot be before the start date.' );
+
+		refuse( [ { path: 'periods.3.start', place: 'period:tmp_1:start', message: 'Overlaps A.' } ] );
+		expect( messageOf( 'Start' ) ).toContain( 'Overlaps A.' );
+		expect( screen.getByLabelText( 'End (included)' ).getAttribute( 'aria-invalid' ) ).toBeNull();
+	} );
+
 	test( 'a built-in season shows its label and sends its name back when it is not renamed', async () => {
 		const { props } = await setup( { kind: 'range', id: winter.id, isNew: false } );
 		expect( screen.getByLabelText( 'Name' ).value ).toBe( 'Kış' );

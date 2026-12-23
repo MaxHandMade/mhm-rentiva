@@ -19,6 +19,7 @@ import { errorFields, errorMessage, isEqual, mapKeys, mergeExtensions, messagesA
 
 const FIELDS = [ 'name', 'start', 'end', 'multiplier' ];
 const fieldId = ( field ) => ( field === 'name' ? FORM_NAME_ID : `mhm-pricing-calendar-form-${ field }` );
+const BLOCKED_ID = `${ FORM_NAME_ID }-blocked`;
 const isComplete = ( { name, start, end, multiplier } ) =>
 	name.trim() !== '' && /\d$/.test( start ) && /\d$/.test( end ) && ! start.startsWith( '-' ) && ! end.startsWith( '-' ) && multiplier !== null;
 
@@ -87,8 +88,9 @@ function submitLabel( kind, isNew ) {
  * @param {Function} props.onCancel
  * @param {Function} props.onChecking   Told when the server check starts and ends.
  * @param {Function} props.onDirty      Told whether the form holds input of its own.
+ * @param {number}   props.blockedSaves How often saving was stopped by that input; 0 once it is gone.
  */
-export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, errors: saveErrors, refusal, lookup, onSubmit, onCancel, onChecking, onDirty } ) {
+export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, errors: saveErrors, refusal, lookup, onSubmit, onCancel, onChecking, onDirty, blockedSaves = 0 } ) {
 	const existing = draft.periods.find( ( period ) => period.id === id );
 	const stored = savedPeriods.find( ( period ) => period.id === id );
 	const [ values, setValues ] = useState( () => {
@@ -104,6 +106,7 @@ export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, erro
 	const formRef = useRef( null );
 	const fieldsRef = useInert( checking );
 	const mounted = useRef( true );
+	const opening = useRef( true );
 
 	const row = useMemo( () => {
 		const { name, ...rest } = values;
@@ -112,16 +115,23 @@ export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, erro
 
 	useEffect( () => {
 		mounted.current = true;
-		const form = formRef.current;
-		document.getElementById( fieldId( 'name' ) ).focus( { preventScroll: true } );
-		const { top } = form.getBoundingClientRect();
-		if ( top < 0 || top > window.innerHeight * 0.6 ) {
-			( form.closest( '.mhmui-widget' ) ?? form ).scrollIntoView?.( { block: 'start' } );
-		}
 		return () => {
 			mounted.current = false;
 		};
 	}, [] );
+
+	// On opening, and each time saving was stopped by what is typed in here.
+	useEffect( () => {
+		const form = formRef.current;
+		if ( opening.current || blockedSaves ) {
+			document.getElementById( fieldId( 'name' ) ).focus( { preventScroll: true } );
+			const { top } = form.getBoundingClientRect();
+			if ( top < 0 || top > window.innerHeight * 0.6 ) {
+				( form.closest( '.mhmui-widget' ) ?? form ).scrollIntoView?.( { block: 'start' } );
+			}
+		}
+		opening.current = false;
+	}, [ blockedSaves ] );
 
 	// A save in the meantime gave the period its permanent id.
 	const lastId = useRef( id );
@@ -133,16 +143,20 @@ export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, erro
 		}
 	}, [ id ] );
 
-	// Once per refused save: an error cleared here must not come back.
+	// Once per refused save: an error cleared here must not come back. One
+	// refused for something else says nothing about this period.
 	const lastRefusal = useRef( refusal );
 	useEffect( () => {
 		if ( refusal && refusal !== lastRefusal.current ) {
-			setErrors( refusedFields( refusal, id ) );
+			const refused = refusedFields( refusal, id );
+			if ( Object.keys( refused.fields ).length ) {
+				setErrors( refused );
+			}
 		}
 		lastRefusal.current = refusal;
 	}, [ refusal, id ] );
 
-	const dirty = ! isEqual( values, opened ) || Object.keys( changes ).length > 0;
+	const dirty = ! isEqual( values, opened ) || Object.values( changes ).some( ( { base, value } ) => ! isEqual( base, value ) );
 	useEffect( () => onDirty( dirty ), [ dirty, onDirty ] );
 
 	// What the days are without this period, and with it.
@@ -166,9 +180,10 @@ export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, erro
 		setErrors( ( last ) => ( { ...last, fields: { ...last.fields, [ field ]: undefined } } ) );
 	};
 	const messages = ( field ) => errors.fields[ field ] ?? [];
+	const nameHelp = [ blockedSaves && BLOCKED_ID, `${ fieldId( 'name' ) }-help` ].filter( Boolean ).join( ' ' );
 	const bind = ( field ) => ( {
 		id: fieldId( field ),
-		...errorProps( `${ fieldId( field ) }-errors`, messages( field ), field === 'name' ? `${ fieldId( field ) }-help` : undefined ),
+		...errorProps( `${ fieldId( field ) }-errors`, messages( field ), field === 'name' ? nameHelp : undefined ),
 	} );
 
 	const refuse = ( next ) => {
@@ -258,6 +273,11 @@ export default function PeriodForm( { kind, id, isNew, draft, savedPeriods, erro
 			{ /* noValidate: the server's messages, and a step that is not a limit. */ }
 			<form ref={ formRef } className="mhm-pricing-calendar__form" aria-label={ title } onSubmit={ submit } noValidate>
 				<div aria-live="polite">
+					{ blockedSaves > 0 && (
+						<div id={ BLOCKED_ID }>
+							<Notice tone="danger">{ __( 'Apply or cancel the changes in this form first, then save.', 'mhm-rentiva' ) }</Notice>
+						</div>
+					) }
 					{ errors.general.map( ( message, index ) => <Notice key={ index } tone="danger">{ message }</Notice> ) }
 				</div>
 				<div ref={ fieldsRef } className="mhm-pricing-calendar__form-fields">

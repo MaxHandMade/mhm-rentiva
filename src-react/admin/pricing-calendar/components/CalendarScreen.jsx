@@ -65,6 +65,7 @@ export default function CalendarScreen( { state, dispatch } ) {
 	const [ form, setForm ] = useState( null );
 	const [ checking, setChecking ] = useState( false );
 	const [ formDirty, setFormDirty ] = useState( false );
+	const [ blockedSaves, setBlockedSaves ] = useState( 0 );
 	const [ announcement, setAnnouncement ] = useState( '' );
 	const [ date, setDate ] = useState( () => getConfig().today ?? '' );
 	const [ price, setPrice ] = useState( SAMPLE_PRICE );
@@ -72,7 +73,7 @@ export default function CalendarScreen( { state, dispatch } ) {
 	const contentRef = useInert( saving );
 	const running = useRef( false );
 
-	useLeaveGuard( isDirty( state ) );
+	useLeaveGuard( isDirty( state ) || formDirty );
 	useColumnUpdates();
 
 	const body = useMemo( () => payload( draft ), [ draft ] );
@@ -87,9 +88,25 @@ export default function CalendarScreen( { state, dispatch } ) {
 		}
 	}, [ preview, body, dispatch ] );
 
-	const saveEnabled = canSave( state ) && ! checking;
+	const onFormDirty = useCallback( ( dirty ) => {
+		setFormDirty( dirty );
+		if ( ! dirty ) {
+			setBlockedSaves( 0 );
+		}
+	}, [] );
+
+	// With input in the form the button works, to say why nothing is saved.
+	const saveEnabled = ! saving && ! checking && ( formDirty || canSave( state ) );
 	const save = async () => {
 		if ( running.current ) {
+			return;
+		}
+		if ( formDirty ) {
+			setBlockedSaves( ( count ) => count + 1 );
+			// An earlier "saved" would read as the answer to this press.
+			if ( state.notice?.tone === 'success' ) {
+				dispatch( { type: 'noticeDismissed' } );
+			}
 			return;
 		}
 		running.current = true;
@@ -112,7 +129,7 @@ export default function CalendarScreen( { state, dispatch } ) {
 	const dropForm = () => {
 		setForm( null );
 		setChecking( false );
-		setFormDirty( false );
+		onFormDirty( false );
 	};
 	const isOpen = ( kind, id ) => form !== null && ( id ? form.id === id : form.isNew && form.kind === kind );
 
@@ -241,7 +258,8 @@ export default function CalendarScreen( { state, dispatch } ) {
 							onSubmit={ submitForm }
 							onCancel={ closeForm }
 							onChecking={ setChecking }
-							onDirty={ setFormDirty }
+							onDirty={ onFormDirty }
+							blockedSaves={ blockedSaves }
 						/>
 					) : (
 						<>
