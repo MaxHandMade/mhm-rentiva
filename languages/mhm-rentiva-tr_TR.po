@@ -3846,7 +3846,7 @@ msgstr "Karşılaştırma sayfası yapılandırılmamış"
 #: src/Admin/Frontend/Shortcodes/VehicleDetails.php:306
 #: src-react/admin/pricing-calendar/state.js:241
 msgid "Something went wrong. Please try again."
-msgstr "Bir sorun oluştu. Lütfen tekrar deneyin."
+msgstr "Bir sorun oluştu. Lütfen yeniden deneyin."
 
 #: src/Admin/Core/AssetManager.php:684
 msgid "Could not reach the site. Please try again."
@@ -20556,7 +20556,7 @@ msgstr "Belge bu rezervasyonda bulunamadı."
 
 #: src/Admin/Booking/Legal/LegalRecord.php:74
 msgid "This booking is being changed in another window. Try again in a moment."
-msgstr "Bu rezervasyon başka bir pencerede değiştiriliyor. Birazdan tekrar deneyin."
+msgstr "Bu rezervasyon başka bir pencerede değiştiriliyor. Birazdan yeniden deneyin."
 
 #: src/Admin/Booking/Legal/LegalRecord.php:176
 msgid "This request was already used for another document."
@@ -21707,7 +21707,7 @@ msgstr "Rezervasyon formu, sepet ve ödeme, elle rezervasyon ve rezervasyon düz
 
 #: src/Admin/Booking/Meta/BookingEditPriceFloor.php:362
 msgid "The pricing calendar cannot be read, so the vehicle, dates and add-ons were not changed. Please try again."
-msgstr "Fiyat takvimi okunamıyor, bu yüzden araç, tarihler ve ek hizmetler değiştirilmedi. Lütfen tekrar deneyin."
+msgstr "Fiyat takvimi okunamıyor, bu yüzden araç, tarihler ve ek hizmetler değiştirilmedi. Lütfen yeniden deneyin."
 
 #: src/Admin/Booking/Meta/BookingMeta.php:1166
 msgid "The pricing calendar cannot be read, so the total was not recalculated. Check the booking price and save it again."
@@ -21728,11 +21728,11 @@ msgstr "Ay sınırlarındaki fiyatlar düzeltildi: eski fiyatlandırma ayı sunu
 
 #: src/Admin/Booking/Pricing/PricingUnavailable.php:38
 msgid "Prices cannot be calculated right now. Please try again."
-msgstr "Fiyatlar şu anda hesaplanamıyor. Lütfen tekrar deneyin."
+msgstr "Fiyatlar şu anda hesaplanamıyor. Lütfen yeniden deneyin."
 
 #: src/Admin/Booking/Pricing/PricingUnavailable.php:46
 msgid "The pricing calendar cannot be read, so no price could be calculated and nothing was saved. Please try again."
-msgstr "Fiyat takvimi okunamıyor, bu yüzden fiyat hesaplanamadı ve hiçbir şey kaydedilmedi. Lütfen tekrar deneyin."
+msgstr "Fiyat takvimi okunamıyor, bu yüzden fiyat hesaplanamadı ve hiçbir şey kaydedilmedi. Lütfen yeniden deneyin."
 
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1246
 msgid "The price of your rental changed. Please check the new total."
@@ -22343,7 +22343,7 @@ msgstr "Bu özel dönem silinsin mi?"
 
 #: src-react/admin/pricing-calendar/components/SwitchRow.jsx:8
 msgid "Vehicle cards without dates show the base price; a search with dates and the booking form show the real price."
-msgstr "Tarih seçilmemiş araç kartlarında taban fiyat görünür; tarihli aramada ve formda gerçek fiyat."
+msgstr "Tarih seçilmemiş araç kartlarında temel fiyat görünür; tarihli aramada ve formda gerçek fiyat."
 
 #: src-react/admin/pricing-calendar/components/SwitchRow.jsx:11
 msgid "Season prices were off in your previous settings and stayed off. The preview shows what happens if you switch them on."
