@@ -527,6 +527,46 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 		);
 	}
 
+	/**
+	 * @return array<string, array{array<string, mixed>, string|false}>
+	 */
+	public static function welcome_states(): array
+	{
+		$old_defaults = array(
+			'mhmrentiva_vehicle_base_price'         => 1.0,
+			'mhmrentiva_vehicle_weekend_multiplier' => 1.2,
+			'mhmrentiva_vehicle_seasonal_pricing'   => '0',
+		);
+
+		return array(
+			'nothing stored'                => array( array(), false ),
+			'old defaults from activation'  => array( $old_defaults, false ),
+			'old defaults as text'          => array( array_map('strval', $old_defaults), false ),
+			'emptied values read as unset'  => array( array_fill_keys(array_keys($old_defaults), ''), false ),
+			'the tab was saved once'        => array( $old_defaults + array( 'vehicle_pricing' => array() ), 'disabled' ),
+			'only the base price changed'   => array( array( 'mhmrentiva_vehicle_base_price' => '1.15' ) + $old_defaults, 'disabled' ),
+			'only the weekend changed'      => array( array( 'mhmrentiva_vehicle_weekend_multiplier' => 1.0 ) + $old_defaults, 'disabled' ),
+			'only the switch is on'         => array( array( 'mhmrentiva_vehicle_seasonal_pricing' => '1' ) + $old_defaults, 'enabled' ),
+		);
+	}
+
+	/**
+	 * The welcome says the site's prices were moved: only true where an older
+	 * version had stored some. A new installation is migrated too.
+	 *
+	 * @dataProvider welcome_states
+	 * @param array<string, mixed> $settings
+	 * @param string|false         $welcome
+	 */
+	public function test_welcome_only_where_earlier_prices_were_stored(array $settings, $welcome): void
+	{
+		PricingCalendarFixture::legacy($settings);
+
+		$this->assertTrue(PricingCalendarMigration::run());
+
+		$this->assertSame($welcome, get_option(PricingCalendarMigration::WELCOME_OPTION));
+	}
+
 	public function test_run_is_idempotent(): void
 	{
 		PricingCalendarFixture::legacy(LegacyPricingScenarios::all()['stored custom values']);
@@ -1295,7 +1335,7 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 				return parent::delete($key, $group);
 			}
 		};
-		PricingCalendarFixture::legacy(array());
+		PricingCalendarFixture::legacy(array( 'mhmrentiva_vehicle_base_price' => 1.15 ));
 
 		try {
 			$wp_object_cache = $cache(null);

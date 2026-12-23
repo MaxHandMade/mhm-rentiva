@@ -172,7 +172,9 @@ final class VehicleManagementSettings {
 		echo '<div class="notice notice-info inline"><p><strong>' . esc_html__( 'Pricing settings have moved to the Pricing calendar.', 'mhm-rentiva' ) . '</strong> ';
 		echo esc_html__( 'The base price multiplier, the weekday multipliers (the former weekend multiplier), seasons and special periods are now on one page.', 'mhm-rentiva' );
 
-		if ( self::saved_prices_were_migrated() ) {
+		// Left by the migration where it moved prices an earlier version had
+		// saved, until the manager dismisses the message on the calendar.
+		if ( false !== get_option( PricingCalendarMigration::WELCOME_OPTION ) ) {
 			echo ' ' . esc_html__( 'Your values were carried over unchanged.', 'mhm-rentiva' );
 		}
 
@@ -186,17 +188,5 @@ final class VehicleManagementSettings {
 		}
 
 		echo '</p></div>';
-	}
-
-	/**
-	 * Whether the calendar holds prices an earlier version had saved.
-	 *
-	 * The migration leaves its welcome option on a new installation too, where
-	 * it carried nothing but defaults. The stored seasons tell the two apart:
-	 * every save of this tab up to 6.6 wrote them, and nothing does since. Once
-	 * the welcome message is dismissed the answer is no.
-	 */
-	private static function saved_prices_were_migrated(): bool {
-		return false !== get_option( PricingCalendarMigration::WELCOME_OPTION ) && SettingsCore::has( 'vehicle_pricing' );
 	}
 }

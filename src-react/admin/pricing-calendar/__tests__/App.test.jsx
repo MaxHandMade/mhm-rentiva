@@ -475,6 +475,12 @@ describe( 'preview', () => {
 		expect( screen.getByText( /Season prices were off in your previous settings/ ) ).toBeTruthy();
 	} );
 
+	test( 'switched off on a new installation: nothing about earlier settings', async () => {
+		await open( { enabled: false } );
+		expect( document.querySelector( '.mhm-pricing-calendar__switch-note' ).textContent ).toBe( 'The preview shows what happens if you switch them on.' );
+		expect( document.body.textContent ).not.toMatch( /previous settings|were moved here/ );
+	} );
+
 	test( 'an emptied lookup field asks for no price and leaves the strip alone', async () => {
 		await open();
 		type( /Sample daily price/, '' );

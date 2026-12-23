@@ -35,8 +35,9 @@ final class PricingCalendarMigration {
 
 	/**
 	 * The switch the migration carried over, 'enabled' or 'disabled'. Written
-	 * only when this migration created the calendar; the pricing calendar
-	 * page reads it for its first-visit message.
+	 * only when this migration created the calendar from prices an earlier
+	 * version had stored; the pricing calendar page and the vehicle settings
+	 * read it for the message that those prices were moved.
 	 */
 	public const WELCOME_OPTION = 'mhmrentiva_pricing_welcome';
 
@@ -272,11 +273,27 @@ final class PricingCalendarMigration {
 		if ('UTC' !== date_default_timezone_get() && false === get_option(self::TZ_NOTICE)) {
 			update_option(self::TZ_NOTICE, '1', false);
 		}
-		if (is_array($migrated)) {
+		if (is_array($migrated) && self::had_stored_prices()) {
 			update_option(self::WELCOME_OPTION, true === $migrated['enabled'] ? 'enabled' : 'disabled', false);
 		}
 
 		return true;
+	}
+
+	/**
+	 * Whether an earlier version had stored prices, as opposed to a new
+	 * installation, which is migrated too.
+	 *
+	 * Every save of the vehicle settings stored `vehicle_pricing`. The other
+	 * three count only when they differ from the default they were seeded with
+	 * on activation; they are read as build_from_legacy() reads them.
+	 */
+	private static function had_stored_prices(): bool
+	{
+		return SettingsCore::has('vehicle_pricing')
+			|| 1.0 !== (float) SettingsCore::get('mhmrentiva_vehicle_base_price', 1.0)
+			|| 1.2 !== (float) SettingsCore::get('mhmrentiva_vehicle_weekend_multiplier', 1.2)
+			|| '1' === (string) SettingsCore::get('mhmrentiva_vehicle_seasonal_pricing', '0');
 	}
 
 	/**

@@ -105,12 +105,7 @@ final class VehicleTabSeasonalPricingFieldsTest extends WP_UnitTestCase
 	 */
 	public function test_carried_over_is_said_only_where_saved_prices_were_migrated(): void
 	{
-		$saved = array(
-			'mhmrentiva_vehicle_base_price' => 1.15,
-			'vehicle_pricing'               => VehiclePricingSettings::get_default_settings(),
-		);
-
-		PricingCalendarFixture::legacy($saved);
+		PricingCalendarFixture::legacy(array( 'mhmrentiva_vehicle_base_price' => 1.15 ));
 		$this->assertStringNotContainsString(self::CARRIED_OVER, $this->render_tab(), 'Not migrated yet.');
 
 		$this->assertTrue(PricingCalendarMigration::run());
@@ -124,7 +119,6 @@ final class VehicleTabSeasonalPricingFieldsTest extends WP_UnitTestCase
 	{
 		PricingCalendarFixture::legacy(array());
 		$this->assertTrue(PricingCalendarMigration::run());
-		$this->assertNotFalse(get_option(PricingCalendarMigration::WELCOME_OPTION), 'Control: the migration ran here too.');
 
 		$this->assertStringNotContainsString(self::CARRIED_OVER, $this->render_tab());
 	}
@@ -135,9 +129,9 @@ final class VehicleTabSeasonalPricingFieldsTest extends WP_UnitTestCase
 	}
 
 	/**
-	 * The sanitizer still accepts the old season fields (a form opened before
-	 * the update can post them): one season must not cost the others their
-	 * months.
+	 * Until the migration has run, the sanitizer still accepts the old season
+	 * fields (a form opened before the update can post them): one season must
+	 * not cost the others their months.
 	 */
 	public function test_saving_one_season_multiplier_does_not_corrupt_the_others_on_a_fresh_install(): void
 	{
