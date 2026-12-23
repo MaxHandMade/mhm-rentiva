@@ -85,6 +85,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// A line moved to the current price, or from its deposit to the full
 		// amount, in any request since the customer last saw it.
 		add_action('woocommerce_after_checkout_validation', array( self::class, 'refuse_repriced_rental_at_checkout' ), 10, 2);
+		add_action('woocommerce_before_checkout_form', array( self::class, 'name_unpriceable_lines_on_checkout_page' ), 10, 0);
 		add_action('woocommerce_before_pay_action', array( self::class, 'refuse_cash_on_delivery_on_pay' ), 5, 1);
 		// A refused classic order-pay keeps no COD method (WooCommerce saves it
 		// before it counts the notices).
@@ -944,7 +945,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	/** This request already said, on the classic cart, that a price changed. */
 	private static bool $rental_price_notice_added = false;
 
-	/** This request already named, on the classic cart, the lines without a price. */
+	/** This request already named, on the classic cart or checkout, the lines without a price. */
 	private static bool $unpriceable_notice_added = false;
 
 	/**
@@ -1138,6 +1139,27 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			}
 		}
 		self::$unpriceable_notice_added = true;
+	}
+
+	/**
+	 * Say it when the classic checkout opens too, not only when it refuses.
+	 *
+	 * Printed here as an error rather than queued: WooCommerce draws no
+	 * checkout form while an error is queued, and checkout.js removes printed
+	 * errors, not plain notices, when it shows the refusal of a submission.
+	 * The order-review request does not run this hook.
+	 */
+	public static function name_unpriceable_lines_on_checkout_page(): void
+	{
+		$cart = function_exists('WC') ? \WC()->cart : null;
+		if (self::$unpriceable_notice_added || ! $cart instanceof \WC_Cart) {
+			return;
+		}
+
+		foreach (self::unpriceable_line_messages($cart) as $message) {
+			wc_print_notice($message, 'error');
+			self::$unpriceable_notice_added = true;
+		}
 	}
 
 	/**
@@ -1382,6 +1404,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 		if (array() !== $errors->get_error_messages('mhmrentiva_price_changed')) {
 			self::drop_rental_repriced_notice();
+		}
+		if (array() !== $errors->get_error_messages('mhmrentiva_price_not_calculated')) {
+			// Without JavaScript this request goes on to draw the checkout.
+			self::$unpriceable_notice_added = true;
 		}
 	}
 

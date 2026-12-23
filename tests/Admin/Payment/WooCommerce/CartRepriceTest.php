@@ -1113,7 +1113,7 @@ final class CartRepriceTest extends WP_UnitTestCase
 		add_filter('woocommerce_is_cart', '__return_true');
 		add_filter('woocommerce_is_checkout', '__return_true');
 		WC()->cart->calculate_totals();
-		$this->assertSame(0, $this->notice_count($message), 'Checkout says it as an error.');
+		$this->assertSame(0, $this->notice_count($message), 'The checkout form prints it itself.');
 		remove_all_filters('woocommerce_is_checkout');
 		add_filter('wp_doing_ajax', '__return_true');
 		WC()->cart->calculate_totals();
@@ -1175,6 +1175,66 @@ final class CartRepriceTest extends WP_UnitTestCase
 			'classic cart on'  => array( '1', 1 ),
 			'classic cart off' => array( '0', 0 ),
 		);
+	}
+
+	/**
+	 * The classic checkout names the line as it opens, before anybody fills the
+	 * form in. As an error on the page, not a queued one: WooCommerce draws no
+	 * form while an error is queued, and its script takes printed errors away
+	 * when it shows the refusal of a submission.
+	 */
+	public function test_unpriceable_line_is_named_when_the_classic_checkout_opens(): void
+	{
+		$this->add_rental(30);
+		$this->add_rental(40);
+		$this->assertStringNotContainsString('cannot be calculated', $this->checkout_page(), 'Every line has a price.');
+
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '0');
+		$this->forget_request_flags();
+		$message = $this->unpriceable_message();
+		$html    = $this->checkout_page();
+		$this->assertSame(1, substr_count($html, $message), 'Two lines of one vehicle: said once.');
+		$this->assertMatchesRegularExpression('/class="[^"]*(?:woocommerce-error|is-error)[^"]*".*?' . preg_quote($message, '/') . '/s', $html);
+		$this->assertStringContainsString('name="checkout"', $html, 'The form is still drawn.');
+		$this->assertSame(array(), wc_get_notices(), 'Nothing is left for a later page.');
+
+		// The order review the page asks for next.
+		$this->forget_request_flags();
+		add_filter('wp_doing_ajax', '__return_true');
+		WC()->cart->calculate_totals();
+		$fragments = implode('', CheckoutJourney::order_review_fragments(array()));
+		$this->assertSame(array(), wc_get_notices(), 'The order review does not repeat it.');
+		$this->assertStringNotContainsString($message, $fragments);
+
+		// The submission: the refusal alone.
+		$errors = $this->checkout_errors(null);
+		$this->assertSame(array( $message ), $errors->get_error_messages());
+		$this->assertSame(array(), wc_get_notices());
+		remove_all_filters('wp_doing_ajax');
+	}
+
+	/**
+	 * Without JavaScript the submission draws the page itself, its refusals on top.
+	 */
+	public function test_a_submission_that_draws_the_checkout_names_the_line_once(): void
+	{
+		$this->add_rental();
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '0');
+		$message = $this->unpriceable_message();
+
+		$errors = $this->checkout_errors(null);
+		foreach ($errors->get_error_messages() as $text) {
+			wc_add_notice($text, 'error');
+		}
+		$_POST['billing_first_name'] = 'Jane';
+		try {
+			$html = $this->checkout_page();
+		} finally {
+			unset($_POST['billing_first_name']);
+		}
+
+		$this->assertStringContainsString('name="checkout"', $html);
+		$this->assertSame(1, substr_count($html, $message));
 	}
 
 	public function test_deposit_rate_change_alone_does_not_reprice(): void
@@ -1368,6 +1428,19 @@ final class CartRepriceTest extends WP_UnitTestCase
 		unset($_POST['woocommerce-process-checkout-nonce'], $_POST['mhmrentiva_booking_payment_type']);
 
 		return $errors;
+	}
+
+	/**
+	 * The classic checkout page, drawn by WooCommerce's shortcode.
+	 */
+	private function checkout_page(): string
+	{
+		add_filter('woocommerce_is_checkout', '__return_true');
+		try {
+			return do_shortcode('[woocommerce_checkout]');
+		} finally {
+			remove_filter('woocommerce_is_checkout', '__return_true');
+		}
 	}
 
 	/**
