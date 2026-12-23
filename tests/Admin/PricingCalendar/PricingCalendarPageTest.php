@@ -152,7 +152,11 @@ final class PricingCalendarPageTest extends WP_UnitTestCase {
 		global $wp_locale;
 		update_option('date_format', 'd.m.Y');
 		update_option('start_of_week', 0);
-		update_option('timezone_string', 'Pacific/Kiritimati');
+		// A site whose date differs from UTC's at any time of the day, and by a
+		// margin of hours: UTC+14 from 10:00 UTC on, UTC-11 before.
+		$now    = time();
+		$offset = (int) gmdate('G', $now) >= 10 ? 14 : -11;
+		update_option('timezone_string', 14 === $offset ? 'Pacific/Kiritimati' : 'Pacific/Pago_Pago');
 
 		PricingCalendarPage::enqueue_assets(self::HOOK);
 		$data = $this->localized_data();
@@ -160,7 +164,7 @@ final class PricingCalendarPageTest extends WP_UnitTestCase {
 		$this->assertSame(CurrencyHelper::get_js_currency_payload(), $data['currency']);
 		$this->assertSame('d.m.Y', $data['dateFormat']);
 		$this->assertSame('en-US', $data['locale']);
-		$this->assertSame(wp_date('Y-m-d'), $data['today']);
+		$this->assertSame(gmdate('Y-m-d', $now + $offset * HOUR_IN_SECONDS), $data['today']);
 		$this->assertSame(0, $data['week']['startsOn']);
 		$this->assertSame(range(1, 7), array_column($data['week']['days'], 'iso'));
 		$this->assertSame(
