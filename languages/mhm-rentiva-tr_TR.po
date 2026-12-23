@@ -12324,7 +12324,7 @@ msgstr "Bildirimler"
 #: src/Admin/Settings/Groups/CommentsSettingsGroup.php:404
 #: src/Admin/Settings/Groups/MaintenanceSettings.php:70
 msgid "Cache & Performance"
-msgstr "Önbellek ve başarım"
+msgstr "Ön bellek ve başarım"
 
 #: src/Admin/Settings/Groups/CommentsSettingsGroup.php:126
 msgid "Configure comment and rating system settings for vehicles."
@@ -12478,19 +12478,19 @@ msgstr "Yorum onaylandığında kullanıcıya e-posta bildirimi gönder."
 
 #: src/Admin/Settings/Groups/CommentsSettingsGroup.php:412
 msgid "Enable Comment Cache"
-msgstr "Yorum önbelleğini etkinleştir"
+msgstr "Yorum ön belleğini etkinleştir"
 
 #: src/Admin/Settings/Groups/CommentsSettingsGroup.php:413
 msgid "Enable caching for comments to improve performance."
-msgstr "Başarımı iyileştirmek için yorumlarda önbelleklemeyi etkinleştirin."
+msgstr "Başarımı iyileştirmek için yorumlarda ön belleklemeyi etkinleştirin."
 
 #: src/Admin/Settings/Groups/CommentsSettingsGroup.php:421
 msgid "Cache Duration (minutes)"
-msgstr "Önbellek süresi (dakika)"
+msgstr "Ön bellek süresi (dakika)"
 
 #: src/Admin/Settings/Groups/CommentsSettingsGroup.php:422
 msgid "Cache duration in minutes."
-msgstr "Önbellek süresi (dakika cinsinden)."
+msgstr "Ön bellek süresi (dakika cinsinden)."
 
 #: src/Admin/Settings/Groups/CoreSettings.php:52
 #: src/Admin/Settings/View/TabRendererRegistry.php:184
@@ -12499,35 +12499,35 @@ msgstr "Sistem ve başarım"
 
 #: src/Admin/Settings/Groups/CoreSettings.php:57
 msgid "Enable Object Cache"
-msgstr "Nesne önbelleğini etkinleştir"
+msgstr "Nesne ön belleğini etkinleştir"
 
 #: src/Admin/Settings/Groups/CoreSettings.php:57
 msgid "Active object caching reduces database load significantly."
-msgstr "Etkin nesne önbellekleme, veritabanı yükünü önemli ölçüde azaltır."
+msgstr "Etkin nesne ön bellekleme, veritabanı yükünü önemli ölçüde azaltır."
 
 #: src/Admin/Settings/Groups/CoreSettings.php:58
 msgid "Default Cache TTL (Hours)"
-msgstr "Varsayılan önbellek TTL (saat)"
+msgstr "Varsayılan ön bellek TTL (saat)"
 
 #: src/Admin/Settings/Groups/CoreSettings.php:58
 msgid "How long general data remains cached."
-msgstr "Genel verilerin önbellekte ne kadar süreyle saklandığı."
+msgstr "Genel verilerin ön bellekte ne kadar süreyle saklandığı."
 
 #: src/Admin/Settings/Groups/CoreSettings.php:59
 msgid "Lists Cache TTL (Minutes)"
-msgstr "Listeler önbellek TTL (dakika)"
+msgstr "Listeler ön bellek TTL (dakika)"
 
 #: src/Admin/Settings/Groups/CoreSettings.php:59
 msgid "Cache duration for vehicle and booking lists."
-msgstr "Araç ve rezervasyon listeleri için önbellek süresi."
+msgstr "Araç ve rezervasyon listeleri için ön bellek süresi."
 
 #: src/Admin/Settings/Groups/CoreSettings.php:60
 msgid "Reports Cache TTL (Minutes)"
-msgstr "Rapor önbellek TTL (dakika)"
+msgstr "Rapor ön bellek TTL (dakika)"
 
 #: src/Admin/Settings/Groups/CoreSettings.php:60
 msgid "Cache duration for report calculations."
-msgstr "Rapor hesaplamaları için önbellek süresi."
+msgstr "Rapor hesaplamaları için ön bellek süresi."
 
 #: src/Admin/Settings/Groups/CoreSettings.php:64
 msgid "Configure system optimizations and performance thresholds."
@@ -12923,8 +12923,8 @@ msgstr "Bu açık renk beyaz zeminden zor ayırt edilir."
 #: src/Admin/Settings/Groups/FrontendColorsSection.php:96
 msgid "If you use a page cache plugin, clear it after changing this."
 msgstr ""
-"Sayfa önbelleği eklentisi kullanıyorsanız bunu değiştirdikten sonra "
-"önbelleği temizleyin."
+"Sayfa ön belleği eklentisi kullanıyorsanız bunu değiştirdikten sonra "
+"ön belleği temizleyin."
 
 #. translators: %s: theme name
 #: src/Admin/Settings/Groups/FrontendColorsSection.php:135
@@ -13457,7 +13457,7 @@ msgstr "Para birimi konumu WooCommerce ayarlarından yönetilir."
 
 #: src/Admin/Settings/Groups/GeneralSettings.php:260
 msgid "Left ($100)"
-msgstr "Solda ($100)"
+msgstr "Sol ($100)"
 
 #: src/Admin/Settings/Groups/GeneralSettings.php:261
 msgid "Left Space ($ 100)"
@@ -13538,7 +13538,7 @@ msgstr "Sistem durumu ve bakım araçlarına genel bakış."
 
 #: src/Admin/Settings/Groups/MaintenanceSettings.php:112
 msgid "Cache Settings"
-msgstr "Önbellek ayarları"
+msgstr "Ön bellek ayarları"
 
 #: src/Admin/Settings/Groups/MaintenanceSettings.php:153
 msgid "Cleanup & Uninstall"
@@ -14089,7 +14089,7 @@ msgstr "Sahipsiz üst verileri temizle"
 
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:124
 msgid "Clear System Cache"
-msgstr "Sistem önbelleğini temizle"
+msgstr "Sistem ön belleğini temizle"
 
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:126
 msgid "Compact Tables"
@@ -18920,7 +18920,7 @@ msgstr "Eşleşen kayıt bulunamadı."
 #: src-react/admin/shortcode-pages/components/SystemActions.jsx:7
 #: src-react/admin/shortcode-pages/ShortcodePagesPage.jsx:80
 msgid "Clear Cache"
-msgstr "Önbelleği temizle"
+msgstr "Ön belleği temizle"
 
 #: src-react/admin/shortcode-pages/components/SystemActions.jsx:11
 msgid "Scanning…"
@@ -18952,7 +18952,7 @@ msgstr "Bu sayfa çöpe taşınsın mı?"
 
 #: src-react/admin/shortcode-pages/ShortcodePagesPage.jsx:81
 msgid "Cache will be cleared. Do you want to continue?"
-msgstr "Önbellek temizlenecek. Devam etmek istiyor musunuz?"
+msgstr "Ön bellek temizlenecek. Devam etmek istiyor musunuz?"
 
 #: src-react/admin/shortcode-pages/ShortcodePagesPage.jsx:103
 msgid "Reset All Pages"
