@@ -347,13 +347,11 @@ final class RemainingFreezeTest extends WP_Ajax_UnitTestCase
 		$this->go_online();
 		WC()->cart->calculate_totals();
 
-		$first = new \WP_Error();
-		WooCommerceBridge::store_api_cart_errors($first, WC()->cart);
+		$first = $this->store_api_checkout_errors();
 		$this->assertContains($notice, $first->get_error_messages());
 
 		WC()->cart->calculate_totals();
-		$second = new \WP_Error();
-		WooCommerceBridge::store_api_cart_errors($second, WC()->cart);
+		$second = $this->store_api_checkout_errors();
 		$this->assertNotContains($notice, $second->get_error_messages());
 	}
 

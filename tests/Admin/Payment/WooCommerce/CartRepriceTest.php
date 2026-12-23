@@ -172,14 +172,70 @@ final class CartRepriceTest extends WP_UnitTestCase
 		$this->raise_prices(1.5);
 		WC()->cart->calculate_totals();
 
-		$first = new \WP_Error();
-		WooCommerceBridge::store_api_cart_errors($first, WC()->cart);
+		$first = $this->store_api_checkout_errors();
 		$this->assertSame(array( self::NOTICE ), $first->get_error_messages('mhmrentiva_price_changed'));
 
 		WC()->cart->calculate_totals();
-		$second = new \WP_Error();
-		WooCommerceBridge::store_api_cart_errors($second, WC()->cart);
+		$second = $this->store_api_checkout_errors();
 		$this->assertSame(array(), $second->get_error_messages('mhmrentiva_price_changed'), 'The new total stands; the next attempt goes through.');
+	}
+
+	/**
+	 * A mini-cart, a second tab or a prefetch reads the cart without showing
+	 * anybody the message: the checkout still owes its refusal.
+	 */
+	public function test_store_api_cart_reads_do_not_use_up_the_checkout_refusal(): void
+	{
+		$key = $this->add_rental();
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+
+		foreach (array( 'first', 'second' ) as $read) {
+			$errors = new \WP_Error();
+			WooCommerceBridge::store_api_cart_errors($errors, WC()->cart);
+			$this->assertSame(array( self::NOTICE ), $errors->get_error_messages('mhmrentiva_price_changed'), $read . ' read');
+		}
+		$this->assertTrue(WC()->session->get('cart')[ $key ][ WooCommerceBridge::PRICE_UNCONFIRMED ] ?? false);
+
+		$this->assertSame(array( self::NOTICE ), $this->store_api_checkout_errors()->get_error_messages('mhmrentiva_price_changed'));
+		$this->assertArrayNotHasKey(WooCommerceBridge::PRICE_UNCONFIRMED, WC()->session->get('cart')[ $key ]);
+		$this->assertFalse($this->store_api_checkout_errors()->has_errors(), 'Refused once.');
+	}
+
+	/**
+	 * The routes themselves: only POST /checkout uses the refusal up, and the
+	 * POST after it places the order.
+	 *
+	 * Its own process: the route defines WOOCOMMERCE_CHECKOUT.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_only_the_store_api_checkout_post_uses_up_the_refusal(): void
+	{
+		$this->sandbox_option('woocommerce_bacs_settings', array( 'enabled' => 'yes', 'title' => 'Bank transfer' ));
+		WC()->payment_gateways()->init();
+		WooCommerceBridge::register();
+		add_filter('woocommerce_store_api_disable_nonce_check', '__return_true');
+
+		$this->add_rental();
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+
+		foreach (array( 'first', 'second' ) as $read) {
+			$cart = $this->store_api('GET', 'cart');
+			$this->assertSame(200, $cart->get_status());
+			$this->assertStringContainsString(self::NOTICE, (string) wp_json_encode($cart->get_data()), $read . ' cart read');
+		}
+		$this->assertSame(409, $this->store_api('PUT', 'checkout', array( 'payment_method' => 'bacs' ), array( '__experimental_calc_totals' => true ))->get_status(), 'A form change is not the order.');
+
+		$refused = $this->store_api('POST', 'checkout');
+		$this->assertSame(409, $refused->get_status());
+		$this->assertSame('mhmrentiva_price_changed', $refused->get_data()['code']);
+
+		$placed = $this->store_api('POST', 'checkout');
+		$this->assertSame(200, $placed->get_status(), (string) wp_json_encode($placed->get_data()));
+		$this->assertEqualsWithDelta(900.0, (float) wc_get_order( (int) $placed->get_data()['order_id'])->get_total(), 0.001);
 	}
 
 	public function test_checkout_submit_during_change_refused_once(): void
@@ -640,9 +696,8 @@ final class CartRepriceTest extends WP_UnitTestCase
 		$read = new \WP_Error();
 		WooCommerceBridge::store_api_cart_errors($read, WC()->cart);
 		$this->assertSame(array( self::DEPOSIT_NOTICE ), $read->get_error_messages('mhmrentiva_deposit_unavailable'));
-		$again = new \WP_Error();
-		WooCommerceBridge::store_api_cart_errors($again, WC()->cart);
-		$this->assertSame(array(), $again->get_error_messages('mhmrentiva_deposit_unavailable'), 'The Store API says it once.');
+		$this->assertSame(array( self::DEPOSIT_NOTICE ), $this->store_api_checkout_errors()->get_error_messages('mhmrentiva_deposit_unavailable'), 'The read did not use it up.');
+		$this->assertSame(array(), $this->store_api_checkout_errors()->get_error_messages('mhmrentiva_deposit_unavailable'), 'The Store API checkout says it once.');
 
 		$this->assert_classic_refuses_the_deposit_once($key);
 	}
@@ -1276,6 +1331,38 @@ final class CartRepriceTest extends WP_UnitTestCase
 		unset($_POST['woocommerce-process-checkout-nonce'], $_POST['mhmrentiva_booking_payment_type']);
 
 		return $errors;
+	}
+
+	/**
+	 * One Store API request, dispatched to its route.
+	 *
+	 * @param array<string, mixed> $body  Added to a customer's checkout data on a POST.
+	 * @param array<string, mixed> $query
+	 */
+	private function store_api(string $method, string $route, array $body = array(), array $query = array()): \WP_REST_Response
+	{
+		$request = new \WP_REST_Request($method, '/wc/store/v1/' . $route);
+		$request->set_query_params($query);
+		if ('POST' === $method) {
+			$address = array(
+				'first_name' => 'Jane',
+				'last_name'  => 'Doe',
+				'address_1'  => 'Street 1',
+				'city'       => 'Istanbul',
+				'postcode'   => '34000',
+				'country'    => 'TR',
+				'state'      => 'TR34',
+				'email'      => 'jane@example.com',
+				'phone'      => '5551112233',
+			);
+			$body   += array( 'billing_address' => $address, 'shipping_address' => $address, 'payment_method' => 'bacs' );
+		}
+		if (array() !== $body) {
+			$request->set_header('Content-Type', 'application/json');
+			$request->set_body( (string) wp_json_encode($body));
+		}
+
+		return rest_get_server()->dispatch($request);
 	}
 
 	/**
