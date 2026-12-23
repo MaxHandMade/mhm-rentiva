@@ -1,5 +1,30 @@
 [
   {
+    "version": "6.7.0",
+    "date": "2026-12-23",
+    "type": "minor",
+    "title": "Fiyat takvimi, her rezervasyon yolunda kiralama günü sınırları ve güncel fiyatı izleyen sepet",
+    "summary": "6.7.0, MHM Rentiva > Fiyat takvimi ekranını getirir: güne kadar ayarlanan yıllık sezonlar, tek seferlik özel dönemler ve haftanın her günü için çarpan tek ekranda. Güncelleme, sezon ve hafta sonu ayarlarınızı takvime taşıyan bir veritabanı adımı çalıştırır; fiyatlarınız aynı kalır. En az ve en çok kiralama günü artık her rezervasyon yolunda geçerlidir ve açık sepet güncel fiyatı izler. MHM Rentiva Pro kullananlar: önce MHM Rentiva'yı, sonra Pro'yu 6.9.0'a güncelleyin.",
+    "changes": [
+      "Yeni: Fiyat takvimi ekranı. Sezonlar her yıl tekrarlanır, istenen günde başlar ve biter; özel dönemlerin kendi tarihleri vardır ve o günlerde sezonun yerine geçer. Haftanın her gününün bir çarpanı, bütün araçlar için de bir temel çarpan vardır. On iki aylık ön izleme ve \"Bir güne bak\", kaydedilmemiş değişiklikler dahil her günün fiyatını gösterir. Sezonlar birbiriyle, özel dönemler de birbiriyle çakışamaz. Arada başkası kaydettiyse kayıt reddedilir ve ekran onun sürümünü yüklemeyi önerir.",
+      "Değişti: sezon, hafta sonu ve temel fiyat alanları Ayarlar > Araç yönetimi'nden kalktı; yerinde takvime bağlantı var. Veritabanı adımı değerleri kopyalar; eski değerler kayıtlı kalır ama artık okunmaz.",
+      "Değişti: güncellemeden sonra iki ender durumda fiyat farklıdır. Başka bir kodun 0,1–100 dışında yazdığı temel fiyat çarpanı en yakın sınıra çekilir (ayar formu böyle bir değeri hiç kabul etmedi). Başka bir eklentinin PHP saat dilimini değiştirdiği sitede ayın ilk ya da son günü komşu ayın sezonuyla ücretlendirilebiliyordu; artık takvim tarihi esas alınır ve yönetici bunu bir kez bildirim olarak görür.",
+      "Not: 6.6.x'e geri dönüp sezon ayarlarını orada değiştirir ve yeniden güncellerseniz ilk güncellemedeki takvim korunur. Sezonları o zaman takvim ekranında değiştirin.",
+      "Değişti: en az ve en çok kiralama günü rezervasyon formunda, sepete eklerken, sepette, ödemede, personelin girdiği rezervasyonda ve personel bir rezervasyonun aracını, tarihini ya da saatini değiştirdiğinde denetlenir. Personel \"Kiralama kuralları dışında kaydet\" kutusunu işaretleyebilir; bu, rezervasyon geçmişine yazılır. Ödenmiş sipariş asla reddedilmez, transferler kuralın dışındadır.",
+      "Değişti: sepette bekleyen kiralama güncel fiyata geçer. Toplam değiştiyse ya da kapora artık mümkün değilse sipariş bir kez reddedilir ve müşteri ödemeden önce yeni toplamı görür. Fiyatı hesaplanamayan araç adıyla söylenir.",
+      "Değişti: fiyat dökümlerinde hafta sonu satırının yerinde \"Gün farkı\" yazar, çünkü her günün çarpanı olabilir.",
+      "Değişti: fiyat takvimi okunamazsa varsayılan değerlerle fiyat verilmez; fiyat gösterilmez ve rezervasyon alınmaz.",
+      "Düzeltildi: ödemesi reddedilen müşteri aynı kaporayla yeniden deneyebilir ya da kapora ile tam ödeme arasında geçebilir; kendi ilk denemesi yüzünden aracın dolu olduğu söylenmez. Yeni sipariş kendi rezervasyonunu alır; ödenmemiş ilk rezervasyon ve siparişi, müşteriye e-posta gitmeden iptal edilir.",
+      "Düzeltildi: rezervasyonun kalan ödeme tarihine bir saatten az kaldığında, siparişin ödeme sayfasında da kapora alınmaz.",
+      "Düzeltildi: sipariş düğmesi, seçilen ödeme (kapora ya da tam) kaydedilip yeni toplam sayfaya gelene kadar bekler. Karışık sepette \"Kapora\" seçili kalır.",
+      "Düzeltildi: tamamı ödenen kiralama rezervasyonda, sözleşmede ve rezervasyon ekranında artık kapora kalıntısı olmadan kaydedilir.",
+      "Düzeltildi: sipariş başarısız olduğunda ya da beklemeye alındığında süren kiralama durumunu korur, iptal edilmiş rezervasyon iptal kalır ve elle kaydedilmiş ödeme silinmez.",
+      "Düzeltildi: [rentiva_vehicles_list] orderby=\"price\" ve orderby=\"featured\" ile belgelendiği gibi sıralar; öne çıkanlara göre sıralama listede ve ızgarada artık araç gizlemez. Seçilen sıralamada eşit olan araçlar sonuç sayfaları arasında aynı sırada kalır.",
+      "Düzeltildi: aynı veritabanı sunucusundaki iki site artık birbirinin rezervasyon kilidini beklemez.",
+      "Geliştiriciler: yeni filtreler mhmrentiva_pricing_rule_for_date ve mhmrentiva_min_rental_days; yöneticiler için REST yolları mhm-rentiva/v1/pricing-calendar (GET, PUT), /pricing-calendar/preview ve /pricing-calendar/welcome-dismiss. Arama sonuçlarının ve ızgaranın araç sorguları orderby değerini dizi olarak verir."
+    ]
+  },
+  {
     "version": "6.6.3",
     "date": "2026-12-22",
     "type": "patch",
