@@ -1,5 +1,31 @@
 [
   {
+    "version": "6.7.0",
+    "date": "2026-12-23",
+    "type": "minor",
+    "title": "A pricing calendar, rental day limits on every booking path and carts that follow the current price",
+    "summary": "6.7.0 adds MHM Rentiva > Pricing calendar: yearly seasons to the day, one-off special periods and a multiplier for each weekday on one screen. The update runs one database step that moves your season and weekend settings into the calendar; your prices stay the same. The minimum and maximum rental days now apply on every booking path, and an open cart follows the current price. MHM Rentiva Pro users: update MHM Rentiva first, then Pro to 6.9.0.",
+    "changes": [
+      "New: the Pricing calendar screen. Seasons repeat every year and start and end on any day; special periods have their own dates and replace the season on those days. Each weekday has a multiplier, and one base multiplier applies to all vehicles. A twelve-month preview and \"Look up a day\" show the price of any day, unsaved changes included. Seasons may not overlap each other, and neither may special periods. If someone else saved in the meantime, the save is refused and the screen offers to load their version.",
+      "Changed: the season, weekend and base price fields left Settings > Vehicle Management, which now links to the calendar. The database step copies their values; the old values stay stored and are no longer read.",
+      "Changed: two rare cases are priced differently after the update. A base price multiplier that other code had stored outside 0.1 to 100 is brought to the nearest limit (the settings form never accepted such a value). On a site where another plugin changes PHP's time zone, the first or last day of a month could be charged at the neighbouring month's season; it now follows the calendar date, and an administrator sees a notice about it once.",
+      "Note: if you go back to 6.6.x, change the season settings there and update again, the calendar from the first update is kept. Change the seasons on the calendar screen then.",
+      "Changed: the minimum and maximum rental days are checked in the booking form, when a rental is added to the cart, in the cart, at checkout, in a booking entered by staff and when staff change a booking's vehicle, dates or times. Staff can tick \"Save outside the rental rules\"; the booking history notes it. A paid order is never refused, and transfers are exempt.",
+      "Changed: a rental waiting in the cart moves to the current price. If the total changed, or a deposit is no longer possible, the order is refused once and the customer sees the new total before paying. A vehicle whose price cannot be calculated is named.",
+      "Changed: price breakdowns say \"Day difference\" instead of the weekend line, because any weekday can have a multiplier.",
+      "Changed: if the pricing calendar cannot be read, no price is shown and nothing is booked, instead of a price from default values.",
+      "Fixed: after a declined payment, the customer can try again with the same deposit, or switch between deposit and full payment, without being told that the vehicle is taken by their own first attempt. The new order gets its own booking; the unpaid first booking and its order are cancelled without an e-mail to the customer.",
+      "Fixed: a deposit is no longer taken within an hour of the booking's own date for the remaining payment, also on the order's payment page.",
+      "Fixed: the order button waits until the chosen option, deposit or full payment, is saved and the new total is on the page. In a mixed cart \"Deposit\" stays selected.",
+      "Fixed: a rental paid in full is recorded without a leftover deposit on the booking, in the agreement and on the booking screen.",
+      "Fixed: when an order fails or goes on hold, a rental under way keeps its status, a cancelled booking stays cancelled and a payment recorded by hand is kept.",
+      "Fixed: [rentiva_vehicles_list] sorts by orderby=\"price\" and orderby=\"featured\" as documented, and sorting by featured no longer hides vehicles in the list and the grid. Vehicles that are equal in the chosen sort keep one order across result pages.",
+      "Fixed: on WordPress 7.2, the update could stop one request with a fatal error when its database step wrote a line to the log. The line is now written later in the same request.",
+      "Fixed: two sites on one database server no longer wait for each other's booking lock.",
+      "Developers: new filters mhmrentiva_pricing_rule_for_date and mhmrentiva_min_rental_days; REST routes mhm-rentiva/v1/pricing-calendar (GET, PUT), /pricing-calendar/preview and /pricing-calendar/welcome-dismiss for administrators. The vehicle queries of the search results and the grid pass orderby as an array."
+    ]
+  },
+  {
     "version": "6.6.3",
     "date": "2026-12-22",
     "type": "patch",
