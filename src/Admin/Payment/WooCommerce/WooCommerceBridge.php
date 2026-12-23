@@ -919,8 +919,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * the session with the line, so a repricing in one request still refuses
 	 * the checkout of the next. Every Store API cart response reports it; only
 	 * the request that places the order (enter_store_checkout()) and the
-	 * classic refusal clear it. A cart read may never reach the customer: the
-	 * Mini-Cart block drops the errors of the reads it makes on page load.
+	 * classic refusal clear it. A 409 of that request for a locked order or a
+	 * changed session clears it too: it brings the cart, with this error in it.
+	 * A cart read may never reach the customer: the Mini-Cart block drops the
+	 * errors of the reads it makes on page load.
 	 */
 	public const PRICE_UNCONFIRMED = 'mhmrentiva_price_unconfirmed';
 
@@ -1320,8 +1322,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 *
 	 * The Store API reads its own mark only, and clears it only while an order
 	 * is being placed: a cart response with an error in it does not stop the
-	 * Checkout block from sending the order. The classic checkout reads
-	 * PRICE_UNCONFIRMED_CLASSIC and clears both.
+	 * Checkout block from sending the order. Any answer to that request that
+	 * brings the cart clears it (a 409 for a locked order or a changed session
+	 * too), but not one that has another error before it: the block shows the
+	 * first. The classic checkout reads PRICE_UNCONFIRMED_CLASSIC and clears
+	 * both.
 	 *
 	 * @param \WP_Error $errors  The checkout's errors.
 	 * @param mixed     $cart    The cart.
@@ -1343,7 +1348,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		$mark            = $classic ? self::PRICE_UNCONFIRMED_CLASSIC : self::PRICE_UNCONFIRMED;
-		$placing_order   = $classic || null !== self::$store_checkout;
+		$told            = $classic || ( null !== self::$store_checkout && ! $errors->has_errors() );
 		$deposit_changed = false;
 		$price_changed   = false;
 		foreach ($cart->get_cart() as $key => $cart_item) {
@@ -1353,7 +1358,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				} else {
 					$price_changed = true;
 				}
-				if ($placing_order) {
+				if ($told) {
 					unset($cart->cart_contents[ $key ][ self::PRICE_UNCONFIRMED ]);
 				}
 				if ($classic) {
@@ -1371,7 +1376,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		if ($price_changed) {
 			$errors->add('mhmrentiva_price_changed', self::rental_repriced_notice());
 		}
-		if ($placing_order) {
+		if ($told) {
 			// The totals were saved to the session before the checkout validated.
 			$cart->set_session();
 		}
@@ -4186,8 +4191,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * a refused line.) A retry of the same order does not collide with the
 	 * booking its first attempt made (own_booking_of_cart_line()).
 	 * A changed price or a lost deposit is reported on every response until the
-	 * checkout request itself was refused for it, once (PRICE_UNCONFIRMED). The
-	 * classic checkout keeps its own refusal (PRICE_UNCONFIRMED_CLASSIC).
+	 * checkout request itself was refused for it, once, or was answered with a
+	 * 409 for a locked order or a changed session, which brings the cart
+	 * (PRICE_UNCONFIRMED). The classic checkout keeps its own refusal
+	 * (PRICE_UNCONFIRMED_CLASSIC).
 	 *
 	 * @param \WP_Error $errors Collected by WooCommerce.
 	 * @param mixed     $cart   The cart.

@@ -232,6 +232,45 @@ final class CartRepriceTest extends WP_UnitTestCase
 		$refused = $this->store_api('POST', 'checkout');
 		$this->assertSame(409, $refused->get_status());
 		$this->assertSame('mhmrentiva_price_changed', $refused->get_data()['code']);
+		$sent = json_decode( (string) wp_json_encode($refused->get_data()), true);
+		$this->assertSame('90000', $sent['data']['cart']['totals']['total_price'] ?? null, 'The refusal brings the new total, in minor units.');
+
+		$placed = $this->store_api('POST', 'checkout');
+		$this->assertSame(200, $placed->get_status(), (string) wp_json_encode($placed->get_data()));
+		$this->assertEqualsWithDelta(900.0, (float) wc_get_order( (int) $placed->get_data()['order_id'])->get_total(), 0.001);
+	}
+
+	/**
+	 * The Checkout block shows the first error of a refused order: a changed
+	 * price behind another reason has not been said yet.
+	 *
+	 * Its own process: the route defines WOOCOMMERCE_CHECKOUT.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_a_store_api_refusal_for_another_reason_keeps_the_changed_price(): void
+	{
+		$this->sandbox_option('woocommerce_bacs_settings', array( 'enabled' => 'yes', 'title' => 'Bank transfer' ));
+		WC()->payment_gateways()->init();
+		WooCommerceBridge::register();
+		add_filter('woocommerce_store_api_disable_nonce_check', '__return_true');
+
+		$other = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'publish', 'post_title' => 'Priceless Van' ));
+		update_post_meta($other, '_mhmrentiva_price_per_day', '1000');
+		update_post_meta($other, '_mhmrentiva_vehicle_status', 'active');
+		$this->add_rental();
+		$unpriceable = $this->add_rental(40, array( 'vehicle_id' => $other ));
+		$this->raise_prices(1.5);
+		update_post_meta($other, '_mhmrentiva_price_per_day', '0');
+
+		$first = $this->store_api('POST', 'checkout');
+		$this->assertSame(409, $first->get_status());
+		$this->assertSame('mhmrentiva_price_not_calculated', $first->get_data()['code']);
+
+		$this->assertSame(200, $this->store_api('POST', 'cart/remove-item', array( 'key' => $unpriceable ))->get_status());
+		$second = $this->store_api('POST', 'checkout');
+		$this->assertSame('mhmrentiva_price_changed', $second->get_data()['code'] ?? null, 'The changed price is said once it is the reason.');
 
 		$placed = $this->store_api('POST', 'checkout');
 		$this->assertSame(200, $placed->get_status(), (string) wp_json_encode($placed->get_data()));
