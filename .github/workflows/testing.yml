@@ -19,7 +19,7 @@ permissions:
 # releases and nothing said so.
 env:
   WC_VERSION: '11.4.1'
-  ELEMENTOR_VERSION: '4.3.5'
+  ELEMENTOR_VERSION: '4.4.4'
 
 jobs:
   phpcs:
