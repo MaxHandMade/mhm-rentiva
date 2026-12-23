@@ -490,6 +490,20 @@ namespace MHMRentiva\Tests\Admin\PricingCalendar {
 			$this->assertSame(array( 'periods.4.start' => array( 'Overlaps Winter (December 1 → February 29).' ) ), $errors);
 		}
 
+		public function test_overlap_message_of_a_period_without_a_name(): void
+		{
+			update_option('date_format', 'd.m.Y');
+			$payload = self::calendar(
+				array(
+					self::row('tmp_1', 'special', '2027-01-02', '2027-01-08'),
+					self::row('tmp_2', 'special', '2027-01-05', '2027-01-09', array( 'name' => '' )),
+				)
+			);
+			$errors  = $this->errors(PricingCalendarValidator::validate($payload, PricingCalendar::explicit_default()));
+
+			$this->assertSame(array( 'Overlaps a period without a name (05.01.2027 → 09.01.2027).' ), $errors['periods.0.start']);
+		}
+
 		/**
 		 * Overlaps grow with the square of the number of periods, and the live
 		 * preview sends the answer on every edit.

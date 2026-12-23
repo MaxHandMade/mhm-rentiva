@@ -429,19 +429,30 @@ final class PricingCalendarValidator {
 					continue;
 				}
 				// Built once per named period: formatting dates for every pair is slow.
-				$messages[ $j ] ??= sprintf(
-					/* translators: 1: name of another period, 2: its first day, 3: its last day. */
-					__('Overlaps %1$s (%2$s → %3$s).', 'mhm-rentiva'),
-					self::period_label($other['period']),
-					self::display_date($other['period']['kind'], $other['period']['start']),
-					self::display_date($other['period']['kind'], $other['period']['end'])
-				);
+				$messages[ $j ] ??= self::overlap_message($other['period']);
 				$this->error($row['path'], $messages[ $j ]);
 				if (++$found >= self::MAX_OVERLAPS_PER_ROW) {
 					break;
 				}
 			}
 		}
+	}
+
+	/**
+	 * @param array<string, mixed> $other A period with valid dates.
+	 */
+	private static function overlap_message(array $other): string
+	{
+		$label = self::period_label($other);
+		$start = self::display_date($other['kind'], $other['start']);
+		$end   = self::display_date($other['kind'], $other['end']);
+
+		if ('' === $label) {
+			/* translators: 1: first day of another period, 2: its last day. */
+			return sprintf(__('Overlaps a period without a name (%1$s → %2$s).', 'mhm-rentiva'), $start, $end);
+		}
+		/* translators: 1: name of another period, 2: its first day, 3: its last day. */
+		return sprintf(__('Overlaps %1$s (%2$s → %3$s).', 'mhm-rentiva'), $label, $start, $end);
 	}
 
 	/**
