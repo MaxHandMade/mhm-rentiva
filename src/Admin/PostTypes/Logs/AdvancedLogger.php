@@ -88,6 +88,20 @@ final class AdvancedLogger {
 			return 0;
 		}
 
+		// The database upgrade logs on plugins_loaded, before wp-settings.php
+		// creates $wp_rewrite. wp_insert_post() needs it: WordPress 7.2 ends the
+		// request with a fatal error without it. The entry is written on init.
+		if ( ! ( $GLOBALS['wp_rewrite'] ?? null ) instanceof \WP_Rewrite ) {
+			add_action(
+				'init',
+				static function () use ( $args ): void {
+					self::log( $args );
+				},
+				99
+			);
+			return 0;
+		}
+
 		$level    = strtolower( (string) ( $args['level'] ?? self::LEVEL_INFO ) );
 		$category = strtolower( (string) ( $args['category'] ?? self::CATEGORY_SYSTEM ) );
 		$message  = (string) ( $args['message'] ?? '' );
