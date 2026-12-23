@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Unit\Vehicle;
 
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
-use MHMRentiva\Admin\Settings\Groups\VehicleManagementSettings;
 use MHMRentiva\Admin\Vehicle\Settings\VehiclePricingSettings;
 use WP_UnitTestCase;
 
@@ -27,9 +26,8 @@ use WP_UnitTestCase;
  *   2. sanitize_programmatic_update(), which passes array values through
  *      untouched once 'vehicle_pricing' is a known top-level key.
  *
- * Writer 1 is now constrained to the seasons that actually exist (which is
- * exactly what VehicleManagementSettings::render_seasonal_multipliers_field()
- * can ever post -- it renders one input per EXISTING key and nothing else).
+ * Writer 1 is now constrained to the seasons that actually exist (the season
+ * fields of 6.6 and older posted one input per EXISTING key and nothing else).
  * Writer 2 cannot be constrained without breaking its stated contract, so the
  * READ path carries the defensive guard: whatever ends up in the option, the
  * public booking form must degrade to the neutral 1.0 multiplier rather than
@@ -211,7 +209,7 @@ final class SeasonalMultiplierMalformedSeasonTest extends WP_UnitTestCase {
 
 	/**
 	 * WRITER SIDE. The sanitizer must not be able to introduce an unknown
-	 * season at all. render_seasonal_multipliers_field() renders exactly one
+	 * season at all. The season fields of 6.6 and older drew exactly one
 	 * input per EXISTING season key, so no legitimate POST can name a key that
 	 * is not already stored -- constraining to the known set can never reject
 	 * real input.
@@ -347,67 +345,6 @@ final class SeasonalMultiplierMalformedSeasonTest extends WP_UnitTestCase {
 		$this->assertSame( 1.9, $summer['multiplier'] ?? null );
 		$this->assertArrayHasKey( 'months', $summer, 'A season written by the real form must never lack its months.' );
 		$this->assertSame( array( 6, 7, 8 ), $summer['months'] );
-	}
-
-	/**
-	 * FIX ROUND 2 / F-1(b) — THE RENDERER, the third consumer the first pass
-	 * did not enumerate. A season ENTRY stored as a string fataled
-	 * `esc_html( $season['name'] )` and took the whole Vehicle Management tab
-	 * down on render.
-	 *
-	 * @dataProvider unrenderable_entry_provider
-	 *
-	 * @param mixed $entry Unrenderable season entry.
-	 */
-	public function test_rendering_the_seasonal_field_does_not_fatal_on_an_unrenderable_entry( $entry ): void {
-		$this->store_seasonal(
-			array(
-				'foo'    => $entry,
-				'summer' => array(
-					'name'        => 'Summer',
-					'months'      => array( 6, 7, 8 ),
-					'multiplier'  => 1.3,
-					'description' => 'High season',
-				),
-			)
-		);
-
-		ob_start();
-		VehicleManagementSettings::render_seasonal_multipliers_field();
-		$html = (string) ob_get_clean();
-
-		$this->assertStringContainsString( 'Summer', $html, 'The good season must still render -- the guard skips one entry, it does not abandon the loop.' );
-		$this->assertStringContainsString( 'seasonal_multipliers][summer][multiplier]', $html, 'Its field must keep the name the sanitizer expects.' );
-		$this->assertStringNotContainsString( 'seasonal_multipliers][foo][multiplier]', $html, 'An unrenderable entry must not produce a field.' );
-	}
-
-	/**
-	 * @return array<string, array{0: mixed}>
-	 */
-	public function unrenderable_entry_provider(): array {
-		return array(
-			'entry is a string' => array( 'summer' ),
-			'entry is an int'   => array( 7 ),
-			'entry is null'     => array( null ),
-			'entry is true'     => array( true ),
-		);
-	}
-
-	/**
-	 * An ARRAY entry missing its optional keys is renderable -- it must render
-	 * without a notice and without inventing a field name, because that is the
-	 * shape the old sanitizer actually manufactured and some install may carry
-	 * it.
-	 */
-	public function test_rendering_survives_an_array_entry_missing_its_keys(): void {
-		$this->store_seasonal( array( 'spring' => array( 'multiplier' => 1.2 ) ) );
-
-		ob_start();
-		VehicleManagementSettings::render_seasonal_multipliers_field();
-		$html = (string) ob_get_clean();
-
-		$this->assertStringContainsString( 'seasonal_multipliers][spring][multiplier]', $html );
-		$this->assertStringContainsString( 'value="1.2"', $html );
 	}
 
 	/**

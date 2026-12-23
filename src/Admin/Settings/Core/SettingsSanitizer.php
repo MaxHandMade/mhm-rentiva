@@ -469,19 +469,11 @@ final class SettingsSanitizer {
 		$url_base = \sanitize_title( $input['mhmrentiva_vehicle_url_base'] ?? ( $defaults['mhmrentiva_vehicle_url_base'] ?? 'vehicle' ) );
 		$out      = array(
 			'mhmrentiva_vehicle_url_base'             => $url_base ?: 'vehicle',
-			// Both fields declare max="100" in VehicleManagementSettings. The lower
-			// bound stays at 0.1 rather than the declared 0: these multiply a price,
-			// and a zero multiplier makes every rental free.
-			'mhmrentiva_vehicle_base_price'           => self::clamp_value( floatval( $input['mhmrentiva_vehicle_base_price'] ?? ( $defaults['mhmrentiva_vehicle_base_price'] ?? 1.0 ) ), 0.1, 100.0 ),
-			'mhmrentiva_vehicle_weekend_multiplier'   => self::clamp_value( floatval( $input['mhmrentiva_vehicle_weekend_multiplier'] ?? ( $defaults['mhmrentiva_vehicle_weekend_multiplier'] ?? 1.0 ) ), 0.1, 100.0 ),
-			// Master switch gating whether
-			// BookingForm.php's price calculation ever consults the
-			// seasonal multipliers (rendered here, sanitized separately
-			// below by sanitize_vehicle_pricing_settings()). Absent/
-			// unchecked -> '0', matching get_bool()'s own fallback and
-			// BookingForm.php:~1112's own explicit '0' default -- a
-			// never-submitted form (fresh install) changes nothing.
-			'mhmrentiva_vehicle_seasonal_pricing'     => self::get_bool( $input, 'mhmrentiva_vehicle_seasonal_pricing' ),
+			// The base price, weekend and season switch settings are not listed: the
+			// Pricing calendar replaced their fields, and a key named here is
+			// written on every save. Their stored values must stay as they are for
+			// the calendar migration and for a downgrade.
+			//
 			// `..._cards_per_page` and `..._default_sort` are NOT listed here even
 			// though their names begin `vehicle_`: they render on the Frontend tab,
 			// not this one. Naming a key in a tab's branch writes it with its
@@ -534,15 +526,25 @@ final class SettingsSanitizer {
 		return '';
 	}
 
+	/**
+	 * The season multipliers of 6.6 and older.
+	 *
+	 * The tab no longer draws these fields, so a save normally posts none and
+	 * must leave the stored block alone, whatever its shape: the pricing
+	 * calendar migration and a downgrade read it. Only a form that was opened
+	 * before the update still posts them.
+	 */
 	private static function sanitize_vehicle_pricing_settings( array $input, array $defaults ): array {
+		if ( ! isset( $input['vehicle_pricing']['seasonal_multipliers'] ) || ! \is_array( $input['vehicle_pricing']['seasonal_multipliers'] ) ) {
+			return array();
+		}
+
 		$current_settings = (array) \get_option( 'mhmrentiva_settings', array() );
 		// `$defaults` (SettingsCore::get_defaults()) never carries a 'vehicle_pricing' key --
 		// VehiclePricingSettings, unlike the other Settings\Groups classes, is not one of the
 		// modules SettingsCore::get_defaults() merges in. Falling back to a plain array() left
-		// a from-scratch save (no 'vehicle_pricing' in the option yet -- e.g. the first time an
-		// admin ever touches the seasonal-multiplier field now reachable on
-		// the live Vehicle tab) storing ONLY the submitted sub-key (e.g.
-		// seasonal_multipliers.summer.multiplier),
+		// a from-scratch save (no 'vehicle_pricing' in the option yet) storing ONLY the
+		// submitted sub-key (e.g. seasonal_multipliers.summer.multiplier),
 		// silently discarding that season's months/name/description -- get_seasonal_multiplier_for_month()
 		// then TypeErrors on the missing 'months' -- and every other untouched season entry.
 		// Seed from VehiclePricingSettings::get_default_settings(), the exact shape
@@ -566,14 +568,10 @@ final class SettingsSanitizer {
 		//
 		// Absent, and the write below invents `['spring']['multiplier']` inside
 		// a block with no spring entry -- manufacturing the months-less season
-		// this whole arm exists to prevent, through the REAL form.
-		// A scalar, and the same write is a hard fatal on a NORMAL Save of
-		// Settings > Vehicle Management: `Cannot access offset of type string
-		// on string` for a string, `Cannot use a scalar value as an array` for
-		// an int or bool. No crafted POST is needed for either, because
-		// render_seasonal_multipliers_field() MASKS the corruption -- it falls
-		// back to the defaults and draws its four fields, so the admin sees a
-		// normal screen and presses Save.
+		// this whole arm exists to prevent.
+		// A scalar, and the same write is a hard fatal: `Cannot access offset
+		// of type string on string` for a string, `Cannot use a scalar value as
+		// an array` for an int or bool.
 		//
 		// Heal to the same defaults VehiclePricingSettings::get_seasonal_multipliers()
 		// falls back to, so the save path and the read path agree on what an
@@ -582,56 +580,24 @@ final class SettingsSanitizer {
 			$current_pricing['seasonal_multipliers'] = VehiclePricingSettings::get_default_settings()['seasonal_multipliers'];
 		}
 
-		if ( isset( $input['vehicle_pricing'] ) && \is_array( $input['vehicle_pricing'] ) ) {
-			$in = $input['vehicle_pricing'];
+		// Keys are internal season slugs (spring/summer/autumn/winter, see
+		// VehiclePricingSettings::get_default_settings()); sanitize_key() keeps
+		// markup out of the option. A clean but unknown slug is refused too: only
+		// ['multiplier'] is written here, so it would create a season without
+		// 'months'. The known set is the stored one, not a hardcoded list, so an
+		// install that carries a fifth season can still save it, and an empty
+		// stored block accepts nothing.
+		$known_seasons = \array_map( 'strval', \array_keys( $current_pricing['seasonal_multipliers'] ) );
 
-			if ( isset( $in['seasonal_multipliers'] ) && \is_array( $in['seasonal_multipliers'] ) ) {
-				// Keys are internal season slugs (spring/summer/autumn/winter,
-				// see VehiclePricingSettings::get_default_settings()) used to
-				// look up $current_pricing['seasonal_multipliers'][ $key ] --
-				// sanitize_key() to prevent an attacker-controlled dirty key
-				// (e.g. '<script>x') from persisting markup into the option
-				// (same defect class as VehicleSettings.php).
-				//
-				// sanitize_key() alone was not enough. It made a crafted key
-				// HARMLESS AS TEXT but still let it CREATE a season, and this
-				// arm writes only ['multiplier'] -- so the new entry had no
-				// 'months'. VehiclePricingSettings::get_seasonal_multiplier_for_month()
-				// then handed that missing list to in_array() as its haystack:
-				// a TypeError on the PUBLIC BOOKING FORM whenever the seasonal
-				// master switch is on. The read path now guards its own shape,
-				// and this writer stops manufacturing the shape in the first
-				// place.
-				//
-				// The allowlist is DERIVED, not hardcoded to the four defaults:
-				// VehicleManagementSettings::render_seasonal_multipliers_field()
-				// renders exactly one <input> per season ALREADY present in
-				// get_seasonal_multipliers(), so the set of slugs a real form
-				// can post is precisely the set of stored keys. Deriving it
-				// therefore cannot reject legitimate input, and an install that
-				// somehow carries a fifth season keeps being able to save it.
-				//
-				// It derives from the stored set with NO fallback of its own:
-				// the heal above already guarantees an array here, so the two
-				// are now provably the same set in every case -- including the
-				// empty one, where the renderer draws nothing and this
-				// therefore accepts nothing. A default fallback here would
-				// diverge from the screen in exactly that case and let a
-				// nonce'd POST re-create a months-less season.
-				$known_seasons = \array_map( 'strval', \array_keys( $current_pricing['seasonal_multipliers'] ) );
-
-				foreach ( $in['seasonal_multipliers'] as $key => $season ) {
-					$safe_key = \sanitize_key( (string) $key );
-					if ( '' === $safe_key || ! \in_array( $safe_key, $known_seasons, true ) ) {
-						continue;
-					}
-					if ( isset( $season['multiplier'] ) ) {
-						// Declared min="0.1" max="5.0" on the seasonal-multiplier input.
-						// Unclamped this accepted a negative value, which multiplies
-						// straight into the rental price.
-						$current_pricing['seasonal_multipliers'][ $safe_key ]['multiplier'] = self::clamp_value( floatval( $season['multiplier'] ), 0.1, 5.0 );
-					}
-				}
+		foreach ( $input['vehicle_pricing']['seasonal_multipliers'] as $key => $season ) {
+			$safe_key = \sanitize_key( (string) $key );
+			if ( '' === $safe_key || ! \in_array( $safe_key, $known_seasons, true ) ) {
+				continue;
+			}
+			if ( isset( $season['multiplier'] ) ) {
+				// The bounds the field declared (min="0.1" max="5.0"): a negative
+				// value would multiply straight into the rental price.
+				$current_pricing['seasonal_multipliers'][ $safe_key ]['multiplier'] = self::clamp_value( floatval( $season['multiplier'] ), 0.1, 5.0 );
 			}
 		}
 

@@ -4,195 +4,159 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Admin\Settings;
 
+use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
+use MHMRentiva\Admin\PricingCalendar\PricingCalendarPage;
+use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
 use MHMRentiva\Admin\Settings\Groups\VehicleManagementSettings;
 use MHMRentiva\Admin\Vehicle\Settings\VehiclePricingSettings;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use WP_UnitTestCase;
 
 /**
- * Görev 9 / F19 — the seasonal-multiplier controls used to exist ONLY inside
- * VehiclePricingSettings::render_settings_section(), a method with zero
- * callers: VehicleManagementSettings::render_settings_section() is the
- * actual live renderer for the Vehicle tab's SECTION_PRICING (see
- * VehicleManagementSettings.php:60 -> SettingsViewHelper::render_section_cleanly()).
- * An administrator could never reach the fields, so the price Rentiva
- * actually quotes never carried a seasonal multiplier a real admin had set:
- * BookingForm.php's seasonal branch always read the untouched default
- * (VehiclePricingSettings::get_seasonal_multiplier_for_date(), consumed at
- * BookingForm.php:~1124) because nothing could ever write anything else.
- *
- * These tests render the LIVE tab (not the orphan) and drive a save through
- * the real sanitize_callback, proving the field is now both reachable and
- * that its POST is not dropped on the way to the option the reader consumes.
+ * The price fields of Settings > Vehicle Management moved to the Pricing
+ * calendar. The engine no longer reads what they stored, so a field left here
+ * would save a price nobody is charged; the section says where prices are set
+ * instead.
  *
  * @covers \MHMRentiva\Admin\Settings\Groups\VehicleManagementSettings
  * @covers \MHMRentiva\Admin\Settings\Core\SettingsSanitizer
- * @covers \MHMRentiva\Admin\Vehicle\Settings\VehiclePricingSettings
  */
 final class VehicleTabSeasonalPricingFieldsTest extends WP_UnitTestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-        // Populates $wp_settings_sections / $wp_settings_fields for the
-        // 'vehicle' tab. add_settings_field()/add_settings_section() overwrite
-        // by id, so calling this unconditionally is safe regardless of test order.
-        VehicleManagementSettings::register();
-    }
+	private const CARRIED_OVER = 'Your values were carried over unchanged.';
 
-    protected function tearDown(): void
-    {
-        delete_option('mhmrentiva_settings');
-        parent::tearDown();
-    }
+	/** @var array<string, mixed> */
+	private array $registry = array();
 
-    private function render_live_vehicle_tab(): string
-    {
-        ob_start();
-        VehicleManagementSettings::render_settings_section();
-        return (string) ob_get_clean();
-    }
+	protected function setUp(): void
+	{
+		parent::setUp();
 
-    /**
-     * The duplicate-render guard the brief requires: each moved field name
-     * must appear in the live tab's own output EXACTLY once. This also
-     * doubles as the reachability proof — before the fix, the count is 0
-     * (never rendered anywhere), not 1.
-     */
-    public function test_all_seasonal_multiplier_fields_render_exactly_once_on_the_live_vehicle_tab(): void
-    {
-        $html    = $this->render_live_vehicle_tab();
-        $seasons = VehiclePricingSettings::get_seasonal_multipliers();
-        $this->assertNotEmpty($seasons, 'Sanity: default seasons must exist for this test to mean anything.');
+		// Core's settings registries outlive a test: start empty, hand them back.
+		foreach (array( 'wp_settings_sections', 'wp_settings_fields' ) as $name) {
+			$this->registry[ $name ] = $GLOBALS[ $name ] ?? array();
+			$GLOBALS[ $name ]        = array();
+		}
+		VehicleManagementSettings::register();
+		$this->log_in_as('administrator');
+	}
 
-        foreach (array_keys($seasons) as $key) {
-            $field_name = 'mhmrentiva_settings[vehicle_pricing][seasonal_multipliers][' . $key . '][multiplier]';
-            $this->assertSame(
-                1,
-                substr_count($html, 'name="' . $field_name . '"'),
-                sprintf('Seasonal-multiplier field for "%s" must render exactly once on the live Vehicle tab.', $key)
-            );
-        }
-    }
+	protected function tearDown(): void
+	{
+		foreach ($this->registry as $name => $value) {
+			$GLOBALS[ $name ] = $value;
+		}
+		parent::tearDown();
+	}
 
-    /**
-     * T8 Görev 10c-B (K5-F5): the master switch gating whether the fields
-     * above ever reach a real price (see BookingFormSeasonalMasterSwitchTest.php
-     * for the full save->price coherence proof). Same duplicate-render guard
-     * shape as the multiplier fields above, adapted for a checkbox:
-     * SettingsHelper::checkbox_field() renders BOTH a hidden fallback input
-     * (value="0") and the checkbox itself (value="1") under the SAME
-     * name= -- asserting the bare `name="..."` substring would always read
-     * 2 by design, even with zero duplicate registration. Anchoring on the
-     * value="1" checkbox tag specifically is the precise "registered
-     * exactly once" guard.
-     */
-    public function test_seasonal_pricing_master_switch_renders_exactly_once_on_the_live_vehicle_tab(): void
-    {
-        $checkbox_tag = 'name="mhmrentiva_settings[mhmrentiva_vehicle_seasonal_pricing]" value="1"';
+	private function log_in_as(string $role): void
+	{
+		wp_set_current_user((int) self::factory()->user->create(array( 'role' => $role )));
+	}
 
-        $html = $this->render_live_vehicle_tab();
-        $this->assertSame(
-            1,
-            \MHMRentiva\Tests\Support\CanonicalHtml::count_tags($html, '<input ' . $checkbox_tag . '>'),
-            'Seasonal-pricing master switch checkbox must render exactly once on the live Vehicle tab.'
-        );
-    }
+	private function render_tab(): string
+	{
+		ob_start();
+		VehicleManagementSettings::render_settings_section();
+		return (string) ob_get_clean();
+	}
 
-    /**
-     * Save+read end to end through the EXACT field name the live tab renders:
-     * a rendered field whose POST the sanitizer drops is wired-but-unreachable
-     * all over again — the defect class this whole round exists to kill.
-     */
-    public function test_seasonal_multiplier_saved_via_the_live_field_name_is_read_back_by_the_booking_form_consumer(): void
-    {
-        $field_name = 'mhmrentiva_settings[vehicle_pricing][seasonal_multipliers][summer][multiplier]';
+	public function test_pricing_section_shows_notice_and_link(): void
+	{
+		$html = $this->render_tab();
 
-        $html_before = $this->render_live_vehicle_tab();
-        // Default from VehiclePricingSettings::get_default_settings(): summer = 1.3.
-        $this->assertNotSame(
-            0,
-            \MHMRentiva\Tests\Support\CanonicalHtml::count_tags($html_before, '<input name="' . $field_name . '" value="1.3">'),
-            'Live tab must render the current (default) summer multiplier before any save.'
-        );
+		$this->assertStringContainsString('<h2>Vehicle Pricing Settings</h2>', $html);
+		// `inline`: core moves any other notice below the page title.
+		$this->assertStringContainsString('<div class="notice notice-info inline">', $html);
+		$this->assertStringContainsString('<strong>Pricing settings have moved to the Pricing calendar.</strong>', $html);
+		$this->assertStringContainsString('The base price multiplier, the weekday multipliers (the former weekend multiplier), seasons and special periods are now on one page.', $html);
+		$this->assertStringContainsString(
+			'<a href="' . esc_url(admin_url('admin.php?page=' . PricingCalendarPage::SLUG)) . '">Open the Pricing calendar →</a>',
+			$html
+		);
+	}
 
-        // Exactly the shape templates/admin/settings-page.php:67 submits:
-        // current_active_tab travels INSIDE mhmrentiva_settings[], not as a
-        // sibling $_POST key — the sanitize_callback only ever sees the
-        // mhmrentiva_settings[] payload.
-        $sanitized = SettingsSanitizer::sanitize(array(
-            'current_active_tab' => 'vehicle',
-            'vehicle_pricing'    => array(
-                'seasonal_multipliers' => array(
-                    'summer' => array( 'multiplier' => '2.75' ),
-                ),
-            ),
-        ));
-        update_option('mhmrentiva_settings', $sanitized);
+	public function test_the_link_is_only_for_users_who_may_open_the_page(): void
+	{
+		$this->log_in_as('editor');
+		$html = $this->render_tab();
 
-        $this->assertSame(
-            2.75,
-            VehiclePricingSettings::get_seasonal_multiplier_for_date('2026-07-15'),
-            'BookingForm.php consumer (get_seasonal_multiplier_for_date) must see the value saved through the live tab field.'
-        );
+		$this->assertStringContainsString('Pricing settings have moved to the Pricing calendar.', $html);
+		$this->assertStringNotContainsString(PricingCalendarPage::SLUG, $html);
+		$this->assertStringNotContainsString('Open the Pricing calendar', $html);
+	}
 
-        $html_after = $this->render_live_vehicle_tab();
-        $this->assertSame(
-            1,
-            substr_count($html_after, 'name="' . $field_name . '"'),
-            'Field must still render exactly once after a save (no duplicate registration).'
-        );
-        $this->assertNotSame(
-            0,
-            \MHMRentiva\Tests\Support\CanonicalHtml::count_tags($html_after, '<input name="' . $field_name . '" value="2.75">'),
-            'Live tab must reflect the newly-saved value on re-render.'
-        );
-    }
+	public function test_no_price_field_is_left_on_the_tab(): void
+	{
+		$html = $this->render_tab();
 
-    /**
-     * SettingsSanitizer::sanitize_vehicle_pricing_settings() fell back to a
-     * bare array() when 'vehicle_pricing' did not exist in the option yet
-     * (SettingsCore::get_defaults() never carries that key). On a
-     * from-scratch save that made a single-season save both TypeError
-     * (get_seasonal_multiplier_for_month() indexing the missing 'months')
-     * and silently drop the other three seasons' month mapping and
-     * multiplier. Only reachable once the field itself was reachable, so
-     * this is a direct consequence of the fields this task moves.
-     */
-    public function test_saving_one_season_multiplier_does_not_corrupt_the_others_on_a_fresh_install(): void
-    {
-        $sanitized = SettingsSanitizer::sanitize(array(
-            'current_active_tab' => 'vehicle',
-            'vehicle_pricing'    => array(
-                'seasonal_multipliers' => array(
-                    'summer' => array( 'multiplier' => '2.75' ),
-                ),
-            ),
-        ));
-        update_option('mhmrentiva_settings', $sanitized);
+		foreach (PricingCalendarFixture::LEGACY_KEYS as $key) {
+			$this->assertStringNotContainsString($key, $html);
+		}
+		$this->assertSame(array(), $GLOBALS['wp_settings_fields'][ SettingsCore::PAGE ][ VehicleManagementSettings::SECTION_PRICING ] ?? array());
+		// Control: the tab's own fields are still drawn.
+		$this->assertStringContainsString('mhmrentiva_settings[mhmrentiva_vehicle_min_rental_days]', $html);
+	}
 
-        // Spring was never touched by the submitted payload; its default
-        // month mapping (and multiplier) must survive the summer-only save.
-        $this->assertSame(
-            1.0,
-            VehiclePricingSettings::get_seasonal_multiplier_for_date('2026-04-10'),
-            'Saving only the summer multiplier must not corrupt spring\'s stored months/multiplier.'
-        );
-        $this->assertSame(
-            2.75,
-            VehiclePricingSettings::get_seasonal_multiplier_for_date('2026-07-15')
-        );
-    }
+	/**
+	 * Only true where the migration wrote the calendar from prices an earlier
+	 * version had saved.
+	 */
+	public function test_carried_over_is_said_only_where_saved_prices_were_migrated(): void
+	{
+		$saved = array(
+			'mhmrentiva_vehicle_base_price' => 1.15,
+			'vehicle_pricing'               => VehiclePricingSettings::get_default_settings(),
+		);
 
-    /**
-     * Regression lock for the deletion step: the dead monolith renderer must
-     * not come back without a caller.
-     */
-    public function test_orphan_monolith_renderer_no_longer_exists(): void
-    {
-        $this->assertFalse(
-            method_exists(VehiclePricingSettings::class, 'render_settings_section'),
-            'VehiclePricingSettings::render_settings_section() is the dead-code monolith Görev 9 retires; it rendered a full second settings table (incl. currency/deposit) that nothing ever called.'
-        );
-    }
+		PricingCalendarFixture::legacy($saved);
+		$this->assertStringNotContainsString(self::CARRIED_OVER, $this->render_tab(), 'Not migrated yet.');
+
+		$this->assertTrue(PricingCalendarMigration::run());
+		$this->assertStringContainsString(self::CARRIED_OVER, $this->render_tab(), 'Migrated from saved prices.');
+
+		delete_option(PricingCalendarMigration::WELCOME_OPTION);
+		$this->assertStringNotContainsString(self::CARRIED_OVER, $this->render_tab(), 'The manager has dismissed the message on the calendar.');
+	}
+
+	public function test_a_new_installation_is_not_told_that_values_were_carried_over(): void
+	{
+		PricingCalendarFixture::legacy(array());
+		$this->assertTrue(PricingCalendarMigration::run());
+		$this->assertNotFalse(get_option(PricingCalendarMigration::WELCOME_OPTION), 'Control: the migration ran here too.');
+
+		$this->assertStringNotContainsString(self::CARRIED_OVER, $this->render_tab());
+	}
+
+	public function test_the_availability_section_says_it_does_not_change_the_price(): void
+	{
+		$this->assertStringContainsString('<p>Booking rules; they do not change the price.</p>', $this->render_tab());
+	}
+
+	/**
+	 * The sanitizer still accepts the old season fields (a form opened before
+	 * the update can post them): one season must not cost the others their
+	 * months.
+	 */
+	public function test_saving_one_season_multiplier_does_not_corrupt_the_others_on_a_fresh_install(): void
+	{
+		update_option('mhmrentiva_settings', SettingsSanitizer::sanitize(array(
+			'current_active_tab' => 'vehicle',
+			'vehicle_pricing'    => array(
+				'seasonal_multipliers' => array(
+					'summer' => array( 'multiplier' => '2.75' ),
+				),
+			),
+		)));
+
+		$this->assertSame(1.0, VehiclePricingSettings::get_seasonal_multiplier_for_date('2026-04-10'));
+		$this->assertSame(2.75, VehiclePricingSettings::get_seasonal_multiplier_for_date('2026-07-15'));
+	}
+
+	public function test_the_removed_field_renderers_stay_removed(): void
+	{
+		$this->assertFalse(method_exists(VehiclePricingSettings::class, 'render_settings_section'));
+		$this->assertFalse(method_exists(VehicleManagementSettings::class, 'render_seasonal_multipliers_field'));
+	}
 }

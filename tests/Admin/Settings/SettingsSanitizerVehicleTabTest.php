@@ -90,12 +90,4 @@ class SettingsSanitizerVehicleTabTest extends WP_UnitTestCase
         $this->assertArrayNotHasKey('mhmrentiva_vehicle_tax_rate', $result);
         $this->assertArrayNotHasKey('mhmrentiva_vehicle_tax_inclusive', $result);
     }
-
-    // vehicle_base_price — min enforced at 0.1
-
-    public function test_base_price_negative_is_floored_to_minimum()
-    {
-        $result = $this->sanitize_vehicle(['mhmrentiva_vehicle_base_price' => '-10']);
-        $this->assertGreaterThanOrEqual(0.1, $result['mhmrentiva_vehicle_base_price']);
-    }
 }
