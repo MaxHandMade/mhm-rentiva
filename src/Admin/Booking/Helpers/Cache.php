@@ -156,8 +156,16 @@ final class Cache {
 
 	/**
 	 * Get availability data from cache
+	 *
+	 * Neither read nor written while a calendar draft is in force: the key
+	 * carries the stored calendar, so customers would be given the draft's
+	 * price, or the draft the stored one.
 	 */
 	public static function getAvailability( int $vehicle_id, int $start_ts, int $end_ts ): ?array {
+		if ( \MHMRentiva\Admin\Booking\Pricing\PricingCalendar::is_overridden() ) {
+			return null;
+		}
+
 		$key  = self::generateKey( $vehicle_id, $start_ts, $end_ts );
 		$data = get_transient( $key );
 
@@ -165,9 +173,13 @@ final class Cache {
 	}
 
 	/**
-	 * Save availability data to cache
+	 * Save availability data to cache (see getAvailability() for the exception)
 	 */
 	public static function setAvailability( int $vehicle_id, int $start_ts, int $end_ts, array $data ): bool {
+		if ( \MHMRentiva\Admin\Booking\Pricing\PricingCalendar::is_overridden() ) {
+			return false;
+		}
+
 		$key = self::generateKey( $vehicle_id, $start_ts, $end_ts );
 		// ✅ Use SettingsCore::get() instead of removed BookingSettings method
 		$ttl_minutes = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_booking_cache_ttl', 60 );

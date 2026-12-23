@@ -6,6 +6,7 @@ namespace MHMRentiva\Tests\Admin\PricingCalendar;
 
 use MHMRentiva\Admin\Booking\Helpers\Cache;
 use MHMRentiva\Admin\Booking\Helpers\SiteTime;
+use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendar;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
@@ -280,6 +281,43 @@ final class PricingCalendarRestTest extends WP_UnitTestCase
 		$this->assertNull(self::db_raw(), 'Reading does not migrate.');
 	}
 
+	/**
+	 * The migration of another request finishes between the two reads of one
+	 * GET, whichever comes first: the calendar is there, not missing.
+	 */
+	public function test_get_while_the_migration_finishes_does_not_report_a_missing_calendar(): void
+	{
+		$finish = static function (): void {
+			global $wpdb;
+			foreach (array( PricingCalendarStore::OPTION => serialize(PricingCalendarFixture::weekend(1.7)), PricingCalendarStore::FLAG => '1' ) as $name => $value) {
+				$wpdb->replace($wpdb->options, array( 'option_name' => $name, 'option_value' => $value, 'autoload' => 'no' ));
+				PricingCalendarStore::drop_cached_option($name);
+			}
+		};
+
+		PricingCalendarFixture::legacy(array());
+		$before_flag = static function ($value) use (&$before_flag, $finish) {
+			remove_filter('pre_option_' . PricingCalendarStore::FLAG, $before_flag);
+			$finish();
+			return $value;
+		};
+		add_filter('pre_option_' . PricingCalendarStore::FLAG, $before_flag);
+		$this->assertFalse($this->get_ok()['notices']['missing'], 'before the flag is read');
+
+		PricingCalendarFixture::legacy(array());
+		$before_row = static function (string $query) use (&$before_row, $finish): string {
+			if (0 === strpos($query, 'SELECT option_value') && false !== strpos($query, PricingCalendarStore::OPTION)) {
+				remove_filter('query', $before_row);
+				$finish();
+			}
+			return $query;
+		};
+		add_filter('query', $before_row);
+		$body = $this->get_ok();
+		$this->assertFalse($body['notices']['missing'], 'before the row is read');
+		$this->assertSame(1.7, $body['weekdays']['6']);
+	}
+
 	public function test_get_welcome_notice(): void
 	{
 		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
@@ -441,6 +479,53 @@ final class PricingCalendarRestTest extends WP_UnitTestCase
 		$this->assertSame(200, $answer['status'], $answer['json']);
 		$this->assertTrue(unserialize((string) self::db_raw())['enabled']);
 		$this->assertFalse(get_transient(SearchResults::FILTERS_CACHE_KEY), 'The other caches are cleared.');
+	}
+
+	/**
+	 * @return array<string, array{bool}>
+	 */
+	public function stored_or_not(): array
+	{
+		return array( 'update' => array( true ), 'insert' => array( false ) );
+	}
+
+	/**
+	 * @dataProvider stored_or_not
+	 */
+	public function test_an_object_cache_that_throws_does_not_undo_a_save(bool $stored): void
+	{
+		if ($stored) {
+			PricingCalendarFixture::set(PricingCalendarFixture::neutral());
+		} else {
+			update_option(PricingCalendarStore::FLAG, '1');
+		}
+		$vehicle                 = $this->vehicle(100.0);
+		$body                    = $this->get_ok();
+		$body['base_multiplier'] = 2;
+		$saves                   = self::record_saves();
+
+		global $wp_object_cache;
+		$before          = $wp_object_cache;
+		$wp_object_cache = new class() extends \WP_Object_Cache {
+			public function delete($key, $group = 'default', $deprecated = false) {
+				throw new \RuntimeException('object cache is down');
+			}
+		};
+		try {
+			$answer = $this->send('PUT', '', $body);
+			$start  = (int) SiteTime::instant('2027-08-18', '10:00');
+			// No reset here: the request that saved must see its own save.
+			$price = RentalPricing::quote_for_days($vehicle, 1, $start)->full_amount;
+		} finally {
+			$wp_object_cache = $before;
+		}
+
+		$this->assertSame(200, $answer['status'], $answer['json']);
+		$this->assertSame(md5((string) self::db_raw()), $answer['data']['revision']);
+		$this->assertNotSame($body['revision'], $answer['data']['revision']);
+		$this->assertEquals(2, $answer['data']['base_multiplier']);
+		$this->assertCount(1, $saves);
+		$this->assertSame(200.0, $price);
 	}
 
 	// ---- PUT: conflicts -------------------------------------------------
@@ -905,6 +990,104 @@ final class PricingCalendarRestTest extends WP_UnitTestCase
 		$draft['revision'] = $body['revision'];
 		$this->assertSame(200, $this->send('PUT', '', $draft)['status']);
 		$this->assertSame($this->one_day($vehicle, $date), (float) $lookup['draft']['total'], 'draft: what will be charged');
+	}
+
+	/**
+	 * What another plugin's rule filter may answer for every day.
+	 *
+	 * @return array<string, array{array<string, mixed>, list<array{string, float|int, string}>}>
+	 */
+	public function rules_of_another_plugin(): array
+	{
+		$other = 'Price rule of another plugin';
+		return array(
+			'fixed'              => array( array( 'kind' => 'fixed', 'value' => 500, 'weekday' => false, 'source' => 'other' ), array( array( $other, 500, 'fixed' ) ) ),
+			'changed multiplier' => array( array( 'value' => 1.45, 'source' => 'other' ), array( array( 'Base price multiplier', 1.15, 'base' ), array( $other, 1.45, 'period' ), array( 'Saturday', 1.25, 'weekday' ) ) ),
+			'broken value'       => array( array( 'value' => -1 ), array( array( 'Base price multiplier', 1.15, 'base' ), array( 'Saturday', 1.25, 'weekday' ) ) ),
+		);
+	}
+
+	/**
+	 * @dataProvider rules_of_another_plugin
+	 *
+	 * @param array<string, mixed>                   $change
+	 * @param list<array{string, float|int, string}> $steps
+	 */
+	public function test_preview_with_a_rule_filter_equals_the_quote(array $change, array $steps): void
+	{
+		$calendar                    = PricingCalendarFixture::weekend(1.25);
+		$calendar['enabled']         = true;
+		$calendar['base_multiplier'] = 1.15;
+		PricingCalendarFixture::set($calendar);
+		add_filter(PricingCalendar::RULE_HOOK, static fn(array $rule): array => array_replace($rule, $change));
+
+		foreach (array( 133.37, 0.0 ) as $price) {
+			$lookup = $this->preview_ok($this->get_ok(), array( 'date' => '2027-08-14', 'daily_price' => $price ))['lookup'];
+			$quote  = $this->one_day($this->vehicle($price), '2027-08-14');
+			$this->assertSame($quote, (float) $lookup['draft']['total'], (string) $price);
+			$this->assertSame($quote, (float) $lookup['saved']['total'], (string) $price);
+			if ($price > 0) {
+				$this->assertSame($steps, array_map(static fn(array $step): array => array( $step['label'], $step['value'], $step['type'] ), $lookup['draft']['steps']));
+			} else {
+				$this->assertNotContains('fixed', array_column($lookup['draft']['steps'], 'type'), 'A vehicle without a price cannot have a fixed day price.');
+			}
+		}
+	}
+
+	public function test_preview_days_accept_a_fixed_rule_without_a_log_line(): void
+	{
+		$calendar            = PricingCalendarFixture::neutral();
+		$calendar['enabled'] = true;
+		$calendar['periods'] = array( self::row('p_00000001', 'range', '01-01', '12-31', 1.3, array( 'name' => 'All year' )) );
+		PricingCalendarFixture::set($calendar);
+		add_filter(
+			PricingCalendar::RULE_HOOK,
+			static fn(array $rule): array => array_replace($rule, array( 'kind' => 'fixed', 'value' => 500, 'weekday' => false, 'source' => 'other' ))
+		);
+
+		$file   = (string) wp_tempnam('rv-preview-log');
+		$before = (string) ini_set('error_log', $file); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Captures the log lines of this call.
+		$days   = $this->preview_ok($this->get_ok())['days'];
+		ini_set('error_log', $before); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Restore.
+		$log = (string) file_get_contents($file);
+		unlink($file); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Test temp file.
+
+		$this->assertSame('', $log);
+		$this->assertSame(array( 'fixed' ), array_values(array_unique(array_column($days, 'kind'))));
+		$this->assertEquals(
+			array( 'date' => SiteTime::month_start(), 'kind' => 'fixed', 'value' => 500, 'period_id' => 'p_00000001', 'source' => 'other', 'label' => 'All year', 'saved' => true ),
+			$days[0]
+		);
+	}
+
+	/**
+	 * A rule listener may price a real vehicle while a draft is in force. That
+	 * answer must not become the one customers are given.
+	 */
+	public function test_draft_prices_stay_out_of_the_availability_cache(): void
+	{
+		$vehicle = $this->vehicle(100.0);
+		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
+		$window = array( '2027-08-18', '10:00', '2027-08-19', '10:00' );
+		$seen   = array();
+		$listen = static function (array $rule) use (&$listen, &$seen, $vehicle, $window): array {
+			remove_filter(PricingCalendar::RULE_HOOK, $listen);
+			$seen[] = Util::check_availability($vehicle, ...$window)['total_price'];
+			return $rule;
+		};
+		$draft                    = $this->get_ok();
+		$draft['base_multiplier'] = 5;
+
+		// Nothing cached: the draft price must not be written.
+		add_filter(PricingCalendar::RULE_HOOK, $listen);
+		$this->preview_ok($draft);
+		$this->assertEquals(100, Util::check_availability($vehicle, ...$window)['total_price']);
+
+		// The stored price is cached now: the draft must not read it.
+		add_filter(PricingCalendar::RULE_HOOK, $listen);
+		$this->preview_ok($draft);
+		$this->assertEquals(array( 500, 500 ), $seen);
+		$this->assertEquals(100, Util::check_availability($vehicle, ...$window)['total_price']);
 	}
 
 	public function test_lookup_with_the_switch_off_also_shows_it_on(): void

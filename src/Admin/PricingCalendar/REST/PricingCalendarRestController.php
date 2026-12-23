@@ -206,8 +206,10 @@ final class PricingCalendarRestController {
 	 */
 	private static function load(): array
 	{
-		$row      = PricingCalendarStore::read_for_edit();
+		// The flag first: a migration that finishes between the two reads then
+		// shows its calendar, not a "missing" one.
 		$migrated = PricingCalendarMigration::is_done();
+		$row      = PricingCalendarStore::read_for_edit();
 
 		if (null !== $row['data']) {
 			$calendar = $row['data'];

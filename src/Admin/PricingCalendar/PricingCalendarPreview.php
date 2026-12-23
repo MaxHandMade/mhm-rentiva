@@ -71,7 +71,9 @@ final class PricingCalendarPreview {
 					);
 				}
 				return $days;
-			}
+			},
+			// Any price: the screen asks for a vehicle that has one.
+			1.0
 		);
 	}
 
@@ -105,7 +107,7 @@ final class PricingCalendarPreview {
 	 */
 	private static function price(array $calendar, string $date, float $price_per_day): array
 	{
-		$rule    = PricingCalendar::with_calendar($calendar, static fn(): array => self::rule($date));
+		$rule    = PricingCalendar::with_calendar($calendar, static fn(): array => self::rule($date), $price_per_day);
 		$base    = RentalPricing::base_multiplier($calendar);
 		$weekday = PricingCalendar::weekday_multiplier($calendar, (int) self::noon($date)->format('N'));
 		$day     = RentalPricing::day_price($rule, RentalPricing::daily_price($price_per_day, $base), $weekday);
