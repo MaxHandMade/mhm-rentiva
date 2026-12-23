@@ -2495,6 +2495,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * (Checkout, CheckoutOrder) fire the order-processed hook before payment, so
 	 * store_api_order_processed() books or halts first.
 	 *
+	 * So does the classic checkout, from its first action on: it books or halts
+	 * on woocommerce_checkout_order_processed, before it asks needs_payment().
+	 * WooCommerce 11.4 asks this list earlier, whether the order of a repeated
+	 * submit is already past payment (PaymentRecovery::order_moved_past_payment());
+	 * with nothing payable, an unpaid `pending` order would count as placed and
+	 * the customer would land on "order received" without a booking. Closed
+	 * again inside `wp`, where WC_Form_Handler::pay_action() runs: a checkout
+	 * request that ended without an order must not open the order-pay form.
+	 *
 	 * An order with a booking stays payable here: whether that booking still
 	 * holds its dates is asked where the payment starts (claim_before_pay(),
 	 * create_booking_from_order() on the Store API) and where it lands
@@ -2517,7 +2526,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		if ($order->has_status(wc_get_is_paid_statuses())) {
 			return $statuses;
 		}
-		if (array() === self::pending_booking_snapshots($order) || \WC()->is_store_api_request()) {
+		if (array() === self::pending_booking_snapshots($order) || \WC()->is_store_api_request() || ( did_action('woocommerce_checkout_process') && ! doing_action('wp') )) {
 			return $statuses;
 		}
 
