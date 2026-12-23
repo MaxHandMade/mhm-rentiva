@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Admin\Settings;
 
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
+use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
+use MHMRentiva\Admin\Core\Utilities\DatabaseMigrator;
+use MHMRentiva\Admin\Core\Utilities\PrefixMigrationMap;
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
 use MHMRentiva\Admin\Settings\Services\SettingsService;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
@@ -74,6 +77,22 @@ final class LegacyPricingSettingsSurviveTest extends WP_UnitTestCase
 			),
 			'never saved'       => array( array() ),
 			'unusable seasons'  => array( array( 'vehicle_pricing' => 'not-an-array' ) ),
+			// Text the sanitizers would trim, and nulls they would replace.
+			'edited by hand'    => array(
+				array(
+					'mhmrentiva_vehicle_base_price'       => ' 1.15 ',
+					'mhmrentiva_vehicle_seasonal_pricing' => null,
+					'vehicle_pricing'                     => array(
+						'seasonal_multipliers' => array(
+							'spring' => null,
+							'summer' => array(
+								'months'     => array( 6 ),
+								'multiplier' => null,
+							),
+						),
+					),
+				),
+			),
 			'no seasonal block' => array( array( 'vehicle_pricing' => array( 'currency_settings' => array( 'default_currency' => 'USD' ) ) ) ),
 		);
 	}
@@ -148,21 +167,17 @@ final class LegacyPricingSettingsSurviveTest extends WP_UnitTestCase
 	public function test_resetting_the_vehicle_tab_keeps_them(array $pricing): void
 	{
 		$this->store($pricing + array( 'mhmrentiva_vehicle_min_rental_days' => 7 ));
-		$keys     = array_keys(array_intersect_key(get_option(self::OPTION), array_flip(PricingCalendarFixture::LEGACY_KEYS)));
-		$calendar = PricingCalendarMigration::build_from_legacy();
+		$before = self::stored_pricing();
 
 		$this->assertTrue(SettingsService::reset_defaults('vehicle'));
 
-		$after = get_option(self::OPTION);
-		$this->assertSame(1, (int) $after['mhmrentiva_vehicle_min_rental_days'], 'Control: the tab was reset.');
-		$this->assertSame($keys, array_keys(array_intersect_key($after, array_flip(PricingCalendarFixture::LEGACY_KEYS))));
-		$this->assertSame($calendar, PricingCalendarMigration::build_from_legacy());
+		$this->assertSame(1, (int) get_option(self::OPTION)['mhmrentiva_vehicle_min_rental_days'], 'Control: the tab was reset.');
+		$this->assertSame($before, self::stored_pricing());
 	}
 
 	/**
 	 * A writer that sends the whole array back (setup wizard, dark mode
-	 * switch). Its text sanitizer may turn a number into the same number as
-	 * text, as it does for every setting; the prices they describe stay.
+	 * switch) turns other numbers into text, but not these.
 	 *
 	 * @dataProvider stored_settings
 	 * @param array<string, mixed> $pricing
@@ -170,17 +185,86 @@ final class LegacyPricingSettingsSurviveTest extends WP_UnitTestCase
 	public function test_a_programmatic_write_keeps_them(array $pricing): void
 	{
 		$this->store($pricing);
-		$keys     = array_keys(array_intersect_key(get_option(self::OPTION), array_flip(PricingCalendarFixture::LEGACY_KEYS)));
-		$calendar = PricingCalendarMigration::build_from_legacy();
+		$before = self::stored_pricing();
 
 		$settings                         = get_option(self::OPTION);
 		$settings['mhmrentiva_dark_mode'] = 'dark';
 		update_option(self::OPTION, $settings);
 
+		$this->assertSame('dark', get_option(self::OPTION)['mhmrentiva_dark_mode'], 'Control: the write landed.');
+		$this->assertSame($before, self::stored_pricing());
+	}
+
+	/**
+	 * A new value from such a writer is still sanitized.
+	 */
+	public function test_a_programmatic_write_of_a_new_value_is_sanitized(): void
+	{
+		$this->store(self::stored_settings()['saved by 6.6'][0]);
+
+		$settings                                        = get_option(self::OPTION);
+		$settings['mhmrentiva_vehicle_base_price']       = ' 2 <b>';
+		$settings['mhmrentiva_vehicle_seasonal_pricing'] = new \stdClass();
+		update_option(self::OPTION, $settings);
+
 		$after = get_option(self::OPTION);
-		$this->assertSame('dark', $after['mhmrentiva_dark_mode'], 'Control: the write landed.');
-		$this->assertSame($keys, array_keys(array_intersect_key($after, array_flip(PricingCalendarFixture::LEGACY_KEYS))));
-		$this->assertSame($calendar, PricingCalendarMigration::build_from_legacy());
+		$this->assertSame('2', $after['mhmrentiva_vehicle_base_price']);
+		$this->assertSame('', $after['mhmrentiva_vehicle_seasonal_pricing']);
+	}
+
+	/**
+	 * Once the calendar is written, nothing reads the seasons a form opened
+	 * before the update posts; storing them would only change what a
+	 * downgrade finds.
+	 *
+	 * @dataProvider stored_settings
+	 * @param array<string, mixed> $pricing
+	 */
+	public function test_posted_seasons_are_ignored_after_the_migration(array $pricing): void
+	{
+		$this->store($pricing);
+		$this->assertTrue(PricingCalendarMigration::run());
+		$before = self::stored_pricing();
+
+		update_option(
+			self::OPTION,
+			array(
+				'current_active_tab'                 => 'vehicle',
+				'mhmrentiva_vehicle_min_rental_days' => '3',
+				'vehicle_pricing'                    => array( 'seasonal_multipliers' => array( 'summer' => array( 'multiplier' => '2.75' ) ) ),
+			)
+		);
+
+		$this->assertSame(3, get_option(self::OPTION)['mhmrentiva_vehicle_min_rental_days'], 'Control: the tab was saved.');
+		$this->assertSame($before, self::stored_pricing());
+	}
+
+	/**
+	 * The option rename of the 6.0.0 step can run on admin_init, after the
+	 * sanitizer is registered and with no stored row to compare with. The
+	 * pricing migration follows in the same step, so a key lost here would be
+	 * a price changed for good.
+	 */
+	public function test_the_option_rename_keeps_them_with_the_sanitizer_attached(): void
+	{
+		global $wpdb;
+		$this->store(self::stored_settings()['saved by 6.6'][0]);
+		$before   = self::stored_pricing();
+		$calendar = PricingCalendarMigration::build_from_legacy();
+		$old_name = array_search(self::OPTION, PrefixMigrationMap::OPTIONS, true);
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Put the row under its old name.
+		$wpdb->update($wpdb->options, array( 'option_name' => $old_name ), array( 'option_name' => self::OPTION ));
+		wp_cache_flush();
+		$this->assertFalse(get_option(self::OPTION), 'Control: only the old name is left.');
+		$this->assertIsArray(get_option($old_name));
+
+		$rename = new \ReflectionMethod(DatabaseMigrator::class, 'rename_options');
+		$rename->setAccessible(true);
+		$rename->invoke(null);
+
+		$this->assertSame($before, self::stored_pricing());
+		$this->assertTrue(PricingCalendarMigration::run());
+		$this->assertSame($calendar, PricingCalendarStore::read()['data']);
 	}
 
 	/**

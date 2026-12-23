@@ -7,6 +7,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
 use MHMRentiva\Admin\Frontend\Shortcodes\Contact\RenderStamp;
 use MHMRentiva\Admin\Frontend\Shortcodes\Contact\SpamCheck;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleFeatureHelper;
@@ -26,7 +27,16 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class SettingsSanitizer {
 
-
+	/**
+	 * The price settings of 6.6 and older. The Pricing calendar replaced them;
+	 * its migration and a downgrade still read what is stored.
+	 */
+	private const LEGACY_PRICE_KEYS = array(
+		'mhmrentiva_vehicle_base_price',
+		'mhmrentiva_vehicle_weekend_multiplier',
+		'mhmrentiva_vehicle_seasonal_pricing',
+		'vehicle_pricing',
+	);
 
 	/**
 	 * Entry point for sanitizing settings based on tab context.
@@ -176,6 +186,10 @@ final class SettingsSanitizer {
 			'mhmrentiva_vehicle_matrix_order',
 			'mhmrentiva_vehicle_show_features',
 			'mhmrentiva_vehicle_show_availability',
+			// Not in the defaults either (a reset would write them), but the
+			// option rename of the 6.0.0 migration step sends them while no row
+			// is stored under the new name yet.
+			...self::LEGACY_PRICE_KEYS,
 		);
 
 		/**
@@ -227,6 +241,9 @@ final class SettingsSanitizer {
 	 * caller has not said which screen the values came from, and it is strictly
 	 * stronger than the previous behaviour of writing the array untouched.
 	 *
+	 * The legacy price settings are the exception: a whole-array writer hands
+	 * them back unchanged, so they keep their stored form, numbers included.
+	 *
 	 * @param array<string, mixed> $input
 	 * @param array<string, mixed> $current
 	 * @return array<string, mixed>
@@ -242,6 +259,21 @@ final class SettingsSanitizer {
 		foreach ( $input as $key => $value ) {
 			if ( ! in_array( $key, $known, true ) ) {
 				continue;
+			}
+
+			if ( in_array( $key, self::LEGACY_PRICE_KEYS, true ) ) {
+				if ( array_key_exists( $key, $current ) ) {
+					// $value has been through clean_recursive(): compare like with like.
+					$stored = array( $current[ $key ] );
+					self::clean_recursive( $stored );
+					if ( $stored[0] === $value ) {
+						continue; // sanitize() starts from the stored settings.
+					}
+				}
+				if ( is_int( $value ) || is_float( $value ) ) {
+					$out[ $key ] = $value;
+					continue;
+				}
 			}
 
 			if ( is_array( $value ) ) {
@@ -532,10 +564,14 @@ final class SettingsSanitizer {
 	 * The tab no longer draws these fields, so a save normally posts none and
 	 * must leave the stored block alone, whatever its shape: the pricing
 	 * calendar migration and a downgrade read it. Only a form that was opened
-	 * before the update still posts them.
+	 * before the update still posts them, and they count only until that
+	 * migration has run: nothing reads them for a price after it.
 	 */
 	private static function sanitize_vehicle_pricing_settings( array $input, array $defaults ): array {
 		if ( ! isset( $input['vehicle_pricing']['seasonal_multipliers'] ) || ! \is_array( $input['vehicle_pricing']['seasonal_multipliers'] ) ) {
+			return array();
+		}
+		if ( PricingCalendarMigration::is_done() ) {
 			return array();
 		}
 
