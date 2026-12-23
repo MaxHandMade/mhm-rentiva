@@ -22,7 +22,7 @@ use WP_REST_Request;
 use WP_REST_Response;
 
 /**
- * REST surface of the pricing calendar screen (spec §8.2). Every route is
+ * REST surface of the pricing calendar screen. Every route is
  * manage_options. The save here is the only thing that changes the calendar
  * after the migration: one compare-and-swap, so of two managers saving the
  * same revision the second gets a 409 and nothing is lost.
@@ -154,12 +154,15 @@ final class PricingCalendarRestController {
 		// is replaced first, and the migration then adopts the new calendar.
 		$migrate_after = false;
 		if (! PricingCalendarMigration::is_done()) {
+			if (! PricingCalendarMigration::body_has_run()) {
+				return self::update_pending();
+			}
 			if ($state['corrupt']) {
 				$migrate_after = true;
 			} elseif (PricingCalendarMigration::run()) {
 				$state = self::load();
 			} else {
-				return new WP_Error('mhmrentiva_calendar_update_pending', __('Finish the plugin update first.', 'mhm-rentiva'), array( 'status' => 503 ));
+				return self::update_pending();
 			}
 		}
 
@@ -315,6 +318,11 @@ final class PricingCalendarRestController {
 			'date'        => $date,
 			'daily_price' => $price,
 		);
+	}
+
+	private static function update_pending(): WP_Error
+	{
+		return new WP_Error('mhmrentiva_calendar_update_pending', __('Finish the plugin update first.', 'mhm-rentiva'), array( 'status' => 503 ));
 	}
 
 	private static function conflict(): WP_Error

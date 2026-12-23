@@ -732,6 +732,43 @@ final class PricingCalendarRestTest extends WP_UnitTestCase
 		$this->assertFalse(get_option(PricingCalendarStore::FLAG));
 	}
 
+	/**
+	 * Before the database update the old settings may still sit under their
+	 * earlier option name: a migration now would store the defaults for good.
+	 *
+	 * @dataProvider rows_before_the_update
+	 */
+	public function test_put_is_503_until_the_database_update_has_run(?string $raw): void
+	{
+		PricingCalendarFixture::legacy(array());
+		if (null !== $raw) {
+			self::put_raw($raw);
+		}
+		$body    = $this->get_ok();
+		$stamped = get_option('mhmrentiva_db_version');
+		update_option('mhmrentiva_db_version', '4.10.0');
+
+		$answer = $this->send('PUT', '', $body);
+
+		$this->assertSame(503, $answer['status'], $answer['json']);
+		$this->assertSame('mhmrentiva_calendar_update_pending', $answer['data']['code']);
+		$this->assertSame($raw, self::db_raw());
+		$this->assertFalse(get_option(PricingCalendarStore::FLAG));
+
+		update_option('mhmrentiva_db_version', $stamped);
+		PricingCalendarFixture::legacy(array( 'mhmrentiva_vehicle_base_price' => 1.15 ));
+		$this->assert_conflict($this->send('PUT', '', $body));
+		$this->assertSame(1.15, unserialize((string) self::db_raw())['base_multiplier'], 'The renamed settings are what is migrated.');
+	}
+
+	/**
+	 * @return array<string, array{?string}>
+	 */
+	public function rows_before_the_update(): array
+	{
+		return array( 'no calendar' => array( null ), 'a damaged one' => array( 'a:0:{}' ) );
+	}
+
 	// ---- Corrupt row and database errors --------------------------------
 
 	/**

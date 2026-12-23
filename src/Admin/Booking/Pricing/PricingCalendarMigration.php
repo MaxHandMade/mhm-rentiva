@@ -217,16 +217,25 @@ final class PricingCalendarMigration {
 	}
 
 	/**
+	 * Whether the 4.11.0 body has run here. Before that the legacy settings
+	 * may still sit under their pre-6.0.0 names, where run() would not see
+	 * them and store the defaults for good; the body runs it in order.
+	 */
+	public static function body_has_run(): bool
+	{
+		return version_compare( (string) get_option('mhmrentiva_db_version', ''), self::BODY_VERSION, '>=');
+	}
+
+	/**
 	 * The retry: at most one run() per request and blog, and only once the
-	 * 4.11.0 body has run (before that the legacy settings may still sit
-	 * under their pre-6.0.0 names, and the body runs it in order anyway).
+	 * 4.11.0 body has run (body_has_run()).
 	 */
 	public static function maybe_run(): void
 	{
 		if (isset(self::$attempted[ get_current_blog_id() ]) || self::is_done()) {
 			return;
 		}
-		if (version_compare( (string) get_option('mhmrentiva_db_version', ''), self::BODY_VERSION, '<')) {
+		if (! self::body_has_run()) {
 			return;
 		}
 		self::run();
