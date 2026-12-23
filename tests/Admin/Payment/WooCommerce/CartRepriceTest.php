@@ -593,6 +593,43 @@ final class CartRepriceTest extends WP_UnitTestCase
 		$this->assertNull(WC()->session->get('refresh_totals'));
 	}
 
+	/**
+	 * The submission's own totals run queues the cart notice, and WooCommerce
+	 * prints every queued notice beside the refusal.
+	 */
+	public function test_a_classic_refusal_says_the_changed_price_once(): void
+	{
+		$this->add_rental();
+		$this->choose_payment('full');
+		wc_add_notice('Something else.', 'notice');
+		wc_add_notice('Saved.', 'success');
+		$this->raise_prices(1.5);
+
+		$errors = $this->checkout_errors('full');
+
+		$this->assertSame(array( self::NOTICE ), $errors->get_error_messages());
+		$this->assertSame(0, $this->notice_count(self::NOTICE), 'The refusal says it.');
+		$this->assertSame(1, $this->notice_count('Something else.'), 'No other notice is touched.');
+		$this->assertTrue(wc_has_notice('Saved.', 'success'));
+	}
+
+	/**
+	 * A deposit refusal has another text: the price notice is not a repeat of it.
+	 */
+	public function test_a_deposit_refusal_leaves_the_price_notice(): void
+	{
+		$this->add_rental();
+		$this->end_deposits();
+		$this->raise_prices(1.5);
+		WC()->cart->calculate_totals();
+
+		$errors = new \WP_Error();
+		WooCommerceBridge::refuse_repriced_rental_at_checkout(array(), $errors);
+
+		$this->assertSame(array( self::DEPOSIT_NOTICE ), $errors->get_error_messages(), 'Once.');
+		$this->assertSame(1, $this->notice_count(self::NOTICE));
+	}
+
 	public function test_deposit_refusal_refreshes_the_order_review(): void
 	{
 		$this->add_rental();

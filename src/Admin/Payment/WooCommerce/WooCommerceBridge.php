@@ -1380,6 +1380,32 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		if ($repriced || $unsaved) {
 			self::refresh_order_review();
 		}
+		if (array() !== $errors->get_error_messages('mhmrentiva_price_changed')) {
+			self::drop_rental_repriced_notice();
+		}
+	}
+
+	/**
+	 * Take the queued price notice back: the refusal says the same sentence,
+	 * and WooCommerce prints the queued notices beside it.
+	 */
+	private static function drop_rental_repriced_notice(): void
+	{
+		$all = wc_get_notices();
+		if (empty($all['notice'])) {
+			return;
+		}
+
+		$all['notice'] = array_values(
+			array_filter(
+				$all['notice'],
+				static fn($notice): bool => self::rental_repriced_notice() !== ( is_array($notice) ? ( $notice['notice'] ?? '' ) : $notice )
+			)
+		);
+		if (array() === $all['notice']) {
+			unset($all['notice']);
+		}
+		wc_set_notices($all);
 	}
 
 	/**
