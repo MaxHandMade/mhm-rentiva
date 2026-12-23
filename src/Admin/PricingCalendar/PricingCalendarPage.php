@@ -66,7 +66,7 @@ final class PricingCalendarPage {
 
 		wp_enqueue_style(
 			'mhm-rentiva-pricing-calendar',
-			AssetManager::get_asset_url('build/admin/pricing-calendar.css'),
+			MHMRENTIVA_PLUGIN_URL . 'build/admin/pricing-calendar.css',
 			array(),
 			AssetManager::get_file_version('build/admin/pricing-calendar.css')
 		);
