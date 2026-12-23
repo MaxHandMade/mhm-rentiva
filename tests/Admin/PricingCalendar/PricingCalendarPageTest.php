@@ -101,7 +101,8 @@ final class PricingCalendarPageTest extends WP_UnitTestCase {
 		// The script adds its Save button to this container.
 		$this->assertStringContainsString('<div class="mhm-admin-header-actions">', $html);
 		$this->assertStringContainsString('Documentation', $html);
-		$this->assertStringContainsString('<hr class="wp-header-end">', $html);
+		// kses closes a void tag as "<hr ... />" on older WordPress versions.
+		$this->assertMatchesRegularExpression('#<hr class="wp-header-end"\s*/?>#', $html);
 		$this->assertStringContainsString('<div id="mhm-pricing-calendar-root"></div>', $html);
 	}
 
