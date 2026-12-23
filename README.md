@@ -35,6 +35,8 @@ Everything documented here works in full. There are no vehicle, booking or listi
 | --- | :---: | :---: |
 | Fleet & vehicle management — unlimited | ✅ | ✅ |
 | Availability, booking engine & admin calendar | ✅ | ✅ |
+| Pricing calendar — yearly seasons, special periods, weekday multipliers | ✅ | ✅ |
+| Rental documents — sealed agreement, pickup and return records, retention period | ✅ | ✅ |
 | Customers, booking history, customer CSV | ✅ | ✅ |
 | WooCommerce checkout + offline manual bookings | ✅ | ✅ |
 | Email notifications with editable templates | ✅ | ✅ |
@@ -42,6 +44,7 @@ Everything documented here works in full. There are no vehicle, booking or listi
 | 16 shortcodes · 16 Gutenberg blocks · 17 Elementor widgets | ✅ | ✅ |
 | Ratings, testimonials, vehicle comparison, contact form | ✅ | ✅ |
 | REST API — availability, customers, dashboard | ✅ | ✅ |
+| **Per-vehicle period prices and minimum days per period** | — | ✅ |
 | **Multi-vendor marketplace** — vendor onboarding, vendor panel, vendor listings | — | ✅ |
 | **Vendor payouts, commission & ledger** | — | ✅ |
 | **Vendor reports & disputes** | — | ✅ |
@@ -82,12 +85,14 @@ Pro is available at **[wpalemi.com/rentiva](https://wpalemi.com/rentiva/)**. Ful
 
 ## Overview
 
-MHM Rentiva is a comprehensive WordPress plugin designed for vehicle rental businesses. Whether you're running a car rental company, motorcycle rental service, or a multi-location fleet operation, this plugin provides everything you need to manage your operations efficiently.
+MHM Rentiva is a comprehensive WordPress plugin designed for vehicle rental businesses. Whether you're running a car rental company or a motorcycle rental service, this plugin provides everything you need to manage your operations efficiently.
 
 ### What This Plugin Does
 
 - **Vehicle Management**: Complete vehicle inventory management with galleries, categories, pricing, and availability
 - **Booking System**: Real-time availability checking, booking management, and automatic cancellation
+- **Pricing Calendar**: Yearly seasons, one-off special periods and weekday multipliers, set once for the whole fleet
+- **Rental Documents**: Rental agreement, pickup and return records and a retention period, all optional
 - **Payment Processing**: Secure payment processing via WooCommerce integration for all frontend bookings
 - **Customer Portal**: Customer account system with booking history, favorites, and payment history
 - **Reporting**: Dashboard with revenue, customer, and vehicle insights
@@ -98,7 +103,7 @@ MHM Rentiva is a comprehensive WordPress plugin designed for vehicle rental busi
 
 - **Car Rental Companies**: Manage fleet, bookings, and customer relationships
 - **Motorcycle Rentals**: Track availability and process payments
-- **Multi-location Rentals**: Support for multiple locations and currencies
+- **Multi-location Rentals**: Pickup and return locations come with Rentiva Pro
 - **Global Businesses**: Ships translated into 6 languages (Turkish, German, Spanish, French, Italian, Brazilian Portuguese), translation-ready for any other, with 47 currencies
 
 ---
@@ -113,10 +118,10 @@ MHM Rentiva is a comprehensive WordPress plugin designed for vehicle rental busi
 - **Drag & Drop Sorting**: Reorder vehicle images with intuitive drag-and-drop interface
 - **Vehicle Categories**: Hierarchical taxonomy system for organizing vehicles
 - **Vehicle Metadata**: 
-  - Flexible daily pricing
+  - One daily price per vehicle; seasons, special periods and weekdays adjust it (see Pricing Calendar)
   - Vehicle specifications (make, model, year, fuel type, transmission, etc.)
   - Features and equipment lists
-  - Deposit settings (fixed or percentage)
+  - Deposit rate (a percentage of the total)
   - Availability status
   - Featured vehicle option
 - **Quick Edit**: Bulk edit vehicles from list table
@@ -130,18 +135,39 @@ MHM Rentiva is a comprehensive WordPress plugin designed for vehicle rental busi
 - Search results with advanced filters
 - Availability calendar integration
 
+### 🗓️ Pricing Calendar
+
+`MHM Rentiva > Pricing calendar` sets prices for the whole fleet on one screen (since 6.7.0).
+
+<p align="center">
+  <img src="https://ps.w.org/mhm-rentiva/assets/screenshot-9.png" alt="The Pricing calendar screen: a twelve-month preview, seasons and weekday multipliers" width="800">
+</p>
+
+- **Seasons** start and end on any day and repeat every year; they cannot overlap
+- **Special periods**, such as Christmas or Easter, have their own dates and replace the season on those days
+- **Weekday multipliers**, one for each day of the week, and one base multiplier for all vehicles
+- **Preview** of the next twelve months; "Look up a day" shows how the price of any day is worked out, before you save
+- **A rental that runs from one season into another** is charged day by day, each day by its own rule; the search, the booking form, the cart and the order show the same total
+- **Minimum and maximum rental days** apply in the booking form, the cart, checkout and bookings staff enter (Settings > Vehicle Management)
+- **MHM Rentiva Pro** adds a multiplier or a fixed daily price per vehicle for a period, and a minimum number of days per period
+
+Guide: [English](https://maxhandmade.github.io/mhm-rentiva-docs/docs/features-usage/pricing-calendar/) · [Türkçe](https://maxhandmade.github.io/mhm-rentiva-docs/tr/docs/features-usage/pricing-calendar/) · [Español](https://maxhandmade.github.io/mhm-rentiva-docs/es/docs/features-usage/pricing-calendar/) · [Deutsch](https://maxhandmade.github.io/mhm-rentiva-docs/de/docs/features-usage/pricing-calendar/)
+
 ### 📅 Booking System
 
 **Booking Management:**
 - **Real-time Availability**: Automatic conflict detection and prevention
 - **Database Locking**: Prevents double-booking with row-level locking
 - **Booking Statuses**: 
-  - Pending (awaiting payment)
-  - Confirmed (payment received)
-  - Active (currently rented)
-  - Completed (returned)
-  - Cancelled
-  - Refunded
+  - Draft (`draft`)
+  - Pending payment (`pending_payment`)
+  - Pending (`pending`)
+  - Confirmed (`confirmed`)
+  - In progress (`in_progress`)
+  - Completed (`completed`)
+  - Cancelled (`cancelled`)
+  - Refunded (`refunded`)
+  - No-show (`no_show`)
 - **Automatic Cancellation**: Configurable auto-cancel for unpaid bookings (default: 30 minutes)
 - **Manual Bookings**: Admin can create bookings directly from WordPress admin
 - **Booking Calendar**: Visual calendar view of all bookings
@@ -156,6 +182,16 @@ MHM Rentiva is a comprehensive WordPress plugin designed for vehicle rental busi
 - Receipt upload for offline payments
 - Email confirmations
 - Booking reminders
+
+### 📄 Rental Documents
+
+All of it is off until you turn it on, under `MHM Rentiva > Settings > Booking Management`. Meeting your legal obligations remains your business's responsibility.
+
+- **Business details** that the booking documents name
+- **Rental agreement**: the text the customer accepts at checkout is sealed on the booking with a fingerprint
+- **Prepayment notice** at checkout, as text or as a box the customer must tick
+- **Pickup and return records**: time and place, odometer, fuel or charge level, damage, equipment and drivers
+- **Retention period**: while it runs, a booking with documents cannot be deleted or anonymised
 
 ### 💳 Payment System
 
@@ -199,15 +235,13 @@ MHM Rentiva is a comprehensive WordPress plugin designed for vehicle rental busi
 
 **Customer Features:**
 - Automatic account creation on booking
-- Username generation from name (not email)
-- Email verification
 - Password reset functionality
 - Booking notifications
 - Email notifications
 
 ### 📊 Reporting & Analytics
 
-Analytics live on the **Rentiva Dashboard** (`Rentiva > Dashboard`), a React admin page fed by
+Analytics live on the **Rentiva Dashboard** (`MHM Rentiva > Dashboard`), a React admin page fed by
 `/mhm-rentiva/v1/dashboard/*`.
 
 **Dashboard Data:**
@@ -275,7 +309,6 @@ MHM Rentiva follows WordPress Coding Standards (WPCS) and strict security protoc
 
 **Optimization:**
 - **On-Demand Loading**: CSS and JS are only loaded on pages where they are needed
-- **Minified Assets**: All production CSS and JS files are minified
 - **Browser Caching**: Optimized headers for better browser cache utilization
 - **Object Caching**: Support for WordPress Object Cache (Redis/Memcached)
 - **Database Indexing**: Optimized database schema with proper indexing for fast queries
@@ -284,22 +317,20 @@ MHM Rentiva follows WordPress Coding Standards (WPCS) and strict security protoc
 
 **Maintenance & Tools:**
 - **Database Cleanup Tool**: Remove old logs, expired transients, and orphaned metadata to keep your database lean.
-- **Performance Monitor**: Track execution times and resource usage in real-time.
 - **Email Log Retention**: Automatically clean up old email logs after a configurable period.
 - **System Info**: One-click system status report for debugging and support.
-- **WP-CLI Support**: Management commands for advanced terminal-based operations.
+- **WP-CLI Support**: `repair-ratings` and `layout import` commands.
 - **Conditional Asset Loading**: CSS/JS only loaded when needed
 - **Cache System**: Transient API + Object Cache integration
 - **Database Optimization**: Optimized queries, batch loading
 - **Lazy Loading**: Images and content loaded on demand
-- **Asset Minification**: Minified CSS and JavaScript
 - **Background Processing**: Long-running tasks in background
 - **Queue System**: Task queue for heavy operations
 
 ### 🎁 Addon Services System
 
 **Additional Services Management:**
-- **Custom Post Type**: `vehicle_addon` for addon services
+- **Custom Post Type**: `mhmrentiva_addon` for addon services
 - **Addon Features**:
   - Title, description, and price
   - Enable/disable per addon
@@ -310,19 +341,12 @@ MHM Rentiva follows WordPress Coding Standards (WPCS) and strict security protoc
 - **Bulk Actions**: Enable/disable/add/remove multiple addons at once
 - **Addon Settings**: Global settings for addon display and behavior
 
-**Default Addons** (can be created automatically):
-- GPS Navigation
-- Child Seat
-- Extra Driver
-- Full Insurance
-- And more...
-
 ### 📤 Data Export
 
 **Customer Export:**
 - **Format**: CSV (`customers-YYYY-MM-DD.csv`), streamed straight to the browser
 - **Scope**: Export your whole customer list, the current search results, or a selection of rows
-- **Location**: `Rentiva > Customers`
+- **Location**: `MHM Rentiva > Customers`
 - **No limits**: No row cap and no date-range restriction
 
 ### 🗄️ Database Maintenance
@@ -344,10 +368,9 @@ MHM Rentiva follows WordPress Coding Standards (WPCS) and strict security protoc
 
 **WP-CLI Commands:**
 ```bash
-wp mhm-rentiva cleanup analyze          # Analyze database
-wp mhm-rentiva cleanup orphaned --execute  # Clean orphaned data
-wp mhm-rentiva cleanup transients --execute  # Clean expired transients
-wp mhm-rentiva cleanup full --execute   # Full cleanup
+wp mhm-rentiva repair-ratings --dry-run     # Show vehicle ratings that need recalculating
+wp mhm-rentiva repair-ratings               # Recalculate them
+wp mhm-rentiva layout import file.json --dry-run  # Check a page layout file before importing it
 ```
 
 **Admin Interface:**
@@ -378,7 +401,7 @@ All 16 blocks delegate to their shortcode renderer via `do_shortcode()` (Render 
 **Complete Widget Suite (17 Widgets):**
 
 **Vehicle Widgets (10):**
-- **Unified Search Widget**: Vehicle search with date, location and category filters
+- **Unified Search Widget**: Vehicle search with date and category filters (locations with Rentiva Pro)
 - **Vehicle Card Widget**: Single vehicle display with customizable layout
 - **Vehicles Grid Widget**: Responsive grid view of vehicles with advanced query options
 - **Vehicles List Widget**: List view of vehicles with details
@@ -433,13 +456,10 @@ All 16 blocks delegate to their shortcode renderer via `do_shortcode()` (Render 
 ### 🧪 Testing System
 
 **Automated Test Suite:**
-- **PHPUnit**: 7,001 tests / 34,435 assertions (v6.5.0)
+- **PHPUnit**: 8,159 tests / 43,871 assertions (v6.7.0)
 - **CI Matrix**: 13 checks on ubuntu-latest. PHPCS, PHPStan and Plugin Check run on PHP 8.2. PHPUnit runs on PHP 8.1, 8.2, 8.3 and 8.4 with the latest WordPress, plus a PHP 8.1 row on WordPress 7.0.8, the minimum the plugin requires; each PHPUnit row runs as a single-site job and as a separate multisite job
 - **PHPCS**: WordPress Coding Standards via a custom ruleset (43 documented exclusions), 0 errors
-- **Documented Baseline**: 0 failures; skipped tests: 44 (single site), 28 (whole suite as multisite) — v6.5.0 CI measurement
-- **Test Admin Page**: Accessible from Rentiva menu
-- **Test Reports**: Downloadable test reports
-- **Test Runner**: Automated test execution
+- **Documented Baseline**: 0 failures; skipped tests: 29 (single site), 11 (whole suite as multisite) — v6.7.0 CI measurement
 
 ### ⏰ Cron Job System
 
@@ -452,32 +472,24 @@ All 16 blocks delegate to their shortcode renderer via `do_shortcode()` (Render 
 
 **Cron Monitoring:**
 - **Cron Monitor Page**: View all scheduled cron jobs
-- **Cron Status**: Check if cron jobs are running
-- **Cron History**: View cron execution history
+- **Cron Status**: Next run, recurrence and a health check for each job
 - **Manual Trigger**: Manually trigger cron jobs for testing
 
 ### 📝 Logging System
 
 **Log Features:**
-- **Custom Post Type**: `mhm_rentiva_log` for system logs
-- **Log Categories**: System, Booking, Payment, Email, Error
-- **Log Levels**: Info, Warning, Error, Debug
+- **Custom Post Type**: `mhmrentiva_app_log` for system logs, `mhmrentiva_email_log` for sent e-mails
+- **Log Categories**: Payment, booking, vehicle, customer, system, security, performance and API
+- **Log Levels**: Debug, info, warning, error, critical
 - **Log Retention**: Automatic cleanup of old logs
 - **Log Viewing**: View logs in admin with filters
-- **Log Export**: Export logs for analysis
 
 ### 🗑️ Uninstall System
 
 **Uninstall Features:**
 - **Data Cleanup Option**: Option to remove all plugin data on uninstall
-- **Selective Cleanup**: Choose what to delete:
-  - Vehicles
-  - Bookings
-  - Customer data
-  - Settings
-  - Logs
-- **Backup Reminder**: Warning before data deletion
-- **Uninstall Confirmation**: Confirmation page before deletion
+- **Off by default**: Without it, vehicles, bookings and settings stay in the database
+- **Retention lock**: Booking documents still inside their retention period are kept
 
 ### 📈 Admin Dashboard
 
@@ -493,15 +505,17 @@ All 16 blocks delegate to their shortcode renderer via `do_shortcode()` (Render 
 
 ### ⚛️ Modern React Admin Interface (v4.36.0+)
 
-All major admin pages have been migrated from legacy jQuery/WP_List_Table to React SPAs backed by REST API endpoints. The migration is complete as of v4.49.0.
+Six admin screens are React apps backed by REST API endpoints; the vehicle, booking and add-on lists and the settings are server-rendered WordPress screens.
 
-**Migrated Pages:**
+**React screens:**
 
 | Page | Version | React Components | REST Endpoints |
 | :--- | :---: | :--- | :--- |
 | **Dashboard** | v4.36.0 | DashboardPage, StatsCards, RecentBookings, QuickActions | `/mhm-rentiva/v1/dashboard/*` |
 | **Customers** | v4.39.0 | CustomerTable, CustomerPanel, SearchBar, FilterBar, Pagination | `/mhm-rentiva/v1/customers`, `/customers/{id}`, `/customers/bulk` |
 | **Shortcode Pages** | v4.49.0 | ShortcodePagesPage, ShortcodeTable, StatusBadge | `/mhm-rentiva/v1/shortcode-pages/*` |
+| **Contact Messages** | — | `src-react/admin/contact-messages/` | `/mhm-rentiva/v1/contact-messages/*` |
+| **Pricing calendar** | v6.7.0 | `src-react/admin/pricing-calendar/` | `/mhm-rentiva/v1/pricing-calendar`, `/pricing-calendar/preview` |
 | **About** | v5.0.0 | AboutPage, TabNav, GeneralTab, SystemTab, SupportTab, DeveloperTab | `/mhm-rentiva/v1/about` |
 
 **Architecture Highlights:**
@@ -538,7 +552,7 @@ WooCommerce is required and is checked on activation: the plugin will not activa
 
 ### Step 2: Initial Setup
 
-1. Go to **WordPress Admin > Rentiva > Settings**
+1. Go to **WordPress Admin > MHM Rentiva > Settings**
 2. Configure basic settings:
    - **Currency**: Select your default currency
    - **Date Format**: Set your preferred date format
@@ -565,27 +579,30 @@ The plugin will automatically create pages for shortcodes, or you can create the
 > is deprecated in 6.2.0 — it now renders a notice pointing customers to that page and will be
 > removed in 7.0; do not use it for new pages.
 
-The `Rentiva > Shortcode Pages` tool creates any of these for you in one click.
+The `MHM Rentiva > Shortcode Pages` tool creates any of these for you in one click.
 
 ### Step 4: Configure Payment Gateways
 
-1. Go to **Rentiva > Settings > Payment**
-2. Configure your payment gateways:
-   - **Payment**: Configure currency and position
-   - **Offline**: Configure receipt upload settings
+Online payments use the gateways you set up in **WooCommerce > Settings > Payments**.
 
 ### Step 5: Add Vehicles
 
 1. Go to **Vehicles > Add New**
 2. Fill in vehicle information:
    - Title, description, images
-   - Pricing (daily, weekly, monthly)
+   - Daily price
    - Vehicle specifications
    - Features and equipment
    - Deposit settings
 3. Publish the vehicle
 
-### Step 6: Test Booking Flow
+### Step 6: Set Seasonal Prices (optional)
+
+1. Go to **MHM Rentiva > Pricing calendar**
+2. Edit the seasons, add special periods and set the weekday multipliers
+3. Check the twelve-month preview, tick **Apply season and special period prices** and save
+
+### Step 7: Test Booking Flow
 
 1. Visit your booking form page
 2. Select dates and vehicle
@@ -599,40 +616,35 @@ The `Rentiva > Shortcode Pages` tool creates any of these for you in one click.
 
 ### General Settings
 
-**Location**: `Rentiva > Settings > General`
+**Location**: `MHM Rentiva > Settings > General`
 
 - **Currency**: Select default currency (47 currencies supported)
 - **Currency Position**: Left/Right with or without space
 - **Date Format**: Customize date display format
-- **Default Rental Days**: Minimum rental period
 - **Company Information**: Name, website, email, support email
 - **Site URLs**: Booking, login, register, account URLs
 
 ### Booking Settings
 
-**Location**: `Rentiva > Settings > Booking`
+**Location**: `MHM Rentiva > Settings > Booking Management`
 
+- **Default Rental Days**: Rental length the booking form starts with
 - **Cancellation Deadline**: Hours before booking start (default: 24)
 - **Payment Deadline**: Minutes to complete payment (default: 30)
 - **Auto Cancel Enabled**: Automatically cancel unpaid bookings
 - **Send Confirmation Emails**: Enable/disable booking emails
 - **Send Reminder Emails**: Enable booking reminders
 - **Admin Notifications**: Notify admin of new bookings
-### Payment Settings
 
-**Offline Payment Settings:**
+### Pricing Calendar
 
-**Setup**:
-1. Go to `Rentiva > Settings > Payment > Offline`
-2. Enable offline payments
-3. Configure receipt upload settings
-4. Set approval deadline
+**Location**: `MHM Rentiva > Pricing calendar`
 
-**Features**:
-- Receipt upload system
-- Admin approval workflow
-- Automatic cancellation if not approved
-- Email notifications
+Seasons, special periods, weekday multipliers and the base price multiplier. Until 6.6.3 these fields were under Settings > Vehicle Management; the update moved their values.
+
+### Offline Payments
+
+Bookings staff create by hand can be paid in cash or by transfer; the payment is recorded on the booking screen. There is no separate settings page for it.
 
 ---
 
@@ -647,7 +659,7 @@ The plugin registers **16 shortcodes** across booking, account and supporting su
 - `[rentiva_featured_vehicles]` — Featured vehicles (Swiper slider / grid).
 - `[rentiva_vehicle_details]` — Single-vehicle detail page with gallery and booking CTA.
 - `[rentiva_search_results]` — Active search results page renderer.
-- `[rentiva_unified_search]` — Search box with date, location and category filters.
+- `[rentiva_unified_search]` — Search box with date and category filters (locations with Rentiva Pro).
 - `[rentiva_availability_calendar]` — Visual availability calendar.
 - `[rentiva_vehicle_comparison]` — Side-by-side vehicle comparison.
 
@@ -659,7 +671,7 @@ The plugin registers **16 shortcodes** across booking, account and supporting su
 
 ### Supporting Surfaces (3)
 - `[rentiva_contact]` — Site contact form.
-- `[rentiva_testimonials]` — Customer testimonials slider (reads from `vehicle_booking` ratings).
+- `[rentiva_testimonials]` — Customer testimonials slider (reads from `mhmrentiva_booking` ratings).
 - `[rentiva_vehicle_rating_form]` — Post-booking vehicle review/rating form.
 
 ---
@@ -686,7 +698,7 @@ The availability endpoints are limited per IP by `RateLimiter` — 60 requests p
 
 None of these needs a login. The two availability routes require a valid `X-WP-Nonce`; `blocked-dates` needs none.
 
-The remaining routes under this namespace back the admin screens (dashboard, customers, contact messages, shortcode pages, about) and require an administrator-level capability (`manage_options`; customers: `edit_users` / `delete_users`). Rentiva Pro adds its own routes (locations, vendor and customer-account features).
+The remaining routes under this namespace back the admin screens (dashboard, pricing calendar, customers, contact messages, shortcode pages, about) and require an administrator-level capability (`manage_options`; customers: `edit_users` / `delete_users`). Rentiva Pro adds its own routes (locations, vendor and customer-account features).
 
 ---
 
@@ -709,7 +721,7 @@ mhm-rentiva/
 │   ├── Integrations/       # External bridges (WooCommerce, etc.)
 │   └── Plugin.php          # Main initialization class
 ├── templates/              # Frontend partials & email templates
-├── tests/                  # PHPUnit suite (4,078 tests, 20,802 assertions)
+├── tests/                  # PHPUnit suite (8,159 tests, 43,871 assertions in v6.7.0)
 ├── vendor/                 # Composer dependencies (autoloader)
 ├── changelog.json          # Structured version history (English)
 ├── changelog-tr.json       # Structured version history (Turkish)
@@ -726,15 +738,14 @@ mhm-rentiva/
 ## Requirements
 
 ### WordPress & PHP
-- **WordPress**: 7.0 minimum (Tested up to 7.1)
+- **WordPress**: 7.0 minimum (Tested up to 7.2)
 - **PHP**: 8.1 minimum (8.2+ recommended)
 - **Memory Limit**: 128MB minimum (256MB recommended)
 
 ### Required Extensions
 - `json` — For API and settings processing.
-- `curl` — For license and external integrations.
 - `mbstring` — For multi-language support.
-- `openssl` — For secure data encryption.
+- `gd` or `imagick` — For vehicle images.
 
 ---
 
@@ -787,7 +798,7 @@ define('SCRIPT_DEBUG', true);
 - Test email notifications
 
 **Automated Testing**:
-- PHPUnit suite: 7,001 tests / 34,435 assertions (unit + WP_UnitTestCase integration, v6.5.0)
+- PHPUnit suite: 8,159 tests / 43,871 assertions (unit + WP_UnitTestCase integration, v6.7.0)
 
 ---
 

@@ -19,7 +19,7 @@
 ![PHP](https://img.shields.io/badge/PHP-8.1%2B-purple.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0%2B-green.svg)
 
-**WordPress için profesyonel araç kiralama yönetim sistemi.** Araç kiralama, rezervasyon, ödeme, müşteri yönetimi ve kapsamlı raporlama için eksiksiz, kurumsal düzeyde bir çözüm. WordPress en iyi uygulamalarıyla geliştirilmiş, tam uluslararasılaştırma desteği ile küresel pazarlara hazır.
+**WordPress için araç kiralama yönetimi.** Filonuzu, müsaitliği, rezervasyonları ve müşterileri WordPress yönetim panelinden yönetin; ön yüzdeki ödemeleri WooCommerce alır, böylece mevcut ödeme yöntemleriniz çalışmaya devam eder. WordPress en iyi uygulamalarıyla geliştirildi, altı dilde çevirisiyle gelir.
 
 Aşağıdaki **Lite** sütununda yer alan her şey eksiksiz çalışır: araç, rezervasyon veya ilan sınırı, özellik sayacı ya da kilitli ekran yoktur.
 
@@ -35,6 +35,8 @@ Aşağıdaki **Lite** sütununda yer alan her şey eksiksiz çalışır: araç, 
 | --- | :---: | :---: |
 | Filo ve araç yönetimi — sınırsız | ✅ | ✅ |
 | Uygunluk, rezervasyon motoru ve yönetici takvimi | ✅ | ✅ |
+| Fiyat takvimi — yıllık sezonlar, özel dönemler, haftanın günü çarpanları | ✅ | ✅ |
+| Kiralama belgeleri — mühürlü sözleşme, teslim ve iade kayıtları, saklama süresi | ✅ | ✅ |
 | Müşteriler, rezervasyon geçmişi, müşteri CSV'si | ✅ | ✅ |
 | WooCommerce ödemesi + çevrimdışı manuel rezervasyon | ✅ | ✅ |
 | Düzenlenebilir şablonlarla e-posta bildirimleri | ✅ | ✅ |
@@ -42,6 +44,7 @@ Aşağıdaki **Lite** sütununda yer alan her şey eksiksiz çalışır: araç, 
 | 16 kısa kod · 16 Gutenberg bloğu · 17 Elementor widget'ı | ✅ | ✅ |
 | Değerlendirmeler, yorumlar, araç karşılaştırma, iletişim formu | ✅ | ✅ |
 | REST API — uygunluk, müşteriler, kontrol paneli | ✅ | ✅ |
+| **Araca özel dönem fiyatı ve döneme özel en az gün** | — | ✅ |
 | **Çok bayili pazaryeri** — bayi başvurusu, bayi paneli, bayi ilanları | — | ✅ |
 | **Bayi hakedişleri, komisyon ve defter (ledger)** | — | ✅ |
 | **Bayi raporları ve itirazlar** | — | ✅ |
@@ -91,9 +94,11 @@ MHM Rentiva, araç kiralama işletmeleri için tasarlanmış kapsamlı bir WordP
 
 - **Araç Yönetimi**: Galeri, kategoriler, fiyatlandırma ve müsaitlik ile eksiksiz araç envanter yönetimi
 - **Rezervasyon Sistemi**: Gerçek zamanlı müsaitlik kontrolü, rezervasyon yönetimi ve otomatik iptal
+- **Fiyat Takvimi**: Yıllık sezonlar, tek seferlik özel dönemler ve haftanın günü çarpanları; bütün filo için tek ekranda
+- **Kiralama Belgeleri**: Kiralama sözleşmesi, teslim ve iade kayıtları, saklama süresi; hepsi isteğe bağlı
 - **Ödeme İşleme**: Tüm frontend rezervasyonları için WooCommerce entegrasyonu ile güvenli ödeme işlemleri
 - **WooCommerce Hesabım Entegrasyonu**: Müşteriler standart WooCommerce "Hesabım" sayfasını kullanır; eklenti bu sayfaya Rezervasyonlarım, Favorilerim ve Ödeme Geçmişi sekmelerini ekler
-- **Raporlama**: Gelir, müşteri ve araç içgörüleri ile kontrol paneli
+- **Kontrol Paneli**: Gelir, rezervasyon, müşteri ve araç özetleri
 - **E-posta Sistemi**: Özelleştirilebilir HTML şablonları ile otomatik e-posta bildirimleri
 - **REST API**: Rezervasyon arayüzü için müsaitlik sorguları ve React yönetim ekranları için veri
 
@@ -102,7 +107,7 @@ MHM Rentiva, araç kiralama işletmeleri için tasarlanmış kapsamlı bir WordP
 - **Araba Kiralama Şirketleri**: Filo, rezervasyon ve müşteri ilişkilerini yönetin
 - **Bisiklet/Motosiklet Kiralama**: Müsaitliği takip edin ve ödemeleri işleyin
 - **Ekipman Kiralama İşletmeleri**: Her türlü araç veya ekipmanı kiralayın
-- **Çeviriye Hazır**: Eklenti İngilizce ve Türkçe ile gelir; WooCommerce uyumlu para birimi desteği. Loco Translate üzerinden her dile çevrilebilir
+- **Altı Dilde Hazır**: Türkçe, Almanca, İspanyolca, Fransızca, İtalyanca ve Brezilya Portekizcesi çevirileriyle gelir (kaynak dil İngilizce); başka dillere de çevrilebilir
 
 ---
 
@@ -116,10 +121,10 @@ MHM Rentiva, araç kiralama işletmeleri için tasarlanmış kapsamlı bir WordP
 - **Sürükle-Bırak Sıralama**: Sezgisel sürükle-bırak arayüzü ile araç görsellerini yeniden sıralama
 - **Araç Kategorileri**: Araçları organize etmek için hiyerarşik taksonomi sistemi
 - **Araç Meta Verileri**: 
-  - Günlük fiyatlandırma
+  - Araç başına bir günlük fiyat; sezonlar, özel dönemler ve haftanın günleri bunu değiştirir (bkz. Fiyat Takvimi)
   - Araç özellikleri (marka, model, yıl, yakıt tipi, şanzıman, vb.)
   - Özellik ve ekipman listeleri
-  - Depozito ayarları (sabit veya yüzde)
+  - Depozito oranı (toplamın yüzdesi)
   - Müsaitlik durumu
   - Öne çıkan araç seçeneği
 - **Arama ve Filtreleme**: Kategori, durum ve fiyat aralığına göre gelişmiş filtreleme
@@ -131,6 +136,24 @@ MHM Rentiva, araç kiralama işletmeleri için tasarlanmış kapsamlı bir WordP
 - Tek araç detay sayfaları
 - Gelişmiş filtrelerle arama sonuçları
 - Müsaitlik takvimi entegrasyonu (`[rentiva_availability_calendar]`)
+
+### 🗓️ Fiyat Takvimi
+
+`MHM Rentiva > Fiyat takvimi`, bütün filonun fiyatını tek ekrandan yönetir (6.7.0'dan beri).
+
+<p align="center">
+  <img src="https://ps.w.org/mhm-rentiva/assets/screenshot-9.png" alt="Fiyat takvimi ekranı (İngilizce arayüz): on iki aylık ön izleme, sezonlar ve haftanın günü çarpanları" width="800">
+</p>
+
+- **Sezonlar** istediğiniz günde başlar ve biter, her yıl tekrarlanır; birbiriyle çakışamaz
+- **Özel dönemlerin** (yılbaşı, bayram gibi) kendi tarihleri vardır ve o günlerde sezonun yerine geçer
+- **Haftanın her günü için bir çarpan**, bütün araçlar için bir temel fiyat çarpanı
+- **On iki aylık ön izleme**; "Bir güne bak" herhangi bir günün fiyatının nasıl çıktığını kaydetmeden önce gösterir
+- **Bir sezondan ötekine geçen kiralama** gün gün, her gün kendi kuralıyla fiyatlanır; arama, rezervasyon formu, sepet ve sipariş aynı toplamı gösterir
+- **En az ve en çok kiralama günü** rezervasyon formunda, sepette, ödemede ve personelin girdiği rezervasyonlarda geçerlidir (Ayarlar > Araç yönetimi)
+- **MHM Rentiva Pro** bir dönem için araca özel çarpan ya da sabit günlük fiyat ve dönem başına en az gün ekler
+
+Kılavuz: [Türkçe](https://maxhandmade.github.io/mhm-rentiva-docs/tr/docs/features-usage/pricing-calendar/) · [English](https://maxhandmade.github.io/mhm-rentiva-docs/docs/features-usage/pricing-calendar/) · [Español](https://maxhandmade.github.io/mhm-rentiva-docs/es/docs/features-usage/pricing-calendar/) · [Deutsch](https://maxhandmade.github.io/mhm-rentiva-docs/de/docs/features-usage/pricing-calendar/)
 
 ### 📅 Rezervasyon Sistemi
 
@@ -161,6 +184,16 @@ MHM Rentiva, araç kiralama işletmeleri için tasarlanmış kapsamlı bir WordP
 - Offline ödemeler için makbuz yükleme (Manuel rezervasyonlar)
 - E-posta onayları
 - Rezervasyon hatırlatıcıları
+
+### 📄 Kiralama Belgeleri
+
+Hepsi siz açana kadar kapalıdır (`MHM Rentiva > Ayarlar > Rezervasyon yönetimi`). Yasal yükümlülükleri yerine getirmek işletmenizin sorumluluğundadır.
+
+- Rezervasyon belgelerinde yer alan **işletme bilgileri**
+- **Kiralama sözleşmesi**: müşterinin ödemede onayladığı metin, parmak iziyle rezervasyona mühürlenir
+- Ödeme sayfasında **ön ödeme (kapora) bildirimi**: metin olarak ya da müşterinin işaretlemesi gereken kutu olarak
+- **Teslim ve iade kayıtları**: yer ve saat, kilometre, yakıt ya da şarj, hasar, ekipman ve sürücüler
+- **Saklama süresi**: süre dolmadan belgeli rezervasyon silinemez ve anonimleştirilemez
 
 ### 💳 Ödeme Sistemi
 
@@ -207,24 +240,14 @@ MHM Rentiva, araç kiralama işletmeleri için tasarlanmış kapsamlı bir WordP
 
 ### 📊 Raporlama ve Analitik
 
-**Admin Rapor Sayfası** *(5 sekme, tarih aralığı filtresi ile)*
+**MHM Rentiva > Başlangıç ekranı** (React ekranı):
 
-- **Genel Bakış (Overview)**: Gelir, rezervasyon, müşteri ve araç verilerini özetleyen birleşik görünüm
-- **Gelir Raporu**: Dönem bazlı gelir analizi
-- **Rezervasyon Raporu**: Durum dağılımı ve rezervasyon verileri
-- **Araç Raporu**: En çok kiralanan araçlar, araç başına gelir, kategori performansı, doluluk oranı
-- **Müşteri Raporu**: Müşteri harcamaları, yeni / tekrar eden müşteri ayrımı
+- **Gelir**: Toplam ve aylık gelir, yalnız tamamlanan ve onaylanan rezervasyonlardan
+- **Rezervasyonlar**: Toplamlar, durum dağılımı ve son rezervasyonlar
+- **Araçlar ve müşteriler**: Filo ve müşteri özetleri
+- **Kapora ve ödemeler**: Bekleyen ödemeler ve kalan tutarlar
 
-**WordPress Dashboard Widget'ları:**
-- İstatistik kartları (toplam rezervasyon, aylık gelir, aktif kiralama, doluluk oranı)
-- Gelir grafiği (son 30 gün)
-- Yaklaşan işlemler listesi
-
-**Analitik Özellikleri:**
-- Tarih aralığı bazlı filtreleme
-- Araç kategorisi performans karşılaştırması
-- Müşteri segmentasyonu (yeni / tekrar eden)
-- Rapor önbelleği ve manuel önbellek temizleme
+Tarih aralıklı rapor ekranı MHM Rentiva Pro'dadır.
 
 ### 📧 E-posta Bildirim Sistemi
 
@@ -263,7 +286,7 @@ MHM Rentiva, araç kiralama işletmeleri için tasarlanmış kapsamlı bir WordP
 - **WooCommerce Önceliği**: WooCommerce aktifse para birimi WooCommerce ayarından alınır; değilse eklenti ayarından
 - **Para Birimi Sembolleri**: Tüm para birimleri için Unicode sembol desteği
 - **Para Birimi Konumu**: Sol / Sağ / Boşluklu + Boşluksuz (WooCommerce `currency_pos` ayarına uyumlu)
-- **Genişletilebilir**: `mhm_rentiva_currency_symbols` filter hook ile özel para birimi eklenebilir
+- **Genişletilebilir**: `mhmrentiva_currency_symbols` filtresi ile özel para birimi eklenebilir
 
 **Desteklenen Para Birimleri:**
 TRY, USD, EUR, GBP, JPY, CAD, AUD, CHF, CNY, INR, BRL, RUB, KRW, MXN, SGD, HKD, NZD, SEK, NOK, DKK, PLN, CZK, HUF, RON, BGN, HRK, RSD, UAH, BYN, KZT, UZS, KGS, TJS, TMT, AZN, GEL, AMD, AED, SAR, QAR, KWD, BHD, OMR, JOD, LBP, EGP, ILS
@@ -281,7 +304,7 @@ MHM Rentiva, WordPress Coding Standards'ı (WPCS) izler ve aşağıdaki güvenli
 ### 🎁 Ek Hizmet Sistemi
 
 **Ek Hizmet Yönetimi:**
-- **Özel Yazı Türü**: Ek hizmetler için `vehicle_addon` özel yazı türü (CPT)
+- **Özel Yazı Türü**: Ek hizmetler için `mhmrentiva_addon` özel yazı türü (CPT)
 - **Ek Hizmet Özellikleri**:
   - Başlık, açıklama ve fiyat
   - Ek hizmet başına etkinleştir/devre dışı bırak
@@ -292,45 +315,22 @@ MHM Rentiva, WordPress Coding Standards'ı (WPCS) izler ve aşağıdaki güvenli
 - **Toplu Eylemler**: Birden fazla ek hizmeti aynı anda etkinleştir/devre dışı bırak/ekle/kaldır
 - **Ek Hizmet Ayarları**: Ek hizmet görüntüleme ve davranışı için genel ayarlar
 
-**Varsayılan Ek Hizmetler** (otomatik olarak oluşturulabilir):
-- GPS Navigasyonu
-- Çocuk Koltuğu
-- Ek Sürücü
-- Tam Sigorta
-- Ve daha fazlası...
-
 ### 📤 Veri Dışa Aktarma Sistemi
 
-**Dışa Aktarma Formatları:**
-- **CSV**: Virgülle ayrılmış değerler (`customers-YYYY-AA-GG.csv`)
+**Müşteri listesi:**
+- **Biçim**: CSV (`customers-YYYY-AA-GG.csv`)
+- **Kapsam**: Bütün liste, arama sonucu ya da seçilen satırlar
+- **Konum**: `MHM Rentiva > Müşteriler`
+- **Sınır yok**: Satır ya da tarih sınırı uygulanmaz
 
-**Dışa Aktarılabilir Veri:**
-- **Rezervasyonlar**: Filtrelerle tüm rezervasyon verileri
-- **Araçlar**: Araç envanteri
-- **Loglar**: Sistem logları
-- **Raporlar**: Analitik veriler
-
-**Dışa Aktarma Özellikleri:**
-- **Gelişmiş Filtreleme**: Tarih aralığı, durum, araç, müşteri ile filtreleme
-- **Dışa Aktarma Geçmişi**: Tüm dışa aktarmaları takip et
-- **Dışa Aktarma İstatistikleri**: Dışa aktarma kullanımını görüntüle
-- **Toplu Dışa Aktarma**: Birden fazla veri türünü aynı anda dışa aktar
-- **Özel Alanlar**: Belirli alanları dahil et/hariç tut
-- **Tarih Aralığı Seçimi**: Esnek tarih filtreleme
-
+Rezervasyon ve rapor dışa aktarma ekranı MHM Rentiva Pro'dadır.
 
 ## 🚮 Silme Sistemi
 
 **Silme Özellikleri:**
 - **Veri Temizleme Seçeneği**: Eklenti silindiğinde tüm verileri kaldırma seçeneği
-- **Seçici Temizleme**: Nelerin silineceğini seçme:
-  - Araçlar
-  - Rezervasyonlar
-  - Müşteri verileri
-  - Ayarlar
-  - Loglar
-- **Yedekleme Hatırlatması**: Veri silinmeden önce uyarı
-- **Silme Onayı**: Silme işleminden önce onay sayfası
+- **Varsayılan olarak kapalı**: Açılmazsa araçlar, rezervasyonlar ve ayarlar veritabanında kalır
+- **Saklama kilidi**: Saklama süresi dolmamış rezervasyon belgeleri silinmez
 
 ---
 
@@ -359,7 +359,7 @@ etkinleşmez.
 
 ### Adım 2: İlk Kurulum
 
-1. **WordPress Admin > Rentiva > Settings** sayfasına gidin
+1. **WordPress Yönetimi > MHM Rentiva > Ayarlar** sayfasına gidin
 2. Temel ayarları yapılandırın:
    - **Para Birimi**: Varsayılan para biriminizi seçin
    - **Tarih Formatı**: Tercih ettiğiniz tarih formatını ayarlayın
@@ -381,24 +381,26 @@ Eklenti shortcode'lar için sayfaları otomatik olarak oluşturur veya manuel ol
 
 ### Adım 4: Ödeme Ağ Geçitlerini Yapılandır
 
-1. **Rentiva > Settings > Payment** sayfasına gidin.
-2. Ödeme yöntemlerinizi yapılandırın:
-   - **Ödeme**: Para birimi ve konumunu ayarlayın.
-   - **WooCommerce**: Online ödemeler için WooCommerce ayarlarını kullanın.
-   - **Offline (Manuel)**: Sadece manuel admin rezervasyonları için makbuz yükleme ayarlarını yapılandırın.
+Çevrimiçi ödemeler **WooCommerce > Ayarlar > Ödemeler** altında kurduğunuz ödeme yöntemlerini kullanır.
 
 ### Adım 5: Araç Ekle
 
 1. **Vehicles > Add New** sayfasına gidin.
 2. Araç bilgilerini doldurun:
    - Başlık, açıklama, görseller
-   - Fiyatlandırma (günlük, haftalık, aylık)
+   - Günlük fiyat
    - Araç özellikleri
    - Özellikler ve ekipmanlar
    - Depozito ayarları
 3. Aracı yayınlayın.
 
-### Adım 6: Rezervasyon Akışını Test Et
+### Adım 6: Sezon Fiyatlarını Ayarla (isteğe bağlı)
+
+1. **MHM Rentiva > Fiyat takvimi** sayfasına gidin.
+2. Sezonları düzenleyin, özel dönem ekleyin, haftanın günü çarpanlarını girin.
+3. On iki aylık ön izlemeyi kontrol edin, **Sezon ve özel dönem fiyatlarını uygula** kutusunu işaretleyip kaydedin.
+
+### Adım 7: Rezervasyon Akışını Test Et
 
 1. Rezervasyon formu sayfanızı ziyaret edin.
 2. Tarihleri ve bir araç seçin.
@@ -412,19 +414,19 @@ Eklenti shortcode'lar için sayfaları otomatik olarak oluşturur veya manuel ol
 
 ### Genel Ayarlar
 
-**Konum**: `Rentiva > Settings > General`
+**Konum**: `MHM Rentiva > Ayarlar > Genel`
 
 - **Para Birimi**: Varsayılan para birimini seçin (47 para birimi desteklenir)
 - **Para Birimi Konumu**: Boşluklu/boşluksuz Sol/Sağ
 - **Tarih Formatı**: Tarih görüntüleme formatını özelleştirin
-- **Varsayılan Kiralama Günleri**: Minimum kiralama süresi
 - **Şirket Bilgileri**: İsim, web sitesi, e-posta, destek e-postası
 - **Site URL'leri**: Rezervasyon, giriş, kayıt, hesap URL'leri
 
 ### Rezervasyon Ayarları
 
-**Konum**: `Rentiva > Settings > Booking`
+**Konum**: `MHM Rentiva > Ayarlar > Rezervasyon yönetimi`
 
+- **Varsayılan Kiralama Günleri**: Rezervasyon formunun açıldığı kiralama süresi
 - **İptal Son Tarihi**: Rezervasyon başlangıcından önceki saatler (varsayılan: 24)
 - **Ödeme Son Tarihi**: Ödemeyi tamamlamak için gereken dakika (varsayılan: 30)
 - **Otomatik İptal Etkin**: Ödenmemiş rezervasyonları otomatik iptal et
@@ -432,15 +434,15 @@ Eklenti shortcode'lar için sayfaları otomatik olarak oluşturur veya manuel ol
 - **Hatırlatma E-postaları Gönder**: Rezervasyon hatırlatıcılarını etkinleştir
 - **Admin Bildirimleri**: Yeni rezervasyonlarda yöneticiyi bilgilendir
 
-### Ödeme Ayarları
+### Fiyat Takvimi
 
-**Offline Ödeme Ayarları (Admin Manuel Rezervasyonlar İçin):**
+**Konum**: `MHM Rentiva > Fiyat takvimi`
 
-**Kurulum**:
-1. `Rentiva > Settings > Payment > Offline` yolunu izleyin.
-2. Offline ödemeleri (Makbuz yükleme) etkinleştirin.
-3. Makbuz yükleme ayarlarını yapılandırın.
-4. Onay süresini belirleyin.
+Sezonlar, özel dönemler, haftanın günü çarpanları ve temel fiyat çarpanı. 6.6.3'e kadar bu alanlar Ayarlar > Araç yönetimi altındaydı; güncelleme değerleri takvime taşır.
+
+### Çevrimdışı Ödemeler
+
+Personelin elle oluşturduğu rezervasyonlar nakit ya da havaleyle ödenebilir; ödeme rezervasyon ekranında kaydedilir. Bunun için ayrı bir ayar sayfası yoktur.
 
 ---
 
@@ -452,7 +454,7 @@ Eklenti shortcode'lar için sayfaları otomatik olarak oluşturur veya manuel ol
 
 1. **Araçlar > Yeni Ekle** sayfasına gidin
 2. Araç başlığı ve açıklamasını girin
-3. WordPress Medya Kütüphanesi kullanarak görseller yükleyin (10'a kadar)
+3. WordPress Medya Kütüphanesi kullanarak görseller yükleyin (üst sınır ayarlardan yönetilir)
 4. Fiyatlandırmayı ayarlayın (günlük)
 5. Araç özelliklerini ekleyin
 6. Yayınlayın
@@ -479,6 +481,8 @@ Eklenti, esnek yerleşimler için kapsamlı bir shortcode setine sahiptir.
 - `[rentiva_search_results]` — Arama sonuçları listesi.
 - `[rentiva_unified_search]` — Gelişmiş tekil arama formu.
 - `[rentiva_availability_calendar]` — Araç müsaitlik takvimi.
+- `[rentiva_vehicle_comparison]` — Araçları yan yana karşılaştırır.
+- `[rentiva_contact]` — İletişim formu.
 - `[rentiva_testimonials]` — Müşteri yorumları slider'ı.
 - `[rentiva_vehicle_rating_form]` — Araç değerlendirme formu.
 
@@ -512,7 +516,7 @@ Müsaitlik uçları `RateLimiter` ile IP başına sınırlanır — varsayılan 
 
 İlk iki uç geçerli bir `X-WP-Nonce` ister (oturum değil); `blocked-dates` nonce istemez.
 
-Bu ad alanındaki diğer rotalar yönetim ekranlarını (pano, müşteriler, iletişim mesajları, kısa kod sayfaları, hakkında) besler ve yönetici düzeyi yetki ister (`manage_options`; müşteriler: `edit_users` / `delete_users`). Rentiva Pro kendi rotalarını ekler (lokasyonlar, bayi ve müşteri hesabı özellikleri).
+Bu ad alanındaki diğer rotalar yönetim ekranlarını (pano, fiyat takvimi, müşteriler, iletişim mesajları, kısa kod sayfaları, hakkında) besler ve yönetici düzeyi yetki ister (`manage_options`; müşteriler: `edit_users` / `delete_users`). Rentiva Pro kendi rotalarını ekler (lokasyonlar, bayi ve müşteri hesabı özellikleri).
 
 ---
 
@@ -542,15 +546,13 @@ mhm-rentiva/
 
 ### WordPress & PHP
 - **Minimum WordPress**: 7.0
-- **Test Edilen**: 7.1
+- **Test Edilen**: 7.2
 - **Minimum PHP**: 8.1 (Önerilen: 8.2+)
 - **Bellek Limiti**: Minimum 128MB (256MB önerilir)
 
 ### Gerekli Uzantılar
 - `json` — API ve ayarlar için
-- `curl` — Lisans ve dış entegrasyonlar için
 - `mbstring` — Çoklu dil desteği için
-- `openssl` — Güvenli veri şifreleme için
 - `imagick` veya `gd` — Araç görselleri için
 
 ### Bağımlılıklar
@@ -564,40 +566,41 @@ mhm-rentiva/
 ### Kod Standartları
 - **PSR-4 Autoloading**: `MHMRentiva\*` namespace yapısı.
 - **Strict Types**: Tüm dosyalarda `declare(strict_types=1);` zorunluluğu.
-- **Prefixing**: Fonksiyonlar için `mhm_rentiva_`, sınıflar için `MHMRentiva` prefixi.
+- **Prefixing**: Fonksiyonlar, kancalar ve seçenekler için `mhmrentiva_`, sınıflar için `MHMRentiva` prefixi.
 - **Güvenlik**: Raw SQL yasaktır, her zaman `$wpdb->prepare()` kullanılır.
 
 ### 🧪 Otomatik Test Süiti
-- **PHPUnit**: 7.001 test / 34.435 doğrulama (v6.5.0).
+- **PHPUnit**: 8.159 test / 43.871 doğrulama (v6.7.0).
 - **CI Matrisi**: ubuntu-latest üzerinde 13 kontrol. PHPCS, PHPStan ve Plugin Check PHP 8.2 üzerinde çalışır. PHPUnit PHP 8.1, 8.2, 8.3 ve 8.4 ile son WordPress sürümünde, ayrıca eklentinin istediği en düşük sürüm olan WordPress 7.0.8 üzerinde bir PHP 8.1 satırıyla çalışır; her PHPUnit satırı tek site işi ve ayrı bir multisite işi olarak koşar.
 - **PHPCS**: Kendi ruleset'i üzerinden WordPress Coding Standards uygulanır (43 belgelenmiş istisna), 0 hata.
-- **Test Yönetim Sayfası**: Rentiva menüsünden erişilebilir, raporlar indirilebilir.
-- **Belgelenmiş Baseline**: 0 hata; atlanan test: 44 (tek site), 28 (tüm süit multisite olarak) — v6.5.0 CI ölçümü.
+- **Belgelenmiş Baseline**: 0 hata; atlanan test: 29 (tek site), 11 (tüm süit multisite olarak) — v6.7.0 CI ölçümü.
 
 ### ⚓ Geliştirici Kancaları (Hooks)
 
 #### Önemli Filtreler (Filters)
-- `mhm_rentiva_currency_symbols` — Desteklenen para birimi sembollerini değiştirir.
-- `mhm_rentiva_attribute_registry` — Araç özellik listesini genişletir.
+- `mhmrentiva_currency_symbols` — Desteklenen para birimi sembollerini değiştirir.
+- `mhmrentiva_attribute_registry` — Kısa kod, blok ve bileşen özniteliklerinin izinli listesini genişletir.
 
 #### Önemli Aksiyonlar (Actions)
-- `mhm_rentiva_booking_created` — Yeni rezervasyon oluşturulduğunda tetiklenir.
-- `mhm_rentiva_booking_status_changed` — Rezervasyon durumu değiştiğinde tetiklenir.
-- `mhm_rentiva_email_sent` — Sistem tarafından bir e-posta gönderildiğinde tetiklenir.
+- `mhmrentiva_booking_created` — Yeni rezervasyon oluşturulduğunda tetiklenir.
+- `mhmrentiva_booking_status_changed` — Rezervasyon durumu değiştiğinde tetiklenir.
+- `mhmrentiva_email_sent` — Sistem tarafından bir e-posta gönderildiğinde tetiklenir.
 
 ---
 
 ## ⚛ Modern React Admin Arayüzü
 
-Tüm büyük admin sayfaları eski jQuery/WP_List_Table altyapısından REST API destekli React SPA'larına geçirildi. Geçiş v4.49.0 itibarıyla tamamlandı.
+Altı yönetim ekranı REST API destekli React uygulamasıdır; araç, rezervasyon ve ek hizmet listeleri ile ayarlar sunucuda çizilen WordPress ekranlarıdır.
 
-**Geçirilen Sayfalar:**
+**React ekranları:**
 
 | Sayfa | Sürüm | React Bileşenleri | REST Uç Noktaları |
 | :--- | :---: | :--- | :--- |
 | **Dashboard** | v4.36.0 | DashboardPage, StatsCards, RecentBookings, QuickActions | `/mhm-rentiva/v1/dashboard/*` |
 | **Müşteriler** | v4.39.0 | CustomerTable, CustomerPanel, SearchBar, FilterBar, Pagination | `/mhm-rentiva/v1/customers`, `/customers/{id}`, `/customers/bulk` |
 | **Shortcode Sayfaları** | v4.49.0 | ShortcodePagesPage, ShortcodeTable, StatusBadge | `/mhm-rentiva/v1/shortcode-pages/*` |
+| **İletişim Mesajları** | — | `src-react/admin/contact-messages/` | `/mhm-rentiva/v1/contact-messages/*` |
+| **Fiyat takvimi** | v6.7.0 | `src-react/admin/pricing-calendar/` | `/mhm-rentiva/v1/pricing-calendar`, `/pricing-calendar/preview` |
 | **Hakkında** | v5.0.0 | AboutPage, TabNav, GeneralTab, SystemTab, SupportTab, DeveloperTab | `/mhm-rentiva/v1/about` |
 
 **Mimari Öne Çıkanlar:**

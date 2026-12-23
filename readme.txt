@@ -23,6 +23,7 @@ Everything described below works in full. There are no vehicle, booking or listi
 
 *   **Vehicle Management:** Add, edit and manage your fleet with detailed attributes (transmission, fuel type, seats, and your own custom features and equipment).
 *   **Booking System:** Booking engine with calendar view, availability checking and automatic price calculation.
+*   **Pricing calendar:** Set yearly seasons to the day, one-off special periods such as Christmas or Easter, and a multiplier for each weekday on one screen, with a twelve-month preview. A rental that runs from one season into another is priced day by day, and search, booking form, cart and order show the same total.
 *   **Payment via WooCommerce:** Frontend payments go through WooCommerce, so you keep whatever payment gateways you already use. Native offline payment is supported for admin-created manual bookings.
 *   **Customer Management:** Customer records, booking history, and CSV export of your customer list.
 *   **Email Notifications:** Editable email templates for booking confirmations, cancellations, refunds and reminders.
@@ -37,7 +38,7 @@ Everything described below works in full. There are no vehicle, booking or listi
 **Documentation and support**
 
 *   [mhmrentiva.com](https://mhmrentiva.com/en/) — the plugin's own site: what it does, pricing and tutorials
-*   [Documentation](https://maxhandmade.github.io/mhm-rentiva-docs/) — setup, shortcodes, blocks and Elementor widgets, in English and Turkish
+*   [Documentation](https://maxhandmade.github.io/mhm-rentiva-docs/) — setup, pricing calendar, shortcodes, blocks and Elementor widgets, in English, Turkish, Spanish and German
 *   [Support forum](https://wordpress.org/support/plugin/mhm-rentiva/)
 *   [Source code and issue tracker on GitHub](https://github.com/MaxHandMade/mhm-rentiva)
 *   [wpalemi.com](https://wpalemi.com/) — the author's site
@@ -96,7 +97,7 @@ A separate paid Rentiva plugin adds a multi-vendor marketplace, VIP transfers wi
 
 Most of this plugin is plain, human-readable PHP with no build step.
 
-Five admin screens (Dashboard, Customers, Contact Messages, About and Shortcode Pages) are built in React. Their compiled bundles ship in `build/admin/`. They are generated from un-minified React sources that are NOT part of this ZIP: those live in the public GitHub repository linked below, under `src-react/`, next to the build tooling. What does ship under `src-react/` is plain CSS: the five screens' stylesheets and the shared admin stylesheet (`src-react/shared/admin.css`) that the vehicle, booking and add-on list screens load directly. No obfuscated code is bundled.
+Six admin screens (Dashboard, Pricing calendar, Customers, Contact Messages, About and Shortcode Pages) are built in React. Their compiled bundles ship in `build/admin/`. They are generated from un-minified React sources that are NOT part of this ZIP: those live in the public GitHub repository linked below, under `src-react/`, next to the build tooling. What does ship under `src-react/` is plain CSS: the six screens' stylesheets and the shared admin stylesheet (`src-react/shared/admin.css`) that the vehicle, booking and add-on list screens load directly. No obfuscated code is bundled.
 
 The build tooling itself (`package.json`, `webpack.config.js`) is not included in this plugin's ZIP -- it lives only in the public GitHub repository, alongside the same `src-react/` sources:
 
@@ -137,6 +138,9 @@ hand can still be settled offline, without going through checkout.
 
 = When does the customer pay the remainder of a deposit booking? =
 You choose under Settings → Booking → Remaining payment; both options are free. The default is "At pickup": the customer pays the deposit online and the rest when collecting the vehicle, as before. With "Online, by the end of the free cancellation period" the customer pays the remainder through your site before the free cancellation period ends. If it is not paid by then, the booking is cancelled and the deposit is not refunded. The deposit option is not offered when pickup is less than the cancellation period plus 24 hours away; the customer then pays in full.
+
+= Can I charge different prices by season, on holidays or at weekends? =
+Yes. Under MHM Rentiva → Pricing calendar you add seasons that repeat every year, special periods with their own dates and a multiplier for each day of the week. Tick "Apply season and special period prices" to use the seasons and special periods; the preview shows the price rule of every day for the next twelve months before you save.
 
 = Can I add custom features to vehicles? =
 Absolutely. You can add, rename, or remove custom features and equipment via the Vehicle Settings page.
@@ -210,6 +214,8 @@ ordinary visitors can also send re-opens the bypass this default closes.
 6. Bookings list: status tabs, payment and payment-method filters, deposit and remaining amounts.
 7. Vehicle editor: gallery, daily price, specifications, deposit and features.
 8. Settings: booking rules such as the default rental days, cancellation deadline and payment deadline.
+9. Pricing calendar: twelve-month preview, yearly seasons, weekday multipliers and the price worked out for one day.
+10. Pricing calendar: editing a special period with its own dates and multiplier.
 
 == Changelog ==
 
