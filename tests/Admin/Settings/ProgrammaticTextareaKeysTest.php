@@ -11,7 +11,7 @@ use WP_UnitTestCase;
  * A write without `current_active_tab` (the setup wizard, migrations, the
  * shortcode-page and vehicle-settings screens) goes through the programmatic
  * branch. That branch ran every scalar through sanitize_text_field(), so the
- * four settings a tab stores with sanitize_textarea_field() lost their line
+ * settings a tab stores with sanitize_textarea_field() lost their line
  * breaks the next time any of those writers saved the whole array.
  *
  * The option is held in memory by `pre_option_mhmrentiva_settings`, so nothing
@@ -24,6 +24,7 @@ final class ProgrammaticTextareaKeysTest extends WP_UnitTestCase
 	private const TEXTAREA_KEYS = array(
 		'mhmrentiva_booking_security_deposit_note',
 		'mhmrentiva_booking_fuel_policy_note',
+		'mhmrentiva_email_footer_text',
 		'mhmrentiva_text_login_required',
 		'mhmrentiva_transfer_custom_types',
 	);
@@ -61,6 +62,31 @@ final class ProgrammaticTextareaKeysTest extends WP_UnitTestCase
 
 		foreach (self::TEXTAREA_KEYS as $key) {
 			$this->assertSame("Satır 1\nSatır 2", $out[ $key ], $key);
+		}
+	}
+
+	/**
+	 * Every setting drawn as a text area has to be on the list; a new one that
+	 * is forgotten loses its line breaks on the next whole-array save.
+	 */
+	public function test_every_textarea_setting_keeps_its_newlines(): void
+	{
+		$names = array();
+		foreach (glob(dirname(__DIR__, 3) . '/src/Admin/Settings/Groups/*.php') as $file) {
+			preg_match_all("/SettingsHelper::textarea_field\\(\\s*\\$\\w+,\\s*'(\\w+)'/", (string) file_get_contents($file), $found);
+			$names = array_merge($names, $found[1]);
+		}
+		$this->assertContains('mhmrentiva_email_footer_text', $names);
+		$this->assertContains('mhmrentiva_rental_agreement_text', $names);
+
+		// The checkout notice is one line of text: its own tab stores it so.
+		$names = array_diff($names, array( 'mhmrentiva_prepayment_notice_text' ));
+
+		$this->stored += array_fill_keys($names, '');
+		$out           = SettingsSanitizer::sanitize(array_fill_keys($names, "a\nb"));
+
+		foreach ($names as $name) {
+			$this->assertSame("a\nb", $out[ $name ], $name);
 		}
 	}
 
