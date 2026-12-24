@@ -6,7 +6,7 @@
     "title": "Ready for WooCommerce 11.4, and vehicle lists that sort as chosen",
     "summary": "6.7.1 fixes a rare payment problem with WooCommerce 11.4 and the sorting of the vehicle list, the grid and the featured vehicles. MHM Rentiva now requires PHP 8.2 or newer. No database step runs on update. MHM Rentiva Pro needs no update: Pro 6.9.0 works with this release.",
     "changes": [
-      "Changed: PHP 8.2 is the minimum (it was 8.1, which has had no security updates since the end of 2025). On a server with PHP 8.1, WordPress does not offer the update and the site keeps its current version. MHM Rentiva is tested on PHP 8.2, 8.3, 8.4 and 8.5.",
+      "Changed: PHP 8.2 is the minimum (it was 8.1, which has had no security updates since the end of 2025). On a server with PHP 8.1, WordPress lists the update but does not install it, and the site keeps its current version. MHM Rentiva is tested on PHP 8.2, 8.3, 8.4 and 8.5.",
       "Fixed: with WooCommerce 11.4, a customer who retried a payment could land on \"order received\" with nothing paid and nothing booked. It took an order that had reached the payment provider once and then lost its booking when a second attempt was refused.",
       "Fixed: \"Newest\" in the vehicle list showed the oldest vehicle first.",
       "Fixed: sorting by rating left out every vehicle without a review and treated 4.8 and 4.1 as equal. Vehicles without a review now stay in the list and count as 0.",
