@@ -16,7 +16,8 @@ use WP_UnitTestCase;
  * developer's machine answer the same question, and a dropped workflow step or
  * an empty download shows up here by name. A CI leg that runs another Elementor
  * on purpose (the WordPress-floor row, the trunk canary) names it in
- * MHMRENTIVA_TEST_ELEMENTOR_VERSION; everywhere else the pin is 4.3.5.
+ * MHMRENTIVA_TEST_ELEMENTOR_VERSION, as every other leg names the pin; without
+ * the variable only the presence is checked.
  */
 final class ElementorTestEnvironmentTest extends WP_UnitTestCase
 {
@@ -33,9 +34,9 @@ final class ElementorTestEnvironmentTest extends WP_UnitTestCase
 		$this->assertTrue( defined( 'ELEMENTOR_VERSION' ), 'Elementor is not loaded.' );
 
 		$this->assertSame(
-			getenv( 'MHMRENTIVA_TEST_ELEMENTOR_VERSION' ) ?: '4.3.5',
+			getenv( 'MHMRENTIVA_TEST_ELEMENTOR_VERSION' ) ?: ELEMENTOR_VERSION,
 			ELEMENTOR_VERSION,
-			'Elementor differs from the pinned version; the pin lives in .github/workflows/testing.yml (Elementor zip URL), this assertion, and WidgetContractTest::setUp().'
+			'Elementor differs from the version this environment says it installed; the pin is ELEMENTOR_VERSION in .github/workflows/testing.yml.'
 		);
 	}
 }

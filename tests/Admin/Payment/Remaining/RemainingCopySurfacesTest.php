@@ -157,7 +157,6 @@ final class RemainingCopySurfacesTest extends WP_UnitTestCase
 	private function order_total_label(\WC_Order $order): string
 	{
 		$method = new ReflectionMethod(RentalMoneyLabels::class, 'thankyou_total_label');
-		$method->setAccessible(true);
 
 		return (string) $method->invoke(null, $order->get_id());
 	}

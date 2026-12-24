@@ -147,7 +147,6 @@ final class ShortcodeNonceHandshakeTest extends WP_UnitTestCase
 
 			if ( method_exists( $class, 'get_localized_data' ) ) {
 				$method = new ReflectionMethod( $class, 'get_localized_data' );
-				$method->setAccessible( true );
 
 				try {
 					$data = (array) $method->invoke( null );

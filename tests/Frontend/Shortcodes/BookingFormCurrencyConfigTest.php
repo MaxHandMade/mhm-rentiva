@@ -32,7 +32,6 @@ final class BookingFormCurrencyConfigTest extends WP_UnitTestCase
     private function js_config(): array
     {
         $method = new \ReflectionMethod(BookingForm::class, 'get_localized_data');
-        $method->setAccessible(true);
 
         /** @var array{config: array<string, mixed>} $data */
         $data = $method->invoke(null);

@@ -46,7 +46,6 @@ final class CustomerSubpagesStartWithABackLinkTest extends WP_UnitTestCase
     {
         $_GET['customer_id'] = (string) $this->customer;
         $ref = new \ReflectionMethod(CustomersPage::class, $method);
-        $ref->setAccessible(true);
 
         ob_start();
         $ref->invoke(new CustomersPage());

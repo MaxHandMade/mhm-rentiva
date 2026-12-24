@@ -266,7 +266,6 @@ final class RemainingFreezeTest extends WP_Ajax_UnitTestCase
 		wc_add_notice('A second error', 'error');
 
 		$take = new \ReflectionMethod(\MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::class, 'take_cart_refusal');
-		$take->setAccessible(true);
 
 		$this->assertSame('This booking is paid on its own.', $take->invoke(null, $before));
 		// Only the refusal shown on the form leaves the queue.
@@ -425,7 +424,6 @@ final class RemainingFreezeTest extends WP_Ajax_UnitTestCase
 	{
 		$this->require_woocommerce();
 		$method = new ReflectionMethod(WooCommerceBridge::class, 'create_booking_from_data');
-		$method->setAccessible(true);
 
 		$booking_id = $method->invoke(null, $this->snapshot(30), 999, false, 600.0);
 

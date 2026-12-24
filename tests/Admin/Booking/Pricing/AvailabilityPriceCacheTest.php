@@ -192,7 +192,6 @@ final class AvailabilityPriceCacheTest extends WP_UnitTestCase
 	{
 		PricingCalendar::reset_request_state();
 		$method = new ReflectionMethod(Cache::class, 'pricing_fingerprint');
-		$method->setAccessible(true);
 
 		return (string) $method->invoke(null, $vehicle_id);
 	}
@@ -210,7 +209,6 @@ final class AvailabilityPriceCacheTest extends WP_UnitTestCase
 				continue;
 			}
 			$enabled = new ReflectionMethod($class, 'is_caching_enabled');
-			$enabled->setAccessible(true);
 			if ($enabled->invoke(null)) {
 				$out[] = $class;
 			}
@@ -222,7 +220,6 @@ final class AvailabilityPriceCacheTest extends WP_UnitTestCase
 	private function cache_key(string $class): string
 	{
 		$method = new ReflectionMethod($class, 'get_cache_key');
-		$method->setAccessible(true);
 
 		return (string) $method->invoke(null, array());
 	}

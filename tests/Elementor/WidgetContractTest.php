@@ -83,7 +83,7 @@ final class WidgetContractTest extends WP_UnitTestCase
 		// that installs another Elementor on purpose names it in the environment, and
 		// then this contract is measured against that version.
 		$this->assertTrue(defined('ELEMENTOR_VERSION'), 'Elementor is not loaded; the contract test would measure an absence.');
-		$this->assertSame(getenv('MHMRENTIVA_TEST_ELEMENTOR_VERSION') ?: '4.3.5', ELEMENTOR_VERSION);
+		$this->assertSame(getenv('MHMRENTIVA_TEST_ELEMENTOR_VERSION') ?: ELEMENTOR_VERSION, ELEMENTOR_VERSION);
 
 		wp_set_current_user(0);
 		RequestSimulator::new_request();

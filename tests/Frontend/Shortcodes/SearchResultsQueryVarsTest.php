@@ -193,7 +193,6 @@ class SearchResultsQueryVarsTest extends WP_UnitTestCase
         $_GET['mhmrentiva_keyword'] = 'LeakedRawGetValue';
 
         $method = new \ReflectionMethod(SearchResults::class, 'get_text');
-        $method->setAccessible(true);
         $value = $method->invoke(null, 'keyword');
 
         unset($_GET['mhmrentiva_keyword']);
@@ -228,7 +227,6 @@ class SearchResultsQueryVarsTest extends WP_UnitTestCase
         );
 
         $method = new \ReflectionMethod(SearchResults::class, 'get_search_params_from_url');
-        $method->setAccessible(true);
         $params = $method->invoke(null);
 
         $this->assertSame(300, $params['min_price']);
@@ -254,7 +252,6 @@ class SearchResultsQueryVarsTest extends WP_UnitTestCase
             $this->go_to('/?mhmrentiva_pickup_date=12%2F07%2F2027&mhmrentiva_return_date=2027-07-15');
 
             $method = new \ReflectionMethod(SearchResults::class, 'get_search_params_from_url');
-            $method->setAccessible(true);
             $params = $method->invoke(null);
         } finally {
             update_option('date_format', $saved);
@@ -278,7 +275,6 @@ class SearchResultsQueryVarsTest extends WP_UnitTestCase
         $this->go_to('/?mhmrentiva_keyword=Van&mhmrentiva_sort=price_desc&page=2');
 
         $defaultsMethod = new \ReflectionMethod(SearchResults::class, 'get_default_attributes');
-        $defaultsMethod->setAccessible(true);
         $atts = $defaultsMethod->invoke(null);
 
         $data = SearchResults::get_data($atts);

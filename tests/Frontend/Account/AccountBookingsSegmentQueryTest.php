@@ -363,7 +363,6 @@ final class AccountBookingsSegmentQueryTest extends WP_UnitTestCase
 	public function test_cache_key_varies_by_segment(): void
 	{
 		$key = new \ReflectionMethod(MyBookings::class, 'get_cache_key');
-		$key->setAccessible(true);
 		$atts = array( 'limit' => '10' );
 
 		set_query_var('mhmrentiva_view', 'upcoming');

@@ -1038,7 +1038,7 @@ final class SetupWizard {
 				'current'  => PHP_VERSION,
 				'expected' => $min_php . '+',
 				'status'   => $php_ok ? 'ok' : 'fail',
-				/* translators: %s: minimum PHP version, e.g. 8.1. */
+				/* translators: %s: minimum PHP version, e.g. 8.2. */
 				'message'  => $php_ok ? '' : sprintf(__('Update PHP to %s or higher.', 'mhm-rentiva'), $min_php),
 			),
 			array(

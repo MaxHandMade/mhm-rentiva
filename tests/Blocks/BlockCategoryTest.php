@@ -51,7 +51,6 @@ class BlockCategoryTest extends WP_UnitTestCase
     public function test_lite_blocks_in_rentiva_category(): void
     {
         $property = ( new ReflectionClass(BlockRegistry::class) )->getProperty('blocks');
-        $property->setAccessible(true);
         $slugs = array_keys((array) $property->getValue());
         $this->assertCount(16, $slugs);
 

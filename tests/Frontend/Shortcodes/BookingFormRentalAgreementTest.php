@@ -306,7 +306,6 @@ final class BookingFormRentalAgreementTest extends WP_Ajax_UnitTestCase
 		);
 
 		$method = new ReflectionMethod(WooCommerceBridge::class, 'create_booking_from_data');
-		$method->setAccessible(true);
 		$booking_id = (int) $method->invoke(null, $data, 999);
 		$this->assertGreaterThan(0, $booking_id);
 

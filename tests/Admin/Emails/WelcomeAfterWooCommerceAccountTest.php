@@ -54,7 +54,6 @@ final class WelcomeAfterWooCommerceAccountTest extends WP_UnitTestCase
     private function sendWelcome( int $booking_id ): void
     {
         $method = new \ReflectionMethod( BookingNotifications::class, 'send_welcome_if_applicable' );
-        $method->setAccessible( true );
         $method->invoke( null, $booking_id );
     }
 

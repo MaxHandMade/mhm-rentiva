@@ -58,7 +58,6 @@ final class PercentInWrittenTextTest extends WP_UnitTestCase
 	private static function call(string $class, string $method, ...$args)
 	{
 		$m = new \ReflectionMethod($class, $method);
-		$m->setAccessible(true);
 
 		return $m->invoke(null, ...$args);
 	}

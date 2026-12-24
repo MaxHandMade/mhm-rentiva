@@ -102,7 +102,6 @@ final class PageLinkTargetsTest extends WP_UnitTestCase
 	private static function login_url_of( string $class ): string
 	{
 		$login = new \ReflectionMethod( $class, 'get_login_url' );
-		$login->setAccessible( true );
 		return (string) $login->invoke( null );
 	}
 

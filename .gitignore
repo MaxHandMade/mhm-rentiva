@@ -353,6 +353,8 @@ bin/*
 !bin/BUILD.md
 # CI: each PHPUnit leg checks that the WordPress it installed is the one it names.
 !bin/check-wp-version.sh
+# Weekly: opens an issue when WordPress.org is ahead of the pinned versions.
+!bin/check-version-pins.sh
 # The .pot recipe. Tracked because the project's "makepot scope must match the
 # committed .pot" rule is unenforceable while the --exclude set lives only in
 # somebody's shell history: there is no way to check what the committed catalog

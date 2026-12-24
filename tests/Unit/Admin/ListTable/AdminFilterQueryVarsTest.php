@@ -123,7 +123,6 @@ final class AdminFilterQueryVarsTest extends WP_UnitTestCase
 
         try {
             $reader = new \ReflectionMethod( $class, $method );
-            $reader->setAccessible( true );
             $result = $reader->invoke( null, $key, 'FALLBACK' );
         } finally {
             restore_error_handler();

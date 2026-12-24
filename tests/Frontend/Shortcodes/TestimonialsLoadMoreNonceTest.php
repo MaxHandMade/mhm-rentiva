@@ -46,7 +46,6 @@ final class TestimonialsLoadMoreNonceTest extends WP_Ajax_UnitTestCase
 	private function nonce_the_page_prints(): string
 	{
 		$method = new ReflectionMethod( Testimonials::class, 'get_localized_data' );
-		$method->setAccessible( true );
 
 		$data = $method->invoke( null );
 

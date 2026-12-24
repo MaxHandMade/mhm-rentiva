@@ -76,7 +76,6 @@ final class PrivacyRegistryTest extends WP_UnitTestCase
 		require_once ABSPATH . 'wp-admin/includes/misc.php';
 		require_once ABSPATH . 'wp-admin/includes/class-wp-privacy-policy-content.php';
 		$store = new \ReflectionProperty(\WP_Privacy_Policy_Content::class, 'policy_content');
-		$store->setAccessible(true);
 		$store->setValue(null, array());
 
 		// Core accepts suggestions only in wp-admin, during or after admin_init.

@@ -45,7 +45,6 @@ final class UnifiedSearchTransferGateTest extends WP_UnitTestCase
     private function template_data(array $atts = array()): array
     {
         $method = new ReflectionMethod(UnifiedSearch::class, 'prepare_template_data');
-        $method->setAccessible(true);
 
         $defaults = array(
             'default_tab'           => 'rental',

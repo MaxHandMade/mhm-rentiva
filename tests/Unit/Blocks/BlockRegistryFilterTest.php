@@ -8,7 +8,6 @@ use WP_UnitTestCase;
 final class BlockRegistryFilterTest extends WP_UnitTestCase {
     private function config(): array {
         $m = new \ReflectionMethod( BlockRegistry::class, 'get_block_config' );
-        $m->setAccessible( true );
         return $m->invoke( null );
     }
     public function test_lite_has_no_pro_blocks_and_no_seam_keys(): void {

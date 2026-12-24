@@ -48,7 +48,6 @@ final class CalendarPriceSuffixOrderTest extends WP_UnitTestCase
 		update_post_meta($vehicle, '_mhmrentiva_price_per_day', '1750');
 
 		$method = new ReflectionMethod(CalendarView::class, 'price_html');
-		$method->setAccessible(true);
 		$html = (string) $method->invoke(null, $vehicle);
 
 		$per_day = strpos($html, 'per day');

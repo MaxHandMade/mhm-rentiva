@@ -127,7 +127,6 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 		$controls = $widget->get_controls();
 		$this->assertArrayHasKey('show_conditions', $controls);
 		$atts = ( new \ReflectionMethod($widget, 'prepare_shortcode_attributes') );
-		$atts->setAccessible(true);
 		$this->assertSame('0', (string) ( $atts->invoke($widget, array( 'show_conditions' => '' ))['show_conditions'] ?? '' ));
 	}
 

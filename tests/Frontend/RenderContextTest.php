@@ -53,7 +53,6 @@ class RenderContextTest extends WP_UnitTestCase
 		$preview = \Elementor\Plugin::$instance->preview;
 		foreach (array( 'post_id', 'is_preview' ) as $prop) {
 			$ref = new \ReflectionProperty($preview, $prop);
-			$ref->setAccessible(true);
 			$ref->setValue($preview, null);
 		}
 	}

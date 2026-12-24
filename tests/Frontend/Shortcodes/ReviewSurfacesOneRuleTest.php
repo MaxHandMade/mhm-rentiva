@@ -91,7 +91,6 @@ final class ReviewSurfacesOneRuleTest extends WP_Ajax_UnitTestCase
 	private function settings_cache(?array $approval): void
 	{
 		$property = new ReflectionProperty(CommentsSettings::class, 'runtime_cache');
-		$property->setAccessible(true);
 		$property->setValue(null, null);
 		if (null !== $approval) {
 			$settings             = CommentsSettings::get_settings();
@@ -106,7 +105,6 @@ final class ReviewSurfacesOneRuleTest extends WP_Ajax_UnitTestCase
 	private function settings_display(array $display): void
 	{
 		$property = new ReflectionProperty(CommentsSettings::class, 'runtime_cache');
-		$property->setAccessible(true);
 		$property->setValue(null, null);
 		$settings            = CommentsSettings::get_settings();
 		$settings['display'] = $display + (array) $settings['display'];

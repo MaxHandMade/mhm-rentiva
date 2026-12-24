@@ -1336,7 +1336,6 @@ final class PricingCalendarMigrationTest extends WP_UnitTestCase
 	private static function reset_settings_defaults_cache(): void
 	{
 		$property = new \ReflectionProperty(SettingsCore::class, 'defaults_cache');
-		$property->setAccessible(true);
 		$property->setValue(null, null);
 	}
 

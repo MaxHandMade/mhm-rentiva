@@ -82,7 +82,6 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 	public function test_cache_key_differs_per_vehicle_slug(): void
 	{
 		$factors = new \ReflectionMethod(VehicleDetails::class, 'cache_request_factors');
-		$factors->setAccessible(true);
 
 		set_query_var('mhmrentiva_vehicle_slug', 'hyundai-tucson');
 		$a = $factors->invoke(null);

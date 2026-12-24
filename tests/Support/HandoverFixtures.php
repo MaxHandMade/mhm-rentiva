@@ -11,8 +11,6 @@ use MHMRentiva\Admin\Booking\Legal\AgreementSeal;
  */
 trait HandoverFixtures
 {
-	// Not a constant: a trait may hold constants only from PHP 8.2, and the
-	// plugin runs on 8.1.
 	private static function agreement_text(): string
 	{
 		return "# Kira sözleşmesi\n\nAraç temiz teslim edilir.";

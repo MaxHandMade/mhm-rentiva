@@ -54,7 +54,6 @@ final class ContactFormAttachmentsTest extends WP_UnitTestCase {
 		);
 
 		$method = new ReflectionMethod( ContactForm::class, 'send_contact_email' );
-		$method->setAccessible( true );
 
 		return (bool) $method->invoke( null, $data, 0 );
 	}

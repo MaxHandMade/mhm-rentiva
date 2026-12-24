@@ -322,7 +322,6 @@ final class PublicSurfaceFacetAndRestDisclosureTest extends WP_Ajax_UnitTestCase
 	private function filter_options(): array
 	{
 		$method = new \ReflectionMethod( SearchResults::class, 'get_filter_options' );
-		$method->setAccessible( true );
 
 		return (array) $method->invoke( null, array() );
 	}
@@ -336,7 +335,6 @@ final class PublicSurfaceFacetAndRestDisclosureTest extends WP_Ajax_UnitTestCase
 			\MHMRentiva\Admin\Frontend\Shortcodes\Testimonials::class,
 			'get_booking_reviews'
 		);
-		$method->setAccessible( true );
 
 		return array_values( (array) $method->invoke( null, array( 'limit' => 10 ) ) );
 	}
@@ -350,7 +348,6 @@ final class PublicSurfaceFacetAndRestDisclosureTest extends WP_Ajax_UnitTestCase
 			\MHMRentiva\Admin\Frontend\Shortcodes\Testimonials::class,
 			'get_vehicle_comments'
 		);
-		$method->setAccessible( true );
 
 		return array_values( (array) $method->invoke( null, array( 'limit' => 10 ) ) );
 	}

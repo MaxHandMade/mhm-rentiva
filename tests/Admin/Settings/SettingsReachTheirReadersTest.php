@@ -86,7 +86,6 @@ final class SettingsReachTheirReadersTest extends WP_UnitTestCase
 	private function reset_comments_cache(): void
 	{
 		$cache = new \ReflectionProperty(CommentsSettings::class, 'runtime_cache');
-		$cache->setAccessible(true);
 		$cache->setValue(null, null);
 	}
 
@@ -260,7 +259,6 @@ final class SettingsReachTheirReadersTest extends WP_UnitTestCase
 		$GLOBALS['wp_scripts'] = new \WP_Scripts();
 		try {
 			$enqueue = new \ReflectionMethod(UnifiedSearch::class, 'enqueue_assets');
-			$enqueue->setAccessible(true);
 			$enqueue->invoke(null, array());
 			$data = (string) wp_scripts()->get_data('mhm-rentiva-unified-search', 'data');
 		} finally {
@@ -276,14 +274,11 @@ final class SettingsReachTheirReadersTest extends WP_UnitTestCase
 		$this->save_tab('vehicle', array( 'mhmrentiva_vehicle_min_rental_days' => '3' ));
 
 		$defaults = new \ReflectionMethod(SearchResults::class, 'get_default_attributes');
-		$defaults->setAccessible(true);
 		$search = new \ReflectionMethod(SearchResults::class, 'perform_search');
-		$search->setAccessible(true);
 
 		// The full parameter shape the shortcode builds from the request, with a
 		// two-day range on top.
 		$from_url = new \ReflectionMethod(SearchResults::class, 'get_search_params_from_url');
-		$from_url->setAccessible(true);
 		$pickup = gmdate('Y-m-d', strtotime('+30 days'));
 		$params = array(
 			'pickup_date' => $pickup,
@@ -327,7 +322,6 @@ final class SettingsReachTheirReadersTest extends WP_UnitTestCase
 	private function support_recipients(): array
 	{
 		$method = new \ReflectionMethod(ContactForm::class, 'get_email_recipients');
-		$method->setAccessible(true);
 		return $method->invoke(null, 'support');
 	}
 
@@ -374,7 +368,6 @@ final class SettingsReachTheirReadersTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('7/24', $form);
 
 		$method = new \ReflectionMethod(ContactForm::class, 'prepare_template_data');
-		$method->setAccessible(true);
 		$view = $method->invoke(null, array( 'type' => 'general', 'show_company_info' => '1' ))['view'];
 		$this->assertSame('We reply within two hours', $view['response_note']);
 		$this->assertSame('Roadside help', $view['sidebar'][1]['note']);
@@ -404,7 +397,6 @@ final class SettingsReachTheirReadersTest extends WP_UnitTestCase
 			}
 		);
 		$cleanup = new \ReflectionMethod(SettingsCore::class, 'strip_pollution_fingerprint');
-		$cleanup->setAccessible(true);
 		$cleanup->invoke(null);
 		$this->assertSame('1', $this->stored['mhmrentiva_contact_consent_enabled']);
 		$this->assertSame('Airport', $this->stored['mhmrentiva_contact_address']);
@@ -474,7 +466,6 @@ final class SettingsReachTheirReadersTest extends WP_UnitTestCase
 		);
 		$this->stored['mhmrentiva_contact_address'] = '1';
 		$cleanup = new \ReflectionMethod(SettingsCore::class, 'strip_pollution_fingerprint');
-		$cleanup->setAccessible(true);
 		$cleanup->invoke(null);
 		$this->assertArrayNotHasKey('mhmrentiva_contact_address', $this->stored, 'Negative control: the cleanup ran.');
 		$this->assertSame(1, $this->stored['mhmrentiva_contact_min_seconds']);

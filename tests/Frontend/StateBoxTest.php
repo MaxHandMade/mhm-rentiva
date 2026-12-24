@@ -89,7 +89,6 @@ final class StateBoxTest extends WP_UnitTestCase
 	public function test_search_with_no_cars_is_a_state_box_that_links_to_all_cars(): void
 	{
 		$m = new \ReflectionMethod(SearchResults::class, 'render_vehicles_list');
-		$m->setAccessible(true);
 		$html = (string) $m->invoke(null, array(), 'grid');
 
 		$this->assert_state_box($html, 'no_results');

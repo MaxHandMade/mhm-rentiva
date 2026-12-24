@@ -241,9 +241,9 @@
     =============================================================================
     PHP COMPATIBILITY
     =============================================================================
-    Plugin header declares "Requires PHP: 8.1" so we test the 8.1+ range.
+    Plugin header declares "Requires PHP: 8.2" so we test the 8.2+ range.
     -->
-	<config name="testVersion" value="8.1-"/>
+	<config name="testVersion" value="8.2-"/>
 	<rule ref="PHPCompatibilityWP"/>
 
 </ruleset>

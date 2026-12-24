@@ -557,7 +557,6 @@ tests_add_filter('muplugins_loaded', function () {
 	// every test. Drop it; the first real read rebuilds it.
 	if (class_exists(\MHMRentiva\Admin\Settings\Core\SettingsCore::class)) {
 		$defaults_cache = new \ReflectionProperty(\MHMRentiva\Admin\Settings\Core\SettingsCore::class, 'defaults_cache');
-		$defaults_cache->setAccessible(true);
 		$defaults_cache->setValue(null, null);
 	}
 

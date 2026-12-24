@@ -101,7 +101,6 @@ final class ShortcodePagesEnqueueGateTest extends WP_UnitTestCase {
 	 */
 	private function reset_shortcode_pages_singleton(): void {
 		$instance = new \ReflectionProperty( ShortcodePages::class, 'instance' );
-		$instance->setAccessible( true );
 		$instance->setValue( null, null );
 	}
 

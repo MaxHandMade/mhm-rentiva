@@ -196,7 +196,6 @@ final class PaymentViewTest extends WP_UnitTestCase
 		// register() runs once per process (static guard); reset it so this
 		// test sees what the plugin wires at bootstrap.
 		$flag = new \ReflectionProperty(\MHMRentiva\Admin\Booking\Meta\BookingMeta::class, 'registered');
-		$flag->setAccessible(true);
 		$flag->setValue(null, false);
 		\MHMRentiva\Admin\Booking\Meta\BookingMeta::register();
 

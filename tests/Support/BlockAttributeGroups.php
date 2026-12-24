@@ -259,7 +259,6 @@ final class BlockAttributeGroups
 	private static function block_config(): array
 	{
 		$method = new ReflectionMethod(BlockRegistry::class, 'get_block_config');
-		$method->setAccessible(true);
 		return (array) $method->invoke(null);
 	}
 }

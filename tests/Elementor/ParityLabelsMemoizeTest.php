@@ -33,7 +33,6 @@ final class ParityLabelsMemoizeTest extends WP_UnitTestCase
 	{
 		foreach ( array( 'cache' => array(), 'filtered' => null ) as $name => $value ) {
 			$property = new ReflectionProperty( ParityLabels::class, $name );
-			$property->setAccessible( true );
 			$property->setValue( null, $value );
 		}
 	}

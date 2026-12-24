@@ -44,8 +44,8 @@ msgstr "https://wpalemi.com/"
 #. translators: %s: detected PHP version number.
 #: mhm-rentiva.php:104
 #, php-format
-msgid "MHM Rentiva plugin requires PHP 8.1 or higher. Your version: %s"
-msgstr "Il plugin MHM Rentiva richiede PHP 8.1 o superiore. La tua versione: %s"
+msgid "MHM Rentiva plugin requires PHP 8.2 or higher. Your version: %s"
+msgstr "Il plugin MHM Rentiva richiede PHP 8.2 o superiore. La tua versione: %s"
 
 #: mhm-rentiva.php:127
 msgid "MHM Rentiva requires the PHP mbstring extension, which is not enabled on this server. Please ask your host to enable it."
@@ -70,8 +70,8 @@ msgid "Database Setup Failed"
 msgstr "Configurazione del database non riuscita"
 
 #: mhm-rentiva.php:578
-msgid "MHM Rentiva plugin requires PHP 8.1 or higher."
-msgstr "Il plugin MHM Rentiva richiede PHP 8.1 o superiore."
+msgid "MHM Rentiva plugin requires PHP 8.2 or higher."
+msgstr "Il plugin MHM Rentiva richiede PHP 8.2 o superiore."
 
 #. translators: %s: Plugin name.
 #: mhm-rentiva.php:587
@@ -12149,7 +12149,7 @@ msgstr "WooCommerce è necessario per i pagamenti e la gestione degli account."
 msgid "PHP Version"
 msgstr "Versione PHP"
 
-#. translators: %s: minimum PHP version, e.g. 8.1.
+#. translators: %s: minimum PHP version, e.g. 8.2.
 #: src/Admin/Setup/SetupWizard.php:1009
 #, php-format
 msgid "Update PHP to %s or higher."

@@ -484,7 +484,6 @@ final class ContactFormSpamTest extends WP_Ajax_UnitTestCase
 	private function process(array $post, ?array $file, ?callable $handler): array
 	{
 		$method = new \ReflectionMethod(ContactForm::class, 'process_submission');
-		$method->setAccessible(true);
 		return $method->invoke(
 			null,
 			$post + array(
@@ -744,7 +743,6 @@ final class ContactFormSpamTest extends WP_Ajax_UnitTestCase
 		$sandbox = $this->sandbox_uploads();
 		$tmp     = $this->fixture($sandbox . '/in', 'pdf');
 		$method  = new \ReflectionMethod(ContactForm::class, 'process_submission');
-		$method->setAccessible(true);
 
 		$called = false;
 		$result = $method->invoke(

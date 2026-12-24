@@ -78,12 +78,45 @@ jobs:
           WP_TESTS_DIR: /tmp/wordpress-tests-lib
         run: composer test
 
+  # testing.yml pins WooCommerce and Elementor; this says when the pins are old.
+  # One issue, opened when a pin is behind and closed when it is not. The job
+  # itself is red only when the check could not run.
+  version-pins:
+    name: Version pins against WordPress.org
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out source code
+        uses: actions/checkout@v7
+
+      - name: Compare the pins, open or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          title="Pinned WooCommerce or Elementor is behind"
+          rc=0
+          out="$(bash bin/check-version-pins.sh 2>&1)" || rc=$?
+          echo "$out"
+          [ "$rc" -le 1 ] || exit "$rc"
+          existing="$(gh issue list --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')"
+          if [ "$rc" -eq 1 ] && [ -z "$existing" ]; then
+            url="$(gh issue create --title "${title}" --body "${out}")"
+            gh issue edit "${url}" --add-assignee "${OWNER}" || true
+          elif [ "$rc" -eq 0 ] && [ -n "$existing" ]; then
+            gh issue close "${existing}" --comment "${out}"
+          fi
+
   # Alarm + clear copied from Rentiva Pro's wp-trunk.yml (Pro #147, 2026-11-19):
   # without them a red scheduled canary only mails whoever last edited the cron
   # line, and Pro #133 sat red for two weeks unnoticed.
   trunk-alarm:
     name: Report a red trunk canary
-    needs: [ phpunit-trunk ]
+    needs: [ phpunit-trunk, version-pins ]
     if: ${{ failure() && github.event_name == 'schedule' }}
     # GitHub-hosted on purpose, like Pro's nightly-alarm: it calls gh (not in the
     # self-hosted image) and must raise the alarm when the dev machine is off.
@@ -102,7 +135,7 @@ jobs:
           title="WordPress trunk canary is red"
           body="The weekly run against WordPress trunk failed: ${RUN_URL}
 
-          Read the run first: if the job never started (it waits up to 24 hours for the self-hosted runner, so a dev machine that was off reads as a failure), just re-run it. Otherwise something in the next WordPress release (or the newest WooCommerce / Elementor) breaks Rentiva Lite's suite. Close this issue once a canary run is green again."
+          Read the run first: if the job never started (it waits up to 24 hours for the self-hosted runner, so a dev machine that was off reads as a failure), just re-run it. If only the version-pins job is red, the check could not read a version from testing.yml or WordPress.org. Otherwise something in the next WordPress release (or the newest WooCommerce / Elementor) breaks Rentiva Lite's suite. Close this issue once a canary run is green again."
           existing="$(gh issue list --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty' || true)"
           if [ -n "${existing}" ]; then
             gh issue comment "${existing}" --body "${body}"
@@ -116,7 +149,7 @@ jobs:
     # 2026-11-19: the alarm opened/commented the issue on red but nothing closed it on green
     # (Pro #95 stayed open three green nights). Self-hosted with curl+jq on purpose: gh is not in
     # the image, and a job on every green night would cost GitHub minutes for nothing.
-    needs: [ phpunit-trunk ]
+    needs: [ phpunit-trunk, version-pins ]
     if: ${{ success() && github.event_name == 'schedule' }}
     runs-on: ${{ vars.MHM_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5

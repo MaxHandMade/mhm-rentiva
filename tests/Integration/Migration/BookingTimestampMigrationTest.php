@@ -66,7 +66,6 @@ final class BookingTimestampMigrationTest extends WP_UnitTestCase
 	private static function new_request(): void
 	{
 		$p = new \ReflectionProperty(DatabaseMigrator::class, 'booking_ts_ran_this_request');
-		$p->setAccessible(true);
 		$p->setValue(null, false);
 	}
 
@@ -116,7 +115,6 @@ final class BookingTimestampMigrationTest extends WP_UnitTestCase
 	private function step(): array
 	{
 		$m = new ReflectionMethod(DatabaseMigrator::class, 'normalise_booking_timestamps_480');
-		$m->setAccessible(true);
 
 		return (array) $m->invoke(null);
 	}

@@ -16,7 +16,6 @@ class MetricCacheManagerTest extends WP_UnitTestCase
         // Reset static flush ledger before each test using Reflection to ensure pristine request environments
         $reflection = new \ReflectionClass(MetricCacheManager::class);
         $property = $reflection->getProperty('flushed');
-        $property->setAccessible(true);
         $property->setValue(null, array());
     }
 

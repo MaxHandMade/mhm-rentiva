@@ -127,7 +127,6 @@ final class ConsentStateTest extends WP_UnitTestCase
 	private function validate_user_access(): array
 	{
 		$method = new \ReflectionMethod(\MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::class, 'validate_user_access');
-		$method->setAccessible(true);
 		return $method->invoke(null);
 	}
 }
