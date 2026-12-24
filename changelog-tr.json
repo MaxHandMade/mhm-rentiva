@@ -1,5 +1,23 @@
 [
   {
+    "version": "6.7.1",
+    "date": "2026-12-24",
+    "type": "patch",
+    "title": "WooCommerce 11.4'e hazır ve seçildiği gibi sıralanan araç listeleri",
+    "summary": "6.7.1, WooCommerce 11.4 ile ender görülen bir ödeme sorununu ve araç listesi, ızgara ve öne çıkan araçların sıralamasını düzeltir. MHM Rentiva artık PHP 8.2 veya üstünü gerektirir. Güncellemede veritabanı adımı çalışmaz. MHM Rentiva Pro için güncelleme gerekmez: Pro 6.9.0 bu sürümle çalışır.",
+    "changes": [
+      "Değişti: en düşük PHP sürümü 8.2 (önceden 8.1'di; 8.1 2025 sonundan beri güvenlik güncellemesi almıyor). PHP 8.1 kullanan bir sunucuda WordPress bu güncellemeyi gösterir ama kurmaz, site mevcut sürümünde kalır. MHM Rentiva PHP 8.2, 8.3, 8.4 ve 8.5'te sınanır.",
+      "Düzeltildi: WooCommerce 11.4 ile ödemeyi yeniden deneyen müşteri, hiçbir şey ödenmeden ve rezervasyon oluşmadan \"sipariş alındı\" sayfasına düşebiliyordu. Bunun için siparişin ödeme sağlayıcısına bir kez ulaşmış, sonra reddedilen ikinci denemede rezervasyonunu kaybetmiş olması gerekiyordu.",
+      "Düzeltildi: araç listesinde \"En yeni\" sıralaması en eski aracı başa koyuyordu.",
+      "Düzeltildi: puana göre sıralama, yorumu olmayan bütün araçları listeden çıkarıyor ve 4,8 ile 4,1'i eşit sayıyordu. Yorumu olmayan araçlar artık listede kalır ve 0 sayılır.",
+      "Düzeltildi: öne çıkan araçlar hep tarih sırasıyla geliyordu; artık seçilen sıraya uyar: fiyat, puan, popülerlik ya da en yeni. Fiyatı ya da puanı değişen araç, önbellek beklenmeden yerini alır.",
+      "Düzeltildi: öne çıkanlara göre sıralama yavaştı: 14 araçta yaklaşık üç saniye, şimdi saniyenin onda birinden az.",
+      "Değişti: bazı Türkçe terimler ve rezervasyon özetindeki \"Değiştir\" bağlantısının İspanyolca metni.",
+      "WooCommerce 11.4 ve Elementor 4.4 ile sınandı.",
+      "Geliştiriciler: araç listesi puana ya da öne çıkanlara göre sıralandığında mhmrentiva_vehicle_query_args sırayı post__in olarak alır. Orada eklenen post__not_in yine hariç tutar; post__in'i değiştirmek sırayı da değiştirir."
+    ]
+  },
+  {
     "version": "6.7.0",
     "date": "2026-12-23",
     "type": "minor",

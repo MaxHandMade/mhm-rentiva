@@ -152,6 +152,45 @@ final class PaymentRecoveryRetryTest extends WP_UnitTestCase
 		$this->assertFalse($payable, 'The order-pay form stays closed in a request that also ran the checkout.');
 	}
 
+	/**
+	 * WC_Form_Handler::checkout_action() runs on any URL that posts the checkout
+	 * button. When validation fails the page still renders, so the same request
+	 * could show the order-pay form, or a gateway's receipt page, of an order
+	 * without a booking.
+	 */
+	public function test_a_page_rendered_after_a_failed_checkout_post_offers_no_payment(): void
+	{
+		$order = $this->pending_order($this->vehicle('Fiat Egea'));
+
+		do_action('woocommerce_checkout_process');
+		$this->assertTrue($order->needs_payment(), 'The checkout itself runs on wp_loaded, before `wp`.');
+
+		do_action('wp', $GLOBALS['wp']);
+		$this->assertFalse($order->needs_payment(), 'The page of that request takes no money.');
+	}
+
+	/**
+	 * The button posts to `?wc-ajax=checkout`, which WooCommerce answers on
+	 * template_redirect, after `wp`. Inside `wp` the order-pay form stays closed
+	 * there too: `wc-ajax` can be added to any URL.
+	 */
+	public function test_the_ajax_checkout_stays_open_after_wp_but_not_inside_it(): void
+	{
+		$order  = $this->pending_order($this->vehicle('Fiat Egea'));
+		$inside = null;
+		$ask    = static function () use ($order, &$inside): void {
+			$inside = $order->needs_payment();
+		};
+		add_filter('wp_doing_ajax', '__return_true');
+		add_action('wp', $ask, 20);
+
+		do_action('woocommerce_checkout_process');
+		do_action('wp', $GLOBALS['wp']);
+
+		$this->assertFalse($inside);
+		$this->assertTrue($order->needs_payment());
+	}
+
 	public function test_an_order_the_gateway_moved_on_is_still_recognised(): void
 	{
 		$vehicle_id = $this->vehicle('Fiat Egea');

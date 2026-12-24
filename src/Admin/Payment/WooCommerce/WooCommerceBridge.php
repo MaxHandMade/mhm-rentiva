@@ -2500,9 +2500,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * WooCommerce 11.4 asks this list earlier, whether the order of a repeated
 	 * submit is already past payment (PaymentRecovery::order_moved_past_payment());
 	 * with nothing payable, an unpaid `pending` order would count as placed and
-	 * the customer would land on "order received" without a booking. Closed
-	 * again inside `wp`, where WC_Form_Handler::pay_action() runs: a checkout
-	 * request that ended without an order must not open the order-pay form.
+	 * the customer would land on "order received" without a booking.
+	 * classic_checkout_is_running() says when that opening ends.
 	 *
 	 * An order with a booking stays payable here: whether that booking still
 	 * holds its dates is asked where the payment starts (claim_before_pay(),
@@ -2526,11 +2525,28 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		if ($order->has_status(wc_get_is_paid_statuses())) {
 			return $statuses;
 		}
-		if (array() === self::pending_booking_snapshots($order) || \WC()->is_store_api_request() || ( did_action('woocommerce_checkout_process') && ! doing_action('wp') )) {
+		if (array() === self::pending_booking_snapshots($order) || \WC()->is_store_api_request() || self::classic_checkout_is_running()) {
 			return $statuses;
 		}
 
 		return array();
+	}
+
+	/**
+	 * Whether the request is still inside the classic checkout.
+	 *
+	 * WC_Form_Handler::checkout_action() runs on wp_loaded, on any URL that posts
+	 * the checkout button, and the page renders after a refusal: from `wp` on,
+	 * that request may show the order-pay form or a gateway's receipt page. The
+	 * AJAX checkout runs on template_redirect, after `wp`, and ends there. Inside
+	 * `wp` neither runs, only WC_Form_Handler::pay_action(), and anyone can add
+	 * `wc-ajax` to its URL.
+	 */
+	private static function classic_checkout_is_running(): bool
+	{
+		return did_action('woocommerce_checkout_process') > 0
+			&& ! doing_action('wp')
+			&& ( ! did_action('wp') || wp_doing_ajax() );
 	}
 
 	/**
