@@ -391,11 +391,11 @@ final class VehicleQueryShapeTest extends WP_UnitTestCase
 			}
 			return $query;
 		};
-		update_post_meta($id, '_mhmrentiva_price_per_day', '100');
+		update_post_meta($id, '_mhmrentiva_color', 'Red');
 		add_filter('query', $capture);
 		$this->featured_ids();
 		remove_filter('query', $capture);
 
-		$this->assertSame(array(), $sql, 'A price change leaves the list alone.');
+		$this->assertSame(array(), $sql, 'A key that neither lists nor sorts a vehicle leaves the list alone.');
 	}
 }

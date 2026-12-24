@@ -14682,7 +14682,7 @@ msgstr "Recogida y devolución: %s"
 
 #: templates/partials/selected-vehicle-summary.php:84 templates/partials/selected-vehicle-summary.php:86 templates/shortcodes/search-results.php:155
 msgid "Change"
-msgstr "Cambio"
+msgstr "Cambiar"
 
 #. translators: %s: average vehicle rating.
 #: templates/partials/vehicle-card.php:171

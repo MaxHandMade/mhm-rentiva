@@ -107,7 +107,7 @@ class VehiclesGrid extends AbstractShortcode {
 					'order'   => strtoupper( $atts['sort_order'] ?? 'asc' ),
 				),
 				'popularity'   => array(
-					'orderby' => 'comment_count',
+					'orderby' => 'popularity',
 					'order'   => 'DESC',
 				),
 				'rating'       => array(
@@ -274,6 +274,7 @@ class VehiclesGrid extends AbstractShortcode {
 
 		$args     = \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::restrict_query_to_service($args, 'rental');
 		$args     = apply_filters('mhmrentiva_vehicle_query_args', $args, 'vehicles_grid', array(), $atts);
+		$args     = RatingSortHelper::apply_exclusions($args);
 		$posts    = get_posts(\MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::prefilter_service_clause($args));
 		$vehicles = array();
 

@@ -103,7 +103,7 @@ MHM Rentiva is a comprehensive WordPress plugin designed for vehicle rental busi
 
 - **Car Rental Companies**: Manage fleet, bookings, and customer relationships
 - **Motorcycle Rentals**: Track availability and process payments
-- **Multi-location Rentals**: Pickup and return locations come with Rentiva Pro
+- **Multi-location Rentals**: Pickup and return locations come with MHM Rentiva Pro
 - **Global Businesses**: Ships translated into 6 languages (Turkish, German, Spanish, French, Italian, Brazilian Portuguese), translation-ready for any other, with 47 currencies
 
 ---
@@ -401,7 +401,7 @@ All 16 blocks delegate to their shortcode renderer via `do_shortcode()` (Render 
 **Complete Widget Suite (17 Widgets):**
 
 **Vehicle Widgets (10):**
-- **Unified Search Widget**: Vehicle search with date and category filters (locations with Rentiva Pro)
+- **Unified Search Widget**: Vehicle search with date and category filters (locations with MHM Rentiva Pro)
 - **Vehicle Card Widget**: Single vehicle display with customizable layout
 - **Vehicles Grid Widget**: Responsive grid view of vehicles with advanced query options
 - **Vehicles List Widget**: List view of vehicles with details
@@ -659,7 +659,7 @@ The plugin registers **16 shortcodes** across booking, account and supporting su
 - `[rentiva_featured_vehicles]` — Featured vehicles (Swiper slider / grid).
 - `[rentiva_vehicle_details]` — Single-vehicle detail page with gallery and booking CTA.
 - `[rentiva_search_results]` — Active search results page renderer.
-- `[rentiva_unified_search]` — Search box with date and category filters (locations with Rentiva Pro).
+- `[rentiva_unified_search]` — Search box with date and category filters (locations with MHM Rentiva Pro).
 - `[rentiva_availability_calendar]` — Visual availability calendar.
 - `[rentiva_vehicle_comparison]` — Side-by-side vehicle comparison.
 
@@ -698,7 +698,7 @@ The availability endpoints are limited per IP by `RateLimiter` — 60 requests p
 
 None of these needs a login. The two availability routes require a valid `X-WP-Nonce`; `blocked-dates` needs none.
 
-The remaining routes under this namespace back the admin screens (dashboard, pricing calendar, customers, contact messages, shortcode pages, about) and require an administrator-level capability (`manage_options`; customers: `edit_users` / `delete_users`). Rentiva Pro adds its own routes (locations, vendor and customer-account features).
+The remaining routes under this namespace back the admin screens (dashboard, pricing calendar, customers, contact messages, shortcode pages, about) and require an administrator-level capability (`manage_options`; customers: `edit_users` / `delete_users`). MHM Rentiva Pro adds its own routes (locations, vendor and customer-account features).
 
 ---
 

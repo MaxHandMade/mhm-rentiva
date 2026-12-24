@@ -251,6 +251,7 @@ final class VehiclesList extends AbstractShortcode {
 		// the grid, featured and search-results queries.
 		$args     = \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::restrict_query_to_service($args, 'rental');
 		$args     = apply_filters('mhmrentiva_vehicle_query_args', $args, 'vehicles_list', array(), $atts);
+		$args     = RatingSortHelper::apply_exclusions($args);
 		$posts    = get_posts(\MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::prefilter_service_clause($args));
 		$post_ids = wp_list_pluck($posts, 'ID');
 
