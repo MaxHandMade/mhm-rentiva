@@ -39,7 +39,6 @@ final class SetupWizardMarkupTest extends WP_UnitTestCase
 	private function render(string $method, ...$args): string
 	{
 		$reflection = new \ReflectionMethod(SetupWizard::class, $method);
-		$reflection->setAccessible(true);
 		ob_start();
 		$result = $reflection->invoke(null, ...$args);
 		$out    = (string) ob_get_clean();
@@ -50,7 +49,6 @@ final class SetupWizardMarkupTest extends WP_UnitTestCase
 	private function steps(): array
 	{
 		$reflection = new \ReflectionMethod(SetupWizard::class, 'get_steps');
-		$reflection->setAccessible(true);
 		return (array) $reflection->invoke(null);
 	}
 

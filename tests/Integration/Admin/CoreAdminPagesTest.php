@@ -124,7 +124,6 @@ final class CoreAdminPagesTest extends WP_UnitTestCase
 		update_post_meta($normal_id, MetaKeys::VEHICLE_STATUS, 'active');
 
 		$defaults = new \ReflectionMethod(FeaturedVehicles::class, 'get_default_attributes');
-		$defaults->setAccessible(true);
 		$atts            = $defaults->invoke(null);
 		$atts['limit']   = '10';
 		$atts['ids']     = '';
@@ -132,7 +131,6 @@ final class CoreAdminPagesTest extends WP_UnitTestCase
 		$atts['order']   = 'DESC';
 
 		$prepare = new \ReflectionMethod(FeaturedVehicles::class, 'prepare_template_data');
-		$prepare->setAccessible(true);
 		$data = $prepare->invoke(null, $atts);
 
 		$ids = array_map(
@@ -152,7 +150,6 @@ final class CoreAdminPagesTest extends WP_UnitTestCase
 		// Parity is now enforced via canonical attribute contract: block defaults
 		// must expose the same sortBy/sortOrder/limit keys as shortcode attributes.
 		$sc_defaults = (new \ReflectionMethod(FeaturedVehicles::class, 'get_default_attributes'));
-		$sc_defaults->setAccessible(true);
 		$shortcode_keys = array_keys((array) $sc_defaults->invoke(null));
 
 		// Canonical block attribute parity check: orderby, order and limit must be present in shortcode contract.
@@ -263,7 +260,6 @@ final class CoreAdminPagesTest extends WP_UnitTestCase
 	private function get_setup_wizard_steps(): array
 	{
 		$method = new \ReflectionMethod(SetupWizard::class, 'get_steps');
-		$method->setAccessible(true);
 
 		return (array) $method->invoke(null);
 	}
@@ -273,7 +269,6 @@ final class CoreAdminPagesTest extends WP_UnitTestCase
 		wp_set_current_user(self::factory()->user->create(array( 'role' => 'administrator' )));
 
 		$method = new \ReflectionMethod(SetupWizard::class, 'render_step_' . $step);
-		$method->setAccessible(true);
 
 		ob_start();
 		$method->invoke(null);

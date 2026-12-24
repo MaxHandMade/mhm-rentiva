@@ -182,7 +182,6 @@ final class UserWritesKeepBackslashTest extends WP_Ajax_UnitTestCase
 			'customer_address'               => self::ADDRESS,
 		));
 		$method = new \ReflectionMethod(CustomersPage::class, 'render_customer_edit');
-		$method->setAccessible(true);
 		ob_start();
 		$method->invoke(new CustomersPage());
 		ob_end_clean();

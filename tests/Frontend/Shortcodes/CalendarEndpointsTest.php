@@ -401,7 +401,6 @@ final class CalendarEndpointsTest extends WP_Ajax_UnitTestCase
 	public function test_localized_data_is_what_the_script_needs(): void
 	{
 		$method = new \ReflectionMethod(AvailabilityCalendar::class, 'get_localized_data');
-		$method->setAccessible(true);
 		$data = $method->invoke(null);
 
 		$this->assertNotFalse(wp_verify_nonce($data['nonce'], 'mhmrentiva_availability_nonce'));

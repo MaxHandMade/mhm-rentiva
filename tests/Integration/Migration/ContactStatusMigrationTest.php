@@ -31,7 +31,6 @@ final class ContactStatusMigrationTest extends WP_UnitTestCase
 	private function step(): void
 	{
 		$m = new ReflectionMethod(DatabaseMigrator::class, 'migrate_contact_status_440');
-		$m->setAccessible(true);
 		$m->invoke(null);
 	}
 

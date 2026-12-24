@@ -16,7 +16,7 @@
 
 ![Version](https://img.shields.io/badge/version-6.7.0-blue.svg)
 ![WordPress](https://img.shields.io/badge/WordPress-7.0%2B-blue.svg)
-![PHP](https://img.shields.io/badge/PHP-8.1%2B-purple.svg)
+![PHP](https://img.shields.io/badge/PHP-8.2%2B-purple.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0%2B-green.svg)
 
 **Vehicle rental management for WordPress.** Manage your fleet, availability, bookings and customers from the WordPress admin; WooCommerce handles frontend payments, so your existing gateways keep working. Built with WordPress best practices, fully internationalized, and ready for global markets.
@@ -457,7 +457,7 @@ All 16 blocks delegate to their shortcode renderer via `do_shortcode()` (Render 
 
 **Automated Test Suite:**
 - **PHPUnit**: 8,159 tests / 43,871 assertions (v6.7.0)
-- **CI Matrix**: 13 checks on ubuntu-latest. PHPCS, PHPStan and Plugin Check run on PHP 8.2. PHPUnit runs on PHP 8.1, 8.2, 8.3 and 8.4 with the latest WordPress, plus a PHP 8.1 row on WordPress 7.0.8, the minimum the plugin requires; each PHPUnit row runs as a single-site job and as a separate multisite job
+- **CI Matrix**: 13 checks on ubuntu-latest. PHPCS, PHPStan and Plugin Check run on PHP 8.3. PHPUnit runs on PHP 8.2, 8.3, 8.4 and 8.5 with the latest WordPress and WooCommerce 11.4, plus a row on the oldest supported versions: PHP 8.2, WordPress 7.0 and WooCommerce 11.1; each PHPUnit row runs as a single-site job and as a separate multisite job
 - **PHPCS**: WordPress Coding Standards via a custom ruleset (43 documented exclusions), 0 errors
 - **Documented Baseline**: 0 failures; skipped tests: 29 (single site), 11 (whole suite as multisite) — v6.7.0 CI measurement
 
@@ -739,7 +739,7 @@ mhm-rentiva/
 
 ### WordPress & PHP
 - **WordPress**: 7.0 minimum (Tested up to 7.2)
-- **PHP**: 8.1 minimum (8.2+ recommended)
+- **PHP**: 8.2 minimum (8.3+ recommended)
 - **Memory Limit**: 128MB minimum (256MB recommended)
 
 ### Required Extensions

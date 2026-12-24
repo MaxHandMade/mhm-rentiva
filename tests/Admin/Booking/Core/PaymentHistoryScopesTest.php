@@ -113,7 +113,6 @@ final class PaymentHistoryScopesTest extends WP_Ajax_UnitTestCase
 		$id = $this->booking('pending', 'deposit', 500);
 		wp_set_current_user(0); // cron
 		$cancel = new \ReflectionMethod(\MHMRentiva\Admin\PostTypes\Maintenance\AutoCancel::class, 'cancel_booking_with_orders');
-		$cancel->setAccessible(true);
 		$cancel->invoke(null, $id, 'payment deadline passed');
 
 		$rows = $this->rows($id);

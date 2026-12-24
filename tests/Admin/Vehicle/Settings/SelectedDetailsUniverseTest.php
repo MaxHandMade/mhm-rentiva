@@ -120,7 +120,6 @@ final class SelectedDetailsUniverseTest extends WP_UnitTestCase
             \MHMRentiva\Admin\Vehicle\Meta\VehicleMeta::class,
             'build_available_fields'
         );
-        $build->setAccessible(true);
 
         $available = $build->invoke(
             null,
@@ -172,7 +171,6 @@ final class SelectedDetailsUniverseTest extends WP_UnitTestCase
             \MHMRentiva\Admin\Vehicle\Meta\VehicleMeta::class,
             'build_available_fields'
         );
-        $build->setAccessible(true);
 
         $available = $build->invoke(
             null,

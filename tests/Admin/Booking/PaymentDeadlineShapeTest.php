@@ -108,7 +108,6 @@ final class PaymentDeadlineShapeTest extends WP_UnitTestCase
 		);
 
 		foreach ( $writers as $name => $method ) {
-			$method->setAccessible( true );
 			$before = time();
 			$value  = 'form' === $name ? $method->invoke( null, 'woocommerce' ) : $method->invoke( null );
 			$this->assertLessThanOrEqual(
@@ -130,7 +129,6 @@ final class PaymentDeadlineShapeTest extends WP_UnitTestCase
 		update_option( 'mhmrentiva_settings', array( 'mhmrentiva_booking_payment_deadline_minutes' => 30 ) );
 
 		$method = new \ReflectionMethod( WooCommerceBridge::class, 'get_payment_deadline' );
-		$method->setAccessible( true );
 		$before = time();
 		$value  = (string) $method->invoke( null, '' );
 

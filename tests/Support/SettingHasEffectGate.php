@@ -201,7 +201,6 @@ SettingHasEffectTest: data-dependent rows not rendered here (" . count($unavaila
 		$blocks = $this->gate_blocks();
 		if (null === $blocks) {
 			$ref = new \ReflectionMethod(\MHMRentiva\Blocks\BlockRegistry::class, 'get_block_config');
-			$ref->setAccessible(true);
 			$blocks = (array) $ref->invoke(null);
 		}
 		$missing = array();

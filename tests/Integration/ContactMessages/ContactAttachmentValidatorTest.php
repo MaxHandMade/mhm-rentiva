@@ -79,7 +79,6 @@ final class ContactAttachmentValidatorTest extends WP_UnitTestCase
 	public function test_doc_requires_the_ole_signature(): void
 	{
 		$m = new \ReflectionMethod(ContactAttachmentValidator::class, 'bytes_match');
-		$m->setAccessible(true);
 		$this->assertTrue($m->invoke(null, $this->fixture($this->dir, 'doc_magic'), 'doc', 'application/msword'));
 		$this->assertFalse($m->invoke(null, $this->fixture($this->dir, 'pdf'), 'doc', 'application/msword'));
 	}

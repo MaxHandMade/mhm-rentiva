@@ -13,6 +13,14 @@ concurrency:
 permissions:
   contents: read
 
+# The versions the suite runs against, in one place. Weekly, wp-trunk.yml runs
+# bin/check-version-pins.sh and opens an issue when WordPress.org is ahead of
+# the WooCommerce pin: until 2026-12-24 the pin sat on 11.0.1 for three minor
+# releases and nothing said so.
+env:
+  WC_VERSION: '11.4.1'
+  ELEMENTOR_VERSION: '4.4.4'
+
 jobs:
   phpcs:
     name: Run PHPCS
@@ -31,7 +39,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.3'
           tools: composer:v2
           coverage: none
 
@@ -63,7 +71,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.3'
           tools: composer:v2
           coverage: none
 
@@ -434,19 +442,16 @@ jobs:
       # measure" is worse than no step: it reads like coverage.
 
   # The suite runs on every PHP version the plugin claims to support, not only
-  # the one a developer happens to use. Until 2026-09-21 this job ran on 8.2
-  # alone: "Requires PHP: 8.1" was never executed anywhere, and neither was 8.3
-  # -- the version five of six production sites run (Hostinger, measured
-  # 2026-09-21) -- nor 8.4. The static jobs above stay on a single version:
-  # PHPStan has no phpVersion pin and analyses against the runtime, so moving
-  # them is a separate change with its own findings.
+  # the one a developer happens to use. The static jobs above run on one, 8.3,
+  # which is also what the dev site runs: PHPStan has no phpVersion pin and
+  # analyses against the runtime.
   #
   # ubuntu-latest moved to 26.04 (actions/runner-images#14748); the move was
   # measured for every job on 2026-09-21 (run 35654336481). A separate
-  # ubuntu-26.04 canary row on 8.1 stood here until ubuntu-latest resolved to
+  # ubuntu-26.04 canary row stood here until ubuntu-latest resolved to
   # it -- measured 2026-11-10: the main run 42746457322 logs "Image:
   # ubuntu-26.04" on an ubuntu-latest job -- and was then removed as a
-  # duplicate of the 8.1 row.
+  # duplicate.
   phpunit:
     # 2026-11-19: tek site ve Multisite turları AYRI işler (önce aynı işte art arda ~6+6 dk koşuyordu).
     # Tek site işinin adı DEĞİŞMEDİ (main ruleset'inin zorunlu kontrolleri bu adları bekler); Multisite
@@ -458,29 +463,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: [ '8.1', '8.2', '8.3', '8.4' ]
+        php: [ '8.2', '8.3', '8.4', '8.5' ]
         os: [ ubuntu-latest ]
         # An axis of its own so the floor row below is a NEW combination; as a
-        # key only in `include` it would merge into the existing 8.1 row and
+        # key only in `include` it would merge into the existing 8.2 row and
         # replace its `latest` run.
         wp: [ latest ]
         mode: [ single, multisite ]
         include:
-          # The floor the plugin promises: readme `Requires at least: 7.0` and
-          # `Requires PHP: 8.1`. The pinned WooCommerce (11.0.1, needs 6.9) and
-          # Elementor (4.3.5, needs 6.8) install here as they are. The floor was
-          # 6.7 until 2026-11-04: measured on 6.7.11 / 6.9.11 the suite was red
-          # (61 / 56), on 7.0.8 green after one real fix, and the current
-          # WooCommerce (11.2) itself needs 7.0 -- the user raised it. Move this
-          # row with the readme floor; `wc` / `elementor` keys pin older
-          # releases when a floor ever needs them.
-          - php: '8.1'
+          # The floor: readme `Requires at least: 7.0` and `Requires PHP: 8.2`,
+          # with the oldest WooCommerce tested, 11.1. The current one cannot stand
+          # here: 11.4 needs WordPress 7.1. Move this row with the readme floor.
+          - php: '8.2'
             os: ubuntu-latest
             wp: '7.0.8'
+            wc: '11.1.3'
             mode: single
-          - php: '8.1'
+          - php: '8.2'
             os: ubuntu-latest
             wp: '7.0.8'
+            wc: '11.1.3'
             mode: multisite
 
     services:
@@ -589,18 +591,18 @@ jobs:
       # WooCommerce is not part of the WordPress test suite, and without it 26
       # source files take their "WooCommerce absent" branch -- which is how the
       # refund and checkout paths went unmeasured until 2026-08-18. The version
-      # is pinned to the one the dev site runs so CI and a developer's machine
-      # answer the same question; WooCommerceTestEnvironmentTest fails loudly if
-      # this step is ever dropped or the download silently produces nothing.
+      # is pinned (WC_VERSION at the top) so a red run is ours, not upstream's;
+      # WooCommerceTestEnvironmentTest fails loudly if this step is ever dropped
+      # or the download silently produces nothing.
       - name: Install WooCommerce into the test tree
         run: |
           set -euo pipefail
           mkdir -p /tmp/wordpress/wp-content/plugins
           curl -sSL --fail -o /tmp/woocommerce.zip \
-            https://downloads.wordpress.org/plugin/woocommerce.${{ matrix.wc || '11.0.1' }}.zip
+            https://downloads.wordpress.org/plugin/woocommerce.${{ matrix.wc || env.WC_VERSION }}.zip
           unzip -q /tmp/woocommerce.zip -d /tmp/wordpress/wp-content/plugins
           test -f /tmp/wordpress/wp-content/plugins/woocommerce/woocommerce.php
-          grep -q "^ \* Version: ${{ matrix.wc || '11.0.1' }}\$" /tmp/wordpress/wp-content/plugins/woocommerce/woocommerce.php
+          grep -q "^ \* Version: ${{ matrix.wc || env.WC_VERSION }}\$" /tmp/wordpress/wp-content/plugins/woocommerce/woocommerce.php
 
       # The Elementor widget bridge is only measurable against real Elementor
       # widgets. Pinned to the dev site's version; ElementorTestEnvironmentTest
@@ -610,16 +612,16 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/wordpress/wp-content/plugins
           curl -sSL --fail -o /tmp/elementor.zip \
-            https://downloads.wordpress.org/plugin/elementor.${{ matrix.elementor || '4.3.5' }}.zip
+            https://downloads.wordpress.org/plugin/elementor.${{ matrix.elementor || env.ELEMENTOR_VERSION }}.zip
           unzip -q /tmp/elementor.zip -d /tmp/wordpress/wp-content/plugins
           test -f /tmp/wordpress/wp-content/plugins/elementor/elementor.php
-          grep -q "define( 'ELEMENTOR_VERSION', '${{ matrix.elementor || '4.3.5' }}' );" /tmp/wordpress/wp-content/plugins/elementor/elementor.php
+          grep -q "define( 'ELEMENTOR_VERSION', '${{ matrix.elementor || env.ELEMENTOR_VERSION }}' );" /tmp/wordpress/wp-content/plugins/elementor/elementor.php
 
       - name: Run PHPUnit
         if: ${{ matrix.mode == 'single' }}
         env:
           WP_TESTS_DIR: /tmp/wordpress-tests-lib
-          MHMRENTIVA_TEST_ELEMENTOR_VERSION: ${{ matrix.elementor || '4.3.5' }}
+          MHMRENTIVA_TEST_ELEMENTOR_VERSION: ${{ matrix.elementor || env.ELEMENTOR_VERSION }}
         run: composer test
 
       # G-E runs in this job because it needs a WordPress CORE TREE to read --
@@ -742,7 +744,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.3'
           extensions: mysqli
           tools: composer:v2
           coverage: none

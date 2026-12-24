@@ -92,7 +92,6 @@ final class CreateBookingFromDataBeforeBookingCreationHookTest extends WP_UnitTe
 	private function invoke_create_booking_from_data(array $booking_data, int $order_id): ?int
 	{
 		$method = new ReflectionMethod(WooCommerceBridge::class, 'create_booking_from_data');
-		$method->setAccessible(true);
 
 		return $method->invoke(null, $booking_data, $order_id);
 	}

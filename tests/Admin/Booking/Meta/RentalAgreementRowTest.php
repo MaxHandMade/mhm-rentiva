@@ -107,7 +107,6 @@ final class RentalAgreementRowTest extends WP_UnitTestCase
         ));
 
         $method = new \ReflectionMethod(\MHMRentiva\Admin\Privacy\BookingExporter::class, 'fields');
-        $method->setAccessible(true);
         $names = array_column($method->invoke(null, $id), 'value', 'name');
 
         $this->assertArrayHasKey('Rental agreement accepted', $names);

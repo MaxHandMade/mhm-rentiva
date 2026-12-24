@@ -355,7 +355,6 @@ final class DepositResolverTest extends WP_UnitTestCase
 	private function reset_field_map(): void
 	{
 		$ref = new \ReflectionProperty(VehicleFeatureHelper::class, 'fields_map_cache');
-		$ref->setAccessible(true);
 		$ref->setValue(null, null);
 	}
 }

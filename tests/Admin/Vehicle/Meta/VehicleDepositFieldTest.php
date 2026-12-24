@@ -72,7 +72,6 @@ final class VehicleDepositFieldTest extends WP_UnitTestCase
 	public function test_meta_box_sanitizer_normalises_the_field(string $posted, string $stored): void
 	{
 		$method = new ReflectionMethod(VehicleMeta::class, 'sanitize_field');
-		$method->setAccessible(true);
 
 		$this->assertSame($stored, (string) $method->invoke(null, 'mhmrentiva_deposit', $posted));
 	}
@@ -170,7 +169,6 @@ final class VehicleDepositFieldTest extends WP_UnitTestCase
 	private function template_data(): array
 	{
 		$method = new ReflectionMethod(VehicleMeta::class, 'prepare_template_data');
-		$method->setAccessible(true);
 
 		return $method->invoke(null, get_post($this->vehicle_id));
 	}

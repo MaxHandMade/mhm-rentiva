@@ -42,7 +42,6 @@ final class ElementorWidgetFilterTest extends WP_UnitTestCase {
 	/** @return string[] */
 	private function widget_classes(): array {
 		$m = new ReflectionMethod( ElementorIntegration::class, 'get_widget_classes' );
-		$m->setAccessible( true );
 		return (array) $m->invoke( null );
 	}
 

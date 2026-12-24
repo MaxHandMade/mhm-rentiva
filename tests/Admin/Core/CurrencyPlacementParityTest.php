@@ -263,7 +263,6 @@ final class CurrencyPlacementParityTest extends WP_UnitTestCase
     private static function callPrivate(string $class, string $method, float $amount): string
     {
         $reflection = new \ReflectionMethod($class, $method);
-        $reflection->setAccessible(true);
 
         return (string) $reflection->invoke(null, $amount);
     }

@@ -171,7 +171,6 @@ class CompareAjaxTest extends WP_Ajax_UnitTestCase {
 		unset( $_COOKIE['mhmrentiva_compare'] );
 
 		$cached_list = new \ReflectionProperty( CompareService::class, 'cached_list' );
-		$cached_list->setAccessible( true );
 		$cached_list->setValue( null );
 	}
 

@@ -26,7 +26,6 @@ final class SetupWizardPagesUrlTest extends WP_UnitTestCase
 	private function call(string $method, ...$args)
 	{
 		$reflection = new \ReflectionMethod(SetupWizard::class, $method);
-		$reflection->setAccessible(true);
 		return $reflection->invoke(null, ...$args);
 	}
 

@@ -50,7 +50,6 @@ final class SetupWizardFrontendStepTest extends WP_UnitTestCase
 	private function render(string $method): string
 	{
 		$reflection = new \ReflectionMethod(SetupWizard::class, $method);
-		$reflection->setAccessible(true);
 		ob_start();
 		$reflection->invoke(null);
 		return (string) ob_get_clean();

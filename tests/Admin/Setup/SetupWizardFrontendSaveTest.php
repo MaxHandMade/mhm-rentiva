@@ -207,7 +207,6 @@ final class SetupWizardFrontendSaveTest extends WP_UnitTestCase
 	public function test_frontend_step_completion_reads_saved_flag_or_completed_wizard(): void
 	{
 		$method = new \ReflectionMethod(SetupWizard::class, 'is_step_completed');
-		$method->setAccessible(true);
 
 		$this->assertFalse($method->invoke(null, 'frontend'));
 

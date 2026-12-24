@@ -147,7 +147,6 @@ final class TransferSwitchExtendsDeadlineTest extends WP_UnitTestCase
 		$revived = array();
 
 		$method = new ReflectionMethod(WooCommerceBridge::class, 'claim_booking');
-		$method->setAccessible(true);
 		$order->set_payment_method('bacs');
 		$args = array( $booking_id, true, &$revived, $order );
 		$this->assertSame('', $method->invokeArgs(null, $args));
@@ -177,7 +176,6 @@ final class TransferSwitchExtendsDeadlineTest extends WP_UnitTestCase
 		$this->assertTrue($revived[0]['extension']);
 
 		$undo = new ReflectionMethod(WooCommerceBridge::class, 'undo_revivals');
-		$undo->setAccessible(true);
 		$undo->invoke(null, $revived);
 
 		$this->assertSame($kept_deadline, get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true));
@@ -197,7 +195,6 @@ final class TransferSwitchExtendsDeadlineTest extends WP_UnitTestCase
 		$this->assertFalse($revived[0]['extension']);
 
 		$undo = new ReflectionMethod(WooCommerceBridge::class, 'undo_revivals');
-		$undo->setAccessible(true);
 		$undo->invoke(null, $revived);
 
 		$this->assertSame('cancelled', get_post_meta($booking_id, '_mhmrentiva_status', true));
@@ -274,7 +271,6 @@ final class TransferSwitchExtendsDeadlineTest extends WP_UnitTestCase
 	{
 		$order->set_payment_method($method);
 		$claim = new ReflectionMethod(WooCommerceBridge::class, 'claim_booking');
-		$claim->setAccessible(true);
 		$args = array( $booking_id, false, &$revived, $order );
 
 		return (string) $claim->invokeArgs(null, $args);

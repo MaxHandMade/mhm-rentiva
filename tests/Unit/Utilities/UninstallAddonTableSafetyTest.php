@@ -145,7 +145,6 @@ final class UninstallAddonTableSafetyTest extends WP_UnitTestCase
     private function invoke(string $method): array
     {
         $reflected = new ReflectionMethod(Uninstaller::class, $method);
-        $reflected->setAccessible(true);
 
         return (array) $reflected->invoke(null);
     }
@@ -421,7 +420,6 @@ final class UninstallAddonTableSafetyTest extends WP_UnitTestCase
     public function test_backup_tables_are_recognised_so_the_flag_can_gate_them(): void
     {
         $reflected = new ReflectionMethod(Uninstaller::class, 'is_backup_table');
-        $reflected->setAccessible(true);
 
         // prefix-rename:ignore-start
         $backups = array(

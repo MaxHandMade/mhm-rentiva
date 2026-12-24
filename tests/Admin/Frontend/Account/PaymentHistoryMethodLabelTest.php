@@ -52,7 +52,6 @@ final class PaymentHistoryMethodLabelTest extends WP_UnitTestCase
 		update_post_meta($booking, '_mhmrentiva_remaining_amount', 900);
 
 		$method = new \ReflectionMethod(AccountRenderer::class, 'get_user_payments');
-		$method->setAccessible(true);
 		$result = $method->invoke(null, $customer, 10, 1);
 		$rows   = $result['items'];
 

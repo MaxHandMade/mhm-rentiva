@@ -152,7 +152,6 @@ final class RenderBugsTest extends WP_UnitTestCase
 		$this->assertSame('12,7', $mapped['exclude'], 'A list of ints: sanitized, de-duplicated.');
 
 		$defaults = new \ReflectionMethod(FeaturedVehicles::class, 'get_default_attributes');
-		$defaults->setAccessible(true);
 		$this->assertArrayHasKey('exclude', $defaults->invoke(null));
 
 		// The shortcode honours it.

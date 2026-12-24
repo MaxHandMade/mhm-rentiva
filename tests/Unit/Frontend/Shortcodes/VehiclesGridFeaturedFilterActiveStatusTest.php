@@ -47,7 +47,6 @@ final class VehiclesGridFeaturedFilterActiveStatusTest extends WP_UnitTestCase {
 	 */
 	private function get_vehicles( array $atts ): array {
 		$method = new \ReflectionMethod( VehiclesGrid::class, 'get_vehicles' );
-		$method->setAccessible( true );
 		$result = $method->invoke( null, $atts );
 
 		return array_map( static fn( $v ) => (int) $v['id'], $result );

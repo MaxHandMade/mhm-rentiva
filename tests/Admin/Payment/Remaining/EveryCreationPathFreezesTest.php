@@ -165,7 +165,6 @@ final class EveryCreationPathFreezesTest extends WP_Ajax_UnitTestCase
 	private function via_checkout(): int
 	{
 		$method = new ReflectionMethod(WooCommerceBridge::class, 'create_booking_from_data');
-		$method->setAccessible(true);
 
 		$result = $method->invoke(
 			null,

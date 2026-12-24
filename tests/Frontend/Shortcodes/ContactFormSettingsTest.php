@@ -270,14 +270,12 @@ final class ContactFormSettingsTest extends WP_Ajax_UnitTestCase
 	public function test_support_form_without_configured_priorities_does_not_require_priority(): void
 	{
 		$guard = new \ReflectionMethod(ContactForm::class, 'drop_priority_without_options');
-		$guard->setAccessible(true);
 
 		$support = array( 'name', 'email', 'priority', 'message' );
 		$this->assertSame(array( 'name', 'email', 'message' ), $guard->invoke(null, $support, array()), 'No priorities: priority is not required.');
 		$this->assertSame($support, $guard->invoke(null, $support, array( 'low' => array() )), 'With priorities: unchanged.');
 
 		$required = new \ReflectionMethod(ContactForm::class, 'get_required_fields');
-		$required->setAccessible(true);
 		$this->assertContains('priority', $required->invoke(null, 'support'), 'Today priorities exist, so support requires one.');
 	}
 

@@ -50,7 +50,7 @@ msgstr ""
 #. translators: %s: detected PHP version number.
 #: mhm-rentiva.php:104
 #, php-format
-msgid "MHM Rentiva plugin requires PHP 8.1 or higher. Your version: %s"
+msgid "MHM Rentiva plugin requires PHP 8.2 or higher. Your version: %s"
 msgstr ""
 
 #: mhm-rentiva.php:127
@@ -76,7 +76,7 @@ msgid "Database Setup Failed"
 msgstr ""
 
 #: mhm-rentiva.php:578
-msgid "MHM Rentiva plugin requires PHP 8.1 or higher."
+msgid "MHM Rentiva plugin requires PHP 8.2 or higher."
 msgstr ""
 
 #. translators: %s: Plugin name.
@@ -15875,7 +15875,7 @@ msgstr ""
 msgid "PHP Version"
 msgstr ""
 
-#. translators: %s: minimum PHP version, e.g. 8.1.
+#. translators: %s: minimum PHP version, e.g. 8.2.
 #: src/Admin/Setup/SetupWizard.php:1042
 #, php-format
 msgid "Update PHP to %s or higher."

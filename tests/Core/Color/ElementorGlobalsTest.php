@@ -64,7 +64,6 @@ final class ElementorGlobalsTest extends WP_UnitTestCase
 		foreach (array_keys(self::STATE) as $prop) {
 			if ($rc->hasProperty($prop)) {
 				$p = $rc->getProperty($prop);
-				$p->setAccessible(true);
 				$state[ $prop ] = $p->getValue($dm);
 			}
 		}
@@ -79,7 +78,6 @@ final class ElementorGlobalsTest extends WP_UnitTestCase
 		foreach (self::STATE as $prop => $unused) {
 			if (array_key_exists($prop, $state) && $rc->hasProperty($prop)) {
 				$p = $rc->getProperty($prop);
-				$p->setAccessible(true);
 				$p->setValue($dm, $state[ $prop ]);
 			}
 		}

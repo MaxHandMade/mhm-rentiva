@@ -75,7 +75,6 @@ final class SearchFacetCacheLanguageTest extends WP_UnitTestCase
 	private function facets(): array
 	{
 		$method = new \ReflectionMethod(SearchResults::class, 'filter_options');
-		$method->setAccessible(true);
 
 		return $method->invoke(null, array());
 	}

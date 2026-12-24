@@ -120,7 +120,6 @@ class BookingFormQueryVarsTest extends WP_UnitTestCase
         $_GET['mhmrentiva_vehicle_id'] = 'LeakedRawGetValue';
 
         $method = new \ReflectionMethod(BookingForm::class, 'get_text');
-        $method->setAccessible(true);
         $value = $method->invoke(null, 'vehicle_id');
 
         unset($_GET['mhmrentiva_vehicle_id']);

@@ -76,7 +76,6 @@ final class CustomerUserCapabilityTest extends WP_UnitTestCase
     private function invokeRenderCustomerEdit( CustomersPage $page ): void
     {
         $method = new \ReflectionMethod( CustomersPage::class, 'render_customer_edit' );
-        $method->setAccessible( true );
         $method->invoke( $page );
     }
 

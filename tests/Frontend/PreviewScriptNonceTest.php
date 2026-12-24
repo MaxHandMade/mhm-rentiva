@@ -358,7 +358,6 @@ final class PreviewScriptNonceTest extends WP_UnitTestCase
 	private function set_core_scripts_localized(bool $value): void
 	{
 		$prop = new \ReflectionProperty(\MHMRentiva\Admin\Core\AssetManager::class, 'core_scripts_localized');
-		$prop->setAccessible(true);
 		$prop->setValue(null, $value);
 	}
 }

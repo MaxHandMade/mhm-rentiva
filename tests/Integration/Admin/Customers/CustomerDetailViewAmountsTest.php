@@ -47,7 +47,6 @@ final class CustomerDetailViewAmountsTest extends WP_UnitTestCase
     {
         $_GET['customer_id'] = (string) $customer_id;
         $ref = new \ReflectionMethod(CustomersPage::class, 'render_customer_view');
-        $ref->setAccessible(true);
 
         ob_start();
         $ref->invoke(new CustomersPage());

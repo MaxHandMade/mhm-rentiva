@@ -300,7 +300,6 @@ final class AccountSurfaceAssetsTest extends WP_UnitTestCase
 	public function test_account_blocks_register_no_old_stylesheet(): void
 	{
 		$method = new \ReflectionMethod(\MHMRentiva\Blocks\BlockRegistry::class, 'get_block_config');
-		$method->setAccessible(true);
 		$blocks = (array) $method->invoke(null);
 		foreach (array( 'my-bookings', 'my-favorites', 'payment-history' ) as $slug) {
 			$this->assertSame(array(), (array) $blocks[ $slug ]['css'], "$slug block still names a stylesheet.");

@@ -53,7 +53,6 @@ final class FrontendColorSettingsSanitizerTest extends WP_UnitTestCase
 	private static function reset_defaults_cache(): void
 	{
 		$property = ( new \ReflectionClass(SettingsCore::class) )->getProperty('defaults_cache');
-		$property->setAccessible(true);
 		$property->setValue(null, null);
 	}
 

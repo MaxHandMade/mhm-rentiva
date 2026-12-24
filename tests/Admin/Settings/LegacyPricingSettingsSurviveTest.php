@@ -259,7 +259,6 @@ final class LegacyPricingSettingsSurviveTest extends WP_UnitTestCase
 		$this->assertIsArray(get_option($old_name));
 
 		$rename = new \ReflectionMethod(DatabaseMigrator::class, 'rename_options');
-		$rename->setAccessible(true);
 		$rename->invoke(null);
 
 		$this->assertSame($before, self::stored_pricing());

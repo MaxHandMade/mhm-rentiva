@@ -16,7 +16,7 @@
 
 ![Version](https://img.shields.io/badge/version-6.7.0-blue.svg)
 ![WordPress](https://img.shields.io/badge/WordPress-7.0%2B-blue.svg)
-![PHP](https://img.shields.io/badge/PHP-8.1%2B-purple.svg)
+![PHP](https://img.shields.io/badge/PHP-8.2%2B-purple.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0%2B-green.svg)
 
 **WordPress için araç kiralama yönetimi.** Filonuzu, müsaitliği, rezervasyonları ve müşterileri WordPress yönetim panelinden yönetin; ön yüzdeki ödemeleri WooCommerce alır, böylece mevcut ödeme yöntemleriniz çalışmaya devam eder. WordPress en iyi uygulamalarıyla geliştirildi, altı dilde çevirisiyle gelir.
@@ -547,7 +547,7 @@ mhm-rentiva/
 ### WordPress & PHP
 - **Minimum WordPress**: 7.0
 - **Test Edilen**: 7.2
-- **Minimum PHP**: 8.1 (Önerilen: 8.2+)
+- **Minimum PHP**: 8.2 (Önerilen: 8.3+)
 - **Bellek Limiti**: Minimum 128MB (256MB önerilir)
 
 ### Gerekli Uzantılar
@@ -571,7 +571,7 @@ mhm-rentiva/
 
 ### 🧪 Otomatik Test Süiti
 - **PHPUnit**: 8.159 test / 43.871 doğrulama (v6.7.0).
-- **CI Matrisi**: ubuntu-latest üzerinde 13 kontrol. PHPCS, PHPStan ve Plugin Check PHP 8.2 üzerinde çalışır. PHPUnit PHP 8.1, 8.2, 8.3 ve 8.4 ile son WordPress sürümünde, ayrıca eklentinin istediği en düşük sürüm olan WordPress 7.0.8 üzerinde bir PHP 8.1 satırıyla çalışır; her PHPUnit satırı tek site işi ve ayrı bir multisite işi olarak koşar.
+- **CI Matrisi**: ubuntu-latest üzerinde 13 kontrol. PHPCS, PHPStan ve Plugin Check PHP 8.3 üzerinde çalışır. PHPUnit PHP 8.2, 8.3, 8.4 ve 8.5 ile son WordPress ve WooCommerce 11.4 üzerinde, ayrıca desteklenen en eski sürümlerle (PHP 8.2, WordPress 7.0, WooCommerce 11.1) bir satırda çalışır; her PHPUnit satırı tek site işi ve ayrı bir multisite işi olarak koşar.
 - **PHPCS**: Kendi ruleset'i üzerinden WordPress Coding Standards uygulanır (43 belgelenmiş istisna), 0 hata.
 - **Belgelenmiş Baseline**: 0 hata; atlanan test: 29 (tek site), 11 (tüm süit multisite olarak) — v6.7.0 CI ölçümü.
 

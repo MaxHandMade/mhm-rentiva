@@ -80,7 +80,6 @@ final class IconConceptsLegacyKitTest extends WP_UnitTestCase {
 	 */
 	public function test_a_legacy_kit_is_handed_suffixes_never_concepts(): void {
 		$method = new \ReflectionMethod( AssetManager::class, 'legacy_icon_cards' );
-		$method->setAccessible( true );
 
 		// Inputs and expectations come from two sources independent of
 		// LEGACY_SUFFIX: the concepts the PHP call sites really write, and what

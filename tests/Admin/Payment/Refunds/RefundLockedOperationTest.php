@@ -148,7 +148,6 @@ final class RefundLockedOperationTest extends WP_UnitTestCase
     public function test_the_lock_is_released_when_withLock_throws(): void
     {
         $method = new ReflectionMethod(Service::class, 'withLock');
-        $method->setAccessible(true);
 
         $thrown = null;
 

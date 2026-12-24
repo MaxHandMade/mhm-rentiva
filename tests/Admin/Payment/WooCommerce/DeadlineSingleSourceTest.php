@@ -295,7 +295,6 @@ final class DeadlineSingleSourceTest extends WP_UnitTestCase
 		);
 
 		$create = new ReflectionMethod(WooCommerceBridge::class, 'create_booking_from_data');
-		$create->setAccessible(true);
 		$booking_id = (int) $create->invoke(null, $data, (int) $order->get_id());
 		$this->assertGreaterThan(0, $booking_id, 'Premise: the booking was made.');
 

@@ -100,7 +100,6 @@ final class LogMaintenanceCronDedupTest extends WP_UnitTestCase
         $reflection = new ReflectionClass(Plugin::class);
         $instance   = $reflection->newInstanceWithoutConstructor();
         $method     = $reflection->getMethod('initialize_core_services');
-        $method->setAccessible(true);
         $method->invoke($instance);
     }
 }

@@ -41,7 +41,6 @@ final class PricingCalendarSettingsWriteTest extends WP_UnitTestCase
 		$this->assertFalse(is_admin());
 		$plugin = ( new \ReflectionClass(Plugin::class) )->newInstanceWithoutConstructor();
 		$boot   = new \ReflectionMethod(Plugin::class, 'initialize_system_services');
-		$boot->setAccessible(true);
 		$boot->invoke($plugin);
 	}
 

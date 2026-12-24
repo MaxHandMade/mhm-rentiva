@@ -33,7 +33,6 @@ final class CompareServiceItemsTest extends WP_UnitTestCase
 	private function reset(): void
 	{
 		$prop = new \ReflectionProperty(CompareService::class, 'cached_list');
-		$prop->setAccessible(true);
 		$prop->setValue(null, null);
 	}
 

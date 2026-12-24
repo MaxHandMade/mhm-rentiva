@@ -314,7 +314,6 @@ class PublicQueryVarPrefixTest extends WP_UnitTestCase
         );
 
         $method = new ReflectionMethod(SearchResults::class, 'get_search_params_from_url');
-        $method->setAccessible(true);
         $params = $method->invoke(null);
 
         $this->assertSame('SUV', $params['keyword']);
@@ -339,7 +338,6 @@ class PublicQueryVarPrefixTest extends WP_UnitTestCase
         $this->go_to('/?min_price=300&sort=price_asc&keyword=SUV');
 
         $method = new ReflectionMethod(SearchResults::class, 'get_search_params_from_url');
-        $method->setAccessible(true);
         $params = $method->invoke(null);
 
         $this->assertSame(0, $params['min_price'], 'A bare ?min_price= must no longer be read.');
@@ -356,7 +354,6 @@ class PublicQueryVarPrefixTest extends WP_UnitTestCase
         $this->go_to('/?mhmrentiva_pickup_time=09:00&mhmrentiva_return_time=17:00');
 
         $method = new ReflectionMethod(BookingForm::class, 'get_text');
-        $method->setAccessible(true);
 
         $this->assertSame('09:00', $method->invoke(null, 'pickup_time'));
         $this->assertSame('17:00', $method->invoke(null, 'return_time'));

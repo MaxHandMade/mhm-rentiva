@@ -40,7 +40,6 @@ final class UpdateBookingEndpointRemovedTest extends WP_UnitTestCase
 		// source in this test -- independent of suite order and the test
 		// framework's hook backup/restore.
 		$flag = new \ReflectionProperty( BookingMeta::class, 'registered' );
-		$flag->setAccessible( true );
 		$flag->setValue( null, false );
 
 		remove_all_actions( 'wp_ajax_mhmrentiva_update_booking' );

@@ -51,7 +51,6 @@ final class CustomerEditFormContactTest extends WP_UnitTestCase
     {
         $_GET['customer_id'] = (string) $this->customer;
         $method = new \ReflectionMethod(CustomersPage::class, 'render_customer_edit');
-        $method->setAccessible(true);
 
         ob_start();
         $method->invoke(new CustomersPage());

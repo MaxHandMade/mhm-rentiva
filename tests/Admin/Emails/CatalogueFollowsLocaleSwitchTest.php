@@ -29,7 +29,6 @@ final class CatalogueFollowsLocaleSwitchTest extends WP_UnitTestCase
 
         $switcher                 = $GLOBALS['wp_locale_switcher'];
         $prop                     = new \ReflectionProperty($switcher, 'available_languages');
-        $prop->setAccessible(true);
         $this->previous_available = (array) $prop->getValue($switcher);
         $prop->setValue($switcher, array_values(array_unique(array_merge($this->previous_available, array( 'tr_TR' )))));
     }
@@ -42,7 +41,6 @@ final class CatalogueFollowsLocaleSwitchTest extends WP_UnitTestCase
 
         $switcher = $GLOBALS['wp_locale_switcher'];
         $prop     = new \ReflectionProperty($switcher, 'available_languages');
-        $prop->setAccessible(true);
         $prop->setValue($switcher, $this->previous_available);
 
         parent::tearDown();

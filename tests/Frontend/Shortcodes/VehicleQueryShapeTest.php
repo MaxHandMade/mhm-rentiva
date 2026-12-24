@@ -267,7 +267,6 @@ final class VehicleQueryShapeTest extends WP_UnitTestCase
 	private function featured_ids(string $atts = 'limit="50"'): array
 	{
 		$method = new \ReflectionMethod(FeaturedVehicles::class, 'prepare_template_data');
-		$method->setAccessible(true);
 		$data = $method->invoke(null, shortcode_parse_atts($atts));
 
 		return array_map(static fn(array $vehicle): int => (int) $vehicle['id'], (array) $data['vehicles']);

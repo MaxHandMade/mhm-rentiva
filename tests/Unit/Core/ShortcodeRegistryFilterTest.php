@@ -51,7 +51,6 @@ final class ShortcodeRegistryFilterTest extends WP_UnitTestCase
         // by UnlicensedProSeamGateTest/SeamFeatureKeyCoverageTest in this suite.
         $provider = ( new ReflectionClass(ShortcodeServiceProvider::class) )->newInstanceWithoutConstructor();
         $method   = new ReflectionMethod(ShortcodeServiceProvider::class, 'get_registry');
-        $method->setAccessible(true);
 
         return (array) $method->invoke($provider);
     }

@@ -3,7 +3,7 @@ Contributors:     maxhandmade
 Tags:             car rental, vehicle rental, booking, reservation, rent a car
 Requires at least: 7.0
 Tested up to:      7.2
-Requires PHP:      8.1
+Requires PHP:      8.2
 Requires Plugins:  woocommerce
 Stable tag:        6.7.0
 License:           GPLv2 or later

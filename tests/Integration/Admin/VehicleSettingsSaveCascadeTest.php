@@ -101,7 +101,6 @@ final class VehicleSettingsSaveCascadeTest extends WP_Ajax_UnitTestCase {
 
 	private static function reset_fields_map_cache(): void {
 		$ref = new \ReflectionProperty( VehicleFeatureHelper::class, 'fields_map_cache' );
-		$ref->setAccessible( true );
 		$ref->setValue( null, null );
 	}
 }

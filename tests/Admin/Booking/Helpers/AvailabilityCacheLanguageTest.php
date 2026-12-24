@@ -110,7 +110,6 @@ final class AvailabilityCacheLanguageTest extends WP_UnitTestCase
 		$this->check($vehicle_id);
 
 		$precheck = new \ReflectionMethod(Util::class, 'availability_precheck');
-		$precheck->setAccessible(true);
 		$window = $precheck->invoke(null, $vehicle_id, '2027-03-08', '10:00', '2027-03-11', '10:00')['window'];
 		Cache::setAvailability($vehicle_id, $window['start_ts'], $window['end_ts'], array(
 			'ok'      => false,

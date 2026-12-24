@@ -97,7 +97,6 @@ class VehicleRatingNoticeTest extends WP_UnitTestCase
 	private function flush_comments_settings_cache(): void
 	{
 		$property = new \ReflectionProperty(\MHMRentiva\Admin\Settings\Comments\CommentsSettings::class, 'runtime_cache');
-		$property->setAccessible(true);
 		$property->setValue(null, null);
 	}
 

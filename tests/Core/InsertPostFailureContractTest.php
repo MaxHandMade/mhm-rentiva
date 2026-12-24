@@ -114,7 +114,6 @@ final class InsertPostFailureContractTest extends WP_UnitTestCase
 		update_post_meta($vehicle_id, '_mhmrentiva_price_per_day', 100);
 
 		$method = new ReflectionMethod(WooCommerceBridge::class, 'create_booking_from_data');
-		$method->setAccessible(true);
 
 		$this->force_insert_failure();
 		$result = $method->invoke(null, array(
@@ -156,7 +155,6 @@ final class InsertPostFailureContractTest extends WP_UnitTestCase
 	public function test_contact_message_save_throws_when_insert_fails(): void
 	{
 		$method = new ReflectionMethod(ContactForm::class, 'save_contact_message');
-		$method->setAccessible(true);
 
 		$this->force_insert_failure();
 
@@ -186,7 +184,6 @@ final class InsertPostFailureContractTest extends WP_UnitTestCase
 	public function test_contact_message_save_returns_an_id_on_the_happy_path(): void
 	{
 		$method = new ReflectionMethod(ContactForm::class, 'save_contact_message');
-		$method->setAccessible(true);
 
 		$message_id = $method->invoke(null, array(
 			'type'           => 'general',
@@ -217,7 +214,6 @@ final class InsertPostFailureContractTest extends WP_UnitTestCase
 	public function test_setup_wizard_page_creation_returns_null_when_insert_fails(): void
 	{
 		$method = new ReflectionMethod(SetupWizard::class, 'create_page');
-		$method->setAccessible(true);
 
 		$this->force_insert_failure();
 

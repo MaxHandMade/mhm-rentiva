@@ -157,7 +157,6 @@ final class ToastDependencyTest extends WP_UnitTestCase {
 	 */
 	public function test_vehicles_grid_dead_get_js_dependencies_override_also_lists_toast(): void {
 		$method = new ReflectionMethod( VehiclesGrid::class, 'get_js_dependencies' );
-		$method->setAccessible( true );
 
 		$this->assertContains( self::TOAST_HANDLE, $method->invoke( null ) );
 	}

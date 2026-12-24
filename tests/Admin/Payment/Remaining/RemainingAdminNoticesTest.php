@@ -445,7 +445,6 @@ final class RemainingAdminNoticesTest extends WP_UnitTestCase
 		// The suite has no core tr_TR pack: the switcher is told it exists.
 		$switcher = $GLOBALS['wp_locale_switcher'];
 		$prop     = new \ReflectionProperty($switcher, 'available_languages');
-		$prop->setAccessible(true);
 		$previous = (array) $prop->getValue($switcher);
 		$prop->setValue($switcher, array_values(array_unique(array_merge($previous, array( 'tr_TR' )))));
 

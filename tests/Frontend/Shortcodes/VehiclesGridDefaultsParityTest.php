@@ -10,7 +10,6 @@ class VehiclesGridDefaultsParityTest extends WP_UnitTestCase
     public function test_block_defaults_match_shortcode_defaults_for_shared_fields()
     {
         $method = new \ReflectionMethod(VehiclesGrid::class, 'get_default_attributes');
-        $method->setAccessible(true);
         $shortcode_defaults = $method->invoke(null);
 
         $block_json_path = dirname(__DIR__, 3) . '/assets/blocks/vehicles-grid/block.json';

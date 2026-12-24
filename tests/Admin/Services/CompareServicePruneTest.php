@@ -35,7 +35,6 @@ final class CompareServicePruneTest extends WP_UnitTestCase
 	private function forget(): void
 	{
 		$prop = new \ReflectionProperty(CompareService::class, 'cached_list');
-		$prop->setAccessible(true);
 		$prop->setValue(null, null);
 	}
 

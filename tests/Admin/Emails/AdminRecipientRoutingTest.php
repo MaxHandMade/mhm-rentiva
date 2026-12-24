@@ -172,7 +172,6 @@ final class AdminRecipientRoutingTest extends WP_UnitTestCase
         $this->configure_both();
 
         $method = new \ReflectionMethod(CancellationHandler::class, 'send_cancellation_email');
-        $method->setAccessible(true);
 
         $this->assertTrue($method->invoke(null, $this->booking_id, 'changed plans'));
         $this->assertSame(array( self::BOOKING_ADMIN ), $this->recipients());
@@ -274,7 +273,6 @@ final class AdminRecipientRoutingTest extends WP_UnitTestCase
         $this->enable_test_mode();
 
         $method = new \ReflectionMethod(CancellationHandler::class, 'send_cancellation_email');
-        $method->setAccessible(true);
 
         $this->assertTrue($method->invoke(null, $this->booking_id, 'changed plans'));
         $this->assertSame(array( 'qa@example.test' ), $this->recipients());
