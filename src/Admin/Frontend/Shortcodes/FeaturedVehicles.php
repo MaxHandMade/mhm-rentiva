@@ -269,14 +269,7 @@ final class FeaturedVehicles extends AbstractShortcode {
 		// Leave out the given vehicles (the similar-vehicles list drops its own page's vehicle).
 		$excluded = array_values(array_filter(array_map('absint', explode(',', (string) ( $atts['exclude'] ?? '' )))));
 		if (! empty($excluded)) {
-			$args['post__not_in'] = $excluded;
-			// WP_Query ignores post__not_in once post__in is set, so drop them from post__in too.
-			if (isset($args['post__in'])) {
-				$args['post__in'] = array_values(array_diff($args['post__in'], $excluded));
-				if (array() === $args['post__in']) {
-					$args['post__in'] = array( 0 ); // Everything excluded: match nothing, not everything.
-				}
-			}
+			$args['post__not_in'] = $excluded; // apply_exclusions() below honours it beside post__in too.
 		}
 
 		// Filter by Category
@@ -292,6 +285,7 @@ final class FeaturedVehicles extends AbstractShortcode {
 
 		$args = \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::restrict_query_to_service($args, 'rental');
 		$args = apply_filters('mhmrentiva_vehicle_query_args', $args, 'featured_vehicles', array(), $atts);
+		$args = RatingSortHelper::apply_exclusions($args);
 
 		$cache_key   = 'featured_' . md5(wp_json_encode($args));
 		$vehicle_ids = \MHMRentiva\Admin\Core\Utilities\CacheManager::get_cache('vehicle_list', $cache_key);

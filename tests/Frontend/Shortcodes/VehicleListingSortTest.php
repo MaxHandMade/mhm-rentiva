@@ -118,6 +118,50 @@ final class VehicleListingSortTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Keeping the unrated vehicles must not cost a join on every meta row: on 14
+	 * vehicles that took seconds. No meta row counts as 0.
+	 *
+	 * @dataProvider listings
+	 */
+	public function test_optional_values_add_no_unbounded_join( string $shortcode ): void {
+		$rated  = $this->vehicle( '2026-01-01', array( MetaKeys::VEHICLE_RATING_AVERAGE => '3' ) );
+		$zero   = $this->vehicle( '2026-02-01', array( MetaKeys::VEHICLE_RATING_AVERAGE => '0' ) );
+		$no_row = $this->vehicle( '2026-03-01' );
+		$seen   = array();
+		$spy    = static function ( array $args ) use ( &$seen ): array {
+			$seen = $args;
+			return $args;
+		};
+		add_filter( 'mhmrentiva_vehicle_query_args', $spy );
+		$ids = $this->ids( $shortcode, array( 'orderby' => 'rating', 'order' => 'desc' ) );
+
+		$this->assertSame( array( $rated, $no_row, $zero ), $ids );
+		$this->assertStringNotContainsString( MetaKeys::VEHICLE_RATING_AVERAGE, (string) wp_json_encode( $seen ) );
+	}
+
+	/**
+	 * The sort hands its order over as post__in, beside which WP_Query ignores
+	 * post__not_in: an exclusion an extension adds must still exclude.
+	 *
+	 * @dataProvider listings
+	 */
+	public function test_an_exclusion_added_by_an_extension_survives_the_sort( string $shortcode ): void {
+		$kept    = $this->vehicle( '2026-01-01', array( MetaKeys::VEHICLE_RATING_AVERAGE => '3' ) );
+		$dropped = $this->vehicle( '2026-02-01', array( MetaKeys::VEHICLE_RATING_AVERAGE => '5' ) );
+		add_filter(
+			'mhmrentiva_vehicle_query_args',
+			static function ( array $args ) use ( $dropped ): array {
+				$args['post__not_in'] = array( $dropped );
+				return $args;
+			}
+		);
+
+		foreach ( array( 'rating', 'featured', 'title' ) as $orderby ) {
+			$this->assertSame( array( $kept ), $this->ids( $shortcode, array( 'orderby' => $orderby, 'order' => 'desc' ) ), $orderby );
+		}
+	}
+
+	/**
 	 * The featured list caches its IDs; a new price or rating moves a vehicle.
 	 */
 	public function test_cached_featured_list_follows_price_and_rating(): void {
