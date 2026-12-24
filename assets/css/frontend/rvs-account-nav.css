@@ -28,6 +28,21 @@
  * frame; the menu is still styled and still works.
  */
 
+/*
+ * Page width on a block theme. WooCommerce gave this page 1000px until 11.4,
+ * which left it to the theme's text column: 645px in Twenty Twenty-Five, where
+ * the bookings table falls back to its phone layout on a desktop screen.
+ * A min-width only widens: a theme with a wider column, or a page the owner set
+ * to wide, keeps its own width, and 100% keeps a phone from scrolling sideways.
+ * The title follows, so it stays above the content's left edge; a title a custom
+ * template puts in a row or a column is left alone.
+ */
+.woocommerce-account .is-layout-constrained > .wp-block-post-title,
+.woocommerce-account .wp-block-post-content > .woocommerce {
+	box-sizing: border-box;
+	min-width: min(1000px, 100%);
+}
+
 /* Page frame: the menu above the content. */
 .woocommerce-account .woocommerce:has(> .woocommerce-MyAccount-navigation) {
 	display: flex;
