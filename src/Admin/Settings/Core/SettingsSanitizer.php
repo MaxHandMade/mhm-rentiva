@@ -217,6 +217,7 @@ final class SettingsSanitizer {
 			'mhmrentiva_booking_fuel_policy_note',
 			'mhmrentiva_rental_agreement_text',
 			'mhmrentiva_business_address',
+			'mhmrentiva_email_footer_text',
 			'mhmrentiva_text_login_required',
 			'mhmrentiva_transfer_custom_types',
 		);
