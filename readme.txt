@@ -5,7 +5,7 @@ Requires at least: 7.0
 Tested up to:      7.2
 Requires PHP:      8.2
 Requires Plugins:  woocommerce
-Stable tag:        6.7.0
+Stable tag:        6.7.1
 License:           GPLv2 or later
 License URI:       http://www.gnu.org/licenses/gpl-2.0.html
 Plugin URI:        https://wpalemi.com/rentiva/
@@ -221,6 +221,12 @@ ordinary visitors can also send re-opens the bypass this default closes.
 
 WordPress.org shows at most 5,000 characters of this section, so it lists what a site owner needs for the release since the version in the directory. The complete history, in English and Turkish, ships with the plugin as changelog.json and changelog-tr.json.
 
+= 6.7.1 =
+* MHM Rentiva now requires PHP 8.2 or newer (it was 8.1). WordPress does not offer this update on PHP 8.1; ask your host for a newer PHP. No database step runs. MHM Rentiva Pro needs no update.
+* Fixed: with WooCommerce 11.4, a customer who retried a refused payment could, in a rare case, land on "order received" with nothing paid and nothing booked.
+* Fixed: the vehicle list, the grid and the featured vehicles sort by newest, popularity, price and rating as chosen. Sorting by rating keeps vehicles without reviews; sorting by featured no longer slows the page down.
+* Tested with WooCommerce 11.4, Elementor 4.4 and PHP 8.5.
+
 = 6.7.0 =
 * MHM Rentiva Pro users: update MHM Rentiva first, then Pro to 6.9.0. This update runs one database step: it moves your season and weekend settings into the new pricing calendar. Your prices stay the same (two rare exceptions are in changelog.json).
 * New: MHM Rentiva > Pricing calendar: yearly seasons to the day, one-off special periods, a multiplier for each weekday and a twelve-month preview. The season, weekend and base price fields left Settings > Vehicle Management.
@@ -252,6 +258,9 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 * Adds optional rental documents, all off until you turn them on: business details, a prepayment notice, the sealed rental agreement, pickup and return records and a retention period. A paid order cancelled in WooCommerce cancels its booking and puts it up for refund review. The complete list is in changelog.json.
 
 == Upgrade Notice ==
+
+= 6.7.1 =
+Requires PHP 8.2. Fixes a rare payment problem with WooCommerce 11.4 and the sorting of vehicle lists; sorting by featured is also much faster. No Pro update needed.
 
 = 6.7.0 =
 Adds the pricing calendar and moves your season and weekend prices into it; your prices stay the same. Rental day limits apply on every booking path and carts follow the current price. MHM Rentiva Pro: update Pro to 6.9.0 after this.
