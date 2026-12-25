@@ -2,20 +2,20 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Content-Transfer-Encoding: 8bit\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"MIME-Version: 1.0\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-25T02:37:32+00:00\n"
 "Project-Id-Version: MHM Rentiva 6.7.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mhm-rentiva\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-25T02:53:28+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
-"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: mhm-rentiva.php:3
+#: mhm-rentiva.php
 #: mhm-rentiva.php:628
 #: src/Admin/About/Tabs/GeneralTab.php:128
 #: src/Admin/About/Tabs/GeneralTab.php:268
@@ -28,22 +28,22 @@ msgid "MHM Rentiva"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: mhm-rentiva.php:4
+#: mhm-rentiva.php
 msgid "https://wpalemi.com/rentiva/"
 msgstr ""
 
 #. Description of the plugin
-#: mhm-rentiva.php:5
+#: mhm-rentiva.php
 msgid "MHM Rentiva is a powerful and flexible vehicle rental management plugin with secure WooCommerce integration for all frontend bookings."
 msgstr ""
 
 #. Author of the plugin
-#: mhm-rentiva.php:10
+#: mhm-rentiva.php
 msgid "MHM Development Team"
 msgstr ""
 
 #. Author URI of the plugin
-#: mhm-rentiva.php:11
+#: mhm-rentiva.php
 msgid "https://wpalemi.com/"
 msgstr ""
 
@@ -945,7 +945,7 @@ msgstr ""
 #. translators: %d = number of selected customers.
 #: src/Admin/Addons/AddonScreen.php:124
 #: src-react/admin/customers/CustomersPage.jsx:128
-#, js-format,php-format
+#, php-format,js-format
 msgid "%d selected"
 msgid_plural "%d selected"
 msgstr[0] ""
@@ -1101,7 +1101,7 @@ msgstr ""
 #. translators: %s: name of a season or special period.
 #: src/Admin/Addons/AddonScreen.php:1056
 #: src-react/admin/pricing-calendar/components/PeriodRows.jsx:139
-#, js-format,php-format
+#, php-format,js-format
 msgid "Delete %s"
 msgstr ""
 
@@ -2683,11 +2683,13 @@ msgstr ""
 msgid "Copy not given"
 msgstr ""
 
+#. translators: 1: date and time, 2: staff member's name
 #: src/Admin/Booking/Legal/DocumentsMetaBox.php:363
 #, php-format
 msgid "Handed over on paper %1$s (%2$s)"
 msgstr ""
 
+#. translators: %s: date and time
 #: src/Admin/Booking/Legal/DocumentsMetaBox.php:365
 #, php-format
 msgid "Handed over on paper %s"
@@ -6193,7 +6195,7 @@ msgstr ""
 #: src/Admin/Core/PostTypes/AbstractPostType.php:100
 #: src/Admin/Core/PostTypes/AbstractPostType.php:222
 #: src-react/admin/pricing-calendar/components/PeriodRows.jsx:129
-#, js-format,php-format
+#, php-format,js-format
 msgid "Edit %s"
 msgstr ""
 
@@ -6700,6 +6702,7 @@ msgstr ""
 msgid "MHM Rentiva has paused its database update: MHM Rentiva Pro %1$s is installed, but %2$s or newer is required. Update MHM Rentiva Pro to continue. Your data has not been changed."
 msgstr ""
 
+#. translators: %d: the booking id.
 #: src/Admin/Core/Utilities/DatabaseMigrator.php:1679
 #, php-format
 msgid "Booking #%d was entered by hand to be paid outside the site, but its dates were released when an old payment deadline ran out and may have been booked again since. It no longer holds the vehicle: check its dates, then confirm, move or cancel it."
@@ -8147,16 +8150,19 @@ msgid_plural "Your next rental starts in %s days."
 msgstr[0] ""
 msgstr[1] ""
 
+#. translators: %s: booking number.
 #: src/Admin/Frontend/Account/AccountDashboardView.php:146
 #, php-format
 msgid "In progress · %s"
 msgstr ""
 
+#. translators: %s: booking number.
 #: src/Admin/Frontend/Account/AccountDashboardView.php:148
 #, php-format
 msgid "Upcoming · %s"
 msgstr ""
 
+#. translators: %s: cancellation deadline (date and time).
 #: src/Admin/Frontend/Account/AccountDashboardView.php:153
 #, php-format
 msgid "Free cancellation until %s"
@@ -8873,6 +8879,7 @@ msgstr ""
 msgid "Pickup and return at %s"
 msgstr ""
 
+#. translators: %s: average rating, e.g. 4.8.
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:90
 #, php-format
 msgid "★ %s"
@@ -8896,6 +8903,7 @@ msgstr ""
 msgid "Earliest free: %s"
 msgstr ""
 
+#. translators: %s: deposit percentage as written in the site's language, e.g. "10%" or "%10".
 #. translators: %s: deposit percentage, e.g. "10%".
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:343
 #: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:566
@@ -9675,6 +9683,7 @@ msgstr ""
 msgid "Paid in full when booking"
 msgstr ""
 
+#. translators: %d: hours before pickup.
 #: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:343
 #, php-format
 msgid "Free cancellation up to %d hour before pickup"
@@ -9856,16 +9865,19 @@ msgstr ""
 msgid "Up to %s km"
 msgstr ""
 
+#. translators: 1: pickup point name, 2: the searched dates, e.g. "7 Dec – 10 Dec".
 #: src/Admin/Frontend/Shortcodes/SearchResults.php:1888
 #, php-format
 msgid "No cars are free at the %1$s pickup point for %2$s."
 msgstr ""
 
+#. translators: %s: the searched dates, e.g. "7 Dec – 10 Dec".
 #: src/Admin/Frontend/Shortcodes/SearchResults.php:1890
 #, php-format
 msgid "No cars are free at the selected pickup points for %s."
 msgstr ""
 
+#. translators: %s: pickup point name.
 #: src/Admin/Frontend/Shortcodes/SearchResults.php:1894
 #, php-format
 msgid "There are no cars at the %s pickup point yet."
@@ -9923,7 +9935,7 @@ msgstr ""
 #: src/Admin/Frontend/Shortcodes/SearchResults.php:2051
 #: src-react/admin/pricing-calendar/components/CalendarScreen.jsx:57
 #: src-react/admin/pricing-calendar/components/PreviewStrip.jsx:75
-#, js-format,php-format
+#, php-format,js-format
 msgid "%1$s: %2$s"
 msgstr ""
 
@@ -11960,11 +11972,13 @@ msgstr ""
 msgid "This booking's remaining payment could not be checked against its orders (an order shared with other items, payments in more than one currency, or records that do not agree), so it was not cancelled at its payment deadline. Settle it in WooCommerce, then cancel or keep the booking yourself."
 msgstr ""
 
+#. translators: %s: date and time.
 #: src/Admin/Payment/Remaining/RemainingHold.php:192
 #, php-format
 msgid "The booking changed without the customer asking: it will not be cancelled automatically for an unpaid remainder. The customer was e-mailed and can pay or cancel free of charge until %s."
 msgstr ""
 
+#. translators: %s: date and time.
 #: src/Admin/Payment/Remaining/RemainingHold.php:194
 #, php-format
 msgid "The booking changed without the customer asking: it will not be cancelled automatically for an unpaid remainder. The e-mail to the customer could not be sent; they can pay or cancel free of charge until %s."
@@ -12418,11 +12432,13 @@ msgstr ""
 msgid "The remaining amount of a booking could not be read when its payment (order #%d) arrived; the balance was left unchanged and will be settled on the next status change."
 msgstr ""
 
+#. translators: %d: the WooCommerce order id.
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5613
 #, php-format
 msgid "The remaining amount of a booking could not be cleared when its payment (order #%d) arrived; it will be retried on the next status change."
 msgstr ""
 
+#. translators: %d: the WooCommerce order id.
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5615
 #, php-format
 msgid "The remaining amount of a booking was cleared when its payment (order #%d) arrived, but the cleared balance could not be read back. Check the booking's remaining amount and correct it by hand if needed; the order will not clear it again."
@@ -12618,13 +12634,13 @@ msgstr ""
 msgid "Message: %s"
 msgstr ""
 
-#. translators: %s: current timestamp
+#. translators: %s: timestamp
 #: src/Admin/PostTypes/Logs/AdvancedLogger.php:608
 #, php-format
 msgid "Timestamp: %s"
 msgstr ""
 
-#. translators: %s: site URL
+#. translators: %s: site url
 #: src/Admin/PostTypes/Logs/AdvancedLogger.php:610
 #, php-format
 msgid "Site URL: %s"
@@ -12825,7 +12841,7 @@ msgstr ""
 #. translators: 1: smallest multiplier, 2: largest multiplier.
 #: src/Admin/PricingCalendar/PricingCalendarValidator.php:370
 #: src-react/admin/pricing-calendar/components/NumberInput.jsx:68
-#, js-format,php-format
+#, php-format,js-format
 msgid "Enter a multiplier between %1$s and %2$s."
 msgstr ""
 
@@ -12841,6 +12857,7 @@ msgstr ""
 msgid "Overlaps %1$s (%2$s → %3$s)."
 msgstr ""
 
+#. translators: PHP date format for a day and month without a year, e.g. "1 December". See https://www.php.net/manual/datetime.format.php
 #: src/Admin/PricingCalendar/PricingCalendarValidator.php:501
 msgctxt "day and month date format"
 msgid "j F"
@@ -14328,11 +14345,13 @@ msgstr ""
 msgid "If you use a page cache plugin, clear it after changing this."
 msgstr ""
 
+#. translators: %s: theme name
 #: src/Admin/Settings/Groups/FrontendColorsSection.php:135
 #, php-format
 msgid "theme default (%s)"
 msgstr ""
 
+#. translators: %s: theme name
 #: src/Admin/Settings/Groups/FrontendColorsSection.php:137
 #, php-format
 msgid "theme setting (%s)"
@@ -14666,7 +14685,7 @@ msgstr ""
 msgid "Already have account?"
 msgstr ""
 
-#. translators: %s: default value placeholder
+#. translators: %s: default value
 #: src/Admin/Settings/Groups/FrontendSettings.php:438
 #, php-format
 msgid "Default: \"%s\""
