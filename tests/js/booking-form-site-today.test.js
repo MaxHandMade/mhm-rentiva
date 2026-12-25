@@ -85,6 +85,36 @@ describe( 'booking form: limits start from the site today', () => {
 		expect( BookingForm.localIso( calls[ 0 ].minDate ) ).toBe( '2026-11-02' );
 	} );
 
+	// jQuery UI moves a date past maxDate to maxDate: with the pickup's limit on
+	// the return too, a rental starting on the last bookable days came back
+	// shorter than the one the visitor had chosen on the vehicle page.
+	test( 'the return may end past the advance limit, by the longest rental', () => {
+		const calls = [];
+		$.fn.datepicker = function ( arg ) {
+			if ( arg && typeof arg === 'object' ) {
+				calls.push( { field: this.attr( 'name' ), maxDate: arg.maxDate } );
+			}
+			return this;
+		};
+		const open = ( config ) => {
+			calls.length = 0;
+			window.mhmRentivaBookingForm = {
+				siteToday: '2026-11-02',
+				config,
+				datepicker_options: { dateFormat: 'yy-mm-dd', minDate: 0, maxDate: 30 },
+			};
+			document.body.innerHTML = '<div class="rvs-booking" data-rvs-booking-form><input name="pickup_date" data-rvs-pickup-date><input name="dropoff_date" data-rvs-dropoff-date></div>';
+			const form = Object.create( BookingForm.prototype );
+			form.container = $( '[data-rvs-booking-form]' );
+			form.initializeDatePickers();
+			return Object.fromEntries( calls.map( ( c ) => [ c.field, c.maxDate && BookingForm.localIso( c.maxDate ) ] ) );
+		};
+
+		expect( open( { advance_booking_days: 30, max_days: 10 } ) ).toEqual( { pickup_date: '2026-12-02', dropoff_date: '2026-12-12' } );
+		// No longest rental: the return has no limit of its own.
+		expect( open( { advance_booking_days: 30, max_days: 0 } ) ).toEqual( { pickup_date: '2026-12-02', dropoff_date: null } );
+	} );
+
 	test( 'pickup change: return min is pickup + 1 day, default days prefill', () => {
 		const parse = ( v ) => BookingForm.localDate( v );
 		const state = {};

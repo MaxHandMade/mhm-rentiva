@@ -58,11 +58,8 @@ $mhmrentiva_shown = static function (string $key) use ($values): string {
 };
 
 $time_options = static function (string $selected): void {
-	for ($i = 0; $i < 24; $i++) {
-		foreach (array( '00', '30' ) as $minute) {
-			$time = sprintf('%02d:%s', $i, $minute);
-			printf('<option value="%1$s"%2$s>%1$s</option>', esc_attr($time), selected($selected, $time, false));
-		}
+	foreach (\MHMRentiva\Admin\Booking\Helpers\SiteTime::half_hours() as $time) {
+		printf('<option value="%1$s"%2$s>%1$s</option>', esc_attr($time), selected($selected, $time, false));
 	}
 };
 ?>

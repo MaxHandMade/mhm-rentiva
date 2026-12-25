@@ -51,6 +51,7 @@ $addon_options         = (array) ( $addon_options ?? array() );
 $class                 = (string) ( $atts['class'] ?? '' );
 $redirect_url          = (string) ( $atts['redirect_url'] ?? '' );
 $prefill_pickup_time   = (string) ( $prefill_pickup_time ?? '' );
+$dates_refusal         = (string) ( $dates_refusal ?? '' );
 $user_data             = (array) ( $user_data ?? array() );
 $money_html            = PriceDisplay::allowed_html();
 
@@ -136,7 +137,12 @@ $is_preview        = RenderContext::current()->is_preview();
 						<?php endif; ?>
 					</div>
 					<p class="rvs-help" id="<?php echo esc_attr($uid . '-time-hint'); ?>"><?php esc_html_e('Return time is automatically set to match pickup time.', 'mhm-rentiva'); ?></p>
-					<div class="rvs-booking__availability" data-rvs-availability role="status" aria-live="polite" hidden></div>
+					<?php // Why the dates of the link were not taken over; the script clears it with the first date picked. ?>
+					<?php if ('' !== $dates_refusal) : ?>
+						<div class="rvs-booking__availability" data-rvs-availability role="status" aria-live="polite" data-state="error"><p class="rvs-booking__status-text"><?php echo esc_html($dates_refusal); ?></p></div>
+					<?php else : ?>
+						<div class="rvs-booking__availability" data-rvs-availability role="status" aria-live="polite" hidden></div>
+					<?php endif; ?>
 				</section>
 
 				<?php if (array() !== $addon_options) : ?>

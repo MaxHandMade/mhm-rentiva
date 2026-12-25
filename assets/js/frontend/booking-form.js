@@ -270,7 +270,15 @@
 
                     if (window.mhmRentivaBookingForm?.config?.advance_booking_days) {
                         // A '+Nd' string would count from the browser's today.
-                        options.maxDate = MHMRentivaBookingForm.localDate(MHMRentivaBookingForm.addDays(MHMRentivaBookingForm.siteToday(), Number(window.mhmRentivaBookingForm.config.advance_booking_days)));
+                        // The limit is the pickup's: a rental may end past it, by its
+                        // longest length. jQuery UI moves a date past maxDate to it
+                        // without a word, which cut such a rental short.
+                        const advanceDays = Number(window.mhmRentivaBookingForm.config.advance_booking_days);
+                        const longest = Number(window.mhmRentivaBookingForm.config.max_days) || 0;
+                        const isReturn = self.hook('dropoff-date').is(this);
+                        options.maxDate = isReturn && longest <= 0
+                            ? null
+                            : MHMRentivaBookingForm.localDate(MHMRentivaBookingForm.addDays(MHMRentivaBookingForm.siteToday(), advanceDays + (isReturn ? longest : 0)));
                     }
 
                     // Destroy existing instances to prevent "Missing instance data" errors

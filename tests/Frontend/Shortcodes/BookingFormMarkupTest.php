@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Frontend\Shortcodes;
 
+use MHMRentiva\Admin\Booking\Helpers\SiteTime;
 use MHMRentiva\Admin\Core\MetaKeys;
 use MHMRentiva\Admin\Frontend\Shortcodes\BookingForm;
 use MHMRentiva\Admin\Frontend\Shortcodes\Card\VehicleCardLinks;
@@ -174,7 +175,7 @@ final class BookingFormMarkupTest extends WP_UnitTestCase
 	public function test_change_link_carries_the_window_in_iso(): void
 	{
 		$vehicle = ShortcodeFixtures::vehicle();
-		$this->go_to('/?mhmrentiva_vehicle_id=' . $vehicle . '&mhmrentiva_start_date=2026-11-06&mhmrentiva_end_date=2026-11-09&mhmrentiva_pickup_time=10:00');
+		$this->go_to('/?mhmrentiva_vehicle_id=' . $vehicle . '&mhmrentiva_start_date=' . SiteTime::days_ahead(30) . '&mhmrentiva_end_date=' . SiteTime::days_ahead(33) . '&mhmrentiva_pickup_time=10:00');
 
 		$html = $this->render(array(), true, false);
 
@@ -182,8 +183,8 @@ final class BookingFormMarkupTest extends WP_UnitTestCase
 		$href = wp_specialchars_decode($m[1]);
 		$this->assertStringStartsWith(get_permalink($vehicle), $href);
 		parse_str((string) wp_parse_url($href, PHP_URL_QUERY), $query);
-		$this->assertSame('2026-11-06', $query['mhmrentiva_pickup_date'] ?? null);
-		$this->assertSame('2026-11-09', $query['mhmrentiva_return_date'] ?? null);
+		$this->assertSame(SiteTime::days_ahead(30), $query['mhmrentiva_pickup_date'] ?? null);
+		$this->assertSame(SiteTime::days_ahead(33), $query['mhmrentiva_return_date'] ?? null);
 		$this->assertSame('10:00', $query['mhmrentiva_pickup_time'] ?? null);
 	}
 
@@ -194,7 +195,7 @@ final class BookingFormMarkupTest extends WP_UnitTestCase
 	public function test_summary_window_shows_the_fixed_time_without_a_time_select(): void
 	{
 		$vehicle = ShortcodeFixtures::vehicle();
-		$this->go_to('/?mhmrentiva_vehicle_id=' . $vehicle . '&mhmrentiva_start_date=2026-11-06&mhmrentiva_end_date=2026-11-09&mhmrentiva_pickup_time=09:30');
+		$this->go_to('/?mhmrentiva_vehicle_id=' . $vehicle . '&mhmrentiva_start_date=' . SiteTime::days_ahead(30) . '&mhmrentiva_end_date=' . SiteTime::days_ahead(33) . '&mhmrentiva_pickup_time=09:30');
 
 		$html = $this->render(array( 'show_time_select' => '0' ), true, false);
 
@@ -203,7 +204,7 @@ final class BookingFormMarkupTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('09:30', $m[1]);
 
 		// Positive control: with the time select the URL's time is the booked one.
-		$this->go_to('/?mhmrentiva_vehicle_id=' . $vehicle . '&mhmrentiva_start_date=2026-11-06&mhmrentiva_end_date=2026-11-09&mhmrentiva_pickup_time=09:30');
+		$this->go_to('/?mhmrentiva_vehicle_id=' . $vehicle . '&mhmrentiva_start_date=' . SiteTime::days_ahead(30) . '&mhmrentiva_end_date=' . SiteTime::days_ahead(33) . '&mhmrentiva_pickup_time=09:30');
 		$with = $this->render(array(), true, false);
 		$this->assertSame(1, preg_match('#data-rvs-summary-dates>([^<]*)<#', $with, $w));
 		$this->assertStringContainsString('09:30', $w[1]);

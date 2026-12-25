@@ -141,7 +141,7 @@ final class RvsCardView {
 	 * A booked car's "Earliest free: …" and the vehicle page link for that
 	 * window; both '' when no free window was found within the horizon.
 	 *
-	 * The window has the vehicle page's shape (NextFreeWindow::window), so
+	 * The window has the vehicle page's shape (NextFreeWindow::fields), so
 	 * the page opens on exactly the window the note names. No pickup point
 	 * travels: the vehicle page takes the car's own.
 	 *
@@ -151,8 +151,8 @@ final class RvsCardView {
 	private static function booked(int $vehicle_id, array $booked): array
 	{
 		$earliest = isset($booked['earliest']) && is_int($booked['earliest']) ? $booked['earliest'] : null;
-		$window   = null !== $earliest ? NextFreeWindow::window($earliest, max(1, (int) ( $booked['days'] ?? 1 ))) : null;
-		if (null === $window) {
+		$window   = null !== $earliest ? NextFreeWindow::fields($earliest, max(1, (int) ( $booked['days'] ?? 1 ))) : null;
+		if (null === $earliest || null === $window) {
 			return array(
 				'note' => '',
 				'url'  => '',
@@ -161,12 +161,8 @@ final class RvsCardView {
 
 		return array(
 			/* translators: %s: date and time the car is next free, in the site's formats. */
-			'note' => sprintf(__('Earliest free: %s', 'mhm-rentiva'), wp_date(get_option('date_format') . ' ' . get_option('time_format'), $window[0])),
-			'url'  => VehicleCardLinks::details_url($vehicle_id, array(
-				'pickup_date' => (string) wp_date('Y-m-d', $window[0]),
-				'pickup_time' => (string) wp_date('H:i', $window[0]),
-				'return_date' => (string) wp_date('Y-m-d', $window[1]),
-			)),
+			'note' => sprintf(__('Earliest free: %s', 'mhm-rentiva'), wp_date(get_option('date_format') . ' ' . get_option('time_format'), $earliest)),
+			'url'  => VehicleCardLinks::details_url($vehicle_id, $window),
 		);
 	}
 
@@ -229,13 +225,18 @@ final class RvsCardView {
 	/**
 	 * The search context: the given keys, else the request's whitelisted query vars.
 	 *
+	 * Dates that cannot be booked (the pickup has passed, or the return is not
+	 * after it) come back empty: a card on them is the undated card, with the
+	 * daily price and a link that carries no dates. The search says beside the
+	 * list what is wrong with the dates (SearchResults::date_problem()).
+	 *
 	 * @param array<string, string> $dates
 	 * @return array<string, string>
 	 */
 	public static function dates(array $dates): array
 	{
 		if (array() !== $dates) {
-			return $dates;
+			return self::bookable($dates);
 		}
 
 		$out = array();
@@ -247,7 +248,25 @@ final class RvsCardView {
 			}
 		}
 
-		return $out;
+		return self::bookable($out);
+	}
+
+	/**
+	 * The context without dates nobody can book. Emptied, not removed: a
+	 * missing key makes the booking link read the request again
+	 * (VehicleCardLinks::booking_url()).
+	 *
+	 * @param array<string, string> $dates
+	 * @return array<string, string>
+	 */
+	private static function bookable(array $dates): array
+	{
+		if ('' !== SearchResults::date_problem($dates)) {
+			$dates['pickup_date'] = '';
+			$dates['return_date'] = '';
+		}
+
+		return $dates;
 	}
 
 	/**
