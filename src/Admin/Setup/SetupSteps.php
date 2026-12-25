@@ -36,7 +36,7 @@ final class SetupSteps {
 		/**
 		 * Filters the steps of the setup wizard.
 		 *
-		 * Each entry is keyed by its id (as `sanitize_key()` leaves it) and holds:
+		 * Each entry is keyed by its id (as `sanitize_key()` leaves it, not a number) and holds:
 		 * - label:       string, shown in the step bar.
 		 * - render:      callable, prints the body of the step.
 		 * - is_complete: callable, returns whether the step is done.
@@ -108,7 +108,8 @@ final class SetupSteps {
 	 */
 	private static function validate(string $id, $step): ?array
 	{
-		if ('' === $id || sanitize_key($id) !== $id || ! is_array($step)) {
+		// A number is what an entry added without a key gets; PHP would hand it back as an integer.
+		if ('' === $id || is_numeric($id) || sanitize_key($id) !== $id || ! is_array($step)) {
 			return null;
 		}
 

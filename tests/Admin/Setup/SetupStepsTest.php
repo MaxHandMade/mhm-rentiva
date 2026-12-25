@@ -182,6 +182,8 @@ final class SetupStepsTest extends WP_UnitTestCase
 			'id is not the key'            => array( 'look', array( 'id' => 'other' ) ),
 			'id never matches an address'  => array( 'My Look', array() ),
 			'not an array'                 => array( 'look', 'text' ),
+			// `$steps[] = ...`: PHP keeps such a key as an integer, which no link can carry.
+			'added without a key'          => array( '0', array() ),
 		);
 	}
 
@@ -266,6 +268,40 @@ final class SetupStepsTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('step=pages', $html);
 		// Skipping stays possible, as today.
 		$this->assertStringContainsString('mhmrentiva_setup_skip', $html);
+	}
+
+	/** The plugin's own steps lead to whichever step is registered beside them. */
+	public function test_links_follow_a_step_that_is_taken_out_or_put_in(): void
+	{
+		$html = $this->page('pages');
+		$this->assertMatchesRegularExpression('#button-secondary[^>]*step=system"#', $html);
+		$this->assertMatchesRegularExpression('#button-primary[^>]*step=email">Continue to Email<#', $html);
+
+		add_filter(
+			'mhmrentiva_setup_steps',
+			function (array $steps): array {
+				unset($steps['email']);
+				return array_slice($steps, 0, 2, true) + array( 'look' => $this->step('look') ) + $steps;
+			}
+		);
+
+		$this->assertSame(array( 'system', 'pages', 'look', 'frontend', 'summary' ), array_keys(SetupSteps::all()));
+		$this->assertMatchesRegularExpression('#button-primary[^>]*step=look">Continue<#', $this->page('pages'));
+		$this->assertMatchesRegularExpression('#button-secondary[^>]*step=look"#', $this->page('frontend'));
+		$this->assertMatchesRegularExpression('#button-secondary[^>]*step=frontend"#', $this->page('summary'));
+	}
+
+	public function test_a_save_goes_on_to_the_next_registered_step(): void
+	{
+		$this->assertStringContainsString('step=frontend&saved=1', $this->call('handle_save_email', 'mhmrentiva_setup_email')->getMessage());
+		$this->assertStringContainsString('step=summary&saved=1', $this->call('handle_save_frontend', 'mhmrentiva_setup_frontend')->getMessage());
+
+		add_filter(
+			'mhmrentiva_setup_steps',
+			static fn (array $steps): array => array_diff_key($steps, array( 'frontend' => 1, 'summary' => 1 ))
+		);
+		// Nothing follows: stay, so that "Settings saved." is seen.
+		$this->assertStringContainsString('step=email&saved=1', $this->call('handle_save_email', 'mhmrentiva_setup_email')->getMessage());
 	}
 
 	public function test_the_lock_follows_the_checks_on_the_screen(): void

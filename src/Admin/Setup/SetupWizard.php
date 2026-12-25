@@ -342,8 +342,11 @@ final class SetupWizard {
 			</a>
 		</form>
 		<div class="mhm-step-actions">
-			<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url('system')); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
-			<a class="button button-primary button-large" href="<?php echo esc_url(self::step_url('email')); ?>"><?php esc_html_e('Continue to Email', 'mhm-rentiva'); ?></a>
+			<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url(self::step_before('pages'))); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
+			<?php $next = SetupSteps::next('pages'); ?>
+			<?php if ('' !== $next) : ?>
+				<a class="button button-primary button-large" href="<?php echo esc_url(self::step_url($next)); ?>"><?php echo esc_html('email' === $next ? __('Continue to Email', 'mhm-rentiva') : __('Continue', 'mhm-rentiva')); ?></a>
+			<?php endif; ?>
 		</div>
 		<?php
 	}
@@ -416,7 +419,7 @@ final class SetupWizard {
 				</div>
 			</div>
 			<div class="mhm-step-actions">
-				<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url('pages')); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
+				<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url(self::step_before('email'))); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
 				<button type="submit" class="button button-primary button-large"><?php esc_html_e('Save & Continue', 'mhm-rentiva'); ?></button>
 			</div>
 		</form>
@@ -550,7 +553,7 @@ final class SetupWizard {
 				</div>
 			</div>
 			<div class="mhm-step-actions">
-				<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url('email')); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
+				<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url(self::step_before('frontend'))); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
 				<button type="submit" class="button button-primary button-large"><?php esc_html_e('Save & Continue', 'mhm-rentiva'); ?></button>
 			</div>
 		</form>
@@ -624,7 +627,7 @@ final class SetupWizard {
 			}
 			?>
 			<div class="mhm-step-actions">
-				<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url('frontend')); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
+				<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url(self::step_before('summary'))); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
 				<a class="button button-secondary button-large" href="<?php echo esc_url(admin_url('admin.php?page=mhm-rentiva-dashboard')); ?>"><?php esc_html_e('Go to Dashboard', 'mhm-rentiva'); ?></a>
 				<button type="submit" class="button button-primary button-large"><?php esc_html_e('Complete Setup', 'mhm-rentiva'); ?></button>
 			</div>
@@ -695,7 +698,7 @@ final class SetupWizard {
 		$settings['mhmrentiva_email_log_enabled']  = isset($_POST['log_enabled']) ? '1' : '0';
 		update_option('mhmrentiva_settings', $settings);
 
-		wp_safe_redirect(self::step_url('frontend', array( 'saved' => '1' )));
+		wp_safe_redirect(self::step_url(self::step_after_save('email'), array( 'saved' => '1' )));
 		exit;
 	}
 
@@ -753,7 +756,7 @@ final class SetupWizard {
 		if ($accent_saved_as_auto) {
 			$args['mhmrentiva_accent'] = 'auto';
 		}
-		wp_safe_redirect(self::step_url('summary', $args));
+		wp_safe_redirect(self::step_url(self::step_after_save('frontend'), $args));
 		exit;
 	}
 
@@ -999,6 +1002,27 @@ final class SetupWizard {
 			admin_url('admin.php')
 		);
 		return $url;
+	}
+
+	/**
+	 * The step registered before this one; the first step has only itself.
+	 */
+	private static function step_before(string $step): string
+	{
+		$ids      = array_keys(SetupSteps::all());
+		$position = array_search($step, $ids, true);
+
+		return $ids[ max(0, (int) $position - 1) ];
+	}
+
+	/**
+	 * Where a save goes on to: the next step, or the same one after the last.
+	 */
+	private static function step_after_save(string $step): string
+	{
+		$next = SetupSteps::next($step);
+
+		return '' === $next ? $step : $next;
 	}
 
 	private static function skip_url(): string
