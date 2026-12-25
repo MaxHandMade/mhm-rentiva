@@ -120,6 +120,14 @@
 	}
 }
 
+/* From 1600 px the other columns grew past 145 px while the longest text on the
+   row stayed at 130: the customer takes the spare room first. */
+@media screen and (min-width: 1600px) {
+	.mhm-booking-list .wp-list-table .column-title {
+		width: 220px;
+	}
+}
+
 /* A cancelled/refunded booking's balance: shown, but not as debt. */
 .mhm-booking-list .remaining-amount.is-void {
 	color: #8a8f98;

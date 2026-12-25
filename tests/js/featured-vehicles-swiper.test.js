@@ -63,6 +63,25 @@ describe( 'featured vehicles swiper init', () => {
 		expect( cfg.pagination.el.endsWith( ' .swiper-pagination' ) ).toBe( true );
 	} );
 
+	test( 'columns_follow_the_container_not_the_screen', () => {
+		document.body.innerHTML = markup();
+		run();
+		const cfg = window.Swiper.mock.calls[ 0 ][ 1 ];
+		expect( cfg.breakpointsBase ).toBe( 'container' );
+		// n cards of at least 240 px and the gaps between them.
+		expect( Object.entries( cfg.breakpoints ).map( ( [ at, b ] ) => [ Number( at ), b.slidesPerView ] ) ).toEqual( [
+			[ 0, 1 ],
+			[ 494, 2 ],
+			[ 748, 3 ],
+		] );
+	} );
+
+	test( 'one_column_never_shows_two', () => {
+		document.body.innerHTML = markup().replace( '"columns":3', '"columns":1' );
+		run();
+		expect( Object.keys( window.Swiper.mock.calls[ 0 ][ 1 ].breakpoints ) ).toEqual( [ '0' ] );
+	} );
+
 	test( 'two_containers_get_distinct_ids', () => {
 		document.body.innerHTML = markup() + markup();
 		run();

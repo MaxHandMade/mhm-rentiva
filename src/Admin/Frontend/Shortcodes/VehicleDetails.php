@@ -44,6 +44,30 @@ final class VehicleDetails extends AbstractShortcode {
 		add_action( 'wp_ajax_mhmrentiva_vd_quote', array( self::class, 'ajax_quote' ) );
 		add_action( 'wp_ajax_nopriv_mhmrentiva_vd_quote', array( self::class, 'ajax_quote' ) );
 		add_filter( 'document_title_parts', array( self::class, 'document_title_parts' ) );
+		// Before core's redirect_canonical (10), which would send the 404 to the bare page.
+		add_action( 'template_redirect', array( self::class, 'refuse_unknown_vehicle' ), 1 );
+	}
+
+	/**
+	 * `template_redirect`: /vehicle-details/{slug}/ is WordPress's own 404 when the
+	 * slug names no vehicle this page would show. The address resolves to the page
+	 * itself, so without this it answered 200 and stayed in search engines.
+	 */
+	public static function refuse_unknown_vehicle(): void {
+		if ( '' === (string) get_query_var( 'mhmrentiva_vehicle_slug', '' ) ) {
+			return;
+		}
+		$page = \MHMRentiva\Admin\Core\ShortcodeUrlManager::get_page_id( self::SHORTCODE );
+		if ( null === $page || ! is_page( $page ) || self::get_routed_vehicle_id() > 0 ) {
+			return;
+		}
+
+		global $wp_query;
+		$wp_query->set_404();
+		status_header( 404 );
+		nocache_headers();
+		add_filter( 'do_redirect_guess_404_permalink', '__return_false' );
+		remove_action( 'template_redirect', 'redirect_canonical' );
 	}
 
 	/**

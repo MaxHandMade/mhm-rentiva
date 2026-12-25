@@ -86,6 +86,9 @@ final class BookingColumns {
 	 */
 	private const VIEWS = array( 'list', 'calendar' );
 
+	/** Characters of a customer's name the list shows before "…". */
+	public const LIST_NAME_LENGTH = 40;
+
 	/**
 	 * `query_vars` filter callback.
 	 *
@@ -2049,8 +2052,12 @@ final class BookingColumns {
 			return $default_title;
 		}
 
-		// Return plain text summary prioritizing phone over email
-		$new_title = $customer_name;
+		// Return plain text summary prioritizing phone over email. A very long name
+		// is shortened, so the row keeps its height and the phone stays whole; the
+		// booking's own screen shows the full name.
+		$new_title = mb_strlen( $customer_name ) > self::LIST_NAME_LENGTH
+			? rtrim( mb_substr( $customer_name, 0, self::LIST_NAME_LENGTH ) ) . '…'
+			: $customer_name;
 
 		if ( $customer_phone ) {
 			$new_title .= ' - ' . $customer_phone;
