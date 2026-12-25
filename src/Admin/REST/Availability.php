@@ -167,10 +167,10 @@ final class Availability {
 	/**
 	 * Public-surface gate for the vehicle id, shaped as a normal "not found".
 	 *
-	 * `Util::check_availability()` deliberately does NOT carry this check: it is
-	 * shared with the admin manual-booking flow, where staff legitimately price
-	 * and schedule a vehicle that is still a draft. The restriction belongs to
-	 * the PUBLIC entry points, which is here.
+	 * `Util::check_availability()` does not carry this check: its precheck is
+	 * shared with the operator's own (`check_availability_for_operator()`), where
+	 * staff legitimately schedule a vehicle that is still a draft. The
+	 * restriction belongs to the PUBLIC entry points, which is here.
 	 *
 	 * Returning the helper's own `vehicle_not_found` payload (rather than a 403)
 	 * is deliberate: an unpublished vehicle must be indistinguishable from an id

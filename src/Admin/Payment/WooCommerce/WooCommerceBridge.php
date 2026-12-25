@@ -4219,11 +4219,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
-	 * The Store API's cart check on the checkout request: the same refusals as
-	 * validate_checkout_availability(), reported on the WP_Error it passes, and
-	 * on that request the line stays. (A cart GET goes through
+	 * The Store API's cart check: the same refusals as
+	 * validate_checkout_availability(), reported on the WP_Error it passes. The
+	 * line stays, on a cart GET too: WooCommerce stops at these errors before
 	 * woocommerce_check_cart_items, where validate_cart_availability() removes
-	 * a refused line.) A retry of the same order does not collide with the
+	 * a refused line. A retry of the same order does not collide with the
 	 * booking its first attempt made (own_booking_of_cart_line()).
 	 * A changed price or a lost deposit is reported on every response until the
 	 * checkout request itself was refused for it, once, or was answered with a

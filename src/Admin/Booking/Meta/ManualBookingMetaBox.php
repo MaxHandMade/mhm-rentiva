@@ -486,7 +486,7 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 		$available_vehicles = array();
 		foreach ($vehicles as $vehicle) {
 			// This screen creates RENTAL bookings, so a transfer-only vehicle is
-			// not offered (Util::check_availability() refuses it on submit too).
+			// not offered (Util::check_availability_for_operator() refuses it on submit too).
 			if (\MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::get_status($vehicle->ID) === 'active'
 				&& \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::allows_service( (int) $vehicle->ID, 'rental')) {
 				$available_vehicles[] = $vehicle;
