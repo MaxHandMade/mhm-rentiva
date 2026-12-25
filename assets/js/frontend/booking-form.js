@@ -104,7 +104,10 @@
                 }
                 this.updateVehiclePreview(e.target);
                 this.fetchAndApplyBlockedDates(vehicleId);
-                if (this.validateRentalLimits()) {
+                // Without both dates there is no window to ask about or to leave,
+                // and the line saying why the dates are empty stays.
+                const dates = this.getFormData();
+                if (this.validateRentalLimits() && dates.pickup_date && dates.dropoff_date) {
                     this.autoCheckAvailability();
                 }
             });

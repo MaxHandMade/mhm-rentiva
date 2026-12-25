@@ -250,4 +250,22 @@ describe( 'booking form: a picked date updates availability and price at once', 
 		expect( $summary().attr( 'aria-busy' ) ).toBe( 'false' );
 		expect( form.submitBtn.prop( 'disabled' ) ).toBe( true );
 	} );
+
+	test( 'choosing a vehicle keeps the line that says why the dates are empty; a pick clears it', () => {
+		document.body.innerHTML = markup
+			.replace( ' data-vehicle-id="7"', '' )
+			.replace( '<input type="hidden" name="vehicle_id" value="7">', '<select name="vehicle_id" data-rvs-vehicle-select><option value="">-</option><option value="7">Car</option></select>' )
+			.replace( 'data-rvs-availability hidden></div>', 'data-rvs-availability data-state="error"><p>The pickup date has passed.</p></div>' );
+		form = new window.MHMRentivaBookingForm( $( '[data-rvs-booking-form]' ) );
+		const line = form.container.find( '[data-rvs-availability]' );
+
+		form.container.find( '[data-rvs-vehicle-select]' ).val( '7' ).trigger( 'change' );
+		jest.runAllTimers();
+		expect( line.text() ).toBe( 'The pickup date has passed.' );
+		expect( line.prop( 'hidden' ) ).toBe( false );
+		expect( requests ).toHaveLength( 0 );
+
+		pick( '#bf-pickup', day( 3 ) );
+		expect( line.text() ).not.toContain( 'has passed' );
+	} );
 } );
