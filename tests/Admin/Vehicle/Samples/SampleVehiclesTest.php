@@ -478,12 +478,55 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 	{
 		$id    = $this->sample('a', array( 'category' => 'Roadster' ), array());
 		$terms = wp_get_object_terms($id, self::CATEGORY, array( 'fields' => 'ids' ));
-		$this->break_queries('SELECT tr.object_id FROM');
+		$this->break_queries('tr.term_taxonomy_id = tt.term_taxonomy_id )');
 
 		$result = SampleVehicles::delete();
 
 		$this->assertSame(1, $result['deleted']);
 		$this->assertInstanceOf(\WP_Term::class, get_term($terms[0], self::CATEGORY));
+	}
+
+	/**
+	 * Core caches what a failed read of a term's objects returned. With a
+	 * persistent cache the next delete would read "empty" from there.
+	 */
+	public function test_class_with_the_owners_vehicle_is_kept_after_a_failed_read_was_cached(): void
+	{
+		$id    = $this->sample('a', array( 'category' => 'Roadster' ), array());
+		$terms = wp_get_object_terms($id, self::CATEGORY, array( 'fields' => 'ids' ));
+		$own   = self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle' ));
+		wp_set_object_terms($own, $terms, self::CATEGORY);
+		wp_delete_object_term_relationships($id, self::CATEGORY);
+
+		$this->break_queries('SELECT tr.object_id FROM');
+		$this->assertSame(array(), get_objects_in_term($terms[0], self::CATEGORY), 'The failed read is cached.');
+		remove_filter('query', array( $this, 'break_query' ));
+
+		$this->drop_classes($terms);
+
+		$this->assertInstanceOf(\WP_Term::class, get_term($terms[0], self::CATEGORY));
+		$this->assertTrue(has_term($terms[0], self::CATEGORY, $own));
+	}
+
+	public function test_class_with_a_class_under_it_is_kept(): void
+	{
+		$id    = $this->sample('a', array( 'category' => 'Roadster' ), array());
+		$terms = wp_get_object_terms($id, self::CATEGORY, array( 'fields' => 'ids' ));
+		wp_delete_object_term_relationships($id, self::CATEGORY);
+		self::factory()->term->create(array( 'taxonomy' => self::CATEGORY, 'parent' => $terms[0] ));
+		// What core stores when the read behind it failed.
+		update_option(self::CATEGORY . '_children', array());
+
+		$this->drop_classes($terms);
+
+		$this->assertInstanceOf(\WP_Term::class, get_term($terms[0], self::CATEGORY));
+	}
+
+	/** @param list<int> $terms */
+	private function drop_classes(array $terms): void
+	{
+		$method = new \ReflectionMethod(SampleVehicles::class, 'drop_classes');
+		$method->invoke(null, $terms);
 	}
 
 	// ---- delete: what is deleted -------------------------------------------

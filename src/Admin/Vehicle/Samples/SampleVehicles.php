@@ -460,6 +460,8 @@ final class SampleVehicles {
 	 * Whether the last query failed. $wpdb answers a failed query like one that
 	 * found nothing, and nothing found is what lets a delete go ahead: every
 	 * question a delete rests on asks this too, and keeps what it is unsure of.
+	 *
+	 * @phpstan-impure The answer changes with every query.
 	 */
 	private static function unanswered(): bool
 	{
@@ -622,14 +624,35 @@ final class SampleVehicles {
 				++$kept;
 				continue;
 			}
-			$inside   = get_objects_in_term($term_id, VehicleCategory::TAXONOMY);
-			$unread   = self::unanswered();
-			$children = get_term_children($term_id, VehicleCategory::TAXONOMY);
-			if (! $unread && array() === $inside && array() === $children) {
+			if (self::is_empty_class($term_id)) {
 				wp_delete_term($term_id, VehicleCategory::TAXONOMY);
 			}
 		}
 		return $kept;
+	}
+
+	/**
+	 * Whether no vehicle is in the class and no class is under it. Asked of the
+	 * database itself: core caches the empty answer of a failed read, for a
+	 * term's objects and for its children alike, and would repeat it later.
+	 * Only a counted zero is empty; no answer is not.
+	 */
+	private static function is_empty_class(int $term_id): bool
+	{
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- must be current: decides whether a class may be deleted.
+		$used = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT ( SELECT COUNT(*) FROM {$wpdb->term_relationships} tr WHERE tr.term_taxonomy_id = tt.term_taxonomy_id )
+					+ ( SELECT COUNT(*) FROM {$wpdb->term_taxonomy} child WHERE child.taxonomy = tt.taxonomy AND child.parent = tt.term_id )
+				FROM {$wpdb->term_taxonomy} tt WHERE tt.term_id = %d AND tt.taxonomy = %s",
+				$term_id,
+				VehicleCategory::TAXONOMY
+			)
+		);
+
+		return ! self::unanswered() && '0' === $used;
 	}
 
 	/**
