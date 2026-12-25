@@ -18623,3 +18623,12 @@ msgstr[1] "Excluir permanentemente %d veículos de exemplo e suas fotos?"
 msgctxt "sample vehicles: do not delete"
 msgid "Cancel"
 msgstr "Cancelar"
+
+#: src/Admin/Vehicle/Samples/SampleGate.php:37
+msgid "This is a sample vehicle and cannot be rented."
+msgstr "Este é um veículo de exemplo e não pode ser alugado."
+
+#. translators: <name/>: name of a vehicle.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:58
+msgid "The bookings of <name/> could not be checked, so it cannot be deleted now. Try again later."
+msgstr "Não foi possível verificar as reservas de <name/>, por isso o veículo não pode ser excluído agora. Tente novamente mais tarde."

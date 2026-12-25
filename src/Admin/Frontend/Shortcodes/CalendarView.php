@@ -11,6 +11,7 @@ use MHMRentiva\Admin\Core\Utilities\MetaQueryHelper;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsCalendar;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\VehicleDetailsView;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper;
+use MHMRentiva\Admin\Vehicle\Samples\SampleGate;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -173,7 +174,7 @@ final class CalendarView {
 	}
 
 	/**
-	 * Public, rentable, active: the query half of is_offered().
+	 * Public, rentable, active, no sample for a visitor: the query half of is_offered().
 	 *
 	 * @param array<string, mixed> $args Limit and order.
 	 * @return array<string, mixed>
@@ -184,6 +185,7 @@ final class CalendarView {
 				'post_type'    => 'mhmrentiva_vehicle',
 				'post_status'  => 'publish',
 				'has_password' => false,
+				'post__not_in' => SampleGate::withheld_ids(), // prefilter_service_clause() below honours it.
 				'meta_query'   => MetaQueryHelper::get_active_vehicle_meta_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- The house rule for an active vehicle.
 			),
 			'rental'
@@ -420,6 +422,7 @@ final class CalendarView {
 		return $vehicle_id > 0
 			&& VehicleDataHelper::is_publicly_readable( $vehicle_id )
 			&& VehicleDataHelper::allows_service( $vehicle_id, 'rental' )
+			&& ! SampleGate::refuses( $vehicle_id )
 			&& 'active' === VehicleDataHelper::get_status( $vehicle_id );
 	}
 

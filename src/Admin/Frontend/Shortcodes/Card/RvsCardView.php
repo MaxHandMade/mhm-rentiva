@@ -15,6 +15,7 @@ use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleFeatureHelper;
+use MHMRentiva\Admin\Vehicle\Samples\SampleGate;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -104,9 +105,9 @@ final class RvsCardView {
 				: '',
 			'booking'     => array(
 				// A transfer-only vehicle is not offered for rental (favourites can
-				// hold one): no rental booking button, as on the old card.
+				// hold one), nor a sample to a visitor: no rental booking button, as on the old card.
 				'show'     => $on('show_booking_button', 'show_book_button', 'show_booking_btn')
-					&& ( $vehicle_id <= 0 || VehicleDataHelper::allows_service($vehicle_id, 'rental') ),
+					&& ( $vehicle_id <= 0 || ( VehicleDataHelper::allows_service($vehicle_id, 'rental') && ! SampleGate::refuses($vehicle_id) ) ),
 				'url'      => VehicleCardLinks::booking_url($vehicle, $atts, $link_dates),
 				'label'    => $available ? self::booking_label($atts) : __('Unavailable', 'mhm-rentiva'),
 				// No price (calendar unreadable): no booking from this card.

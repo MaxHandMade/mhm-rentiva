@@ -22637,3 +22637,12 @@ msgstr[1] "%d örnek araç ve fotoğrafları kalıcı olarak silinsin mi?"
 msgctxt "sample vehicles: do not delete"
 msgid "Cancel"
 msgstr "Vazgeç"
+
+#: src/Admin/Vehicle/Samples/SampleGate.php:37
+msgid "This is a sample vehicle and cannot be rented."
+msgstr "Bu örnek araçtır, kiralanamaz."
+
+#. translators: <name/>: name of a vehicle.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:58
+msgid "The bookings of <name/> could not be checked, so it cannot be deleted now. Try again later."
+msgstr "<name/> aracının rezervasyonları denetlenemedi, bu yüzden araç şimdi silinemez. Daha sonra yeniden deneyin."

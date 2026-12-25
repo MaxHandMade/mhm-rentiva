@@ -501,6 +501,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return false;
 		}
 
+		// A sample is refused for a transfer too, whoever built the line.
+		if (\MHMRentiva\Admin\Vehicle\Samples\SampleGate::refuses( (int) ( $booking_data['vehicle_id'] ?? 0 ))) {
+			\wc_add_notice(\MHMRentiva\Admin\Vehicle\Samples\SampleGate::message(), 'error');
+			return false;
+		}
+
 		// The rental-duration rule (min and max days), before the line exists.
 		$rule_refusal = self::rental_rule_refusal($booking_data);
 		if (null !== $rule_refusal) {
@@ -4246,8 +4252,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				continue;
 			}
 
-			if (self::is_refused_rental($booking_data, $vehicle_id)) {
-				$errors->add('mhmrentiva_booking_refused', self::rental_refusal_notice($vehicle_id));
+			$vehicle_refusal = self::vehicle_refusal($booking_data, $vehicle_id);
+			if (null !== $vehicle_refusal) {
+				$errors->add('mhmrentiva_booking_refused', $vehicle_refusal);
 				continue;
 			}
 
@@ -4422,6 +4429,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				$order->update_status('cancelled', __('Booking cancelled: Vehicle is not available for rental.', 'mhm-rentiva'));
 			}
 			return null;
+		}
+
+		// A sample, for a visitor: only while the checkout can still stop. A paid
+		// order often comes back without a session, where even the administrator
+		// who placed it looks like a visitor; refusing there would cancel it.
+		if ($halt && \MHMRentiva\Admin\Vehicle\Samples\SampleGate::refuses( (int) $booking_data['vehicle_id'])) {
+			self::halt_checkout(\MHMRentiva\Admin\Vehicle\Samples\SampleGate::message(), $order_id);
 		}
 
 		// Clear cache first so the conflict check below reads fresh data.
@@ -6353,6 +6367,23 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
+	 * Why this cart line's vehicle may not be booked, or null.
+	 *
+	 * Asked only before payment. A sample is refused before the question of
+	 * what the line is: it is for show, for a transfer as for a rental.
+	 *
+	 * @param array<string, mixed> $booking_data Pending booking data.
+	 */
+	private static function vehicle_refusal(array $booking_data, int $vehicle_id): ?string
+	{
+		if (\MHMRentiva\Admin\Vehicle\Samples\SampleGate::refuses($vehicle_id)) {
+			return \MHMRentiva\Admin\Vehicle\Samples\SampleGate::message();
+		}
+
+		return self::is_refused_rental($booking_data, $vehicle_id) ? self::rental_refusal_notice($vehicle_id) : null;
+	}
+
+	/**
 	 * Why the rental-duration rule refuses this cart line, or null.
 	 *
 	 * Asked only before payment (add to cart, cart check, classic checkout,
@@ -6680,8 +6711,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					continue;
 				}
 
-				if (self::is_refused_rental($booking_data, $vehicle_id)) {
-					\wc_add_notice(self::rental_refusal_notice($vehicle_id), 'error');
+				$vehicle_refusal = self::vehicle_refusal($booking_data, $vehicle_id);
+				if (null !== $vehicle_refusal) {
+					\wc_add_notice($vehicle_refusal, 'error');
 					$cart->remove_cart_item($cart_item['key']);
 					continue;
 				}
@@ -6815,9 +6847,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				}
 
 				// ⭐ This error STOPS checkout -- no payment is taken for a rental
-				// of a transfer-only vehicle.
-				if (self::is_refused_rental($booking_data, $vehicle_id)) {
-					\wc_add_notice(self::rental_refusal_notice($vehicle_id), 'error');
+				// of a transfer-only vehicle, nor for a sample.
+				$vehicle_refusal = self::vehicle_refusal($booking_data, $vehicle_id);
+				if (null !== $vehicle_refusal) {
+					\wc_add_notice($vehicle_refusal, 'error');
 					continue;
 				}
 

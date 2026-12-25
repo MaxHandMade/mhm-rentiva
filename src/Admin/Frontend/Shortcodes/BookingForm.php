@@ -861,6 +861,11 @@ final class BookingForm extends AbstractShortcode {
 			return null;
 		}
 
+		// Nor is a sample, for a visitor.
+		if (\MHMRentiva\Admin\Vehicle\Samples\SampleGate::refuses($vehicle_id)) {
+			return null;
+		}
+
 		// Use standardized VehiclesList data (matches vehicle-card expectation)
 		$atts_placeholder = array_merge($atts, array(
 			'image_size'   => 'large',
@@ -915,6 +920,10 @@ final class BookingForm extends AbstractShortcode {
 
 			// Rental form: transfer-only vehicles are not offered.
 			if (! \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::allows_service( (int) $vehicle->ID, 'rental')) {
+				continue;
+			}
+
+			if (\MHMRentiva\Admin\Vehicle\Samples\SampleGate::refuses( (int) $vehicle->ID)) {
 				continue;
 			}
 
@@ -1259,6 +1268,10 @@ final class BookingForm extends AbstractShortcode {
 			// browser sends.
 			if (! \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::allows_service($vehicle_id, 'rental')) {
 				return self::failed(\MHMRentiva\Admin\Booking\Helpers\Util::rental_service_refusal());
+			}
+
+			if (\MHMRentiva\Admin\Vehicle\Samples\SampleGate::refuses($vehicle_id)) {
+				return self::failed(\MHMRentiva\Admin\Vehicle\Samples\SampleGate::message());
 			}
 
 			$pickup_date  = \MHMRentiva\Admin\Core\SecurityHelper::validate_date($req->text('pickup_date'));
@@ -1706,6 +1719,10 @@ final class BookingForm extends AbstractShortcode {
 			// booking the submit path refuses.
 			if (! \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::allows_service($vehicle_id, 'rental')) {
 				return self::failed(\MHMRentiva\Admin\Booking\Helpers\Util::rental_service_refusal());
+			}
+
+			if (\MHMRentiva\Admin\Vehicle\Samples\SampleGate::refuses($vehicle_id)) {
+				return self::failed(\MHMRentiva\Admin\Vehicle\Samples\SampleGate::message());
 			}
 
 			// Same acceptance the submit path uses, and for the same reason: this

@@ -20,6 +20,7 @@ use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper;
 use MHMRentiva\Admin\Vehicle\Helpers\RatingHelper;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleFeatureHelper;
+use MHMRentiva\Admin\Vehicle\Samples\SampleGate;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -93,11 +94,31 @@ final class VehicleDetailsView {
 	/**
 	 * Whether the page draws the booking card: show_booking and
 	 * show_booking_button on (empty is on), and the car rents (a transfer-only
-	 * car keeps its page without a card). The template asks the same.
+	 * car keeps its page without a card, a sample has a note in its place for
+	 * a visitor). The template asks the same.
 	 *
 	 * @param array<string, mixed> $atts Shortcode attributes.
 	 */
 	public static function shows_booking_card(int $vehicle_id, array $atts): bool
+	{
+		return self::has_booking_card($vehicle_id, $atts) && ! SampleGate::refuses($vehicle_id);
+	}
+
+	/**
+	 * What stands in the booking card's place on a sample's page; '' when the
+	 * card is there, or when the page would have none anyway.
+	 *
+	 * @param array<string, mixed> $atts Shortcode attributes.
+	 */
+	public static function sample_note(int $vehicle_id, array $atts): string
+	{
+		return self::has_booking_card($vehicle_id, $atts) && SampleGate::refuses($vehicle_id) ? SampleGate::message() : '';
+	}
+
+	/**
+	 * @param array<string, mixed> $atts Shortcode attributes.
+	 */
+	private static function has_booking_card(int $vehicle_id, array $atts): bool
 	{
 		$on = static function ($value): bool {
 			if (null === $value || '' === $value) {

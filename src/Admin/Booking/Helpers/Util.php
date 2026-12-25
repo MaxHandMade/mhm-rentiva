@@ -284,11 +284,11 @@ final class Util {
 		// 1. Check Primary Vehicle Availability
 		$primary_result = self::check_availability($vehicle_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time);
 
-		// A vehicle that is not offered for rental at all is not a date problem, and
+		// A vehicle that is not offered for rental at all (or is a sample) is not a date problem, and
 		// dates that do not form a window have no alternatives: keep those refusals as
 		// they are instead of turning them into "not available, try these".
 		$code = (string) ( $primary_result['code'] ?? '' );
-		if (! $primary_result['ok'] && in_array($code, array( 'service_unavailable', 'invalid_dates' ), true)) {
+		if (! $primary_result['ok'] && in_array($code, array( 'service_unavailable', 'sample_vehicle', 'invalid_dates' ), true)) {
 			return $primary_result;
 		}
 
@@ -365,6 +365,16 @@ final class Util {
 				'ok'      => false,
 				'code'    => 'service_unavailable',
 				'message' => self::rental_service_refusal(),
+			);
+		}
+
+		// Asked before the cached answer below: it is one for every reader, and
+		// an administrator may rent what a visitor may not.
+		if (\MHMRentiva\Admin\Vehicle\Samples\SampleGate::refuses($vehicle_id)) {
+			return array(
+				'ok'      => false,
+				'code'    => 'sample_vehicle',
+				'message' => \MHMRentiva\Admin\Vehicle\Samples\SampleGate::message(),
 			);
 		}
 
@@ -640,6 +650,9 @@ final class Util {
 
 		// Suggestions are rental suggestions: never offer a transfer-only vehicle.
 		$query_args = \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::restrict_query_to_service($query_args, 'rental');
+
+		// Nor a sample to a visitor.
+		$query_args['post__not_in'] = \MHMRentiva\Admin\Vehicle\Samples\SampleGate::withheld_ids(); // prefilter_service_clause() below honours it.
 
 		// We will prioritize same-category vehicles via calculate_vehicle_similarity later
 		// instead of hard-filtering here, to avoid returning empty suggestions.

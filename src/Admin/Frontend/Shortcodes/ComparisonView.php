@@ -15,6 +15,7 @@ use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleFeatureHelper;
+use MHMRentiva\Admin\Vehicle\Samples\SampleGate;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -442,7 +443,8 @@ final class ComparisonView {
 				'booked'        => $card['booked'],
 				'booked_note'   => $card['booked_note'],
 				// A booked car goes to the vehicle page on its next free window, as on its card.
-				'booking_url'   => $card['booked'] ? $card['booked_url'] : ( $unpriced ? '' : $card['booking']['url'] ),
+				// A sample can be compared, not chosen: there is no link for a visitor.
+				'booking_url'   => $card['booked'] ? $card['booked_url'] : ( $unpriced || SampleGate::refuses($id) ? '' : $card['booking']['url'] ),
 				'booking_label' => $card['booked']
 					? __('See from that date', 'mhm-rentiva')
 					: _x('Select', 'comparison: choose this vehicle', 'mhm-rentiva'),
