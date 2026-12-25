@@ -297,8 +297,8 @@ final class RvsCardViewTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('incl. test VAT', $total['price']['secondary'], 'The second line is the plain daily figure.');
 
 		$card = $this->render_card();
-		$this->assertStringContainsString('rvs-card__suffix', $card);
 		$this->assertStringContainsString('incl. test VAT', $card);
+		$this->assertMatchesRegularExpression('#<div class="rvs-card__per">per day\s+<span class="rvs-card__suffix">.*?incl\. test VAT.*?</span>\s*</div>#s', $card, 'A daily price reads "per day (tax note)" on one line, as on the calendar.');
 	}
 
 	public function test_no_suffix_no_markup(): void

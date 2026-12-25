@@ -537,6 +537,9 @@ final class BookingForm extends AbstractShortcode {
 			'form_title'            => $form_title,
 			// The heading: the form's own title, else the journey's.
 			'heading'               => '' !== $form_title ? $form_title : __('Complete your booking', 'mhm-rentiva'),
+			// The site's booking page is this form: its heading is the page's h1, as
+			// the vehicle's name is on the vehicle page. Elsewhere it is a section.
+			'is_booking_page'       => self::is_booking_page(),
 			'steps'                 => \MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsSteps::items(1),
 			'user_data'             => $user_data,
 			'validation_error'      => $validation_result['error'] ?? null,
@@ -800,6 +803,14 @@ final class BookingForm extends AbstractShortcode {
 			'phone_required'        => SettingsCore::get('mhmrentiva_customer_phone_required', '0'),
 			'data_consent_required' => SettingsCore::get('mhmrentiva_customer_data_consent', '0'),
 		);
+	}
+
+	/** Is this request the site's booking page, not a page the form is placed on? */
+	private static function is_booking_page(): bool
+	{
+		$page = \MHMRentiva\Admin\Core\ShortcodeUrlManager::get_page_id(self::SHORTCODE);
+
+		return null !== $page && is_page($page);
 	}
 
 	/**

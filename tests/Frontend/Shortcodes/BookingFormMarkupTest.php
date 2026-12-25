@@ -291,6 +291,29 @@ final class BookingFormMarkupTest extends WP_UnitTestCase
 		$this->assertMatchesRegularExpression('#<h2 class="rvs-booking__title"[^>]*>Zz Own Title</h2>#', $this->render(array( 'form_title' => 'Zz Own Title' )));
 	}
 
+	public function test_on_the_booking_page_the_heading_is_the_page_heading(): void
+	{
+		$page = (int) self::factory()->post->create(array(
+			'post_type'    => 'page',
+			'post_status'  => 'publish',
+			'post_content' => '[rentiva_booking_form]',
+		));
+		$home = (int) self::factory()->post->create(array( 'post_type' => 'page', 'post_status' => 'publish' ));
+		wp_cache_flush();
+
+		$this->go_to( (string) get_permalink($page));
+		$html = $this->render(array(), true, false);
+		$this->assertMatchesRegularExpression('#<h1 class="rvs-booking__title"[^>]*>Complete your booking</h1>#', $html);
+		$this->assertStringContainsString('<h2 class="rvs-booking__section-title"', $html, 'The sections follow the heading, no level is skipped.');
+		$this->assertStringNotContainsString('<h3 class="rvs-booking__section-title"', $html);
+
+		// Placed on another page, the form is one section of it.
+		$this->go_to( (string) get_permalink($home));
+		$html = $this->render(array(), true, false);
+		$this->assertStringContainsString('<h2 class="rvs-booking__title"', $html);
+		$this->assertStringContainsString('<h3 class="rvs-booking__section-title"', $html);
+	}
+
 	public function test_pickup_location_line_only_with_a_name(): void
 	{
 		$location = (object) array(

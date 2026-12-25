@@ -628,7 +628,8 @@ body.rvs-rental.woocommerce-cart table.cart thead th.product-quantity { grid-are
 body.rvs-rental.woocommerce-cart table.cart thead th.product-subtotal { grid-area: sub; text-align: end; }
 body.rvs-rental.woocommerce-cart table.cart thead th.product-remove { grid-area: remove; }
 
-body.rvs-rental.woocommerce-cart table.cart tr.cart_item td.product-thumbnail { grid-area: thumb; }
+/* WooCommerce's block-theme sheet makes this cell 120 px wide; it fills its area. */
+body.rvs-rental.woocommerce-cart table.cart tr.cart_item td.product-thumbnail { grid-area: thumb; width: auto; }
 body.rvs-rental.woocommerce-cart table.cart tr.cart_item td.product-name { grid-area: name; }
 body.rvs-rental.woocommerce-cart table.cart tr.cart_item td.product-quantity { grid-area: qty; }
 body.rvs-rental.woocommerce-cart table.cart tr.cart_item td.product-subtotal {

@@ -45,6 +45,8 @@ $agreement             = $agreement ?? array(
 );
 $default_days          = (int) ( $default_days ?? 0 );
 $heading               = (string) ( $heading ?? '' );
+$heading_tag           = ! empty($is_booking_page) ? 'h1' : 'h2';
+$section_tag           = ! empty($is_booking_page) ? 'h2' : 'h3';
 $steps                 = (array) ( $steps ?? array() );
 $summary               = (array) ( $summary ?? array() );
 $addon_options         = (array) ( $addon_options ?? array() );
@@ -61,7 +63,7 @@ $is_preview        = RenderContext::current()->is_preview();
 ?>
 <div class="rvs-booking<?php echo '' !== $class ? ' ' . esc_attr($class) : ''; ?>" data-rvs-booking-form data-rvs-deposit="<?php echo $enable_deposit ? '1' : '0'; ?>" data-testid="booking-form-wrapper" data-redirect-url="<?php echo esc_url($redirect_url); ?>"<?php echo $default_days > 0 ? ' data-default-days="' . esc_attr( (string) $default_days) . '"' : ''; ?><?php echo ! empty($selected_vehicle['id']) ? ' data-vehicle-id="' . esc_attr( (string) $selected_vehicle['id']) . '"' : ''; ?>>
 	<div class="rvs-booking__head">
-		<h2 class="rvs-booking__title" id="<?php echo esc_attr($uid . '-title'); ?>"><?php echo esc_html($heading); ?></h2>
+		<<?php echo tag_escape($heading_tag); ?> class="rvs-booking__title" id="<?php echo esc_attr($uid . '-title'); ?>"><?php echo esc_html($heading); ?></<?php echo tag_escape($heading_tag); ?>>
 		<?php Templates::render('partials/rvs/steps', array( 'items' => $steps )); ?>
 	</div>
 
@@ -74,7 +76,7 @@ $is_preview        = RenderContext::current()->is_preview();
 			<div class="rvs-booking__main">
 				<?php if ($show_vehicle_selector && empty($selected_vehicle)) : ?>
 					<section class="rvs-booking__section" aria-labelledby="<?php echo esc_attr($uid . '-vehicle-h'); ?>">
-						<h3 class="rvs-booking__section-title" id="<?php echo esc_attr($uid . '-vehicle-h'); ?>"><?php esc_html_e('Vehicle Selection', 'mhm-rentiva'); ?></h3>
+						<<?php echo tag_escape($section_tag); ?> class="rvs-booking__section-title" id="<?php echo esc_attr($uid . '-vehicle-h'); ?>"><?php esc_html_e('Vehicle Selection', 'mhm-rentiva'); ?></<?php echo tag_escape($section_tag); ?>>
 						<div class="rvs-field">
 							<label for="<?php echo esc_attr($uid . '-vehicle'); ?>"><?php esc_html_e('Select Vehicle', 'mhm-rentiva'); ?></label>
 							<select name="vehicle_id" id="<?php echo esc_attr($uid . '-vehicle'); ?>" class="rvs-input" data-rvs-vehicle-select required>
@@ -97,7 +99,7 @@ $is_preview        = RenderContext::current()->is_preview();
 				<?php endif; ?>
 
 				<section class="rvs-booking__section" aria-labelledby="<?php echo esc_attr($uid . '-dates-h'); ?>">
-					<h3 class="rvs-booking__section-title" id="<?php echo esc_attr($uid . '-dates-h'); ?>"><?php esc_html_e('Date & Time Selection', 'mhm-rentiva'); ?></h3>
+					<<?php echo tag_escape($section_tag); ?> class="rvs-booking__section-title" id="<?php echo esc_attr($uid . '-dates-h'); ?>"><?php esc_html_e('Date & Time Selection', 'mhm-rentiva'); ?></<?php echo tag_escape($section_tag); ?>>
 					<div class="rvs-booking__window">
 						<div class="rvs-field">
 							<label for="<?php echo esc_attr($uid . '-pickup-date'); ?>"><?php esc_html_e('Pickup Date', 'mhm-rentiva'); ?></label>
@@ -147,7 +149,7 @@ $is_preview        = RenderContext::current()->is_preview();
 
 				<?php if (array() !== $addon_options) : ?>
 					<section class="rvs-booking__section" aria-labelledby="<?php echo esc_attr($uid . '-addons-h'); ?>">
-						<h3 class="rvs-booking__section-title" id="<?php echo esc_attr($uid . '-addons-h'); ?>"><?php esc_html_e('Additional Services', 'mhm-rentiva'); ?></h3>
+						<<?php echo tag_escape($section_tag); ?> class="rvs-booking__section-title" id="<?php echo esc_attr($uid . '-addons-h'); ?>"><?php esc_html_e('Additional Services', 'mhm-rentiva'); ?></<?php echo tag_escape($section_tag); ?>>
 						<div class="rvs-booking__options">
 							<?php foreach ($addon_options as $option) : ?>
 								<?php
@@ -200,7 +202,7 @@ $is_preview        = RenderContext::current()->is_preview();
 
 				<?php if (! empty($agreement['enabled'])) : ?>
 					<section class="rvs-booking__section rvs-agreement" data-rvs-agreement aria-labelledby="<?php echo esc_attr($uid . '-agreement-h'); ?>">
-						<h3 class="rvs-booking__section-title" id="<?php echo esc_attr($uid . '-agreement-h'); ?>"><?php esc_html_e('Rental agreement', 'mhm-rentiva'); ?></h3>
+						<<?php echo tag_escape($section_tag); ?> class="rvs-booking__section-title" id="<?php echo esc_attr($uid . '-agreement-h'); ?>"><?php esc_html_e('Rental agreement', 'mhm-rentiva'); ?></<?php echo tag_escape($section_tag); ?>>
 						<div class="rvs-agreement__text" tabindex="0" role="region" aria-labelledby="<?php echo esc_attr($uid . '-agreement-h'); ?>">
 							<?php echo wp_kses( (string) $agreement['html'], \MHMRentiva\Helpers\AgreementText::TAGS); ?>
 						</div>

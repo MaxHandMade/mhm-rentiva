@@ -80,6 +80,28 @@ final class BookingColumnsTitleEscapingTest extends WP_UnitTestCase
         set_current_screen('front');
     }
 
+    /** A very long name made its row 240 px tall; the phone must stay whole. */
+    public function test_a_very_long_name_is_shortened_and_the_phone_is_not(): void
+    {
+        update_post_meta($this->booking_id, '_mhmrentiva_customer_first_name', str_repeat('Şükrü ', 12));
+        update_post_meta($this->booking_id, '_mhmrentiva_customer_last_name', 'Son');
+        update_post_meta($this->booking_id, '_mhmrentiva_customer_phone', '0532 555 01 02');
+
+        set_current_screen('edit-mhmrentiva_booking');
+        $long = html_entity_decode(get_the_title($this->booking_id));
+
+        update_post_meta($this->booking_id, '_mhmrentiva_customer_first_name', 'Christopher Alexander');
+        update_post_meta($this->booking_id, '_mhmrentiva_customer_last_name', 'Montgomery III');
+        $usual = html_entity_decode(get_the_title($this->booking_id));
+        set_current_screen('front');
+
+        $this->assertStringContainsString('…', $long);
+        $this->assertStringNotContainsString('Son', $long);
+        $this->assertStringContainsString('0532 555 01 02', $long);
+        $this->assertLessThanOrEqual(BookingColumns::LIST_NAME_LENGTH + 1, mb_strlen((string) strstr($long, '…', true)) + 1);
+        $this->assertStringContainsString('Christopher Alexander Montgomery III', $usual);
+    }
+
     public function test_the_title_filter_escapes_exactly_once(): void
     {
         update_post_meta($this->booking_id, '_mhmrentiva_customer_first_name', 'Marks & Spencer');

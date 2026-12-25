@@ -17,6 +17,20 @@
         return id;
     };
 
+    // The narrowest a card may get: four still fit where four did (1024px), and a
+    // 520px content column shows two cards instead of one very wide one.
+    const MIN_CARD = 240;
+    const GAP = 14;
+
+    // One card, then one more each time the container has room for it.
+    const breakpointsFor = (columns) => {
+        const points = { 0: { slidesPerView: 1, spaceBetween: 8 } };
+        for (let n = 2; n <= columns; n++) {
+            points[n * MIN_CARD + (n - 1) * GAP] = { slidesPerView: n, spaceBetween: GAP };
+        }
+        return points;
+    };
+
     const initFeaturedVehicles = () => {
         $('.mhm-featured-swiper').each(function () {
             const container = $(this);
@@ -61,20 +75,10 @@
                         el: selector + ' .swiper-pagination',
                         clickable: true,
                     },
-                    breakpoints: {
-                        0: {
-                            slidesPerView: 1,
-                            spaceBetween: 8,
-                        },
-                        782: {
-                            slidesPerView: Math.min(2, columns),
-                            spaceBetween: 10,
-                        },
-                        1024: {
-                            slidesPerView: columns,
-                            spaceBetween: 14,
-                        },
-                    },
+                    // The container's width, not the screen's: a narrow content
+                    // column on a wide screen squeezed three cards to 164px each.
+                    breakpointsBase: 'container',
+                    breakpoints: breakpointsFor(columns),
                 });
                 if (Array.isArray(result) || !result || !result.initialized) {
                     console.warn('MHM Rentiva: Swiper did not initialise', selector);

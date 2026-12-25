@@ -149,11 +149,18 @@ $mhmrentiva_fav_label   = $mhmrentiva_card['favorite']['active'] ? __('Remove fr
 				<?php if ($mhmrentiva_show['price']) : ?>
 					<div class="rvs-card__price">
 						<div class="rvs-card__amount"><?php echo wp_kses($mhmrentiva_card['price']['primary_html'], PriceDisplay::allowed_html()); ?></div>
-						<?php if ('' !== trim($mhmrentiva_card['price']['suffix'])) : ?>
-							<div class="rvs-card__suffix"><?php echo wp_kses($mhmrentiva_card['price']['suffix'], PriceDisplay::allowed_html()); ?></div>
+						<?php
+						// Under a total the tax note has its own line; a daily price reads
+						// "per day (tax note)" on one, as on the calendar.
+						$mhmrentiva_suffix = trim($mhmrentiva_card['price']['suffix']);
+						$mhmrentiva_inline = empty($mhmrentiva_card['price']['is_total']) && '' !== $mhmrentiva_card['price']['secondary'];
+						$mhmrentiva_note   = $mhmrentiva_inline && '' !== $mhmrentiva_suffix ? ' <span class="rvs-card__suffix">' . $mhmrentiva_suffix . '</span>' : '';
+						?>
+						<?php if ('' !== $mhmrentiva_suffix && ! $mhmrentiva_inline) : ?>
+							<div class="rvs-card__suffix"><?php echo wp_kses($mhmrentiva_suffix, PriceDisplay::allowed_html()); ?></div>
 						<?php endif; ?>
 						<?php if ('' !== $mhmrentiva_card['price']['secondary']) : ?>
-							<div class="rvs-card__per"><?php echo esc_html($mhmrentiva_card['price']['secondary']); ?></div>
+							<div class="rvs-card__per"><?php echo esc_html($mhmrentiva_card['price']['secondary']) . wp_kses($mhmrentiva_note, PriceDisplay::allowed_html()); ?></div>
 						<?php endif; ?>
 						<?php if ('' !== ( $mhmrentiva_card['price']['required_note'] ?? '' )) : ?>
 							<div class="rvs-card__required"><?php echo esc_html($mhmrentiva_card['price']['required_note']); ?></div>
