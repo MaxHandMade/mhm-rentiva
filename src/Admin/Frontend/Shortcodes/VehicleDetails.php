@@ -98,6 +98,10 @@ final class VehicleDetails extends AbstractShortcode {
 			|| ! \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::allows_service( $vehicle_id, 'rental' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Vehicle not found.', 'mhm-rentiva' ) ) );
 		}
+		// The sample's page is public, so it is named, not hidden.
+		if ( \MHMRentiva\Admin\Vehicle\Samples\SampleGate::refuses( $vehicle_id ) ) {
+			wp_send_json_error( array( 'message' => \MHMRentiva\Admin\Vehicle\Samples\SampleGate::message() ) );
+		}
 		return $vehicle_id;
 	}
 
@@ -370,8 +374,9 @@ final class VehicleDetails extends AbstractShortcode {
 			'vehicle_id'      => $vehicle_id,
 			'atts'            => $atts,
 			'view'            => VehicleDetailsView::build( $vehicle_id, $atts, UnifiedSearch::values() ),
-			// A transfer-only vehicle keeps its page but gets no rental booking card.
-			'rental_bookable' => \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::allows_service( $vehicle_id, 'rental' ),
+			// A transfer-only vehicle, and a sample for a visitor, keeps its page but gets no rental booking card.
+			'rental_bookable' => \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::allows_service( $vehicle_id, 'rental' )
+				&& ! \MHMRentiva\Admin\Vehicle\Samples\SampleGate::refuses( $vehicle_id ),
 			'is_favorite'     => \MHMRentiva\Admin\Frontend\Shortcodes\VehiclesList::is_favorite( $vehicle_id ),
 			'is_in_compare'   => class_exists( CompareService::class ) ? CompareService::is_in_compare( $vehicle_id ) : false,
 		);

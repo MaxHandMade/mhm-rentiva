@@ -51,6 +51,14 @@ function reason( vehicle ) {
 			vehicle.title
 		);
 	}
+	if ( vehicle.orders <= 0 ) {
+		// The server could not read them, so it held the vehicle back.
+		return withName(
+			/* translators: <name/>: name of a vehicle. */
+			__( 'The bookings of <name/> could not be checked, so it cannot be deleted now. Try again later.', 'mhm-rentiva' ),
+			vehicle.title
+		);
+	}
 	return withName(
 		sprintf(
 			/* translators: <name/>: name of a vehicle, %d: number of orders. */

@@ -72,8 +72,11 @@ $is_favorite   = $vehicle['is_favorite'] ?? false;
 $features      = $vehicle['features'] ?? array();
 
 // A transfer-only vehicle is not offered for rental: its card (favourites,
-// single-card widget) carries no rental booking button.
-if ($show_booking && (int) $vehicle_id > 0 && ! \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::allows_service( (int) $vehicle_id, 'rental')) {
+// single-card widget) carries no rental booking button. Nor does a sample's,
+// for a visitor.
+if ($show_booking && (int) $vehicle_id > 0
+	&& ( ! \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::allows_service( (int) $vehicle_id, 'rental')
+		|| \MHMRentiva\Admin\Vehicle\Samples\SampleGate::refuses( (int) $vehicle_id) )) {
 	$show_booking = false;
 }
 

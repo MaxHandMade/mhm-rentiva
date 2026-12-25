@@ -102,6 +102,19 @@ describe( 'what the screen says before anything is deleted', () => {
 		expect( screen.getByText( /also from the Trash/ ) ).toBeTruthy();
 	} );
 
+	test( 'a sample whose bookings could not be read says so, not "0 orders", and links nowhere', async () => {
+		await open( list( { groups: { booked: [ vehicle( 31, 'BMW 320i', { bookings: 0, orders: 0, url: '', trashed: false } ) ] } } ) );
+
+		expect(
+			screen.getByText(
+				( text, node ) =>
+					'P' === node.tagName &&
+					node.textContent.startsWith( 'The bookings of BMW 320i could not be checked, so it cannot be deleted now. Try again later.' )
+			)
+		).toBeTruthy();
+		expect( screen.queryByRole( 'link', { name: 'View the order' } ) ).toBeNull();
+	} );
+
 	test( 'no samples: says so, offers the way back and no delete', async () => {
 		await open( empty );
 

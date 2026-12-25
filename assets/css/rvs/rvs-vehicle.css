@@ -457,6 +457,13 @@
 	font-size: 14px;
 }
 
+/* A sample vehicle's note, alone in the booking card's place. */
+.rvs-shell .rvs-vd__sample {
+	margin: 0;
+	color: var(--rvs-text);
+	font-size: 16px;
+}
+
 /* Free vehicles under a "taken" message (rvs-vehicle.js). The box stays in
    the page empty -- a live region -- and takes no room until it is filled. */
 .rvs-shell .rvs-vd__alternatives {

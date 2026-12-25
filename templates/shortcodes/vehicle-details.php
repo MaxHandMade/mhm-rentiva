@@ -43,6 +43,7 @@ $show_features = $flag($atts['show_features'] ?? '1');
 $show_price    = $flag($atts['show_pricing'] ?? '1') && $flag($atts['show_price'] ?? '1');
 // The same rule that decides whether the page looks for suggestions.
 $show_booking  = \MHMRentiva\Admin\Frontend\Shortcodes\Rvs\VehicleDetailsView::shows_booking_card($vehicle_id, $atts) && ! empty($rental_bookable);
+$sample_note   = \MHMRentiva\Admin\Frontend\Shortcodes\Rvs\VehicleDetailsView::sample_note($vehicle_id, $atts);
 $show_calendar = $flag($atts['show_calendar'] ?? '1') && ! empty($rental_bookable);
 $show_terms    = $flag($atts['show_conditions'] ?? '1');
 $show_rating   = $flag($atts['show_rating'] ?? '1');
@@ -222,6 +223,12 @@ $rating        = $view['rating'];
 				false
 			);
 			?>
+		<?php elseif ('' !== $sample_note) : ?>
+			<aside class="rvs-vd__booking" aria-label="<?php esc_attr_e('Booking', 'mhm-rentiva'); ?>">
+				<div class="rvs-vd__card">
+					<p class="rvs-vd__sample"><?php echo esc_html($sample_note); ?></p>
+				</div>
+			</aside>
 		<?php endif; ?>
 	</div>
 
