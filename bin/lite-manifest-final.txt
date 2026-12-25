@@ -313,6 +313,7 @@ src/Admin/Settings/View/Tabs/CronMonitorRenderer.php
 src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php
 src/Admin/Settings/View/Tabs/GeneralSettingsRenderer.php
 src/Admin/Settings/View/Tabs/IntegrationRenderer.php
+src/Admin/Setup/SetupSteps.php
 src/Admin/Setup/SetupWizard.php
 src/Admin/Utilities/Cron/CronMonitor.php
 src/Admin/Utilities/Cron/CronMonitorPage.php

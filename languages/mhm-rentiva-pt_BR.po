@@ -18406,3 +18406,17 @@ msgstr "Alteração não salva"
 #: src-react/admin/pricing-calendar/state.js:319
 msgid "Pricing calendar saved."
 msgstr "Calendário de preços salvo."
+
+#. translators: 1: number of the open step, 2: how many steps there are, 3: name of the open step.
+#: src/Admin/Setup/SetupWizard.php:195
+#, php-format
+msgid "Step %1$s of %2$s: %3$s"
+msgstr "Etapa %1$s de %2$s: %3$s"
+
+#: src/Admin/Setup/SetupWizard.php:281
+msgid "Resolve the items marked \"Required\" to continue."
+msgstr "Resolva os itens marcados como \"Obrigatório\" para continuar."
+
+#: src/Admin/Setup/SetupWizard.php:651
+msgid "This step is no longer part of the setup wizard. Nothing was saved."
+msgstr "Esta etapa não faz mais parte do assistente de configuração. Nada foi salvo."
