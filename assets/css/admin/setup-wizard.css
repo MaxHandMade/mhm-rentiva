@@ -31,6 +31,13 @@
 	list-style: none;
 }
 
+.mhm-setup-step-line {
+	display: none;
+	margin: 0 0 10px;
+	color: var(--mhmui-text-secondary);
+	font-weight: 600;
+}
+
 .mhm-setup-steps li {
 	display: inline-flex;
 	align-items: center;
@@ -309,9 +316,21 @@
 	margin-right: auto;
 }
 
+.mhm-step-actions__reason {
+	color: var(--mhmui-danger-ink);
+}
+
 /* Narrow screens -------------------------------------------- */
 
 @media screen and (max-width: 782px) {
+	.mhm-setup-steps {
+		display: none;
+	}
+
+	.mhm-setup-step-line {
+		display: block;
+	}
+
 	.mhm-setup-step {
 		padding: 16px;
 	}

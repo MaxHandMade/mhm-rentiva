@@ -18404,3 +18404,17 @@ msgstr "Nicht gespeicherte Änderung"
 #: src-react/admin/pricing-calendar/state.js:319
 msgid "Pricing calendar saved."
 msgstr "Preiskalender gespeichert."
+
+#. translators: 1: number of the open step, 2: how many steps there are, 3: name of the open step.
+#: src/Admin/Setup/SetupWizard.php:195
+#, php-format
+msgid "Step %1$s of %2$s: %3$s"
+msgstr "Schritt %1$s von %2$s: %3$s"
+
+#: src/Admin/Setup/SetupWizard.php:281
+msgid "Resolve the items marked \"Required\" to continue."
+msgstr "Beheben Sie die mit \"Erforderlich\" markierten Punkte, um fortzufahren."
+
+#: src/Admin/Setup/SetupWizard.php:651
+msgid "This step is no longer part of the setup wizard. Nothing was saved."
+msgstr "Dieser Schritt gehört nicht mehr zum Einrichtungsassistenten. Es wurde nichts gespeichert."

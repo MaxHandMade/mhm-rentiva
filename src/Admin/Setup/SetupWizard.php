@@ -83,13 +83,21 @@ final class SetupWizard {
 			);
 		}
 
-		if ('frontend' === self::get_current_step()) {
-			// The Colors field and its preview, as on Settings > Frontend. The
-			// saved palette is attached here because RvsColorTokens::attach_admin()
-			// only runs on the Settings screen.
-			FrontendColorsSection::enqueue_picker_assets();
-			RvsColorTokens::attach();
+		$step = SetupSteps::get(self::get_current_step());
+		if (null !== $step && null !== $step['enqueue'] && current_user_can($step['capability'])) {
+			( $step['enqueue'] )();
 		}
+	}
+
+	/**
+	 * The Colors field and its preview, as on Settings > Frontend. The saved
+	 * palette is attached here because RvsColorTokens::attach_admin() only runs
+	 * on the Settings screen.
+	 */
+	private static function enqueue_step_frontend(): void
+	{
+		FrontendColorsSection::enqueue_picker_assets();
+		RvsColorTokens::attach();
 	}
 
 	/**
@@ -166,23 +174,11 @@ final class SetupWizard {
 		?>
 		<div class="mhm-setup-step">
 			<?php
-			switch ($current_step) {
-				case 'system':
-					self::render_step_system();
-					break;
-				case 'pages':
-					self::render_step_pages();
-					break;
-				case 'email':
-					self::render_step_email();
-					break;
-				case 'frontend':
-					self::render_step_frontend();
-					break;
-				case 'summary':
-				default:
-					self::render_step_summary();
-					break;
+			$step = SetupSteps::get($current_step);
+			if (null !== $step && current_user_can($step['capability'])) {
+				( $step['render'] )();
+			} else {
+				echo '<p>' . esc_html__('You are not allowed to perform this action.', 'mhm-rentiva') . '</p>';
 			}
 			?>
 		</div>
@@ -192,12 +188,24 @@ final class SetupWizard {
 
 	private static function render_step_navigation(array $steps, string $current_step): void
 	{
-		echo '<ol class="mhm-setup-steps">';
+		// Narrow screens show this line in place of the bar (setup-wizard.css).
+		echo '<p class="mhm-setup-step-line">' . esc_html(
+			sprintf(
+				/* translators: 1: number of the open step, 2: how many steps there are, 3: name of the open step. */
+				__('Step %1$s of %2$s: %3$s', 'mhm-rentiva'),
+				number_format_i18n( (int) array_search($current_step, array_keys($steps), true) + 1),
+				number_format_i18n(count($steps)),
+				(string) ( $steps[ $current_step ] ?? '' )
+			)
+		) . '</p>';
+
+		$done   = self::completed_steps();
 		$number = 0;
+		echo '<ol class="mhm-setup-steps">';
 		foreach ($steps as $key => $label) {
 			++$number;
 			$is_current = $key === $current_step;
-			$is_done    = self::is_step_completed($key);
+			$is_done    = $done[ $key ] ?? false;
 			$classes    = array();
 			if ($is_current) {
 				$classes[] = 'current';
@@ -254,9 +262,27 @@ final class SetupWizard {
 			</tbody>
 		</table>
 		</div>
+		<?php
+		self::render_system_actions(self::has_blocking_check());
+	}
+
+	/**
+	 * Skip, and on to whichever step is registered next. While a required check
+	 * fails the way on is a disabled button that says why.
+	 */
+	private static function render_system_actions(bool $locked): void
+	{
+		$next  = SetupSteps::next('system');
+		$label = 'pages' === $next ? __('Continue to Required Pages', 'mhm-rentiva') : __('Continue', 'mhm-rentiva');
+		?>
 		<div class="mhm-step-actions">
 			<a class="button button-large align-left" href="<?php echo esc_url(self::skip_url()); ?>"><?php esc_html_e('Skip wizard', 'mhm-rentiva'); ?></a>
-			<a class="button button-primary button-large" href="<?php echo esc_url(self::step_url('pages')); ?>"><?php esc_html_e('Continue to Required Pages', 'mhm-rentiva'); ?></a>
+			<?php if ('' !== $next && $locked) : ?>
+				<span class="mhm-step-actions__reason" id="mhm-setup-locked"><?php esc_html_e('Resolve the items marked "Required" to continue.', 'mhm-rentiva'); ?></span>
+				<button type="button" class="button button-primary button-large" disabled aria-describedby="mhm-setup-locked"><?php echo esc_html($label); ?></button>
+			<?php elseif ('' !== $next) : ?>
+				<a class="button button-primary button-large" href="<?php echo esc_url(self::step_url($next)); ?>"><?php echo esc_html($label); ?></a>
+			<?php endif; ?>
 		</div>
 		<?php
 	}
@@ -316,8 +342,11 @@ final class SetupWizard {
 			</a>
 		</form>
 		<div class="mhm-step-actions">
-			<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url('system')); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
-			<a class="button button-primary button-large" href="<?php echo esc_url(self::step_url('email')); ?>"><?php esc_html_e('Continue to Email', 'mhm-rentiva'); ?></a>
+			<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url(self::step_before('pages'))); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
+			<?php $next = SetupSteps::next('pages'); ?>
+			<?php if ('' !== $next) : ?>
+				<a class="button button-primary button-large" href="<?php echo esc_url(self::step_url($next)); ?>"><?php echo esc_html('email' === $next ? __('Continue to Email', 'mhm-rentiva') : __('Continue', 'mhm-rentiva')); ?></a>
+			<?php endif; ?>
 		</div>
 		<?php
 	}
@@ -390,7 +419,7 @@ final class SetupWizard {
 				</div>
 			</div>
 			<div class="mhm-step-actions">
-				<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url('pages')); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
+				<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url(self::step_before('email'))); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
 				<button type="submit" class="button button-primary button-large"><?php esc_html_e('Save & Continue', 'mhm-rentiva'); ?></button>
 			</div>
 		</form>
@@ -524,7 +553,7 @@ final class SetupWizard {
 				</div>
 			</div>
 			<div class="mhm-step-actions">
-				<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url('email')); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
+				<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url(self::step_before('frontend'))); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
 				<button type="submit" class="button button-primary button-large"><?php esc_html_e('Save & Continue', 'mhm-rentiva'); ?></button>
 			</div>
 		</form>
@@ -534,6 +563,7 @@ final class SetupWizard {
 	private static function render_step_summary(): void
 	{
 		$steps     = self::get_steps();
+		$done      = self::completed_steps();
 		$completed = get_option(self::OPTION_COMPLETED, '0') === '1';
 		?>
 		<h2><?php esc_html_e('Final Step: Summary & Tests', 'mhm-rentiva'); ?></h2>
@@ -552,7 +582,7 @@ final class SetupWizard {
 						<td><?php echo esc_html($label); ?></td>
 						<td>
 							<?php
-							Html::echo_markup( self::format_status_badge(self::is_step_completed($slug) ? 'ok' : 'warning') );
+							Html::echo_markup( self::format_status_badge(! empty($done[ $slug ]) ? 'ok' : 'warning') );
 							?>
 						</td>
 					</tr>
@@ -597,7 +627,7 @@ final class SetupWizard {
 			}
 			?>
 			<div class="mhm-step-actions">
-				<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url('frontend')); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
+				<a class="button button-secondary button-large align-left" href="<?php echo esc_url(self::step_url(self::step_before('summary'))); ?>">&larr; <?php esc_html_e('Back', 'mhm-rentiva'); ?></a>
 				<a class="button button-secondary button-large" href="<?php echo esc_url(admin_url('admin.php?page=mhm-rentiva-dashboard')); ?>"><?php esc_html_e('Go to Dashboard', 'mhm-rentiva'); ?></a>
 				<button type="submit" class="button button-primary button-large"><?php esc_html_e('Complete Setup', 'mhm-rentiva'); ?></button>
 			</div>
@@ -605,11 +635,36 @@ final class SetupWizard {
 		<?php
 	}
 
+	/**
+	 * Ends the request unless the step is still registered and this user may
+	 * save it. A tab left open on a step that has since been replaced must not
+	 * write anything.
+	 *
+	 * The nonce is checked by each handler right after this call, not in here:
+	 * Plugin Check looks for it in the function that reads the request.
+	 */
+	private static function authorize_save(string $step_id): void
+	{
+		$step = SetupSteps::get($step_id);
+		if (! current_user_can('manage_options') || ( null !== $step && ! current_user_can($step['capability']) )) {
+			wp_die(esc_html__('You are not allowed to perform this action.', 'mhm-rentiva'), '', array( 'response' => 403 ));
+		}
+		if (null === $step) {
+			wp_die(
+				esc_html__('This step is no longer part of the setup wizard. Nothing was saved.', 'mhm-rentiva'),
+				'',
+				array(
+					'response'  => 403,
+					'link_url'  => esc_url(self::step_url(SetupSteps::first())),
+					'link_text' => esc_html__('Setup Wizard', 'mhm-rentiva'),
+				)
+			);
+		}
+	}
+
 	public static function handle_create_pages(): void
 	{
-		if (! current_user_can('manage_options')) {
-			wp_die(esc_html__('You are not allowed to perform this action.', 'mhm-rentiva'));
-		}
+		self::authorize_save('pages');
 		check_admin_referer('mhmrentiva_setup_pages');
 
 		$created = 0;
@@ -629,9 +684,7 @@ final class SetupWizard {
 
 	public static function handle_save_email(): void
 	{
-		if (! current_user_can('manage_options')) {
-			wp_die(esc_html__('You are not allowed to perform this action.', 'mhm-rentiva'));
-		}
+		self::authorize_save('email');
 		check_admin_referer('mhmrentiva_setup_email');
 
 		$settings                                  = get_option('mhmrentiva_settings', array());
@@ -645,15 +698,13 @@ final class SetupWizard {
 		$settings['mhmrentiva_email_log_enabled']  = isset($_POST['log_enabled']) ? '1' : '0';
 		update_option('mhmrentiva_settings', $settings);
 
-		wp_safe_redirect(self::step_url('frontend', array( 'saved' => '1' )));
+		wp_safe_redirect(self::step_url(self::step_after_save('email'), array( 'saved' => '1' )));
 		exit;
 	}
 
 	public static function handle_save_frontend(): void
 	{
-		if (! current_user_can('manage_options')) {
-			wp_die(esc_html__('You are not allowed to perform this action.', 'mhm-rentiva'));
-		}
+		self::authorize_save('frontend');
 		check_admin_referer('mhmrentiva_setup_frontend');
 
 		$settings = get_option('mhmrentiva_settings', array());
@@ -705,15 +756,13 @@ final class SetupWizard {
 		if ($accent_saved_as_auto) {
 			$args['mhmrentiva_accent'] = 'auto';
 		}
-		wp_safe_redirect(self::step_url('summary', $args));
+		wp_safe_redirect(self::step_url(self::step_after_save('frontend'), $args));
 		exit;
 	}
 
 	public static function handle_finish(): void
 	{
-		if (! current_user_can('manage_options')) {
-			wp_die(esc_html__('You are not allowed to perform this action.', 'mhm-rentiva'));
-		}
+		self::authorize_save('summary');
 		check_admin_referer('mhmrentiva_setup_finish');
 
 		update_option(self::OPTION_COMPLETED, '1');
@@ -724,6 +773,13 @@ final class SetupWizard {
 		if (empty($permalink_structure)) {
 			set_transient('mhmrentiva_permalink_notice', '1', HOUR_IN_SECONDS);
 		}
+
+		/**
+		 * Fires after "Complete Setup", before the browser is sent to the dashboard.
+		 *
+		 * @since 6.8.0
+		 */
+		do_action('mhmrentiva_setup_finished');
 
 		wp_safe_redirect(admin_url('admin.php?page=mhm-rentiva-dashboard'));
 		exit;
@@ -737,6 +793,14 @@ final class SetupWizard {
 		check_admin_referer('mhmrentiva_setup_skip');
 		update_option(self::OPTION_COMPLETED, '1');
 		delete_option(self::OPTION_REDIRECT);
+
+		/**
+		 * Fires after "Skip wizard", before the browser is sent to the dashboard.
+		 *
+		 * @since 6.8.0
+		 */
+		do_action('mhmrentiva_setup_skipped');
+
 		wp_safe_redirect(admin_url('admin.php?page=mhm-rentiva-dashboard'));
 		exit;
 	}
@@ -762,6 +826,12 @@ final class SetupWizard {
 			return;
 		}
 
+		// A form being sent (a settings page, the wizard's own admin-post.php)
+		// must reach its handler; the redirect waits for the next page view.
+		if ('get' !== sanitize_key(wp_unslash($_SERVER['REQUEST_METHOD'] ?? 'GET'))) {
+			return;
+		}
+
 		// Do not hijack the screen when several plugins are activated at once:
 		// WordPress sets `activate-multi` on bulk activation, and the admin should
 		// stay on the bulk-activation results screen. (Presence check only; the
@@ -776,7 +846,7 @@ final class SetupWizard {
 		if ($should_redirect && ! $completed) {
 			delete_option(self::OPTION_REDIRECT);
 			if (! self::is_wizard_page()) {
-				wp_safe_redirect(self::step_url('system'));
+				wp_safe_redirect(self::step_url(SetupSteps::first()));
 				exit;
 			}
 		}
@@ -836,15 +906,57 @@ final class SetupWizard {
 		return isset($GLOBALS['plugin_page']) && $GLOBALS['plugin_page'] === self::PAGE_SLUG;
 	}
 
-	private static function get_steps(): array
+	/**
+	 * The plugin's own five steps, before `mhmrentiva_setup_steps`. Read them
+	 * through SetupSteps::all().
+	 *
+	 * @return array<string, array{id:string,label:string,render:callable,is_complete:callable,save:?callable,capability:string,enqueue:?callable}>
+	 */
+	public static function default_steps(): array
 	{
 		return array(
-			'system'   => __('System Check', 'mhm-rentiva'),
-			'pages'    => __('Required Pages', 'mhm-rentiva'),
-			'email'    => __('Email Settings', 'mhm-rentiva'),
-			'frontend' => __('Frontend & Display', 'mhm-rentiva'),
-			'summary'  => __('Summary & Tests', 'mhm-rentiva'),
+			'system'   => self::default_step('system', __('System Check', 'mhm-rentiva'), self::render_step_system(...), null),
+			'pages'    => self::default_step('pages', __('Required Pages', 'mhm-rentiva'), self::render_step_pages(...), array( self::class, 'handle_create_pages' )),
+			'email'    => self::default_step('email', __('Email Settings', 'mhm-rentiva'), self::render_step_email(...), array( self::class, 'handle_save_email' )),
+			'frontend' => self::default_step('frontend', __('Frontend & Display', 'mhm-rentiva'), self::render_step_frontend(...), array( self::class, 'handle_save_frontend' ), self::enqueue_step_frontend(...)),
+			'summary'  => self::default_step('summary', __('Summary & Tests', 'mhm-rentiva'), self::render_step_summary(...), array( self::class, 'handle_finish' )),
 		);
+	}
+
+	/**
+	 * @return array{id:string,label:string,render:callable,is_complete:callable,save:?callable,capability:string,enqueue:?callable}
+	 */
+	private static function default_step(string $id, string $label, callable $render, ?callable $save, ?callable $enqueue = null): array
+	{
+		return array(
+			'id'          => $id,
+			'label'       => $label,
+			'render'      => $render,
+			'is_complete' => static fn (): bool => self::is_step_completed($id),
+			'save'        => $save,
+			'capability'  => 'manage_options',
+			'enqueue'     => $enqueue,
+		);
+	}
+
+	/**
+	 * The registered steps for the step bar and the summary.
+	 *
+	 * @return array<string, string> id => label
+	 */
+	private static function get_steps(): array
+	{
+		return array_column(SetupSteps::all(), 'label', 'id');
+	}
+
+	/**
+	 * What each registered step says about itself.
+	 *
+	 * @return array<string, bool> id => done
+	 */
+	private static function completed_steps(): array
+	{
+		return array_map(static fn (array $step): bool => (bool) ( $step['is_complete'] )(), SetupSteps::all());
 	}
 
 	/**
@@ -872,7 +984,12 @@ final class SetupWizard {
 		return $steps[0];
 	}
 
-	private static function step_url(string $step, array $args = array()): string
+	/**
+	 * Address of a wizard step.
+	 *
+	 * @param array<string, string> $args More query arguments.
+	 */
+	public static function step_url(string $step, array $args = array()): string
 	{
 		$url = add_query_arg(
 			array_merge(
@@ -885,6 +1002,27 @@ final class SetupWizard {
 			admin_url('admin.php')
 		);
 		return $url;
+	}
+
+	/**
+	 * The step registered before this one; the first step has only itself.
+	 */
+	private static function step_before(string $step): string
+	{
+		$ids      = array_keys(SetupSteps::all());
+		$position = array_search($step, $ids, true);
+
+		return $ids[ max(0, (int) $position - 1) ];
+	}
+
+	/**
+	 * Where a save goes on to: the next step, or the same one after the last.
+	 */
+	private static function step_after_save(string $step): string
+	{
+		$next = SetupSteps::next($step);
+
+		return '' === $next ? $step : $next;
 	}
 
 	private static function skip_url(): string
@@ -1214,6 +1352,14 @@ final class SetupWizard {
 		}
 
 		return $value;
+	}
+
+	/**
+	 * Whether a check marked "Required" fails.
+	 */
+	public static function has_blocking_check(): bool
+	{
+		return ! self::are_system_checks_ok();
 	}
 
 	private static function are_system_checks_ok(): bool
