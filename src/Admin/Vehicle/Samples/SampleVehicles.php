@@ -485,8 +485,10 @@ final class SampleVehicles {
 		global $wpdb;
 
 		$items = $wpdb->prefix . 'woocommerce_order_itemmeta';
+		// Any answer means the table is there: a server that folds table names
+		// to lower case returns the name in another case than the prefix has.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the table is WooCommerce's and is not there without it.
-		if ($items !== $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($items)))) {
+		if (null === $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($items)))) {
 			return array();
 		}
 
@@ -604,8 +606,8 @@ final class SampleVehicles {
 	}
 
 	/**
-	 * Whether a post shows the picture: as its cover, in a vehicle gallery, or
-	 * in its text.
+	 * Whether something shows the picture: a post as its cover, in a vehicle
+	 * gallery or in its text, or one of the places of picture_named_elsewhere().
 	 *
 	 * @param int $except A post that does not count (the vehicle being made).
 	 */
@@ -635,6 +637,44 @@ final class SampleVehicles {
 			}
 		}
 
+		return self::picture_named_elsewhere($image_id, $except);
+	}
+
+	/**
+	 * The places that name a picture by its id without writing it into a
+	 * post's text: the site's icon and logo, a shop product's gallery, a page
+	 * built with Elementor. Erring towards "in use" only leaves a picture.
+	 */
+	private static function picture_named_elsewhere(int $image_id, int $except): bool
+	{
+		global $wpdb;
+
+		foreach (array( get_option('site_icon'), get_option('site_logo'), get_theme_mod('custom_logo') ) as $identity) {
+			if (is_numeric($identity) && (int) $identity === $image_id) {
+				return true;
+			}
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- must be current: decides whether a picture may be deleted.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT m.meta_key, m.meta_value FROM {$wpdb->postmeta} m
+				INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id
+				WHERE p.post_type <> 'revision' AND m.meta_key IN ('_product_image_gallery', '_elementor_data') AND m.post_id <> %d AND m.meta_value LIKE %s",
+				$except,
+				'%' . $wpdb->esc_like( (string) $image_id) . '%'
+			)
+		);
+		foreach (is_array($rows) ? $rows : array() as $row) {
+			// The pattern only narrows the rows; the value decides.
+			$named = '_product_image_gallery' === $row->meta_key
+				? in_array($image_id, wp_parse_id_list( (string) $row->meta_value), true)
+				: 1 === preg_match('/"id":\s*"?' . $image_id . '(?!\w)/', (string) $row->meta_value);
+			if ($named) {
+				return true;
+			}
+		}
+
 		return false;
 	}
 
@@ -660,7 +700,8 @@ final class SampleVehicles {
 	private static function class_hash(int $term_id): string
 	{
 		$term = get_term($term_id, VehicleCategory::TAXONOMY);
-		return hash('sha256', (string) wp_json_encode($term instanceof \WP_Term ? array( $term->name, $term->slug, $term->description ) : array()));
+		// Its place in the tree counts too: a class moved under another is the owner's arrangement.
+		return hash('sha256', (string) wp_json_encode($term instanceof \WP_Term ? array( $term->name, $term->slug, $term->description, (int) $term->parent ) : array()));
 	}
 
 	// ---- Finding ------------------------------------------------------------

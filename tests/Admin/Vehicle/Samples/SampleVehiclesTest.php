@@ -516,6 +516,38 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 		$this->assertSame(0, $result['kept_media']);
 	}
 
+	public function test_image_the_owner_shows_outside_the_vehicles_is_kept(): void
+	{
+		$images = $this->images(5);
+		$this->sample('a', array(), $images);
+
+		// A shop product's gallery, a page built with Elementor, the site's icon and its logo.
+		$product = (int) self::factory()->post->create(array( 'post_type' => 'product' ));
+		update_post_meta($product, '_product_image_gallery', '7,' . $images[0] . ',9');
+		$page = (int) self::factory()->post->create(array( 'post_type' => 'page' ));
+		update_post_meta($page, '_elementor_data', wp_slash((string) wp_json_encode(array( array( 'id' => '3f2a1b9', 'settings' => array( 'background_image' => array( 'url' => 'x.jpg', 'id' => $images[1] ) ) ) ))));
+		update_option('site_icon', $images[2]);
+		set_theme_mod('custom_logo', $images[3]);
+
+		// The same digits inside a longer number name another picture.
+		$other = (int) self::factory()->post->create(array( 'post_type' => 'product' ));
+		update_post_meta($other, '_product_image_gallery', $images[4] . '7,1' . $images[4]);
+		update_post_meta($other, '_elementor_data', wp_slash((string) wp_json_encode(array( array( 'id' => 'abc', 'settings' => array( 'image' => array( 'id' => (int) ( $images[4] . '7' ) ) ) ) ))));
+
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(1, $result['deleted']);
+		$this->assertNotNull(get_post($images[0]), 'a product gallery shows it');
+		$this->assertNotNull(get_post($images[1]), 'an Elementor page shows it');
+		$this->assertNotNull(get_post($images[2]), 'it is the site icon');
+		$this->assertNotNull(get_post($images[3]), 'it is the site logo');
+		$this->assertNull(get_post($images[4]));
+		$this->assertSame(0, $result['kept_media']);
+
+		delete_option('site_icon');
+		remove_theme_mod('custom_logo');
+	}
+
 	public function test_image_shared_by_two_samples_goes_with_the_last_one(): void
 	{
 		$images = $this->images(1);
@@ -587,6 +619,22 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 		$this->assertNull(get_post($images[2]));
 		// What stays is the owner's from now on.
 		$this->assertSame('', (string) get_post_meta($images[0], SampleVehicles::META, true));
+		$this->assertSame('', (string) get_term_meta($sedan, SampleVehicles::META, true));
+	}
+
+	public function test_class_the_owner_moved_under_another_is_kept(): void
+	{
+		$this->sample('a', array( 'category' => 'Sedan' ), array());
+		$sedan = (int) get_term_by('name', 'Sedan', self::CATEGORY)->term_id;
+		$cars  = (int) wp_insert_term('Cars', self::CATEGORY)['term_id'];
+
+		wp_update_term($sedan, self::CATEGORY, array( 'parent' => $cars ));
+
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(1, $result['deleted']);
+		$this->assertSame(1, $result['kept_media']);
+		$this->assertInstanceOf(\WP_Term::class, get_term($sedan, self::CATEGORY));
 		$this->assertSame('', (string) get_term_meta($sedan, SampleVehicles::META, true));
 	}
 
