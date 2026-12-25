@@ -58,6 +58,7 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 	public function setUp(): void
 	{
 		parent::setUp();
+		$this->lift_the_advance_limit();
 		$this->require_woocommerce();
 
 		$this->vehicle_id = self::factory()->post->create(array(
@@ -70,7 +71,7 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 		PricingCalendarFixture::set(PricingCalendarFixture::default_seasons(true));
 		$this->set_deposit_rate(10);
 
-		$this->start_ts = (int) strtotime('2026-07-13 07:00:00 UTC');
+		$this->start_ts = (int) strtotime('2037-07-13 07:00:00 UTC');
 
 		$this->ensure_booking_product('1');
 
@@ -146,9 +147,9 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 		$added = WooCommerceBridge::add_booking_data_to_cart(
 			array(
 				'vehicle_id'   => $this->vehicle_id,
-				'pickup_date'  => '2026-07-13',
+				'pickup_date'  => '2037-07-13',
 				'pickup_time'  => '10:00',
-				'dropoff_date' => '2026-07-16',
+				'dropoff_date' => '2037-07-16',
 				'dropoff_time' => '10:00',
 				'payment_type' => $quote['payment_type'],
 				'total_price'  => $quote['total_amount'],
@@ -175,9 +176,9 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 		$added = WooCommerceBridge::add_booking_data_to_cart(
 			array(
 				'vehicle_id'   => $this->vehicle_id,
-				'pickup_date'  => '2026-04-14',
+				'pickup_date'  => '2037-04-14',
 				'pickup_time'  => '10:00',
-				'dropoff_date' => '2026-04-15',
+				'dropoff_date' => '2037-04-15',
 				'dropoff_time' => '10:00',
 				'payment_type' => 'full',
 				'total_price'  => $amount,
@@ -434,7 +435,7 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 			),
 		));
 
-		BookingMeta::recalculate_booking_costs($booking_id, '2026-07-13', '2026-07-16');
+		BookingMeta::recalculate_booking_costs($booking_id, '2037-07-13', '2037-07-16');
 
 		$full = RentalPricing::quote_for_days($this->vehicle_id, 3, $this->start_ts)->full_amount;
 		$this->assertEqualsWithDelta(3900.0, $full, 0.001);
@@ -459,30 +460,30 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 	// ------------------------------------------------ spec §11.2 calendar cases
 
 	/**
-	 * Monday 30 Aug -> Thursday 2 Sep 2027: two summer days (1.3) and the
+	 * Monday 30 Aug -> Thursday 2 Sep 2038: two summer days (1.3) and the
 	 * first autumn day (1.1) = 1300 + 1300 + 1100.
 	 */
 	public function test_rental_across_a_season_boundary_prices_alike_everywhere(): void
 	{
-		$this->assert_form_cart_order_remaining('2027-08-30', '2027-09-02', 'full', 3700.0, 0.0);
+		$this->assert_form_cart_order_remaining('2038-08-30', '2038-09-02', 'full', 3700.0, 0.0);
 	}
 
 	/**
-	 * A one-day special period (x2.0) on Tuesday 13 Jul 2027, inside summer:
+	 * A one-day special period (x2.0) on Tuesday 13 Jul 2038, inside summer:
 	 * the special replaces the season that day = 1300 + 2000 + 1300.
 	 */
 	public function test_special_period_inside_a_season_prices_alike_everywhere(): void
 	{
 		$calendar              = PricingCalendarFixture::default_seasons(true);
-		$calendar['periods'][] = array( 'id' => 'p_00000a01', 'kind' => 'special', 'name' => 'Fair', 'start' => '2027-07-13', 'end' => '2027-07-13', 'multiplier' => 2.0 );
+		$calendar['periods'][] = array( 'id' => 'p_00000a01', 'kind' => 'special', 'name' => 'Fair', 'start' => '2038-07-13', 'end' => '2038-07-13', 'multiplier' => 2.0 );
 		PricingCalendarFixture::set($calendar);
 
-		$this->assert_form_cart_order_remaining('2027-07-12', '2027-07-15', 'full', 4600.0, 0.0);
+		$this->assert_form_cart_order_remaining('2038-07-12', '2038-07-15', 'full', 4600.0, 0.0);
 	}
 
 	/**
 	 * Tuesday at 0.8 (a negative day difference): Monday 12 -> Thursday 15
-	 * Jul 2027 = 1300 + 1040 + 1300.
+	 * Jul 2038 = 1300 + 1040 + 1300.
 	 */
 	public function test_weekday_multiplier_below_one_prices_alike_everywhere(): void
 	{
@@ -490,12 +491,12 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 		$calendar['weekdays']['2'] = 0.8;
 		PricingCalendarFixture::set($calendar);
 
-		$this->assert_form_cart_order_remaining('2027-07-12', '2027-07-15', 'full', 3640.0, 0.0);
+		$this->assert_form_cart_order_remaining('2038-07-12', '2038-07-15', 'full', 3640.0, 0.0);
 	}
 
 	/**
 	 * Pro's fixed day price, simulated in Lite through the rule hook: Saturday
-	 * 17 Jul 2027 costs 500 flat, the weekend multiplier not applied. Friday
+	 * 17 Jul 2038 costs 500 flat, the weekend multiplier not applied. Friday
 	 * 16 -> Monday 19 = 1300 + 500 + 1300 x 1.2.
 	 */
 	public function test_fixed_day_price_on_a_saturday_prices_alike_everywhere(): void
@@ -503,7 +504,7 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 		add_filter(
 			PricingCalendar::RULE_HOOK,
 			static function (array $rule, int $vehicle_id, string $date): array {
-				if ('2027-07-17' !== $date) {
+				if ('2038-07-17' !== $date) {
 					return $rule;
 				}
 				return array(
@@ -518,7 +519,7 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 			3
 		);
 
-		$this->assert_form_cart_order_remaining('2027-07-16', '2027-07-19', 'full', 3360.0, 0.0);
+		$this->assert_form_cart_order_remaining('2038-07-16', '2038-07-19', 'full', 3360.0, 0.0);
 	}
 
 	/**
@@ -526,7 +527,7 @@ final class QuoteEqualsCheckoutTest extends WP_UnitTestCase
 	 */
 	public function test_percentage_deposit_prices_alike_everywhere(): void
 	{
-		$this->assert_form_cart_order_remaining('2027-07-12', '2027-07-15', 'deposit', 3900.0, 390.0);
+		$this->assert_form_cart_order_remaining('2038-07-12', '2038-07-15', 'deposit', 3900.0, 390.0);
 	}
 
 	/**

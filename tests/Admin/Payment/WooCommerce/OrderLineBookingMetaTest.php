@@ -39,6 +39,7 @@ final class OrderLineBookingMetaTest extends WP_UnitTestCase
 	public function setUp(): void
 	{
 		parent::setUp();
+		$this->lift_the_advance_limit();
 
 		$this->require_woocommerce();
 
@@ -89,9 +90,9 @@ final class OrderLineBookingMetaTest extends WP_UnitTestCase
 		return array_merge(
 			array(
 				'vehicle_id'   => $this->vehicle_id,
-				'pickup_date'  => '2026-07-05',
+				'pickup_date'  => '2037-07-05',
 				'pickup_time'  => '10:00',
-				'dropoff_date' => '2026-07-08',
+				'dropoff_date' => '2037-07-08',
 				'dropoff_time' => '11:30',
 				'payment_type' => 'full',
 				'total_price'  => 300,
@@ -415,7 +416,7 @@ final class OrderLineBookingMetaTest extends WP_UnitTestCase
 			3,
 			'full',
 			array( $addon ),
-			(int) strtotime('2026-07-05 10:00')
+			(int) strtotime('2037-07-05 10:00')
 		);
 		$by_key = array_column($this->order_rows($data), 1, 0);
 

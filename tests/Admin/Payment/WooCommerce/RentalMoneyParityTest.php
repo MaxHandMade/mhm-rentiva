@@ -43,6 +43,7 @@ final class RentalMoneyParityTest extends WP_UnitTestCase
 	public function setUp(): void
 	{
 		parent::setUp();
+		$this->lift_the_advance_limit();
 		$this->require_woocommerce();
 
 		$this->vehicle_id  = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'publish', 'post_title' => 'Fiat Egea' ));

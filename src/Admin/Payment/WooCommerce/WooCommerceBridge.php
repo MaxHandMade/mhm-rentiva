@@ -122,6 +122,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// ⭐ Validate availability before checkout (PREVENT PAYMENT)
 		add_action('woocommerce_check_cart_items', array( self::class, 'validate_cart_availability' ), 10);
 		add_action('woocommerce_checkout_process', array( self::class, 'validate_checkout_availability' ), 10);
+		// The classic checkout page answers a refused cart line with "there are
+		// some issues" and drops the notice that names it; the line is gone by
+		// the time the cart page opens. WooCommerce's own printer says why.
+		add_action('woocommerce_cart_has_errors', 'woocommerce_output_all_notices', 5);
 
 		// A guest paying for a rental is offered an account (product decision 2026-11-11).
 		add_filter('woocommerce_checkout_registration_enabled', array( self::class, 'offer_account_for_rentals' ));
@@ -507,7 +511,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return false;
 		}
 
-		// The rental-duration rule (min and max days), before the line exists.
+		// The rental rules (pickup date, min and max days), before the line exists.
 		$rule_refusal = self::rental_rule_refusal($booking_data);
 		if (null !== $rule_refusal) {
 			\wc_add_notice($rule_refusal, 'error');
@@ -6384,7 +6388,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
-	 * Why the rental-duration rule refuses this cart line, or null.
+	 * Why the rental rules (pickup date, duration) refuse this cart line, or null.
 	 *
 	 * Asked only before payment (add to cart, cart check, classic checkout,
 	 * Store API cart errors) -- never on the paid path, which must not refuse
@@ -6402,8 +6406,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
-	 * The rental-duration check of a cart line: null when it passes, else the
-	 * message and whether the rule could not be read at all (`unreadable`).
+	 * The rental rules of a cart line: null when it passes, else the message
+	 * and whether the duration rule could not be read at all (`unreadable`).
+	 *
+	 * The pickup is asked as the booking form asked it (Util::pickup_refusal()):
+	 * a line can wait in the cart until its pickup is today, or gone. A line
+	 * whose booking was already made, and still holds its dates, was in time;
+	 * a declined card does not take that away.
 	 *
 	 * A rule that cannot be read is not a rule broken: the cart check keeps
 	 * that line (its notice still stops checkout) instead of removing a rental
@@ -6421,6 +6430,17 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$span = self::rental_span($booking_data);
 		if (null === $span) {
 			return null;
+		}
+
+		$pickup_refusal = \MHMRentiva\Admin\Booking\Helpers\Util::pickup_refusal($span[0]);
+		if (null !== $pickup_refusal) {
+			$booking_id = self::own_booking_of_cart_line($booking_data);
+			if ($booking_id <= 0 || self::booking_lost_its_dates($booking_id)) {
+				return array(
+					'message'    => $pickup_refusal['message'],
+					'unreadable' => false,
+				);
+			}
 		}
 
 		try {
@@ -6854,7 +6874,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					continue;
 				}
 
-				// The rental-duration rule: refused here, before payment, never after.
+				// The rental rules: refused here, before payment, never after.
 				$rule_refusal = self::rental_rule_refusal($booking_data);
 				if (null !== $rule_refusal) {
 					\wc_add_notice($rule_refusal, 'error');

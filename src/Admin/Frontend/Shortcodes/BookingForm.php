@@ -1787,10 +1787,11 @@ final class BookingForm extends AbstractShortcode {
 			$start_ts = $datetime_result['start_ts'];
 			$end_ts   = $datetime_result['end_ts'];
 
-			// A price for a pickup that has passed is a price for a booking the
+			// A price for a pickup nobody can book is a price for a booking the
 			// submit refuses (check_availability_with_alternatives()).
-			if (\MHMRentiva\Admin\Booking\Helpers\Util::pickup_has_passed( (int) $start_ts)) {
-				return self::failed(\MHMRentiva\Admin\Booking\Helpers\Util::past_pickup_message());
+			$pickup_refusal = \MHMRentiva\Admin\Booking\Helpers\Util::pickup_refusal( (int) $start_ts);
+			if (null !== $pickup_refusal) {
+				return self::refused($pickup_refusal);
 			}
 
 			// 3. Validate Duration (Min/Max Days)

@@ -75,9 +75,7 @@ final class Util {
 	/**
 	 * Whether a pickup moment is already behind us.
 	 *
-	 * Customer surfaces only (booking form, price, availability, search): an
-	 * operator records rentals after the fact through the operator check, which
-	 * deliberately does not ask this.
+	 * Part of pickup_refusal(), which the customer surfaces ask.
 	 */
 	public static function pickup_has_passed(int $start_ts): bool
 	{
@@ -96,7 +94,8 @@ final class Util {
 	 * booking days. The date alone; a time that has passed today is
 	 * pickup_has_passed()'s question.
 	 *
-	 * The vehicle page and the booking form ask it here. The form's date picker
+	 * The vehicle page and the booking form's first render ask it here; a
+	 * request is answered through pickup_refusal(). The form's date picker
 	 * offers the same days and moves any other date to its nearest limit
 	 * without a word, so a date refused here must not reach it.
 	 *
@@ -120,6 +119,38 @@ final class Util {
 		}
 
 		return '';
+	}
+
+	/**
+	 * Why a customer cannot book a pickup at this instant, or null: it has
+	 * passed (`past_pickup`), or its date is one the settings do not offer
+	 * (`pickup_date_refused`, pickup_date_refusal()).
+	 *
+	 * Customer surfaces only (availability, price, submit, public REST, search
+	 * and the cart up to payment). The operator's own check does not ask:
+	 * rentals are recorded after the fact, and by phone for today.
+	 *
+	 * @since 6.8.0
+	 *
+	 * @return array{ok: false, code: string, message: string}|null
+	 */
+	public static function pickup_refusal(int $start_ts): ?array
+	{
+		if (self::pickup_has_passed($start_ts)) {
+			return array(
+				'ok'      => false,
+				'code'    => 'past_pickup',
+				'message' => self::past_pickup_message(),
+			);
+		}
+
+		$message = self::pickup_date_refusal(SiteTime::local_date($start_ts));
+
+		return '' === $message ? null : array(
+			'ok'      => false,
+			'code'    => 'pickup_date_refused',
+			'message' => $message,
+		);
 	}
 
 	/**
@@ -324,16 +355,12 @@ final class Util {
 			return $primary_result;
 		}
 
-		// Customer surfaces only (this method's callers: booking form, vehicle
-		// details, public REST): a pickup that has passed cannot be booked. The
-		// operator's own check does not ask -- rentals are recorded after the fact.
-		$window = self::parse_datetimes($pickup_date, $pickup_time, $dropoff_date, $dropoff_time);
-		if (! is_wp_error($window) && self::pickup_has_passed( (int) $window['start_ts'])) {
-			return array(
-				'ok'      => false,
-				'code'    => 'past_pickup',
-				'message' => self::past_pickup_message(),
-			);
+		// A pickup nobody can book has no alternatives either. Asked again here:
+		// a car that is not active is refused before its dates are looked at.
+		$window  = self::parse_datetimes($pickup_date, $pickup_time, $dropoff_date, $dropoff_time);
+		$refusal = is_wp_error($window) ? null : self::pickup_refusal( (int) $window['start_ts']);
+		if (null !== $refusal) {
+			return $refusal;
 		}
 
 		if ($primary_result['ok']) {
@@ -505,7 +532,9 @@ final class Util {
 	/**
 	 * Checks availability and returns result (with caching)
 	 *
-	 * The customer's check: a booking or a blocked day makes the window
+	 * The customer's check: a pickup nobody can book is refused
+	 * (pickup_refusal(), before the cache: the answer changes with the clock and
+	 * the settings), and a booking or a blocked day makes the window
 	 * unavailable (Util::has_overlap()). A cached "available" is re-verified;
 	 * a cached "unavailable" is served as it is, which is why every writer of
 	 * bookings or blocked days drops the vehicle's cache.
@@ -521,6 +550,11 @@ final class Util {
 
 		$start_ts = $datetime_result['start_ts'];
 		$end_ts   = $datetime_result['end_ts'];
+
+		$refusal = self::pickup_refusal($start_ts);
+		if (null !== $refusal) {
+			return $refusal;
+		}
 
 		// ⭐ Check from cache (but with shorter TTL for critical checks)
 		// Cache is useful for performance but can show stale data

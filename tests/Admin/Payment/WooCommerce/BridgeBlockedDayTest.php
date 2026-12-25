@@ -26,6 +26,7 @@ final class BridgeBlockedDayTest extends WP_UnitTestCase
 	public function setUp(): void
 	{
 		parent::setUp();
+		$this->lift_the_advance_limit();
 		$this->require_woocommerce();
 		$this->ensure_booking_product();
 		WC()->cart->empty_cart();
@@ -40,7 +41,7 @@ final class BridgeBlockedDayTest extends WP_UnitTestCase
 		));
 		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '1000');
 		update_post_meta($this->vehicle_id, '_mhmrentiva_vehicle_status', 'active');
-		update_post_meta($this->vehicle_id, '_mhmrentiva_blocked_dates', '["2026-11-03"]');
+		update_post_meta($this->vehicle_id, '_mhmrentiva_blocked_dates', '["2037-11-03"]');
 	}
 
 	public function tearDown(): void
@@ -71,7 +72,7 @@ final class BridgeBlockedDayTest extends WP_UnitTestCase
 	 */
 	public function test_customer_paths_refuse_blocked_day(string $validator): void
 	{
-		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->booking_data('2026-11-02', '2026-11-04'), 100.0));
+		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->booking_data('2037-11-02', '2037-11-04'), 100.0));
 
 		WooCommerceBridge::$validator();
 
@@ -84,7 +85,7 @@ final class BridgeBlockedDayTest extends WP_UnitTestCase
 	 */
 	public function test_a_window_clear_of_the_closed_day_passes(string $validator): void
 	{
-		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->booking_data('2026-11-04', '2026-11-06'), 100.0));
+		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->booking_data('2037-11-04', '2037-11-06'), 100.0));
 
 		WooCommerceBridge::$validator();
 

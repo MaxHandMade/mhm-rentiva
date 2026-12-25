@@ -50,6 +50,23 @@ final class AvailabilityPriceCacheTest extends WP_UnitTestCase
 		PricingCalendarFixture::set(PricingCalendarFixture::default_seasons($season));
 	}
 
+	/**
+	 * Three weekdays of a summer still to come: the customer's check refuses a
+	 * pickup in the past, or past the advance limit (0: no limit).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function monday_to_thursday_in_july(int $vehicle_id): array
+	{
+		$settings = (array) get_option('mhmrentiva_settings', array());
+		if (0 !== ( $settings['mhmrentiva_vehicle_advance_booking_days'] ?? null )) {
+			update_option('mhmrentiva_settings', array( 'mhmrentiva_vehicle_advance_booking_days' => 0 ) + $settings);
+		}
+		$monday = new \DateTimeImmutable('second monday of july next year');
+
+		return Util::check_availability($vehicle_id, $monday->format('Y-m-d'), '10:00', $monday->modify('+3 days')->format('Y-m-d'), '10:00');
+	}
+
 	public function test_saving_the_pricing_calendar_refreshes_cached_total(): void
 	{
 		$vehicle_id = self::factory()->post->create(array(
@@ -59,12 +76,12 @@ final class AvailabilityPriceCacheTest extends WP_UnitTestCase
 		update_post_meta($vehicle_id, '_mhmrentiva_price_per_day', '1000');
 
 		$this->save(false);
-		$first = Util::check_availability($vehicle_id, '2026-07-13', '10:00', '2026-07-16', '10:00');
+		$first = $this->monday_to_thursday_in_july($vehicle_id);
 		$this->assertTrue($first['ok'], wp_json_encode($first));
 		$this->assertEqualsWithDelta(3000.0, (float) $first['total_price'], 0.001);
 
 		$this->save(true);
-		$second = Util::check_availability($vehicle_id, '2026-07-13', '10:00', '2026-07-16', '10:00');
+		$second = $this->monday_to_thursday_in_july($vehicle_id);
 
 		$this->assertEqualsWithDelta(3900.0, (float) $second['total_price'], 0.001);
 	}
@@ -78,11 +95,11 @@ final class AvailabilityPriceCacheTest extends WP_UnitTestCase
 		update_post_meta($vehicle_id, '_mhmrentiva_price_per_day', '1000');
 		$this->save(false);
 
-		$first = Util::check_availability($vehicle_id, '2026-07-13', '10:00', '2026-07-16', '10:00');
+		$first = $this->monday_to_thursday_in_july($vehicle_id);
 		$this->assertEqualsWithDelta(3000.0, (float) $first['total_price'], 0.001);
 
 		update_post_meta($vehicle_id, '_mhmrentiva_price_per_day', '1200');
-		$second = Util::check_availability($vehicle_id, '2026-07-13', '10:00', '2026-07-16', '10:00');
+		$second = $this->monday_to_thursday_in_july($vehicle_id);
 
 		$this->assertEqualsWithDelta(3600.0, (float) $second['total_price'], 0.001, 'The cached total must not outlive a price edit.');
 	}

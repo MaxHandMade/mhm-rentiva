@@ -136,4 +136,17 @@ trait WooCommerceFixtures
 
 		return $order;
 	}
+
+	/**
+	 * Lifts the advance booking limit for this test: a cart line on a fixed
+	 * date years ahead (one that never passes) is what it needs, and the
+	 * pickup-date rules are not what it is about. The core test case puts the
+	 * filters back.
+	 */
+	private function lift_the_advance_limit(): void
+	{
+		$lift = static fn($settings): array => array( 'mhmrentiva_vehicle_advance_booking_days' => 0 ) + ( is_array($settings) ? $settings : array() );
+		add_filter('option_mhmrentiva_settings', $lift);
+		add_filter('default_option_mhmrentiva_settings', $lift);
+	}
 }
