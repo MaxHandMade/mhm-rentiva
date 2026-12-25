@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-25T02:53:28+00:00\n"
+"POT-Creation-Date: 2026-12-25T05:15:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -132,8 +132,8 @@ msgstr ""
 #: src/Admin/About/Tabs/SystemTab.php:150
 #: src/Admin/About/Tabs/SystemTab.php:156
 #: src/Admin/About/Tabs/SystemTab.php:162
-#: src/Admin/Setup/SetupWizard.php:1139
-#: src/Admin/Setup/SetupWizard.php:1239
+#: src/Admin/Setup/SetupWizard.php:1192
+#: src/Admin/Setup/SetupWizard.php:1292
 #: src/Layout/CLI/LayoutImportCommand.php:397
 msgid "Unknown"
 msgstr ""
@@ -313,7 +313,7 @@ msgstr ""
 #: src/Admin/About/Tabs/SupportTab.php:78
 #: src/Admin/Core/Traits/AdminHelperTrait.php:119
 #: src/Admin/Core/Utilities/UXHelper.php:506
-#: src/Admin/Setup/SetupWizard.php:153
+#: src/Admin/Setup/SetupWizard.php:180
 #: src-react/admin/about/components/SupportTab.jsx:10
 msgid "Documentation"
 msgstr ""
@@ -351,7 +351,7 @@ msgstr ""
 #: src/Admin/About/Tabs/SupportTab.php:115
 #: src/Admin/Frontend/Widgets/Elementor/ContactFormWidget.php:36
 #: src/Admin/Settings/ShortcodePages/ShortcodePageActions.php:111
-#: src/Admin/Setup/SetupWizard.php:1036
+#: src/Admin/Setup/SetupWizard.php:1089
 #: src-react/admin/about/components/SupportTab.jsx:23
 msgid "Contact Form"
 msgstr ""
@@ -837,8 +837,8 @@ msgstr ""
 #: src/Admin/Core/AssetManager.php:1503
 #: src/Admin/Customers/CustomersPage.php:255
 #: src/Admin/Settings/View/Tabs/CronMonitorRenderer.php:113
-#: src/Admin/Setup/SetupWizard.php:1146
-#: src/Admin/Setup/SetupWizard.php:1206
+#: src/Admin/Setup/SetupWizard.php:1199
+#: src/Admin/Setup/SetupWizard.php:1259
 #: src/Admin/Utilities/Dashboard/DashboardService.php:1031
 #: src/Admin/Vehicle/Helpers/VehicleDataHelper.php:460
 #: src/Admin/Vehicle/Helpers/VehicleFeatureHelper.php:764
@@ -871,7 +871,7 @@ msgstr ""
 #: src/Admin/Customers/CustomersPage.php:561
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:351
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:356
-#: src/Admin/Setup/SetupWizard.php:1237
+#: src/Admin/Setup/SetupWizard.php:1290
 #: assets/blocks/unified-search/index.js:123
 msgid "Required"
 msgstr ""
@@ -1089,7 +1089,7 @@ msgstr[1] ""
 #: src/Admin/Addons/AddonScreen.php:1047
 #: src/Admin/Core/AssetManager.php:1657
 #: src/Admin/Customers/CustomersPage.php:443
-#: src/Admin/Setup/SetupWizard.php:323
+#: src/Admin/Setup/SetupWizard.php:352
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:1045
 #: templates/partials/rvs/review-card.php:78
 #: src-react/admin/pricing-calendar/components/PeriodRows.jsx:126
@@ -1469,7 +1469,7 @@ msgstr ""
 #: src/Admin/Frontend/Account/BookingTimeline.php:109
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:338
 #: src/Admin/Frontend/Widgets/Elementor/MyBookingsWidget.php:82
-#: src/Admin/Setup/SetupWizard.php:221
+#: src/Admin/Setup/SetupWizard.php:250
 #: src/Frontend/PreviewSamples.php:190
 #: templates/emails/booking-created-admin.html.php:65
 #: templates/emails/booking-created-customer.html.php:94
@@ -3004,7 +3004,7 @@ msgstr ""
 #: src/Admin/Booking/ListTable/BookingColumns.php:417
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:534
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:783
-#: src/Plugin.php:1234
+#: src/Plugin.php:1244
 #: templates/account/booking-summary.php:59
 #: templates/admin/partials/booking-popup.php:52
 #: src-react/admin/customers/components/CustomerTable.jsx:9
@@ -3050,9 +3050,9 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingMeta.php:383
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:728
 #: src/Admin/Privacy/BookingExporter.php:109
-#: src/Admin/Setup/SetupWizard.php:243
-#: src/Admin/Setup/SetupWizard.php:303
-#: src/Admin/Setup/SetupWizard.php:573
+#: src/Admin/Setup/SetupWizard.php:272
+#: src/Admin/Setup/SetupWizard.php:332
+#: src/Admin/Setup/SetupWizard.php:605
 #: src/Admin/Utilities/ListTable/LogColumns.php:76
 #: src/Admin/Utilities/ListTable/LogColumns.php:145
 #: templates/account/payment-history.php:72
@@ -5403,7 +5403,7 @@ msgstr ""
 #: src/Admin/Core/AssetManager.php:1500
 #: src/Admin/Frontend/Widgets/Elementor/VehicleDetailsWidget.php:36
 #: src/Admin/Settings/ShortcodePages/ShortcodePageActions.php:96
-#: src/Admin/Setup/SetupWizard.php:1028
+#: src/Admin/Setup/SetupWizard.php:1081
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:116
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:123
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:461
@@ -5529,7 +5529,7 @@ msgid "You have unsaved changes"
 msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1532
-#: src/Admin/Setup/SetupWizard.php:135
+#: src/Admin/Setup/SetupWizard.php:160
 msgid "Settings saved."
 msgstr ""
 
@@ -5658,7 +5658,7 @@ msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1649
 #: src/Admin/Settings/Groups/LogsSettings.php:67
-#: src/Admin/Setup/SetupWizard.php:1236
+#: src/Admin/Setup/SetupWizard.php:1289
 msgid "Warning"
 msgstr ""
 
@@ -5704,10 +5704,11 @@ msgid "Close"
 msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1664
-#: src/Admin/Setup/SetupWizard.php:345
-#: src/Admin/Setup/SetupWizard.php:419
-#: src/Admin/Setup/SetupWizard.php:553
-#: src/Admin/Setup/SetupWizard.php:627
+#: src/Admin/Setup/SetupWizard.php:374
+#: src/Admin/Setup/SetupWizard.php:451
+#: src/Admin/Setup/SetupWizard.php:585
+#: src/Admin/Setup/SetupWizard.php:659
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:149
 msgid "Back"
 msgstr ""
 
@@ -6490,209 +6491,209 @@ msgstr ""
 msgid "Select a city..."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1137
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1139
 msgid "Cleanup cancelled: the backup table could not be created or filled. Nothing was deleted."
 msgstr ""
 
 #. translators: 1: current table-prefix length in characters. 2: maximum supported length in characters.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1320
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1322
 #, php-format
 msgid "This site's table prefix (%1$d characters) is too long for the invalid-meta cleanup to name a backup table within MySQL's 64-character identifier limit (maximum supported: %2$d characters). The cleanup was not run."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1839
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1841
 msgid "Database Cleanup Report"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1844
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1846
 #: templates/shortcodes/search-results.php:223
 msgid "Category"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1845
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1847
 msgid "Count"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1846
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1848
 msgid "Size"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1847
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1849
 #: src/Admin/Utilities/ListTable/LogColumns.php:75
 #: templates/partials/rvs/account-bookings.php:59
 msgid "Action"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1852
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1854
 msgid "Orphaned Post Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1858
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1873
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1903
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1930
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1860
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1875
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1905
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1932
 msgid "Cleanup Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1861
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1876
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1906
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1933
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1863
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1878
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1908
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1935
 msgid "Clean"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1867
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1869
 msgid "Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1882
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1884
 msgid "Autoload Options"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1888
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1890
 msgid "Optimization Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1891
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1893
 msgid "Optimized"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1897
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1899
 msgid "Invalid Meta Keys"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1910
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1912
 msgid "All Valid"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1916
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1918
 msgid "Log Records (>30 days)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1940
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1942
 msgid "Custom Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1944
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1946
 #: src/Admin/Frontend/Widgets/Elementor/VehicleComparisonWidget.php:82
 msgid "Table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1945
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1947
 msgid "Exists"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1946
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1948
 msgid "Rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1947
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1949
 msgid "Size (MB)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1960
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1962
 msgid "Repair/Create"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1988
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1990
 msgid "Analyze Database"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1993
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1995
 msgid "Clean Orphaned Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1998
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2000
 msgid "Clean Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2003
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2005
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:125
 msgid "Optimize Autoload"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2008
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2010
 msgid "Optimize Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2013
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2015
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:134
 msgid "Purge Old Logs"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2176
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2178
 msgid "Backup table not found"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2194
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2196
 msgid "This backup holds discarded meta from two different tables and cannot be restored in place. Export it and reapply the rows you need."
 msgstr ""
 
 #. translators: 1: %d; 2: %s.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2240
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2242
 #, php-format
 msgid "Restored %1$d records to %2$s"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2258
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2260
 msgid "Not a backup table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2267
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2680
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2269
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2682
 msgid "Backup deleted successfully"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2267
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2269
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:450
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:597
 msgid "Failed to delete backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2284
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2286
 msgid "Failed to initialize filesystem."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2325
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2327
 msgid "No tables found to backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2375
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2377
 msgid "Failed to write backup file"
 msgstr ""
 
 #. translators: 1: %d; 2: %d.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2426
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2428
 #, php-format
 msgid "Full backup created successfully: %1$d tables, %2$d rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2650
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2652
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:531
 msgid "Invalid backup file path"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2681
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2683
 msgid "Backup deletion completed with some warnings"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2735
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2737
 msgid "Filesystem initialization failed"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2745
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2747
 msgid "Backup directory does not exist"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2752
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2754
 msgid ".htaccess file missing - directory is not protected from web access"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2756
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2758
 msgid ".htaccess file exists but does not deny access properly"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2763
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2765
 msgid "index.php file missing - directory listing is possible"
 msgstr ""
 
@@ -7341,7 +7342,7 @@ msgid "Customize automated email communications. If a field is empty, the system
 msgstr ""
 
 #: src/Admin/Emails/Core/EmailTemplates.php:86
-#: src/Admin/Setup/SetupWizard.php:917
+#: src/Admin/Setup/SetupWizard.php:949
 msgid "Email Settings"
 msgstr ""
 
@@ -7404,7 +7405,7 @@ msgstr ""
 
 #: src/Admin/Emails/Core/EmailTemplates.php:586
 #: src/Admin/Emails/Templates/EmailPreview.php:57
-#: src/Admin/Setup/SetupWizard.php:594
+#: src/Admin/Setup/SetupWizard.php:626
 msgid "Send Test Email"
 msgstr ""
 
@@ -7742,7 +7743,7 @@ msgstr ""
 #: src/Admin/Emails/Templates/RefundEmails.php:68
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:304
 #: src/Admin/Settings/Core/SettingsHelper.php:363
-#: src/Admin/Setup/SetupWizard.php:1197
+#: src/Admin/Setup/SetupWizard.php:1250
 #: assets/blocks/unified-search/index.js:83
 #: assets/blocks/unified-search/index.js:93
 #: assets/blocks/unified-search/index.js:103
@@ -8952,8 +8953,8 @@ msgid "Equipment"
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:315
-#: src/Admin/Setup/SetupWizard.php:1174
-#: src/Admin/Setup/SetupWizard.php:1188
+#: src/Admin/Setup/SetupWizard.php:1227
+#: src/Admin/Setup/SetupWizard.php:1241
 msgid "Unlimited"
 msgstr ""
 
@@ -10796,7 +10797,7 @@ msgstr ""
 
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:305
 #: src/Admin/Settings/Core/SettingsHelper.php:369
-#: src/Admin/Setup/SetupWizard.php:1206
+#: src/Admin/Setup/SetupWizard.php:1259
 #: assets/blocks/unified-search/index.js:84
 #: assets/blocks/unified-search/index.js:94
 #: assets/blocks/unified-search/index.js:104
@@ -10921,7 +10922,7 @@ msgstr ""
 
 #: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:40
 #: src/Admin/Settings/ShortcodePages/ShortcodePageActions.php:63
-#: src/Admin/Setup/SetupWizard.php:1016
+#: src/Admin/Setup/SetupWizard.php:1069
 msgid "Booking Form"
 msgstr ""
 
@@ -11239,7 +11240,7 @@ msgstr ""
 
 #: src/Admin/Frontend/Widgets/Elementor/SearchResultsWidget.php:42
 #: src/Admin/Settings/ShortcodePages/ShortcodePageActions.php:76
-#: src/Admin/Setup/SetupWizard.php:1024
+#: src/Admin/Setup/SetupWizard.php:1077
 msgid "Search Results"
 msgstr ""
 
@@ -11512,7 +11513,7 @@ msgstr ""
 
 #: src/Admin/Frontend/Widgets/Elementor/VehiclesListWidget.php:40
 #: src/Admin/Settings/ShortcodePages/ShortcodePageActions.php:106
-#: src/Admin/Setup/SetupWizard.php:1032
+#: src/Admin/Setup/SetupWizard.php:1085
 msgid "Vehicles List"
 msgstr ""
 
@@ -12572,7 +12573,7 @@ msgid "Sorry, booking for vehicle \"%s\" has been cancelled. Please select anoth
 msgstr ""
 
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7254
-#: src/Admin/Setup/SetupWizard.php:1144
+#: src/Admin/Setup/SetupWizard.php:1197
 msgid "WooCommerce"
 msgstr ""
 
@@ -13351,7 +13352,7 @@ msgid "When pickup is less than the cancellation period plus 24 hours away, the 
 msgstr ""
 
 #: src/Admin/Settings/Core/SettingsSanitizer.php:864
-#: src/Admin/Setup/SetupWizard.php:138
+#: src/Admin/Setup/SetupWizard.php:163
 msgid "No custom color was chosen, so the accent color stays Automatic."
 msgstr ""
 
@@ -13492,7 +13493,7 @@ msgid "General booking configuration and data retention settings."
 msgstr ""
 
 #: src/Admin/Settings/Groups/BookingSettings.php:167
-#: src/Admin/Setup/SetupWizard.php:533
+#: src/Admin/Setup/SetupWizard.php:565
 msgid "Default Rental Days"
 msgstr ""
 
@@ -14172,17 +14173,17 @@ msgid "Email Configuration"
 msgstr ""
 
 #: src/Admin/Settings/Groups/EmailSettings.php:277
-#: src/Admin/Setup/SetupWizard.php:385
+#: src/Admin/Setup/SetupWizard.php:417
 msgid "Sender Name"
 msgstr ""
 
 #: src/Admin/Settings/Groups/EmailSettings.php:278
-#: src/Admin/Setup/SetupWizard.php:389
+#: src/Admin/Setup/SetupWizard.php:421
 msgid "Sender Email"
 msgstr ""
 
 #: src/Admin/Settings/Groups/EmailSettings.php:279
-#: src/Admin/Setup/SetupWizard.php:393
+#: src/Admin/Setup/SetupWizard.php:425
 msgid "Reply-To Address"
 msgstr ""
 
@@ -14215,7 +14216,7 @@ msgid "Redirect all outgoing mails to the test address below."
 msgstr ""
 
 #: src/Admin/Settings/Groups/EmailSettings.php:294
-#: src/Admin/Setup/SetupWizard.php:406
+#: src/Admin/Setup/SetupWizard.php:438
 msgid "Test Email Address"
 msgstr ""
 
@@ -14398,7 +14399,7 @@ msgid "Colors"
 msgstr ""
 
 #: src/Admin/Settings/Groups/FrontendSettings.php:131
-#: src/Admin/Setup/SetupWizard.php:545
+#: src/Admin/Setup/SetupWizard.php:577
 msgid "Accent color"
 msgstr ""
 
@@ -14696,14 +14697,14 @@ msgid "Configure currency and display preferences."
 msgstr ""
 
 #: src/Admin/Settings/Groups/GeneralSettings.php:89
-#: src/Admin/Setup/SetupWizard.php:466
-#: src/Admin/Setup/SetupWizard.php:468
+#: src/Admin/Setup/SetupWizard.php:498
+#: src/Admin/Setup/SetupWizard.php:500
 msgid "Currency"
 msgstr ""
 
 #: src/Admin/Settings/Groups/GeneralSettings.php:98
-#: src/Admin/Setup/SetupWizard.php:498
-#: src/Admin/Setup/SetupWizard.php:500
+#: src/Admin/Setup/SetupWizard.php:530
+#: src/Admin/Setup/SetupWizard.php:532
 msgid "Currency Position"
 msgstr ""
 
@@ -14832,8 +14833,8 @@ msgid "A contact message with more links than this goes to Spam. With 0, any lin
 msgstr ""
 
 #: src/Admin/Settings/Groups/GeneralSettings.php:225
-#: src/Admin/Setup/SetupWizard.php:473
-#: src/Admin/Setup/SetupWizard.php:509
+#: src/Admin/Setup/SetupWizard.php:505
+#: src/Admin/Setup/SetupWizard.php:541
 msgid "Managed by WooCommerce:"
 msgstr ""
 
@@ -15031,7 +15032,7 @@ msgid "Booking rules; they do not change the price."
 msgstr ""
 
 #: src/Admin/Settings/Groups/VehicleManagementSettings.php:111
-#: src/Admin/Setup/SetupWizard.php:537
+#: src/Admin/Setup/SetupWizard.php:569
 msgid "Minimum Rental Days"
 msgstr ""
 
@@ -15040,7 +15041,7 @@ msgid "Checked on the booking form, cart and checkout, manual bookings and booki
 msgstr ""
 
 #: src/Admin/Settings/Groups/VehicleManagementSettings.php:121
-#: src/Admin/Setup/SetupWizard.php:541
+#: src/Admin/Setup/SetupWizard.php:573
 msgid "Maximum Rental Days"
 msgstr ""
 
@@ -15136,7 +15137,7 @@ msgid "Detailed booking form - with all booking options"
 msgstr ""
 
 #: src/Admin/Settings/ShortcodePages/ShortcodePageActions.php:68
-#: src/Admin/Setup/SetupWizard.php:1020
+#: src/Admin/Setup/SetupWizard.php:1073
 msgid "Unified Search"
 msgstr ""
 
@@ -15246,7 +15247,7 @@ msgid "Monitor and configure system health, security, and performance."
 msgstr ""
 
 #: src/Admin/Settings/View/TabRendererRegistry.php:195
-#: src/Admin/Setup/SetupWizard.php:918
+#: src/Admin/Setup/SetupWizard.php:950
 msgid "Frontend & Display"
 msgstr ""
 
@@ -15584,412 +15585,413 @@ msgstr ""
 msgid "Reveal API Directory"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:57
 #: src/Admin/Setup/SetupWizard.php:58
-#: src/Admin/Setup/SetupWizard.php:656
+#: src/Admin/Setup/SetupWizard.php:59
+#: src/Admin/Setup/SetupWizard.php:688
 #: src/Admin/Utilities/Menu/Menu.php:184
 #: src/Admin/Utilities/Menu/Menu.php:185
 msgid "Setup Wizard"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:170
+#: src/Admin/Setup/SetupWizard.php:197
 msgid "Follow the steps below to prepare MHM Rentiva on a fresh WordPress installation. You can re-open this wizard later from the MHM Rentiva menu."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:181
-#: src/Admin/Setup/SetupWizard.php:647
-#: src/Admin/Setup/SetupWizard.php:788
-#: src/Admin/Setup/SetupWizard.php:808
+#: src/Admin/Setup/SetupWizard.php:210
+#: src/Admin/Setup/SetupWizard.php:679
+#: src/Admin/Setup/SetupWizard.php:820
+#: src/Admin/Setup/SetupWizard.php:840
 msgid "You are not allowed to perform this action."
 msgstr ""
 
 #. translators: 1: number of the open step, 2: how many steps there are, 3: name of the open step.
-#: src/Admin/Setup/SetupWizard.php:195
+#: src/Admin/Setup/SetupWizard.php:224
 #, php-format
 msgid "Step %1$s of %2$s: %3$s"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:234
+#: src/Admin/Setup/SetupWizard.php:263
 msgid "Step 1: System Requirements"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:235
+#: src/Admin/Setup/SetupWizard.php:264
 msgid "We scanned your WordPress environment to ensure MHM Rentiva can run reliably. Resolve any item marked as required before continuing."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:240
+#: src/Admin/Setup/SetupWizard.php:269
 msgid "Requirement"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:241
+#: src/Admin/Setup/SetupWizard.php:270
 msgid "Current Value"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:242
+#: src/Admin/Setup/SetupWizard.php:271
 msgid "Recommended"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:276
+#: src/Admin/Setup/SetupWizard.php:305
 msgid "Continue to Required Pages"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:276
+#: src/Admin/Setup/SetupWizard.php:305
+#: src/Admin/Setup/SetupWizard.php:377
 #: templates/partials/vehicle-details/booking-card.php:36
 msgid "Continue"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:279
+#: src/Admin/Setup/SetupWizard.php:308
 msgid "Skip wizard"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:281
+#: src/Admin/Setup/SetupWizard.php:310
 msgid "Resolve the items marked \"Required\" to continue."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:295
+#: src/Admin/Setup/SetupWizard.php:324
 msgid "Step 2: Required Pages"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:296
+#: src/Admin/Setup/SetupWizard.php:325
 msgid "MHM Rentiva uses dedicated WordPress pages for booking, confirmation and customer account screens. Create missing pages automatically or link existing ones."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:301
+#: src/Admin/Setup/SetupWizard.php:330
 #: src-react/admin/contact-messages/ContactMessagesList.jsx:262
 #: src-react/admin/customers/components/Pagination.jsx:17
 #: src-react/admin/shortcode-pages/components/ShortcodeTable.jsx:14
 msgid "Page"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:302
+#: src/Admin/Setup/SetupWizard.php:331
 #: src-react/admin/shortcode-pages/components/DebugPanel.jsx:28
 #: src-react/admin/shortcode-pages/components/ShortcodeTable.jsx:13
 msgid "Shortcode"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:304
+#: src/Admin/Setup/SetupWizard.php:333
 msgid "Recommended URL"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:311
+#: src/Admin/Setup/SetupWizard.php:340
 msgid "Present"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:311
-#: src/Admin/Setup/SetupWizard.php:1145
+#: src/Admin/Setup/SetupWizard.php:340
+#: src/Admin/Setup/SetupWizard.php:1198
 #: src-react/admin/shortcode-pages/components/StatsBar.jsx:12
 #: src-react/admin/shortcode-pages/components/StatusBadge.jsx:8
 msgid "Missing"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:339
+#: src/Admin/Setup/SetupWizard.php:368
 msgid "Create Missing Pages"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:341
+#: src/Admin/Setup/SetupWizard.php:370
 msgid "Open Shortcode Pages"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:346
+#: src/Admin/Setup/SetupWizard.php:377
 msgid "Continue to Email"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:362
+#: src/Admin/Setup/SetupWizard.php:394
 msgid "Step 3: Email & Notifications"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:363
+#: src/Admin/Setup/SetupWizard.php:395
 msgid "Configure the sender information and enable automatic notifications for bookings."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:366
+#: src/Admin/Setup/SetupWizard.php:398
 msgid "Important: Email Delivery Security"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:368
+#: src/Admin/Setup/SetupWizard.php:400
 msgid "The default WordPress email system can be unreliable depending on server configuration, causing your emails to fall into Spam/Junk folders."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:371
+#: src/Admin/Setup/SetupWizard.php:403
 msgid "For uninterrupted communication and delivery of booking notifications, please install and configure an SMTP Plugin."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:374
+#: src/Admin/Setup/SetupWizard.php:406
 msgid "Recommended Plugins:"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:375
+#: src/Admin/Setup/SetupWizard.php:407
 msgid "or"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:397
+#: src/Admin/Setup/SetupWizard.php:429
 msgid "Test Mode"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:401
+#: src/Admin/Setup/SetupWizard.php:433
 msgid "Enable test mode (emails will be sent only to the test address)"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:410
+#: src/Admin/Setup/SetupWizard.php:442
 msgid "Automation"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:412
+#: src/Admin/Setup/SetupWizard.php:444
 msgid "Email sending enabled"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:413
+#: src/Admin/Setup/SetupWizard.php:445
 msgid "Automatic email sending enabled"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:414
+#: src/Admin/Setup/SetupWizard.php:446
 msgid "Log emails in the email log post type"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:420
-#: src/Admin/Setup/SetupWizard.php:554
+#: src/Admin/Setup/SetupWizard.php:452
+#: src/Admin/Setup/SetupWizard.php:586
 msgid "Save & Continue"
 msgstr ""
 
 #. translators: %s: currency symbol
-#: src/Admin/Setup/SetupWizard.php:446
+#: src/Admin/Setup/SetupWizard.php:478
 #, php-format
 msgid "Left (%s100)"
 msgstr ""
 
 #. translators: %s: currency symbol
-#: src/Admin/Setup/SetupWizard.php:448
+#: src/Admin/Setup/SetupWizard.php:480
 #, php-format
 msgid "Left Space (%s 100)"
 msgstr ""
 
 #. translators: %s: currency symbol
-#: src/Admin/Setup/SetupWizard.php:450
+#: src/Admin/Setup/SetupWizard.php:482
 #, php-format
 msgid "Right (100%s)"
 msgstr ""
 
 #. translators: %s: currency symbol
-#: src/Admin/Setup/SetupWizard.php:452
+#: src/Admin/Setup/SetupWizard.php:484
 #, php-format
 msgid "Right Space (100 %s)"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:458
+#: src/Admin/Setup/SetupWizard.php:490
 msgid "Step 4: Frontend & Display"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:459
+#: src/Admin/Setup/SetupWizard.php:491
 msgid "Fine tune the visible defaults that appear on booking forms and vehicle cards."
 msgstr ""
 
 #. translators: %s: link to WooCommerce settings
-#: src/Admin/Setup/SetupWizard.php:480
+#: src/Admin/Setup/SetupWizard.php:512
 #, php-format
 msgid "To change the currency, please visit %s."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:481
-#: src/Admin/Setup/SetupWizard.php:517
+#: src/Admin/Setup/SetupWizard.php:513
+#: src/Admin/Setup/SetupWizard.php:549
 msgid "WooCommerce Settings"
 msgstr ""
 
 #. translators: %s: link to WooCommerce settings
-#: src/Admin/Setup/SetupWizard.php:516
+#: src/Admin/Setup/SetupWizard.php:548
 #, php-format
 msgid "To change the position, please visit %s."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:548
+#: src/Admin/Setup/SetupWizard.php:580
 msgid "Same setting as Settings › Frontend & Display › Colors."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:566
+#: src/Admin/Setup/SetupWizard.php:598
 msgid "Final Step: Summary & Tests"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:567
+#: src/Admin/Setup/SetupWizard.php:599
 msgid "Review the checklist below and run a quick booking to confirm everything is ready."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:572
+#: src/Admin/Setup/SetupWizard.php:604
 msgid "Step"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:592
+#: src/Admin/Setup/SetupWizard.php:624
 msgid "Open Settings"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:593
+#: src/Admin/Setup/SetupWizard.php:625
 msgid "Review Shortcode Pages"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:605
+#: src/Admin/Setup/SetupWizard.php:637
 msgid "Important: Permalink Settings"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:606
+#: src/Admin/Setup/SetupWizard.php:638
 msgid "Your WordPress permalink structure is set to \"Plain\". For the frontend pages to work correctly, please update your permalink settings to a SEO-friendly structure (e.g., \"Post name\")."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:609
-#: src/Admin/Setup/SetupWizard.php:888
+#: src/Admin/Setup/SetupWizard.php:641
+#: src/Admin/Setup/SetupWizard.php:920
 msgid "Open Permalink Settings"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:612
+#: src/Admin/Setup/SetupWizard.php:644
 msgid "After updating, click \"Save Changes\" to refresh permalinks."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:623
+#: src/Admin/Setup/SetupWizard.php:655
 msgid "Setup wizard was completed previously. You can still finish again to return to the dashboard."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:628
+#: src/Admin/Setup/SetupWizard.php:660
 msgid "Go to Dashboard"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:629
+#: src/Admin/Setup/SetupWizard.php:661
 msgid "Complete Setup"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:651
+#: src/Admin/Setup/SetupWizard.php:683
 msgid "This step is no longer part of the setup wizard. Nothing was saved."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:881
+#: src/Admin/Setup/SetupWizard.php:913
 msgid "Important: Permalink Settings Required"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:884
+#: src/Admin/Setup/SetupWizard.php:916
 msgid "Your WordPress permalink structure is set to \"Plain\". For the frontend pages (booking form, account pages, etc.) to work correctly, please update your permalink settings to a SEO-friendly structure."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:891
+#: src/Admin/Setup/SetupWizard.php:923
 msgid "Dismiss"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:915
+#: src/Admin/Setup/SetupWizard.php:947
 msgid "System Check"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:916
+#: src/Admin/Setup/SetupWizard.php:948
 msgid "Required Pages"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:919
+#: src/Admin/Setup/SetupWizard.php:951
 msgid "Summary & Tests"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1145
+#: src/Admin/Setup/SetupWizard.php:1198
 msgid "Installed"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1148
+#: src/Admin/Setup/SetupWizard.php:1201
 msgid "WooCommerce is required for payments and account management."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1151
+#: src/Admin/Setup/SetupWizard.php:1204
 msgid "PHP Version"
 msgstr ""
 
 #. translators: %s: minimum PHP version, e.g. 8.2.
-#: src/Admin/Setup/SetupWizard.php:1156
+#: src/Admin/Setup/SetupWizard.php:1209
 #, php-format
 msgid "Update PHP to %s or higher."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1159
+#: src/Admin/Setup/SetupWizard.php:1212
 msgid "WordPress Version"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1163
+#: src/Admin/Setup/SetupWizard.php:1216
 msgid "Please update WordPress to the latest version."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1166
+#: src/Admin/Setup/SetupWizard.php:1219
 msgid "Database Version"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1168
+#: src/Admin/Setup/SetupWizard.php:1221
 msgid "MySQL 5.7+ / MariaDB 10.3+"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1173
+#: src/Admin/Setup/SetupWizard.php:1226
 msgid "PHP Memory Limit"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1175
+#: src/Admin/Setup/SetupWizard.php:1228
 msgid "256 MB recommended"
 msgstr ""
 
 #. translators: %s: link to wp-config.php documentation
-#: src/Admin/Setup/SetupWizard.php:1179
+#: src/Admin/Setup/SetupWizard.php:1232
 #, php-format
 msgid "Add %s to your wp-config.php file to increase memory."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1187
+#: src/Admin/Setup/SetupWizard.php:1240
 msgid "PHP max_execution_time"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1189
+#: src/Admin/Setup/SetupWizard.php:1242
 msgid "60s+"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1191
+#: src/Admin/Setup/SetupWizard.php:1244
 msgid "Increase max_execution_time to 60 seconds for large imports."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1196
+#: src/Admin/Setup/SetupWizard.php:1249
 msgid "HTTPS / SSL"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1197
+#: src/Admin/Setup/SetupWizard.php:1250
 msgid "Not detected"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1198
+#: src/Admin/Setup/SetupWizard.php:1251
 msgid "Valid SSL certificate"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1200
+#: src/Admin/Setup/SetupWizard.php:1253
 msgid "Install an SSL certificate to secure customer data."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1205
+#: src/Admin/Setup/SetupWizard.php:1258
 msgid "WP-Cron"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1207
+#: src/Admin/Setup/SetupWizard.php:1260
 msgid "Required for scheduled emails & jobs"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1209
+#: src/Admin/Setup/SetupWizard.php:1262
 msgid "Enable WP-Cron or set a real cron job for reminders."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1214
+#: src/Admin/Setup/SetupWizard.php:1267
 msgid "Email Delivery"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1215
+#: src/Admin/Setup/SetupWizard.php:1268
 msgid "SMTP/Provider detected"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1215
+#: src/Admin/Setup/SetupWizard.php:1268
 msgid "Default wp_mail()"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1216
+#: src/Admin/Setup/SetupWizard.php:1269
 msgid "SMTP provider recommended"
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1218
+#: src/Admin/Setup/SetupWizard.php:1271
 msgid "Configure SMTP (WP Mail SMTP, Post SMTP, etc.) for reliable delivery."
 msgstr ""
 
-#: src/Admin/Setup/SetupWizard.php:1235
+#: src/Admin/Setup/SetupWizard.php:1288
 msgid "Ready"
 msgstr ""
 
@@ -16812,6 +16814,27 @@ msgstr ""
 msgid "pcs"
 msgstr ""
 
+#: src/Admin/Vehicle/Samples/SampleScreen.php:38
+msgid "Sample"
+msgstr ""
+
+#. translators: %s: number of sample vehicles.
+#: src/Admin/Vehicle/Samples/SampleScreen.php:60
+#, php-format
+msgid "There is %s sample vehicle on the site. Visitors see it but cannot rent it."
+msgid_plural "There are %s sample vehicles on the site. Visitors see them but cannot rent them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/Vehicle/Samples/SampleScreen.php:69
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:362
+msgid "Delete the samples"
+msgstr ""
+
+#: src/Admin/Vehicle/Samples/SampleVehicles.php:55
+msgid "A sample vehicle needs a key and a title."
+msgstr ""
+
 #: src/Admin/Vehicle/Settings/VehiclePricingSettings.php:59
 msgid "Standard pricing"
 msgstr ""
@@ -17599,7 +17622,7 @@ msgstr ""
 msgid "Rollback wrote nothing for this page: the previous manifest no longer resolves to it."
 msgstr ""
 
-#: src/Plugin.php:1248
+#: src/Plugin.php:1258
 msgid "Failed to create the customer role."
 msgstr ""
 
@@ -19436,6 +19459,7 @@ msgstr[1] ""
 
 #: src-react/admin/contact-messages/components/ContactBulkBar.jsx:19
 #: src-react/admin/contact-messages/ContactMessageDetail.jsx:213
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:374
 msgid "Yes, delete"
 msgstr ""
 
@@ -19443,6 +19467,7 @@ msgstr ""
 #: src-react/admin/contact-messages/ContactMessageDetail.jsx:215
 #: src-react/admin/contact-messages/ContactMessageDetail.jsx:256
 #: src-react/admin/pricing-calendar/components/PeriodRows.jsx:145
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:376
 msgid "Deleting…"
 msgstr ""
 
@@ -20027,6 +20052,7 @@ msgid "Built with WordPress."
 msgstr ""
 
 #: src-react/admin/pricing-calendar/App.jsx:34
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:163
 msgid "Try again"
 msgstr ""
 
@@ -20536,6 +20562,184 @@ msgstr ""
 
 #: src-react/admin/pricing-calendar/state.js:320
 msgid "Pricing calendar saved."
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:26
+msgid "You changed its price."
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:27
+msgid "You changed its name."
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:28
+msgid "You changed its photos."
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:29
+msgid "You changed its details."
+msgstr ""
+
+#. translators: <name/>: name of a vehicle, %d: number of bookings.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:48
+#, js-format
+msgid "<name/> has %d booking."
+msgid_plural "<name/> has %d bookings."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: <name/>: name of a vehicle, %d: number of orders.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:57
+#, js-format
+msgid "<name/> is in %d order."
+msgid_plural "<name/> is in %d orders."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:72
+msgid "View the order"
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:75
+msgid "Open the Trash"
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:77
+msgid "View the booking"
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:77
+msgid "View a booking"
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:100
+msgid "The sample vehicles could not be loaded."
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:132
+msgid "The sample vehicles could not be deleted. Try again."
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:144
+msgid "Delete the sample vehicles"
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:168
+msgid "Loading the sample vehicles…"
+msgstr ""
+
+#. translators: %d: number of sample vehicles.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:188
+#, js-format
+msgid "%d sample vehicle was deleted."
+msgid_plural "%d sample vehicles were deleted."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of pictures and vehicle categories.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:195
+#, js-format
+msgid "We left %d picture or category because you changed it."
+msgid_plural "We left %d pictures and categories because you changed them."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of sample vehicles.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:209
+#, js-format
+msgid "%d sample vehicle could not be deleted. Try again."
+msgid_plural "%d sample vehicles could not be deleted. Try again."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:222
+msgid "There are no sample vehicles on the site."
+msgstr ""
+
+#. translators: %d: number of vehicles the site owner added.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:228
+#, js-format
+msgid "The %d vehicle you added, your pages and your menu are not touched."
+msgid_plural "The %d vehicles you added, your pages and your menu are not touched."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:236
+msgid "Your pages and your menu are not touched."
+msgstr ""
+
+#. translators: %d: number of sample vehicles.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:246
+#, js-format
+msgid "%d sample vehicle will be deleted"
+msgid_plural "%d sample vehicles will be deleted"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:262
+msgid "Hide the list"
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:262
+msgid "Show the list"
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:266
+msgid "They are deleted for good together with their photos; this cannot be undone."
+msgstr ""
+
+#. translators: %d: number of sample vehicles the site owner changed.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:282
+#, js-format
+msgid "You changed %d vehicle"
+msgid_plural "You changed %d vehicles"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: <name/>: name of a vehicle.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:302
+msgid "Delete this one too: <name/>"
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:307
+msgid "Unticked, it stays on the site."
+msgstr ""
+
+#. translators: %d: number of sample vehicles.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:321
+#, js-format
+msgid "%d vehicle cannot be deleted"
+msgid_plural "%d vehicles cannot be deleted"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:338
+msgid "If it is your own test booking, delete it first, also from the Trash, then come back to this screen."
+msgstr ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:342
+msgid "If it is your own test booking, delete it first, then come back to this screen."
+msgstr ""
+
+#. translators: %d: number of sample vehicles.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:359
+#, js-format
+msgid "Delete %d sample vehicle"
+msgid_plural "Delete %d sample vehicles"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of sample vehicles.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:366
+#, js-format
+msgid "Delete %d sample vehicle and its photos for good?"
+msgid_plural "Delete %d sample vehicles and their photos for good?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:375
+msgctxt "sample vehicles: do not delete"
+msgid "Cancel"
 msgstr ""
 
 #: src-react/admin/shortcode-pages/components/DebugPanel.jsx:4

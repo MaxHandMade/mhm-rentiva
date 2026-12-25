@@ -1,0 +1,645 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MHMRentiva\Tests\Admin\Vehicle\Samples;
+
+use MHMRentiva\Admin\Vehicle\Meta\VehicleGallery;
+use MHMRentiva\Admin\Vehicle\Samples\SampleVehicles;
+use MHMRentiva\Tests\Support\WooCommerceFixtures;
+use WP_UnitTestCase;
+
+/**
+ * Sample vehicles: made once per key, told apart from the owner's vehicles,
+ * and deleted only while nobody has changed or booked them.
+ *
+ * @covers \MHMRentiva\Admin\Vehicle\Samples\SampleVehicles
+ */
+final class SampleVehiclesTest extends WP_UnitTestCase
+{
+	use WooCommerceFixtures;
+
+	private const CATEGORY = 'mhmrentiva_vehicle_category';
+
+	public function setUp(): void
+	{
+		parent::setUp();
+		wp_set_current_user((int) self::factory()->user->create(array( 'role' => 'administrator' )));
+	}
+
+	public function tearDown(): void
+	{
+		remove_all_filters('pre_delete_post');
+		remove_all_filters('pre_option_woocommerce_custom_orders_table_enabled');
+		$this->remove_added_uploads();
+		wp_set_current_user(0);
+		parent::tearDown();
+	}
+
+	// ---- Helpers --------------------------------------------------------
+
+	/**
+	 * @param array<string, mixed> $over
+	 * @return array<string, mixed>
+	 */
+	private function record(string $key = 'bmw-320i', array $over = array()): array
+	{
+		return array_merge(
+			array(
+				'token'        => 'r4nd0mrun',
+				'key'          => $key,
+				'title'        => 'BMW 320i M Sport ' . $key,
+				'content'      => "<!-- wp:paragraph -->\n<p>A sports sedan with room for five.</p>\n<!-- /wp:paragraph -->",
+				'excerpt'      => 'A sports sedan with room for five.',
+				'category'     => 'Sedan',
+				'brand'        => 'BMW',
+				'model'        => '320i M Sport',
+				'year'         => 2022,
+				'price'        => 3200,
+				'seats'        => 5,
+				'transmission' => 'auto',
+				'fuel'         => 'petrol',
+				'features'     => array( 'air_conditioning', 'bluetooth', 'navigation', 'cruise_control' ),
+				'featured'     => true,
+			),
+			$over
+		);
+	}
+
+	/**
+	 * @return list<int>
+	 */
+	private function images(int $count = 2): array
+	{
+		$ids = array();
+		for ($i = 0; $i < $count; $i++) {
+			$ids[] = (int) self::factory()->attachment->create_upload_object(DIR_TESTDATA . '/images/canola.jpg');
+		}
+		return $ids;
+	}
+
+	/**
+	 * @param array<string, mixed> $over
+	 */
+	private function sample(string $key = 'bmw-320i', array $over = array(), ?array $images = null): int
+	{
+		$id = SampleVehicles::create($this->record($key, $over), $images ?? $this->images());
+		$this->assertIsInt($id);
+		return $id;
+	}
+
+	private function booking(int $vehicle_id, string $status = 'publish', string $key = '_mhmrentiva_vehicle_id'): int
+	{
+		$id = (int) self::factory()->post->create(
+			array(
+				'post_type'   => 'mhmrentiva_booking',
+				'post_status' => $status,
+			)
+		);
+		update_post_meta($id, $key, $vehicle_id);
+		return $id;
+	}
+
+	/**
+	 * An order whose line carries the booking the customer asked for, as the
+	 * cart writes it before any booking exists.
+	 */
+	private function order_for(int $vehicle_id): \WC_Order
+	{
+		$this->require_woocommerce();
+		$order = wc_create_order(array( 'status' => 'pending' ));
+		$item  = new \WC_Order_Item_Product();
+		$item->set_product($this->ensure_booking_product('100'));
+		$item->set_quantity(1);
+		$item->add_meta_data(
+			'_mhmrentiva_booking_data',
+			array(
+				'vehicle_id'  => $vehicle_id,
+				'pickup_date' => '2027-03-16',
+			)
+		);
+		$order->add_item($item);
+		$order->save();
+		return $order;
+	}
+
+	/**
+	 * @param list<array{id:int,title:string}> $rows
+	 * @return list<int>
+	 */
+	private function ids(array $rows): array
+	{
+		return array_map('intval', array_column($rows, 'id'));
+	}
+
+	// ---- create ---------------------------------------------------------
+
+	public function test_create_is_idempotent_by_key(): void
+	{
+		$images = $this->images();
+		$first  = $this->sample('bmw-320i', array(), $images);
+		$second = SampleVehicles::create($this->record('bmw-320i', array( 'token' => 'another-run', 'price' => 1 )), $images);
+
+		$this->assertSame($first, $second);
+		$this->assertSame(1, SampleVehicles::count());
+		$this->assertSame('3200.00', number_format((float) get_post_meta($first, '_mhmrentiva_price_per_day', true), 2, '.', ''));
+	}
+
+	public function test_created_vehicle_is_active_rental_with_price_terms_and_gallery(): void
+	{
+		$images = $this->images(3);
+		$id     = $this->sample('bmw-320i', array(), $images);
+		$post   = get_post($id);
+
+		$this->assertSame('mhmrentiva_vehicle', $post->post_type);
+		$this->assertSame('publish', $post->post_status);
+		$this->assertStringNotContainsString('mhmrentiva_sample', $post->post_name);
+		$this->assertSame('bmw-320i', get_post_meta($id, SampleVehicles::META, true));
+		$this->assertTrue(SampleVehicles::is_sample($id));
+		$this->assertSame('rental', get_post_meta($id, '_mhmrentiva_vehicle_service_type', true));
+		$this->assertSame('active', get_post_meta($id, '_mhmrentiva_vehicle_status', true));
+		$this->assertSame(3200.0, (float) get_post_meta($id, '_mhmrentiva_price_per_day', true));
+		$this->assertSame('BMW', get_post_meta($id, '_mhmrentiva_brand', true));
+		$this->assertSame('320i M Sport', get_post_meta($id, '_mhmrentiva_model', true));
+		$this->assertSame(2022, (int) get_post_meta($id, '_mhmrentiva_year', true));
+		$this->assertSame(5, (int) get_post_meta($id, '_mhmrentiva_seats', true));
+		$this->assertSame('auto', get_post_meta($id, '_mhmrentiva_transmission', true));
+		$this->assertSame('petrol', get_post_meta($id, '_mhmrentiva_fuel_type', true));
+		$this->assertSame('1', get_post_meta($id, '_mhmrentiva_featured', true));
+		$this->assertSame(array( 'air_conditioning', 'bluetooth', 'navigation', 'cruise_control' ), get_post_meta($id, '_mhmrentiva_features', true));
+
+		$this->assertSame(array( 'Sedan' ), wp_get_object_terms($id, self::CATEGORY, array( 'fields' => 'names' )));
+		$this->assertSame($images[0], (int) get_post_thumbnail_id($id));
+		$this->assertSame(array( $images[1], $images[2] ), array_map(array( VehicleGallery::class, 'entry_id' ), VehicleGallery::get_gallery_images($id)));
+		$this->assertTrue(VehicleGallery::is_displayable_image($id, $images[1]));
+	}
+
+	public function test_text_keeps_its_backslash_and_quote(): void
+	{
+		$id = $this->sample('odd', array( 'title' => 'C:\\Fleet "A" O\'Neil', 'brand' => 'A\\B' ));
+
+		$this->assertSame('C:\\Fleet "A" O\'Neil', get_post($id)->post_title);
+		$this->assertSame('A\\B', get_post_meta($id, '_mhmrentiva_brand', true));
+	}
+
+	public function test_record_without_key_or_title_is_refused(): void
+	{
+		$this->assertWPError(SampleVehicles::create($this->record('', array()), array()));
+		$this->assertWPError(SampleVehicles::create($this->record('x', array( 'title' => '' )), array()));
+		$this->assertSame(0, SampleVehicles::count());
+	}
+
+	public function test_unfinished_draft_is_picked_up_by_its_exact_name(): void
+	{
+		$draft = (int) self::factory()->post->create(
+			array(
+				'post_type'   => 'mhmrentiva_vehicle',
+				'post_status' => 'draft',
+				'post_name'   => 'mhmrentiva_sample_r4nd0mrun_bmw-320i',
+			)
+		);
+		// The owner's own draft, named alike under another token: not ours.
+		$owner = (int) self::factory()->post->create(
+			array(
+				'post_type'   => 'mhmrentiva_vehicle',
+				'post_status' => 'draft',
+				'post_name'   => 'mhmrentiva_sample_other_bmw-320i',
+			)
+		);
+
+		$id = $this->sample('bmw-320i');
+
+		$this->assertSame($draft, $id);
+		$this->assertSame('publish', get_post_status($id));
+		$this->assertSame('draft', get_post_status($owner));
+		$this->assertFalse(SampleVehicles::is_sample($owner));
+		$this->assertSame(array( $id ), $this->ids(SampleVehicles::groups()['deletable']));
+	}
+
+	// ---- groups ---------------------------------------------------------
+
+	public function test_untouched_sample_is_deletable_after_a_plain_resave(): void
+	{
+		$id = $this->sample();
+
+		// What the edit screen writes back when nothing was changed.
+		wp_update_post(array( 'ID' => $id, 'post_content' => "<!-- wp:paragraph -->\r\n<p>A sports sedan with room for five.</p>\r\n<!-- /wp:paragraph -->" ));
+		update_post_meta($id, '_mhmrentiva_price_per_day', '3200.00');
+		update_post_meta($id, '_mhmrentiva_seats', 5);
+		update_post_meta($id, '_mhmrentiva_year', '2022');
+		update_post_meta($id, '_mhmrentiva_features', array( 'navigation', 'air_conditioning', 'cruise_control', 'bluetooth' ));
+		update_post_meta($id, '_mhmrentiva_view_count', 12);
+		update_post_meta($id, '_mhmrentiva_rating_average', '4.5');
+
+		$groups = SampleVehicles::groups();
+		$this->assertSame(array( $id ), $this->ids($groups['deletable']));
+		$this->assertSame(array(), $groups['changed']);
+		$this->assertSame(array(), $groups['booked']);
+		$this->assertSame(get_the_title($id), $groups['deletable'][0]['title']);
+	}
+
+	public function test_price_title_image_or_status_change_moves_it_to_changed(): void
+	{
+		$price  = $this->sample('a');
+		$title  = $this->sample('b');
+		$image  = $this->sample('c');
+		$status = $this->sample('d');
+		$draft  = $this->sample('e');
+		$term   = $this->sample('f');
+		$plain  = $this->sample('g');
+
+		update_post_meta($price, '_mhmrentiva_price_per_day', 3100);
+		wp_update_post(array( 'ID' => $title, 'post_title' => 'My own car' ));
+		set_post_thumbnail($image, $this->images(1)[0]);
+		update_post_meta($status, '_mhmrentiva_vehicle_status', 'maintenance');
+		wp_update_post(array( 'ID' => $draft, 'post_status' => 'draft' ));
+		wp_set_object_terms($term, array( 'Cabrio' ), self::CATEGORY);
+
+		$groups = SampleVehicles::groups();
+		$this->assertEqualsCanonicalizing(array( $price, $title, $image, $status, $draft, $term ), $this->ids($groups['changed']));
+		$this->assertSame(array( $plain ), $this->ids($groups['deletable']));
+
+		// The screen tells the owner what it was.
+		$what = array_column($groups['changed'], 'what', 'id');
+		$this->assertSame(array( 'price' ), $what[ $price ]);
+		$this->assertSame(array( 'title' ), $what[ $title ]);
+		$this->assertSame(array( 'pictures' ), $what[ $image ]);
+		$this->assertSame(array( 'other' ), $what[ $status ]);
+		$this->assertSame(array( 'other' ), $what[ $draft ]);
+		$this->assertSame(array( 'other' ), $what[ $term ]);
+	}
+
+	public function test_count_leaves_out_the_owners_vehicles_and_the_trash(): void
+	{
+		$this->sample('a');
+		$trashed = $this->sample('b');
+		self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle' ));
+		wp_trash_post($trashed);
+
+		$this->assertSame(1, SampleVehicles::count());
+		// Still ours to remove.
+		$this->assertContains($trashed, $this->ids(SampleVehicles::groups()['deletable']));
+	}
+
+	// ---- delete: what is never deleted -------------------------------------
+
+	/**
+	 * @dataProvider booking_shapes
+	 */
+	public function test_vehicle_with_any_booking_is_never_deleted(string $post_status, string $meta_key): void
+	{
+		$id      = $this->sample();
+		$booking = $this->booking($id, 'trash' === $post_status ? 'publish' : $post_status, $meta_key);
+		if ('trash' === $post_status) {
+			wp_trash_post($booking);
+		}
+
+		$groups = SampleVehicles::groups();
+		$this->assertSame(array( $id ), $this->ids($groups['booked']));
+		$this->assertSame(1, $groups['booked'][0]['bookings']);
+		$this->assertNotSame('', $groups['booked'][0]['url']);
+		// The link leads to the Trash when that is where the booking is, and the row says so.
+		$this->assertSame('trash' === $post_status, $groups['booked'][0]['trashed']);
+		$this->assertSame('trash' === $post_status, str_contains($groups['booked'][0]['url'], 'post_status=trash'));
+		$this->assertSame(array(), $groups['deletable']);
+
+		$result = SampleVehicles::delete(array( $id ));
+
+		$this->assertSame(0, $result['deleted']);
+		$this->assertSame('mhmrentiva_vehicle', get_post_type($id));
+		$this->assertTrue(SampleVehicles::is_sample($id));
+	}
+
+	/**
+	 * @return array<string, array{string, string}>
+	 */
+	public function booking_shapes(): array
+	{
+		return array(
+			'published'      => array( 'publish', '_mhmrentiva_vehicle_id' ),
+			'draft'          => array( 'draft', '_mhmrentiva_vehicle_id' ),
+			'private'        => array( 'private', '_mhmrentiva_vehicle_id' ),
+			'in the trash'   => array( 'trash', '_mhmrentiva_vehicle_id' ),
+			'older meta key' => array( 'publish', '_mhmrentiva_booking_vehicle_id' ),
+		);
+	}
+
+	/**
+	 * @dataProvider order_storages
+	 */
+	public function test_vehicle_in_an_order_without_booking_yet_is_never_deleted(string $storage, bool $trashed): void
+	{
+		$id    = $this->sample('a');
+		$other = $this->sample('b');
+		$order = $this->order_for($id);
+		if ($trashed) {
+			$order->delete(false);
+		}
+
+		// The line is read from WooCommerce's item tables, which both order
+		// storages share: the answer may not depend on the storage switch.
+		add_filter('pre_option_woocommerce_custom_orders_table_enabled', static fn () => $storage);
+
+		$groups = SampleVehicles::groups();
+		$this->assertSame(array( $id ), $this->ids($groups['booked']));
+		$this->assertSame(0, $groups['booked'][0]['bookings']);
+		$this->assertSame(1, $groups['booked'][0]['orders']);
+		$this->assertSame(array( $other ), $this->ids($groups['deletable']));
+
+		$result = SampleVehicles::delete(array( $id ));
+
+		$this->assertSame(1, $result['deleted']);
+		$this->assertSame('mhmrentiva_vehicle', get_post_type($id));
+		$this->assertNull(get_post($other));
+	}
+
+	/**
+	 * @return array<string, array{string, bool}>
+	 */
+	public function order_storages(): array
+	{
+		return array(
+			'order tables'           => array( 'yes', false ),
+			'order tables, trashed'  => array( 'yes', true ),
+			'posts storage switch'   => array( 'no', false ),
+			'posts storage, trashed' => array( 'no', true ),
+		);
+	}
+
+	public function test_another_vehicles_order_line_does_not_block(): void
+	{
+		$id = $this->sample();
+		// 1234 holds this id as a substring nowhere; 5-digit neighbours do.
+		$this->order_for($id * 10 + 1);
+		$this->order_for((int) ( '9' . $id ));
+
+		$this->assertSame(array( $id ), $this->ids(SampleVehicles::groups()['deletable']));
+	}
+
+	public function test_booking_created_between_list_and_delete_blocks_delete(): void
+	{
+		$id     = $this->sample();
+		$groups = SampleVehicles::groups();
+		$this->assertSame(array( $id ), $this->ids($groups['deletable']));
+
+		$this->booking($id);
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(0, $result['deleted']);
+		$this->assertSame(0, $result['remaining']);
+		$this->assertSame('mhmrentiva_vehicle', get_post_type($id));
+	}
+
+	// ---- delete: what is deleted -------------------------------------------
+
+	public function test_changed_vehicle_is_deleted_only_when_its_id_is_sent(): void
+	{
+		$plain   = $this->sample('a');
+		$changed = $this->sample('b');
+		$kept    = $this->sample('c');
+		update_post_meta($changed, '_mhmrentiva_price_per_day', 10);
+		update_post_meta($kept, '_mhmrentiva_price_per_day', 20);
+
+		$first = SampleVehicles::delete();
+		$this->assertSame(1, $first['deleted']);
+		$this->assertNull(get_post($plain));
+		$this->assertNotNull(get_post($changed));
+
+		$second = SampleVehicles::delete(array( $changed ));
+		$this->assertSame(1, $second['deleted']);
+		$this->assertSame(0, $second['remaining']);
+		$this->assertNull(get_post($changed));
+		$this->assertNotNull(get_post($kept));
+		$this->assertSame(1, SampleVehicles::count());
+	}
+
+	public function test_unmarked_vehicle_id_in_request_is_ignored(): void
+	{
+		$own    = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle' ));
+		$page   = (int) self::factory()->post->create(array( 'post_type' => 'page' ));
+		$sample = $this->sample();
+
+		$result = SampleVehicles::delete(array( $own, $page, 0, -4 ));
+
+		$this->assertSame(1, $result['deleted']);
+		$this->assertNull(get_post($sample));
+		$this->assertSame('publish', get_post_status($own));
+		$this->assertSame('publish', get_post_status($page));
+	}
+
+	public function test_one_request_deletes_at_most_five(): void
+	{
+		for ($i = 0; $i < 7; $i++) {
+			$this->sample('k' . $i, array(), array());
+		}
+
+		$first = SampleVehicles::delete();
+		$this->assertSame(5, $first['deleted']);
+		$this->assertSame(2, $first['remaining']);
+
+		$second = SampleVehicles::delete();
+		$this->assertSame(2, $second['deleted']);
+		$this->assertSame(0, $second['remaining']);
+		$this->assertSame(0, SampleVehicles::count());
+	}
+
+	public function test_delete_loop_ends_when_only_failures_remain(): void
+	{
+		$a = $this->sample('a', array(), array());
+		$b = $this->sample('b', array(), array());
+		// Another plugin refuses the delete.
+		add_filter('pre_delete_post', static fn ($check, $post) => 'mhmrentiva_vehicle' === $post->post_type ? false : $check, 10, 2);
+
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(0, $result['deleted']);
+		$this->assertEqualsCanonicalizing(array( $a, $b ), $result['failed']);
+		// Still there to be deleted, so the screen stops on "nothing was deleted".
+		$this->assertSame(2, $result['remaining']);
+	}
+
+	public function test_vehicles_that_cannot_be_deleted_do_not_hold_up_the_ones_after_them(): void
+	{
+		$stuck = array();
+		foreach (range(1, 6) as $n) {
+			$stuck[] = $this->sample('stuck' . $n, array(), array());
+		}
+		$free = $this->sample('free', array(), array());
+		add_filter('pre_delete_post', static fn ($check, $post) => in_array($post->ID, $stuck, true) ? false : $check, 10, 2);
+
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(1, $result['deleted']);
+		$this->assertNull(get_post($free));
+		$this->assertEqualsCanonicalizing($stuck, $result['failed']);
+		$this->assertSame(6, $result['remaining']);
+	}
+
+	// ---- delete: pictures and classes ----------------------------------------
+
+	public function test_pictures_and_empty_class_go_with_the_vehicle(): void
+	{
+		$images = $this->images(2);
+		$id     = $this->sample('a', array(), $images);
+		$term   = (int) get_term_by('name', 'Sedan', self::CATEGORY)->term_id;
+
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(1, $result['deleted']);
+		$this->assertSame(0, $result['kept_media']);
+		$this->assertNull(get_post($id));
+		$this->assertNull(get_post($images[0]));
+		$this->assertNull(get_post($images[1]));
+		$this->assertNull(get_term($term, self::CATEGORY));
+	}
+
+	public function test_image_used_by_another_post_is_kept(): void
+	{
+		$images = $this->images(4);
+		$this->sample('a', array(), $images);
+
+		// The owner used three of them elsewhere.
+		$featured = (int) self::factory()->post->create();
+		set_post_thumbnail($featured, $images[0]);
+		$own = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle' ));
+		update_post_meta($own, '_mhmrentiva_gallery_images', wp_slash((string) wp_json_encode(array( array( 'id' => $images[1], 'url' => '', 'alt' => '', 'title' => '' ) ))));
+		self::factory()->post->create(array( 'post_content' => '<img class="wp-image-' . $images[2] . ' size-large" src="x.jpg" alt="" />' ));
+
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(1, $result['deleted']);
+		$this->assertNotNull(get_post($images[0]));
+		$this->assertNotNull(get_post($images[1]));
+		$this->assertNotNull(get_post($images[2]));
+		$this->assertNull(get_post($images[3]));
+		// Not the owner's edit, only in use: not counted as "you changed it".
+		$this->assertSame(0, $result['kept_media']);
+	}
+
+	public function test_image_the_owner_shows_outside_the_vehicles_is_kept(): void
+	{
+		$images = $this->images(5);
+		$this->sample('a', array(), $images);
+
+		// A shop product's gallery, a page built with Elementor, the site's icon and its logo.
+		$product = (int) self::factory()->post->create(array( 'post_type' => 'product' ));
+		update_post_meta($product, '_product_image_gallery', '7,' . $images[0] . ',9');
+		$page = (int) self::factory()->post->create(array( 'post_type' => 'page' ));
+		update_post_meta($page, '_elementor_data', wp_slash((string) wp_json_encode(array( array( 'id' => '3f2a1b9', 'settings' => array( 'background_image' => array( 'url' => 'x.jpg', 'id' => $images[1] ) ) ) ))));
+		update_option('site_icon', $images[2]);
+		set_theme_mod('custom_logo', $images[3]);
+
+		// The same digits inside a longer number name another picture.
+		$other = (int) self::factory()->post->create(array( 'post_type' => 'product' ));
+		update_post_meta($other, '_product_image_gallery', $images[4] . '7,1' . $images[4]);
+		update_post_meta($other, '_elementor_data', wp_slash((string) wp_json_encode(array( array( 'id' => 'abc', 'settings' => array( 'image' => array( 'id' => (int) ( $images[4] . '7' ) ) ) ) ))));
+
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(1, $result['deleted']);
+		$this->assertNotNull(get_post($images[0]), 'a product gallery shows it');
+		$this->assertNotNull(get_post($images[1]), 'an Elementor page shows it');
+		$this->assertNotNull(get_post($images[2]), 'it is the site icon');
+		$this->assertNotNull(get_post($images[3]), 'it is the site logo');
+		$this->assertNull(get_post($images[4]));
+		$this->assertSame(0, $result['kept_media']);
+
+		delete_option('site_icon');
+		remove_theme_mod('custom_logo');
+	}
+
+	public function test_image_shared_by_two_samples_goes_with_the_last_one(): void
+	{
+		$images = $this->images(1);
+		$first  = $this->sample('a', array(), $images);
+		$second = $this->sample('b', array(), $images);
+		update_post_meta($second, '_mhmrentiva_price_per_day', 1);
+
+		SampleVehicles::delete();
+		$this->assertNull(get_post($first));
+		$this->assertNotNull(get_post($images[0]));
+
+		SampleVehicles::delete(array( $second ));
+		$this->assertNull(get_post($images[0]));
+	}
+
+	public function test_image_the_caller_brought_unmarked_and_already_in_use_is_not_ours(): void
+	{
+		$images = $this->images(1);
+		$page   = (int) self::factory()->post->create();
+		set_post_thumbnail($page, $images[0]);
+		$this->sample('a', array(), $images);
+		delete_post_thumbnail($page);
+
+		SampleVehicles::delete();
+
+		// It was the owner's picture before the sample used it.
+		$this->assertNotNull(get_post($images[0]));
+	}
+
+	public function test_shared_term_is_kept_and_empty_sample_term_is_removed(): void
+	{
+		// "SUV" was the owner's before; "Sedan" comes with the samples and the
+		// owner then filed one own vehicle under it; "Van" stays the samples' own.
+		$suv = (int) wp_insert_term('SUV', self::CATEGORY)['term_id'];
+		$this->sample('a', array( 'category' => 'SUV' ), array());
+		$this->sample('b', array( 'category' => 'Sedan' ), array());
+		$this->sample('c', array( 'category' => 'Van' ), array());
+		$sedan = (int) get_term_by('name', 'Sedan', self::CATEGORY)->term_id;
+		$van   = (int) get_term_by('name', 'Van', self::CATEGORY)->term_id;
+		$own   = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle' ));
+		wp_set_object_terms($own, array( $sedan ), self::CATEGORY);
+
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(3, $result['deleted']);
+		$this->assertSame(0, $result['kept_media']);
+		$this->assertInstanceOf(\WP_Term::class, get_term($suv, self::CATEGORY));
+		$this->assertInstanceOf(\WP_Term::class, get_term($sedan, self::CATEGORY));
+		$this->assertNull(get_term($van, self::CATEGORY));
+	}
+
+	public function test_term_renamed_or_image_text_edited_by_owner_is_kept(): void
+	{
+		$images = $this->images(3);
+		$this->sample('a', array( 'category' => 'Sedan' ), $images);
+		$sedan = (int) get_term_by('name', 'Sedan', self::CATEGORY)->term_id;
+
+		wp_update_term($sedan, self::CATEGORY, array( 'name' => 'Saloon' ));
+		update_post_meta($images[0], '_wp_attachment_image_alt', 'Our own car at the harbour');
+		wp_update_post(array( 'ID' => $images[1], 'post_excerpt' => 'A caption' ));
+
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(1, $result['deleted']);
+		$this->assertSame(3, $result['kept_media']);
+		$this->assertInstanceOf(\WP_Term::class, get_term($sedan, self::CATEGORY));
+		$this->assertNotNull(get_post($images[0]));
+		$this->assertNotNull(get_post($images[1]));
+		$this->assertNull(get_post($images[2]));
+		// What stays is the owner's from now on.
+		$this->assertSame('', (string) get_post_meta($images[0], SampleVehicles::META, true));
+		$this->assertSame('', (string) get_term_meta($sedan, SampleVehicles::META, true));
+	}
+
+	public function test_class_the_owner_moved_under_another_is_kept(): void
+	{
+		$this->sample('a', array( 'category' => 'Sedan' ), array());
+		$sedan = (int) get_term_by('name', 'Sedan', self::CATEGORY)->term_id;
+		$cars  = (int) wp_insert_term('Cars', self::CATEGORY)['term_id'];
+
+		wp_update_term($sedan, self::CATEGORY, array( 'parent' => $cars ));
+
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(1, $result['deleted']);
+		$this->assertSame(1, $result['kept_media']);
+		$this->assertInstanceOf(\WP_Term::class, get_term($sedan, self::CATEGORY));
+		$this->assertSame('', (string) get_term_meta($sedan, SampleVehicles::META, true));
+	}
+
+	public function test_screen_url_is_the_wizards_samples_view(): void
+	{
+		$this->assertSame(admin_url('admin.php?page=mhm-rentiva-setup&view=samples'), SampleVehicles::screen_url());
+	}
+}

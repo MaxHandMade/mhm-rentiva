@@ -340,6 +340,9 @@ src/Admin/Vehicle/Meta/VehicleEditLayout.php
 src/Admin/Vehicle/Meta/VehicleGallery.php
 src/Admin/Vehicle/Meta/VehicleMeta.php
 src/Admin/Vehicle/PostType/Vehicle.php
+src/Admin/Vehicle/Samples/REST/SampleVehiclesController.php
+src/Admin/Vehicle/Samples/SampleScreen.php
+src/Admin/Vehicle/Samples/SampleVehicles.php
 src/Admin/Vehicle/Settings/VehiclePricingSettings.php
 src/Admin/Vehicle/Settings/VehicleSettings.php
 src/Admin/Vehicle/Taxonomies/VehicleCategory.php

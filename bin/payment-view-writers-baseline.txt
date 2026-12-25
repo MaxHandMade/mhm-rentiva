@@ -21,6 +21,7 @@ generic LayoutRollbackService::restore_snapshot
 generic QueueManager::process_bulk_booking_update
 generic QueueManager::process_bulk_vehicle_update
 generic RemainingFreeze::carry_over
+generic SampleVehicles::create
 generic VehicleMeta::save_meta
 generic VehicleMeta::save_vehicle_meta
 generic WooCommerceBridge::write_booking_meta

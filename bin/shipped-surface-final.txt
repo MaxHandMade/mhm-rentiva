@@ -197,6 +197,10 @@ build/admin/pricing-calendar-rtl.css
 build/admin/pricing-calendar.asset.php
 build/admin/pricing-calendar.css
 build/admin/pricing-calendar.js
+build/admin/sample-vehicles-rtl.css
+build/admin/sample-vehicles.asset.php
+build/admin/sample-vehicles.css
+build/admin/sample-vehicles.js
 build/admin/shortcode-pages-rtl.css
 build/admin/shortcode-pages.asset.php
 build/admin/shortcode-pages.css
@@ -208,6 +212,7 @@ languages/mhm-rentiva-de_DE-01bf9ac95605a2037586866eeee333ca.json
 languages/mhm-rentiva-de_DE-07e50e0d37c0548be1d72fad0cee19a9.json
 languages/mhm-rentiva-de_DE-1679c1c6627b25bbd5d11bae5395be99.json
 languages/mhm-rentiva-de_DE-1bed9d777c9145566c7109951536ab16.json
+languages/mhm-rentiva-de_DE-23088521b8ad1cc8529541d2d7b219bd.json
 languages/mhm-rentiva-de_DE-2cdfd7400a05c8fe55d990153b1948ad.json
 languages/mhm-rentiva-de_DE-3b3722c36e7b22cc50a2ce3090d6d975.json
 languages/mhm-rentiva-de_DE-5356dff84fdd2129806c6cd8258f552a.json
@@ -233,6 +238,7 @@ languages/mhm-rentiva-es_ES-01bf9ac95605a2037586866eeee333ca.json
 languages/mhm-rentiva-es_ES-07e50e0d37c0548be1d72fad0cee19a9.json
 languages/mhm-rentiva-es_ES-1679c1c6627b25bbd5d11bae5395be99.json
 languages/mhm-rentiva-es_ES-1bed9d777c9145566c7109951536ab16.json
+languages/mhm-rentiva-es_ES-23088521b8ad1cc8529541d2d7b219bd.json
 languages/mhm-rentiva-es_ES-2cdfd7400a05c8fe55d990153b1948ad.json
 languages/mhm-rentiva-es_ES-3b3722c36e7b22cc50a2ce3090d6d975.json
 languages/mhm-rentiva-es_ES-5356dff84fdd2129806c6cd8258f552a.json
@@ -258,6 +264,7 @@ languages/mhm-rentiva-fr_FR-01bf9ac95605a2037586866eeee333ca.json
 languages/mhm-rentiva-fr_FR-07e50e0d37c0548be1d72fad0cee19a9.json
 languages/mhm-rentiva-fr_FR-1679c1c6627b25bbd5d11bae5395be99.json
 languages/mhm-rentiva-fr_FR-1bed9d777c9145566c7109951536ab16.json
+languages/mhm-rentiva-fr_FR-23088521b8ad1cc8529541d2d7b219bd.json
 languages/mhm-rentiva-fr_FR-2cdfd7400a05c8fe55d990153b1948ad.json
 languages/mhm-rentiva-fr_FR-3b3722c36e7b22cc50a2ce3090d6d975.json
 languages/mhm-rentiva-fr_FR-5356dff84fdd2129806c6cd8258f552a.json
@@ -283,6 +290,7 @@ languages/mhm-rentiva-it_IT-01bf9ac95605a2037586866eeee333ca.json
 languages/mhm-rentiva-it_IT-07e50e0d37c0548be1d72fad0cee19a9.json
 languages/mhm-rentiva-it_IT-1679c1c6627b25bbd5d11bae5395be99.json
 languages/mhm-rentiva-it_IT-1bed9d777c9145566c7109951536ab16.json
+languages/mhm-rentiva-it_IT-23088521b8ad1cc8529541d2d7b219bd.json
 languages/mhm-rentiva-it_IT-2cdfd7400a05c8fe55d990153b1948ad.json
 languages/mhm-rentiva-it_IT-3b3722c36e7b22cc50a2ce3090d6d975.json
 languages/mhm-rentiva-it_IT-5356dff84fdd2129806c6cd8258f552a.json
@@ -308,6 +316,7 @@ languages/mhm-rentiva-pt_BR-01bf9ac95605a2037586866eeee333ca.json
 languages/mhm-rentiva-pt_BR-07e50e0d37c0548be1d72fad0cee19a9.json
 languages/mhm-rentiva-pt_BR-1679c1c6627b25bbd5d11bae5395be99.json
 languages/mhm-rentiva-pt_BR-1bed9d777c9145566c7109951536ab16.json
+languages/mhm-rentiva-pt_BR-23088521b8ad1cc8529541d2d7b219bd.json
 languages/mhm-rentiva-pt_BR-2cdfd7400a05c8fe55d990153b1948ad.json
 languages/mhm-rentiva-pt_BR-3b3722c36e7b22cc50a2ce3090d6d975.json
 languages/mhm-rentiva-pt_BR-5356dff84fdd2129806c6cd8258f552a.json
@@ -333,6 +342,7 @@ languages/mhm-rentiva-tr_TR-01bf9ac95605a2037586866eeee333ca.json
 languages/mhm-rentiva-tr_TR-07e50e0d37c0548be1d72fad0cee19a9.json
 languages/mhm-rentiva-tr_TR-1679c1c6627b25bbd5d11bae5395be99.json
 languages/mhm-rentiva-tr_TR-1bed9d777c9145566c7109951536ab16.json
+languages/mhm-rentiva-tr_TR-23088521b8ad1cc8529541d2d7b219bd.json
 languages/mhm-rentiva-tr_TR-2cdfd7400a05c8fe55d990153b1948ad.json
 languages/mhm-rentiva-tr_TR-3b3722c36e7b22cc50a2ce3090d6d975.json
 languages/mhm-rentiva-tr_TR-5356dff84fdd2129806c6cd8258f552a.json
@@ -362,6 +372,7 @@ src-react/admin/contact-messages/contact-messages.css
 src-react/admin/customers/customers.css
 src-react/admin/dashboard/dashboard.css
 src-react/admin/pricing-calendar/pricing-calendar.css
+src-react/admin/sample-vehicles/sample-vehicles.css
 src-react/admin/shortcode-pages/shortcode-pages.css
 src-react/shared/admin.css
 src/Admin/About/About.php
@@ -722,6 +733,9 @@ src/Admin/Vehicle/Meta/VehicleEditLayout.php
 src/Admin/Vehicle/Meta/VehicleGallery.php
 src/Admin/Vehicle/Meta/VehicleMeta.php
 src/Admin/Vehicle/PostType/Vehicle.php
+src/Admin/Vehicle/Samples/REST/SampleVehiclesController.php
+src/Admin/Vehicle/Samples/SampleScreen.php
+src/Admin/Vehicle/Samples/SampleVehicles.php
 src/Admin/Vehicle/Settings/VehiclePricingSettings.php
 src/Admin/Vehicle/Settings/VehicleSettings.php
 src/Admin/Vehicle/Taxonomies/VehicleCategory.php

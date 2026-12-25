@@ -426,6 +426,11 @@ final class Plugin {
 		if ($this->is_class_available('MHMRentiva\Admin\Setup\SetupWizard')) {
 			\MHMRentiva\Admin\Setup\SetupWizard::register();
 		}
+
+		// Sample vehicles: the "Sample" label and the notice on the vehicle list.
+		if ($this->is_class_available('MHMRentiva\Admin\Vehicle\Samples\SampleScreen')) {
+			\MHMRentiva\Admin\Vehicle\Samples\SampleScreen::register();
+		}
 		// REST API Settings AJAX handlers are registered by APIKeysPage::register()
 		// below (single source of truth). The dispatcher there verifies nonce +
 		// capability and routes each `wp_ajax_mhmrentiva_{action}` hook.
@@ -539,6 +544,11 @@ final class Plugin {
 		// Pricing calendar REST — context-agnostic for the same reason as Customers above.
 		if ($this->is_class_available('\\MHMRentiva\\Admin\\PricingCalendar\\REST\\PricingCalendarRestController')) {
 			add_action('rest_api_init', [ '\\MHMRentiva\\Admin\\PricingCalendar\\REST\\PricingCalendarRestController', 'register_routes' ]);
+		}
+
+		// Sample vehicles REST — context-agnostic for the same reason as Customers above.
+		if ($this->is_class_available('\\MHMRentiva\\Admin\\Vehicle\\Samples\\REST\\SampleVehiclesController')) {
+			\MHMRentiva\Admin\Vehicle\Samples\REST\SampleVehiclesController::register();
 		}
 
 		// ShortcodePages REST endpoints — must be context-agnostic (same reason as

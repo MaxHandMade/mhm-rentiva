@@ -116,6 +116,7 @@ final class PaymentWriterInventoryTest extends TestCase
 		'QueueManager::process_bulk_booking_update'      => 'no caller in either tree',
 		'QueueManager::process_bulk_vehicle_update'      => 'vehicles, not bookings',
 		'RemainingFreeze::carry_over'                    => 'the remainder policy, window and date keys only',
+		'SampleVehicles::create'                         => 'a vehicle it has just made, and the vehicle keys of meta_of() only',
 		'VehicleMeta::save_meta'                         => 'vehicles, not bookings',
 		'VehicleMeta::save_vehicle_meta'                 => 'vehicles, not bookings',
 		'WooCommerceBridge::write_booking_meta'          => 'the helper; its callers with a payment key are counted by name above',
