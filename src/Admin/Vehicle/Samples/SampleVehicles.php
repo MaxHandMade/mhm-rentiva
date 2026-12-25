@@ -325,6 +325,9 @@ final class SampleVehicles {
 	{
 		$bookings = self::booking_ids($id);
 		$orders   = self::order_ids($id);
+		$unread   = null === $bookings || null === $orders;
+		$bookings = $bookings ?? array();
+		$orders   = $orders ?? array();
 		$state    = array(
 			'group'    => 'deletable',
 			'bookings' => count($bookings),
@@ -339,6 +342,11 @@ final class SampleVehicles {
 			$state['url']   = array() !== $bookings ? self::booking_url($bookings) : self::order_url($orders[0]);
 			// Every booking is in the Trash: the owner looks for it there.
 			$state['trashed'] = array() !== $bookings && array() === self::not_trashed($bookings);
+			return $state;
+		}
+		if ($unread) {
+			// Not ruled out, so held like a booked one; the row counts nothing.
+			$state['group'] = 'booked';
 			return $state;
 		}
 
@@ -449,13 +457,25 @@ final class SampleVehicles {
 	// ---- Bookings and orders ------------------------------------------------
 
 	/**
+	 * Whether the last query failed. $wpdb answers a failed query like one that
+	 * found nothing, and nothing found is what lets a delete go ahead: every
+	 * question a delete rests on asks this too, and keeps what it is unsure of.
+	 */
+	private static function unanswered(): bool
+	{
+		global $wpdb;
+
+		return '' !== (string) $wpdb->last_error;
+	}
+
+	/**
 	 * Bookings of the vehicle in every status, the Trash included. Asked of
 	 * the database itself: a query filter may hide a booking from a list, it
 	 * may not let its vehicle be deleted.
 	 *
-	 * @return list<int> Newest first.
+	 * @return list<int>|null Newest first; null when the database did not answer.
 	 */
-	private static function booking_ids(int $vehicle_id): array
+	private static function booking_ids(int $vehicle_id): ?array
 	{
 		global $wpdb;
 
@@ -469,6 +489,9 @@ final class SampleVehicles {
 				(string) $vehicle_id
 			)
 		);
+		if (self::unanswered()) {
+			return null;
+		}
 
 		return array_map('intval', is_array($ids) ? $ids : array());
 	}
@@ -478,9 +501,9 @@ final class SampleVehicles {
 	 * booking until payment; the booking itself is made after. Order lines
 	 * live in WooCommerce's item tables under both order storages.
 	 *
-	 * @return list<int>
+	 * @return list<int>|null Null when the database did not answer.
 	 */
-	private static function order_ids(int $vehicle_id): array
+	private static function order_ids(int $vehicle_id): ?array
 	{
 		global $wpdb;
 
@@ -489,7 +512,7 @@ final class SampleVehicles {
 		// to lower case returns the name in another case than the prefix has.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the table is WooCommerce's and is not there without it.
 		if (null === $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($items)))) {
-			return array();
+			return self::unanswered() ? null : array();
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- must be current: decides whether a vehicle may be deleted.
@@ -501,6 +524,9 @@ final class SampleVehicles {
 				'%vehicle_id%' . $wpdb->esc_like( (string) $vehicle_id) . '%'
 			)
 		);
+		if (self::unanswered()) {
+			return null;
+		}
 
 		$orders = array();
 		foreach (is_array($rows) ? $rows : array() as $row) {
@@ -597,8 +623,9 @@ final class SampleVehicles {
 				continue;
 			}
 			$inside   = get_objects_in_term($term_id, VehicleCategory::TAXONOMY);
+			$unread   = self::unanswered();
 			$children = get_term_children($term_id, VehicleCategory::TAXONOMY);
-			if (array() === $inside && array() === $children) {
+			if (! $unread && array() === $inside && array() === $children) {
 				wp_delete_term($term_id, VehicleCategory::TAXONOMY);
 			}
 		}
@@ -608,6 +635,7 @@ final class SampleVehicles {
 	/**
 	 * Whether something shows the picture: a post as its cover, in a vehicle
 	 * gallery or in its text, or one of the places of picture_named_elsewhere().
+	 * A place that could not be read counts as showing it.
 	 *
 	 * @param int $except A post that does not count (the vehicle being made).
 	 */
@@ -617,12 +645,15 @@ final class SampleVehicles {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- must be current: decides whether a picture may be deleted.
 		$cover = $wpdb->get_var($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_thumbnail_id' AND meta_value = %s AND post_id <> %d LIMIT 1", (string) $image_id, $except));
-		if (null !== $cover) {
+		if (null !== $cover || self::unanswered()) {
 			return true;
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- as above.
 		$galleries = $wpdb->get_col($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value LIKE %s AND post_id <> %d", self::GALLERY_META, '%' . $wpdb->esc_like( (string) $image_id) . '%', $except));
+		if (self::unanswered()) {
+			return true;
+		}
 		foreach (is_array($galleries) ? $galleries : array() as $post_id) {
 			if (in_array($image_id, array_map(array( VehicleGallery::class, 'entry_id' ), VehicleGallery::get_gallery_images( (int) $post_id)), true)) {
 				return true;
@@ -631,6 +662,9 @@ final class SampleVehicles {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- as above.
 		$texts = $wpdb->get_col($wpdb->prepare("SELECT post_content FROM {$wpdb->posts} WHERE post_type <> 'revision' AND post_status <> 'auto-draft' AND ID <> %d AND post_content LIKE %s", $except, '%' . $wpdb->esc_like('wp-image-' . $image_id) . '%'));
+		if (self::unanswered()) {
+			return true;
+		}
 		foreach (is_array($texts) ? $texts : array() as $text) {
 			if (1 === preg_match('/wp-image-' . $image_id . '(?!\d)/', (string) $text)) {
 				return true;
@@ -665,6 +699,9 @@ final class SampleVehicles {
 				'%' . $wpdb->esc_like( (string) $image_id) . '%'
 			)
 		);
+		if (self::unanswered()) {
+			return true;
+		}
 		foreach (is_array($rows) ? $rows : array() as $row) {
 			// The pattern only narrows the rows; the value decides.
 			$named = '_product_image_gallery' === $row->meta_key

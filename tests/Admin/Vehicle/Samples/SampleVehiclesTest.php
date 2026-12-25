@@ -21,6 +21,9 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 
 	private const CATEGORY = 'mhmrentiva_vehicle_category';
 
+	/** Queries holding this text fail; '' breaks none. */
+	private string $broken = '';
+
 	public function setUp(): void
 	{
 		parent::setUp();
@@ -30,6 +33,8 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 	public function tearDown(): void
 	{
 		remove_all_filters('pre_delete_post');
+		remove_filter('query', array( $this, 'break_query' ));
+		$GLOBALS['wpdb']->suppress_errors(false);
 		remove_all_filters('pre_option_woocommerce_custom_orders_table_enabled');
 		$this->remove_added_uploads();
 		wp_set_current_user(0);
@@ -86,6 +91,21 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 		$id = SampleVehicles::create($this->record($key, $over), $images ?? $this->images());
 		$this->assertIsInt($id);
 		return $id;
+	}
+
+	/**
+	 * From here on the database answers every query holding $needle with an error.
+	 */
+	private function break_queries(string $needle): void
+	{
+		$this->broken = $needle;
+		$GLOBALS['wpdb']->suppress_errors(true);
+		add_filter('query', array( $this, 'break_query' ));
+	}
+
+	public function break_query(string $sql): string
+	{
+		return str_contains($sql, $this->broken) ? 'SELECT broken FROM' : $sql;
 	}
 
 	private function booking(int $vehicle_id, string $status = 'publish', string $key = '_mhmrentiva_vehicle_id'): int
@@ -388,6 +408,82 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 		$this->assertSame(0, $result['deleted']);
 		$this->assertSame(0, $result['remaining']);
 		$this->assertSame('mhmrentiva_vehicle', get_post_type($id));
+	}
+
+	/**
+	 * A question the database did not answer is not "no booking": the vehicle stays.
+	 *
+	 * @dataProvider unanswered_booking_questions
+	 */
+	public function test_vehicle_is_kept_when_its_bookings_cannot_be_read(string $needle): void
+	{
+		$this->require_woocommerce();
+		$id = $this->sample();
+		$this->break_queries($needle);
+
+		$groups = SampleVehicles::groups();
+		$result = SampleVehicles::delete(array( $id ));
+
+		$this->assertSame(array( $id ), $this->ids($groups['booked']));
+		$this->assertSame(array(), $groups['deletable']);
+		// Nothing was found, only not ruled out: the row claims no booking and links nowhere.
+		$this->assertSame(array( 0, 0, '' ), array( $groups['booked'][0]['bookings'], $groups['booked'][0]['orders'], $groups['booked'][0]['url'] ));
+		$this->assertSame(0, $result['deleted']);
+		$this->assertSame(1, $result['kept']);
+		$this->assertSame('mhmrentiva_vehicle', get_post_type($id));
+	}
+
+	/**
+	 * @return array<string, array{string}>
+	 */
+	public function unanswered_booking_questions(): array
+	{
+		return array(
+			'bookings'              => array( "'_mhmrentiva_booking_vehicle_id'" ),
+			'is there an item table' => array( 'SHOW TABLES LIKE' ),
+			'order lines'           => array( "'_mhmrentiva_booking_data'" ),
+		);
+	}
+
+	/**
+	 * @dataProvider unanswered_picture_questions
+	 */
+	public function test_picture_is_kept_when_its_use_cannot_be_read(string $needle): void
+	{
+		$images = $this->images(1);
+		$id     = $this->sample('a', array(), $images);
+		$this->break_queries($needle);
+
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(1, $result['deleted']);
+		$this->assertNull(get_post($id));
+		$this->assertSame('attachment', get_post_type($images[0]));
+	}
+
+	/**
+	 * @return array<string, array{string}>
+	 */
+	public function unanswered_picture_questions(): array
+	{
+		return array(
+			'covers'                      => array( "meta_key = '_thumbnail_id'" ),
+			'galleries'                   => array( "meta_key = '_mhmrentiva_gallery_images' AND meta_value LIKE" ),
+			'texts'                       => array( 'SELECT post_content FROM' ),
+			'product galleries, Elementor' => array( "'_product_image_gallery'" ),
+		);
+	}
+
+	public function test_class_is_kept_when_its_vehicles_cannot_be_read(): void
+	{
+		$id    = $this->sample('a', array( 'category' => 'Roadster' ), array());
+		$terms = wp_get_object_terms($id, self::CATEGORY, array( 'fields' => 'ids' ));
+		$this->break_queries('SELECT tr.object_id FROM');
+
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(1, $result['deleted']);
+		$this->assertInstanceOf(\WP_Term::class, get_term($terms[0], self::CATEGORY));
 	}
 
 	// ---- delete: what is deleted -------------------------------------------
