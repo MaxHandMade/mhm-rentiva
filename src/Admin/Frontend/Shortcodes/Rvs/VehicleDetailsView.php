@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Frontend\Shortcodes\Rvs;
 
+use MHMRentiva\Admin\Booking\Helpers\NextFreeWindow;
 use MHMRentiva\Admin\Booking\Helpers\SiteTime;
 use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
@@ -43,7 +44,7 @@ final class VehicleDetailsView {
 
 	/**
 	 * @param array<string, mixed>  $atts   Shortcode attributes.
-	 * @param array<string, string> $window pickup_date, pickup_time, return_date; missing values fall back to the search strip's. A pickup location in it is not read: the car has its own.
+	 * @param array<string, string> $window pickup_date, pickup_time, return_date; missing values fall back to the search strip's, and without either date the page opens on dates the car is free. A pickup location in it is not read: the car has its own.
 	 * @return array<string, mixed>
 	 */
 	public static function build(int $vehicle_id, array $atts, array $window): array
@@ -52,7 +53,11 @@ final class VehicleDetailsView {
 		$title    = $vehicle ? (string) $vehicle->post_title : '';
 		$category = self::category($vehicle_id);
 		$rating   = RatingHelper::get_rating($vehicle_id);
+		$undated  = '' === (string) ( $window['pickup_date'] ?? '' ) && '' === (string) ( $window['return_date'] ?? '' );
 		$window   = self::window($window);
+		if ($undated && self::shows_booking_card($vehicle_id, $atts)) {
+			$window = self::free_window($vehicle_id, $window);
+		}
 		$booking  = self::booking($vehicle_id, $atts, $window);
 		// A page opened with taken dates (from search) suggests free vehicles on
 		// first load, as the quote does after a change -- only into a booking
@@ -185,6 +190,27 @@ final class VehicleDetailsView {
 			'pickup_time' => 1 === preg_match('/^([01]\d|2[0-3]):(00|30)$/', $time) ? $time : (string) $defaults['pickup_time'],
 			'return_date' => $return,
 		);
+	}
+
+	/**
+	 * The window a page opens on when nobody asked for dates: the default one,
+	 * or, when the car is taken on it, the first the car is free -- the one the
+	 * lists call "Earliest free" (NextFreeWindow). The default stays when there
+	 * is none within the advance booking days, and the card says it is taken.
+	 *
+	 * @param array{pickup_date: string, pickup_time: string, return_date: string} $window Completed window (self::window()).
+	 * @return array{pickup_date: string, pickup_time: string, return_date: string}
+	 */
+	private static function free_window(int $vehicle_id, array $window): array
+	{
+		$parsed = RvsCardView::window($window);
+		if (null === $parsed || ! Util::has_overlap($vehicle_id, $parsed[0], $parsed[1])) {
+			return $window;
+		}
+		$earliest = NextFreeWindow::earliest(array( $vehicle_id ), $parsed[0], $parsed[1])[ $vehicle_id ] ?? null;
+		$free     = null !== $earliest ? NextFreeWindow::fields($earliest, SiteTime::rental_days($parsed[0], $parsed[1])) : null;
+
+		return $free ?? $window;
 	}
 
 	/**
@@ -451,18 +477,9 @@ final class VehicleDetailsView {
 	 */
 	private static function rule_error(int $vehicle_id, array $window, int $start, int $end): string
 	{
-		$today = (string) wp_date('Y-m-d');
-		$pick  = (string) $window['pickup_date'];
-		if ($pick < $today) {
-			return __('The pickup date has passed. Please choose another date.', 'mhm-rentiva');
-		}
-		if ($pick === $today && '1' !== (string) SettingsCore::get('mhmrentiva_vehicle_allow_same_day', '1')) {
-			return __('Same-day pickup is not available. Please choose a later date.', 'mhm-rentiva');
-		}
-		$advance = (int) SettingsCore::get('mhmrentiva_vehicle_advance_booking_days', 365);
-		if ($advance > 0 && $pick > SiteTime::days_ahead($advance)) {
-			/* translators: %d: number of days ahead a booking can be made. */
-			return sprintf(_n('Bookings can be made up to %d day ahead.', 'Bookings can be made up to %d days ahead.', $advance, 'mhm-rentiva'), $advance);
+		$refusal = Util::pickup_date_refusal( (string) $window['pickup_date']);
+		if ('' !== $refusal) {
+			return $refusal;
 		}
 		if ($start <= 0 || $end <= $start) {
 			return __('Invalid date selection. Please check your pickup and return dates.', 'mhm-rentiva');

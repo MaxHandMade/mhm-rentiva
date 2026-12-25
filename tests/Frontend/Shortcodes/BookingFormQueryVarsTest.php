@@ -2,6 +2,7 @@
 
 namespace MHMRentiva\Tests\Frontend\Shortcodes;
 
+use MHMRentiva\Admin\Booking\Helpers\SiteTime;
 use MHMRentiva\Admin\Frontend\Shortcodes\BookingForm;
 use MHMRentiva\Admin\Frontend\Shortcodes\VehiclesList;
 use WP_UnitTestCase;
@@ -140,7 +141,7 @@ class BookingFormQueryVarsTest extends WP_UnitTestCase
     {
         $this->go_to(
             '/?mhmrentiva_vehicle_id=' . $this->vehicle_id
-            . '&mhmrentiva_pickup_date=2026-09-01&mhmrentiva_return_date=2026-09-04'
+            . '&mhmrentiva_pickup_date=' . SiteTime::days_ahead(30) . '&mhmrentiva_return_date=' . SiteTime::days_ahead(33)
             . '&mhmrentiva_pickup_time=09:00&mhmrentiva_return_time=17:00&mhmrentiva_pickup_location=3'
         );
 
@@ -151,8 +152,8 @@ class BookingFormQueryVarsTest extends WP_UnitTestCase
         // asserting the raw ISO string, since the formatting itself is unrelated
         // to this task (behavior-preserving $_GET -> query_vars swap only).
         $wp_date_format = get_option('date_format', 'd/m/Y');
-        $expected_start = (new \DateTime('2026-09-01'))->format($wp_date_format);
-        $expected_end   = (new \DateTime('2026-09-04'))->format($wp_date_format);
+        $expected_start = (new \DateTime(SiteTime::days_ahead(30)))->format($wp_date_format);
+        $expected_end   = (new \DateTime(SiteTime::days_ahead(33)))->format($wp_date_format);
 
         $this->assertSame((string) $this->vehicle_id, (string) $data['atts']['vehicle_id']);
         $this->assertSame($expected_start, $data['atts']['start_date']);
@@ -172,21 +173,23 @@ class BookingFormQueryVarsTest extends WP_UnitTestCase
     public function test_url_dates_name_the_month_in_the_site_locale(): void
     {
         global $wp_locale;
-        $saved_month = $wp_locale->month['12'];
-        $wp_locale->month['12'] = 'Aralık';
+        $next_month  = (new \DateTimeImmutable(SiteTime::days_ahead(0)))->modify('first day of next month');
+        $month       = $next_month->format('m');
+        $saved_month = $wp_locale->month[ $month ];
+        $wp_locale->month[ $month ] = 'Aralık';
         update_option('date_format', 'j F Y');
 
         try {
             $this->go_to(
                 '/?mhmrentiva_vehicle_id=' . $this->vehicle_id
-                . '&mhmrentiva_pickup_date=2026-12-03&mhmrentiva_return_date=2026-12-04'
+                . '&mhmrentiva_pickup_date=' . $next_month->format('Y-m') . '-03&mhmrentiva_return_date=' . $next_month->format('Y-m') . '-04'
             );
             $data = BookingForm::get_data(array());
 
-            $this->assertSame('3 Aralık 2026', $data['atts']['start_date']);
-            $this->assertSame('4 Aralık 2026', $data['atts']['end_date']);
+            $this->assertSame('3 Aralık ' . $next_month->format('Y'), $data['atts']['start_date']);
+            $this->assertSame('4 Aralık ' . $next_month->format('Y'), $data['atts']['end_date']);
         } finally {
-            $wp_locale->month['12'] = $saved_month;
+            $wp_locale->month[ $month ] = $saved_month;
             delete_option('date_format');
         }
     }
@@ -201,8 +204,8 @@ class BookingFormQueryVarsTest extends WP_UnitTestCase
     public function test_vehicle_card_book_now_link_forwards_registered_query_vars(): void
     {
         $this->go_to(
-            '/?mhmrentiva_pickup_location=7&mhmrentiva_pickup_date=2026-08-10&mhmrentiva_pickup_time=11:30'
-            . '&mhmrentiva_return_date=2026-08-15&mhmrentiva_return_time=19:45'
+            '/?mhmrentiva_pickup_location=7&mhmrentiva_pickup_date=' . SiteTime::days_ahead(30) . '&mhmrentiva_pickup_time=11:30'
+            . '&mhmrentiva_return_date=' . SiteTime::days_ahead(35) . '&mhmrentiva_return_time=19:45'
         );
 
         $output = do_shortcode('[rentiva_vehicles_list limit="1"]');
@@ -214,9 +217,9 @@ class BookingFormQueryVarsTest extends WP_UnitTestCase
         // the request -- a car listed from another point is picked up there.
         // This site has no rental locations, so no point travels.
         $this->assertStringNotContainsString('mhmrentiva_pickup_location=7', $output);
-        $this->assertStringContainsString('mhmrentiva_pickup_date=2026-08-10', $output);
+        $this->assertStringContainsString('mhmrentiva_pickup_date=' . SiteTime::days_ahead(30), $output);
         $this->assertStringContainsString('mhmrentiva_pickup_time=11', $output);
-        $this->assertStringContainsString('mhmrentiva_return_date=2026-08-15', $output);
+        $this->assertStringContainsString('mhmrentiva_return_date=' . SiteTime::days_ahead(35), $output);
         $this->assertStringContainsString('mhmrentiva_return_time=19', $output);
     }
 

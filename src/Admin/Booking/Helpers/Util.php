@@ -91,6 +91,38 @@ final class Util {
 	}
 
 	/**
+	 * Why a customer cannot pick a car up on this local date, or '': it has
+	 * passed, it is today and same-day pickup is off, or it is past the advance
+	 * booking days. The date alone; a time that has passed today is
+	 * pickup_has_passed()'s question.
+	 *
+	 * The vehicle page and the booking form ask it here. The form's date picker
+	 * offers the same days and moves any other date to its nearest limit
+	 * without a word, so a date refused here must not reach it.
+	 *
+	 * @since 6.8.0
+	 *
+	 * @param string $date Local `Y-m-d`.
+	 */
+	public static function pickup_date_refusal(string $date): string
+	{
+		$today = SiteTime::today();
+		if ($date < $today) {
+			return __('The pickup date has passed. Please choose another date.', 'mhm-rentiva');
+		}
+		if ($date === $today && '1' !== (string) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_vehicle_allow_same_day', '1')) {
+			return __('Same-day pickup is not available. Please choose a later date.', 'mhm-rentiva');
+		}
+		$advance = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_vehicle_advance_booking_days', 365);
+		if ($advance > 0 && $date > SiteTime::days_ahead($advance)) {
+			/* translators: %d: number of days ahead a booking can be made. */
+			return sprintf(_n('Bookings can be made up to %d day ahead.', 'Bookings can be made up to %d days ahead.', $advance, 'mhm-rentiva'), $advance);
+		}
+
+		return '';
+	}
+
+	/**
 	 * Calculates rental days: whole local calendar days (site timezone), at
 	 * least 1. See SiteTime::rental_days().
 	 */

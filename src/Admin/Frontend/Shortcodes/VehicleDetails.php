@@ -373,7 +373,7 @@ final class VehicleDetails extends AbstractShortcode {
 		$template_data = array(
 			'vehicle_id'      => $vehicle_id,
 			'atts'            => $atts,
-			'view'            => VehicleDetailsView::build( $vehicle_id, $atts, UnifiedSearch::values() ),
+			'view'            => VehicleDetailsView::build( $vehicle_id, $atts, UnifiedSearch::values( false ) ),
 			// A transfer-only vehicle, and a sample for a visitor, keeps its page but gets no rental booking card.
 			'rental_bookable' => \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::allows_service( $vehicle_id, 'rental' )
 				&& ! \MHMRentiva\Admin\Vehicle\Samples\SampleGate::refuses( $vehicle_id ),

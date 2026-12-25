@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Support;
 
+use MHMRentiva\Admin\Booking\Helpers\SiteTime;
 use MHMRentiva\Blocks\BlockRegistry;
 use MHMRentiva\Core\Attribute\AllowlistRegistry;
 use MHMRentiva\Core\Attribute\KeyNormalizer;
@@ -599,6 +600,16 @@ final class SettingProbe
 	}
 
 	/**
+	 * Two dates a visitor can still book: a passed date leaves the form empty.
+	 *
+	 * @return list<string>
+	 */
+	private static function dates(): array
+	{
+		return array( SiteTime::days_ahead(30), SiteTime::days_ahead(65) );
+	}
+
+	/**
 	 * Two block attribute values (block-dead-audit-v4.php:34-53).
 	 *
 	 * @param array<string,string>                                                                         $surface Block surface.
@@ -657,7 +668,7 @@ final class SettingProbe
 			return array( (string) $vehicles[0], (string) $vehicles[1] );
 		}
 		if (preg_match('/date/i', $attr)) {
-			return array( '2026-11-02', '2026-12-07' );
+			return self::dates();
 		}
 		if (preg_match('/url|redirect/i', $attr)) {
 			return array( 'https://zza.example/', 'https://zzb.example/' );
@@ -784,7 +795,7 @@ final class SettingProbe
 				);
 
 			case 'date_time':
-				return array( '2026-11-02', '2026-12-07' );
+				return self::dates();
 		}
 
 		$sc = $schema[ $key ] ?? array();

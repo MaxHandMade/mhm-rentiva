@@ -107,6 +107,25 @@ final class NextFreeWindow {
 	}
 
 	/**
+	 * The window() of a start as the vehicle page's date fields: what a link to the page
+	 * carries and what the page opens on.
+	 *
+	 * @since 6.8.0
+	 *
+	 * @return array{pickup_date: string, pickup_time: string, return_date: string}|null
+	 */
+	public static function fields(int $start, int $days): ?array
+	{
+		$window = self::window($start, $days);
+
+		return null === $window ? null : array(
+			'pickup_date' => SiteTime::local_date($window[0]),
+			'pickup_time' => (string) wp_date('H:i', $window[0]),
+			'return_date' => SiteTime::local_date($window[1]),
+		);
+	}
+
+	/**
 	 * @param list<array{0: int, 1: int}> $intervals Bookings of this vehicle.
 	 * @param list<string>                $blocked   Blocked local days.
 	 */

@@ -42,6 +42,26 @@ final class SiteTime {
 	}
 
 	/**
+	 * The times of day a customer can pick, `00:00` to `23:30`: the search
+	 * strip, the vehicle page and the booking form list the same ones, so a
+	 * time chosen on one is there on the next.
+	 *
+	 * @since 6.8.0
+	 *
+	 * @return list<string>
+	 */
+	public static function half_hours(): array
+	{
+		$times = array();
+		for ($hour = 0; $hour < 24; $hour++) {
+			$times[] = sprintf('%02d:00', $hour);
+			$times[] = sprintf('%02d:30', $hour);
+		}
+
+		return $times;
+	}
+
+	/**
 	 * The local date of an instant.
 	 */
 	public static function local_date(int $ts): string

@@ -470,6 +470,11 @@ final class BookingForm extends AbstractShortcode {
 
 		// Read time params from URL.
 		$atts['pickup_time'] = self::get_text('pickup_time');
+		// A time the select does not list leaves the field empty: the summary and
+		// the "Change" link must not name it either.
+		if (! in_array($atts['pickup_time'], \MHMRentiva\Admin\Booking\Helpers\SiteTime::half_hours(), true)) {
+			$atts['pickup_time'] = '';
+		}
 		$atts['return_time'] = self::get_text('return_time');
 
 		// No pickup location from the URL: the car is picked up and returned at
@@ -479,6 +484,18 @@ final class BookingForm extends AbstractShortcode {
 		// the summary and the "Change" link speak ISO.
 		$iso_start = self::iso_date( (string) ( $atts['start_date'] ?? '' ));
 		$iso_end   = self::iso_date( (string) ( $atts['end_date'] ?? '' ));
+
+		// A pickup nobody can book (passed, no same-day pickup, too far ahead):
+		// the date picker would move both fields to its own limits without a word
+		// while the summary went on naming the dates asked for. Both fields and
+		// the summary open empty instead, and the line under them says why.
+		$dates_refusal = '' !== $iso_start ? \MHMRentiva\Admin\Booking\Helpers\Util::pickup_date_refusal($iso_start) : '';
+		if ('' !== $dates_refusal) {
+			$iso_start          = '';
+			$iso_end            = '';
+			$atts['start_date'] = '';
+			$atts['end_date']   = '';
+		}
 
 		// Formatted dates for the fields, in the site's format and language: the
 		// datepicker reads the field back with the site's month and day names
@@ -509,6 +526,7 @@ final class BookingForm extends AbstractShortcode {
 			'vehicles'              => array(),
 			'selected_vehicle'      => null,
 			'time_options'          => self::get_time_options(),
+			'dates_refusal'         => $dates_refusal,
 			'addons'                => self::get_available_addons(),
 			'enable_deposit'        => filter_var($atts['enable_deposit'] ?? '1', FILTER_VALIDATE_BOOLEAN),
 			'show_vehicle_selector' => filter_var($atts['show_vehicle_selector'] ?? '1', FILTER_VALIDATE_BOOLEAN),
@@ -946,18 +964,18 @@ final class BookingForm extends AbstractShortcode {
 		return $result;
 	}
 
+	/**
+	 * @return list<array{value: string, label: string}>
+	 */
 	private static function get_time_options(): array
 	{
-		$options = array();
-		// Generate time options from 00:00 to 23:00 (full day)
-		for ($hour = 0; $hour <= 23; $hour++) {
-			$time      = sprintf('%02d:00', $hour);
-			$options[] = array(
+		return array_map(
+			static fn(string $time): array => array(
 				'value' => $time,
 				'label' => $time,
-			);
-		}
-		return $options;
+			),
+			\MHMRentiva\Admin\Booking\Helpers\SiteTime::half_hours()
+		);
 	}
 
 	/**
