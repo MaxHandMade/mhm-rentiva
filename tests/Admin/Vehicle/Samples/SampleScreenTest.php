@@ -124,10 +124,10 @@ final class SampleScreenTest extends WP_UnitTestCase
 		remove_filter('display_post_states', array( SampleScreen::class, 'post_state' ));
 		remove_action('admin_notices', array( SampleScreen::class, 'list_notice' ));
 
-		$this->assertStringContainsString('<span class="rv-vhl-state">Sample</span>', $html['sample']);
-		$this->assertStringNotContainsString('rv-vhl-state', $html['own']);
+		$this->assertStringContainsString('<span class="rv-vhl-state-badge">Sample</span>', $html['sample']);
+		$this->assertStringNotContainsString('rv-vhl-state-badge', $html['own']);
 		// WordPress's own states come with it, as on every other list.
-		$this->assertStringContainsString('<span class="rv-vhl-state">Draft</span>', $html['draft']);
+		$this->assertStringContainsString('<span class="rv-vhl-state-badge">Draft</span>', $html['draft']);
 		$this->assertStringNotContainsString('Sample', $html['draft']);
 	}
 

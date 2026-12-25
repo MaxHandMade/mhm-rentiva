@@ -153,7 +153,7 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 
 		$this->assertSame('mhmrentiva_vehicle', $post->post_type);
 		$this->assertSame('publish', $post->post_status);
-		$this->assertStringNotContainsString('mhmrentiva-sample', $post->post_name);
+		$this->assertStringNotContainsString('mhmrentiva_sample', $post->post_name);
 		$this->assertSame('bmw-320i', get_post_meta($id, SampleVehicles::META, true));
 		$this->assertTrue(SampleVehicles::is_sample($id));
 		$this->assertSame('rental', get_post_meta($id, '_mhmrentiva_vehicle_service_type', true));
@@ -195,7 +195,7 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 			array(
 				'post_type'   => 'mhmrentiva_vehicle',
 				'post_status' => 'draft',
-				'post_name'   => 'mhmrentiva-sample-r4nd0mrun-bmw-320i',
+				'post_name'   => 'mhmrentiva_sample_r4nd0mrun_bmw-320i',
 			)
 		);
 		// The owner's own draft, named alike under another token: not ours.
@@ -203,7 +203,7 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 			array(
 				'post_type'   => 'mhmrentiva_vehicle',
 				'post_status' => 'draft',
-				'post_name'   => 'mhmrentiva-sample-other-bmw-320i',
+				'post_name'   => 'mhmrentiva_sample_other_bmw-320i',
 			)
 		);
 

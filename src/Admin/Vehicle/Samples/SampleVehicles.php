@@ -68,7 +68,7 @@ final class SampleVehicles {
 		// A run that stopped half way left a draft under this exact name. The
 		// token belongs to one run and cannot be guessed, so an owner's vehicle
 		// with a similar name is never taken for it.
-		$draft_name = sanitize_title('mhmrentiva-sample-' . sanitize_key( (string) ( $record['token'] ?? '' )) . '-' . $key);
+		$draft_name = sanitize_title('mhmrentiva_sample_' . sanitize_key( (string) ( $record['token'] ?? '' )) . '_' . $key);
 		$fields     = array(
 			'post_type'    => Vehicle::POST_TYPE,
 			'post_status'  => 'draft',
@@ -313,7 +313,7 @@ final class SampleVehicles {
 	{
 		return 'draft' === get_post_status($id)
 			&& '' === (string) get_post_meta($id, self::META_HASH, true)
-			&& str_starts_with( (string) get_post_field('post_name', $id), 'mhmrentiva-sample-');
+			&& str_starts_with( (string) get_post_field('post_name', $id), 'mhmrentiva_sample_');
 	}
 
 	// ---- Sorting ------------------------------------------------------------

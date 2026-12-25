@@ -980,7 +980,7 @@ final class VehicleColumns {
 			return;
 		}
 		foreach (get_post_states($post) as $state) {
-			echo ' <span class="rv-vhl-state">' . esc_html(wp_strip_all_tags( (string) $state)) . '</span>';
+			echo ' <span class="rv-vhl-state-badge">' . esc_html(wp_strip_all_tags( (string) $state)) . '</span>';
 		}
 	}
 
