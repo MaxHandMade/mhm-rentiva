@@ -128,7 +128,12 @@ $allowedByFile = [
     // sonrası bildirim `saved` ve `accent` bayraklarını okur (sanitize_key,
     // sabit dizeyle karşılaştırma); yalnız hangi mesajın basılacağını seçer,
     // hiçbir şeyi yetkilendirmez, yazmaz. Kayıt admin-post'ta nonce'lu.
-    'SetupWizard.php'            => 4,
+    // SetupWizard.php 4 -> 5 (2026-12-25, örnek araçlar): `view=samples`
+    // sihirbaz sayfasında adım yerine "Örnek araçları sil" ekranını çizer
+    // (sanitize_key, sabit dizeyle karşılaştırma). `step` gibi yalnız neyin
+    // çizileceğini seçer; ekranın listesi ve silmesi REST'te, nonce +
+    // manage_options ile.
+    'SetupWizard.php'            => 5,
     'VehicleSettings.php'        => 2,
     // ContactMessagesPage.php'nin 2 kalıntısı 2026-09-27'de EKLENDİ: salt-okunur
     // admin routing kararı $_REQUEST üzerinden alınıyor (post_status=trash
@@ -185,8 +190,9 @@ foreach ($violations as [$f, $l, $s]) {
 // routing okuması eklendi (yukarıdaki gerekçe, contact messages ekranı).
 // 2026-11-02: 22 -> 23. CheckoutJourney.php sipariş anahtarı okuması (yukarıda).
 // 2026-11-03: 23 -> 25. SetupWizard.php kayıt sonrası bildirim bayrakları (yukarıda).
+// 2026-12-25: 25 -> 26. SetupWizard.php `view=samples` okuması (yukarıda).
 // Sonraki her artış aynı şekilde kendi dosya bazlı gerekçesini taşımalı.
-$CEILING = 25;
+$CEILING = 26;
 $overCeiling = [];
 foreach ($residualByFile as $file => $count) {
     if ($count > $allowedByFile[$file]) {

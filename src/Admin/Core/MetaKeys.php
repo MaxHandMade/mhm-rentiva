@@ -34,6 +34,8 @@ final class MetaKeys {
 	public const VEHICLE_DEPOSIT          = '_mhmrentiva_deposit';
 	public const VEHICLE_RATING_AVERAGE   = '_mhmrentiva_rating_average';
 	public const VEHICLE_RATING_COUNT     = '_mhmrentiva_rating_count';
+	public const VEHICLE_SAMPLE           = '_mhmrentiva_sample'; // Sample vehicle, its pictures and categories: the record's key
+	public const VEHICLE_SAMPLE_HASH      = '_mhmrentiva_sample_hash'; // What was written, to tell an owner's change
 	public const VEHICLE_CONFIDENCE_SCORE = '_mhmrentiva_confidence_score';
 	public const VEHICLE_BRAND            = '_mhmrentiva_brand';
 	public const VEHICLE_MODEL            = '_mhmrentiva_model';

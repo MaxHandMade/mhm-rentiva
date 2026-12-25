@@ -1,0 +1,83 @@
+/* The kit draws the buttons, the confirmation and the notices, and the setup
+   wizard the card around the screen; this file adds the three groups. */
+
+.mhm-sample-vehicles { display: grid; gap: 14px; }
+
+.mhm-sample-vehicles__title {
+	margin: 0;
+	padding: 0;
+	font-size: 20px;
+	line-height: 1.3;
+	font-weight: 600;
+	color: var( --mhmui-text );
+}
+
+/* Focus lands here after a delete, to be read; it is not a control. */
+.mhm-sample-vehicles__title:focus { outline: none; }
+
+.mhm-sample-vehicles__intro {
+	max-width: 68ch;
+	margin: 0;
+	font-size: 14px;
+	color: var( --mhmui-text-secondary );
+}
+
+.mhm-sample-vehicles .mhmui-notice { margin: 0; }
+
+.mhm-sample-vehicles__group {
+	display: grid;
+	gap: 8px;
+	max-width: 760px;
+	padding: 14px 16px;
+	border: 1px solid var( --mhmui-border-divider );
+	border-radius: var( --mhmui-radius );
+}
+
+.mhm-sample-vehicles__group p { margin: 0; }
+
+.mhm-sample-vehicles__head { display: flex; align-items: center; gap: 10px; }
+
+.mhm-sample-vehicles__head h3 {
+	flex: 1;
+	margin: 0;
+	padding: 0;
+	font-size: 14px;
+	line-height: 1.4;
+	font-weight: 600;
+	color: var( --mhmui-text );
+}
+
+.mhm-sample-vehicles__small { font-size: 13px; line-height: 1.5; color: var( --mhmui-text-secondary ); }
+
+.mhm-sample-vehicles__plain {
+	padding: 6px 2px;
+	border: 0;
+	background: none;
+	color: var( --mhmui-accent-strong );
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.mhm-sample-vehicles__names { margin: 0; padding-inline-start: 18px; list-style: disc; }
+.mhm-sample-vehicles__names li { margin: 0 0 2px; overflow-wrap: anywhere; }
+
+.mhm-sample-vehicles__choice { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; overflow-wrap: anywhere; }
+.mhm-sample-vehicles__choice input { flex: none; margin: 2px 0 0; }
+
+.mhm-sample-vehicles__held { overflow-wrap: anywhere; }
+
+/* From the top: "Back" stays beside the first line when the question opens under the delete button. */
+.mhm-sample-vehicles__buttons { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; margin-top: 6px; }
+
+/* As tall as "Back" beside it: WordPress gives its own buttons a line height
+   that differs between versions, the kit's button has one height. */
+.mhm-sample-vehicles .mhmui-confirm button.mhmui-confirm__trigger { line-height: 34px; }
+
+@media ( max-width: 782px ) {
+	.mhm-sample-vehicles__small { font-size: 14px; }
+	.mhm-sample-vehicles__plain { min-height: 44px; }
+	.mhm-sample-vehicles__head { flex-wrap: wrap; gap: 0 10px; }
+	.mhm-sample-vehicles__choice { min-height: 44px; }
+	.mhm-sample-vehicles__held a { display: inline-flex; align-items: center; min-height: 44px; }
+	.mhm-sample-vehicles__buttons .mhmui-button { min-height: 44px; }
+}

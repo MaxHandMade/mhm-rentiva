@@ -278,11 +278,14 @@ final class VehicleColumns {
 				}
 				echo '</span>';
 				echo '<span class="rv-vhl-vehicle__body">';
+				echo '<span class="rv-vhl-vehicle__name">';
 				if ($edit_link) {
 					echo '<a class="rv-vhl-vehicle__title" href="' . esc_url($edit_link) . '">' . esc_html(get_the_title($post_id)) . '</a>';
 				} else {
 					echo '<span class="rv-vhl-vehicle__title">' . esc_html(get_the_title($post_id)) . '</span>';
 				}
+				self::render_states($post_id);
+				echo '</span>';
 				// data-plate feeds the quick-edit prefill (the standalone
 				// License Plate column this sub-line replaces used to).
 				echo '<span class="rv-vhl-vehicle__meta" data-plate="' . esc_attr($plate) . '">' . esc_html(implode(' · ', $meta_parts)) . '</span>';
@@ -965,6 +968,22 @@ final class VehicleColumns {
 	 *
 	 * @param \WP_Post|int $vehicle Post object or ID from $wp_query->posts.
 	 */
+	/**
+	 * The vehicle's states (Draft, Sample, ...) beside its name. WordPress
+	 * prints them only in its own title column, which this list replaces, so
+	 * `display_post_states` would otherwise reach nobody here.
+	 */
+	private static function render_states(int $post_id): void
+	{
+		$post = get_post($post_id);
+		if (! $post instanceof \WP_Post || ! function_exists('get_post_states')) {
+			return;
+		}
+		foreach (get_post_states($post) as $state) {
+			echo ' <span class="rv-vhl-state">' . esc_html(wp_strip_all_tags( (string) $state)) . '</span>';
+		}
+	}
+
 	private static function render_vehicle_card($vehicle): void
 	{
 		$post = $vehicle instanceof \WP_Post ? $vehicle : get_post( (int) $vehicle );
@@ -997,7 +1016,9 @@ final class VehicleColumns {
 		echo '</div>'; // .rv-vhl-card__media
 
 		echo '<div class="rv-vhl-card__body">';
-		echo '<div class="rv-vhl-card__title">' . esc_html(get_the_title($post_id)) . '</div>';
+		echo '<div class="rv-vhl-card__title">' . esc_html(get_the_title($post_id));
+		self::render_states($post_id);
+		echo '</div>';
 
 		// Subline: plate + dealer/author display name — the same two parts
 		// of the list face's Vehicle-cell sub-line, minus the category

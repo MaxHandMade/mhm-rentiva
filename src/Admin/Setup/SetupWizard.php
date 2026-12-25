@@ -13,6 +13,7 @@ use MHMRentiva\Admin\Core\ShortcodeUrlManager;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
 use MHMRentiva\Admin\Settings\Groups\FrontendColorsSection;
+use MHMRentiva\Admin\Vehicle\Samples\SampleScreen;
 use MHMRentiva\Core\Color\RvsColorTokens;
 
 
@@ -25,7 +26,7 @@ final class SetupWizard {
 
 
 
-	private const PAGE_SLUG        = 'mhm-rentiva-setup';
+	public const PAGE_SLUG         = 'mhm-rentiva-setup';
 	private const OPTION_COMPLETED = 'mhmrentiva_setup_completed';
 	private const OPTION_REDIRECT  = 'mhmrentiva_setup_redirect';
 
@@ -83,10 +84,34 @@ final class SetupWizard {
 			);
 		}
 
+		// The samples screen stands in for the step, so the step's own assets stay out.
+		if (self::is_samples_view()) {
+			if (current_user_can('manage_options')) {
+				SampleScreen::enqueue(self::step_url(self::last_step()));
+			}
+			return;
+		}
+
 		$step = SetupSteps::get(self::get_current_step());
 		if (null !== $step && null !== $step['enqueue'] && current_user_can($step['capability'])) {
 			( $step['enqueue'] )();
 		}
+	}
+
+	/**
+	 * Whether the request asks for "Delete the sample vehicles" in place of a
+	 * step. `view` only chooses what is drawn, as `step` does (see
+	 * get_current_step()); the screen's own requests are REST calls with a
+	 * nonce and a capability check.
+	 */
+	private static function is_samples_view(): bool
+	{
+		return 'samples' === sanitize_key(wp_unslash($_GET['view'] ?? ''));
+	}
+
+	private static function last_step(): string
+	{
+		return (string) array_key_last(self::get_steps());
 	}
 
 	/**
@@ -145,7 +170,9 @@ final class SetupWizard {
 			return;
 		}
 
-		$current_step = self::get_current_step();
+		// The samples screen belongs to the end of the setup: the bar shows the last step.
+		$samples      = self::is_samples_view();
+		$current_step = $samples ? self::last_step() : self::get_current_step();
 		$steps        = self::get_steps();
 
 		$buttons = array(
@@ -175,7 +202,9 @@ final class SetupWizard {
 		<div class="mhm-setup-step">
 			<?php
 			$step = SetupSteps::get($current_step);
-			if (null !== $step && current_user_can($step['capability'])) {
+			if ($samples) {
+				SampleScreen::render();
+			} elseif (null !== $step && current_user_can($step['capability'])) {
 				( $step['render'] )();
 			} else {
 				echo '<p>' . esc_html__('You are not allowed to perform this action.', 'mhm-rentiva') . '</p>';

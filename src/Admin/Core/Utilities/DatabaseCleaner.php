@@ -500,6 +500,8 @@ final class DatabaseCleaner {
 			'_mhmrentiva_welcome_sent',
 			'_mhmrentiva_year',
 			'_mhmrentiva_return_date',
+			'_mhmrentiva_sample',
+			'_mhmrentiva_sample_hash',
 			'_mhmrentiva_selected_addons',
 			'_mhmrentiva_service_type',
 			'_mhmrentiva_shortcode',

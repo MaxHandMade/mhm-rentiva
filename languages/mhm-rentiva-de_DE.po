@@ -3549,6 +3549,7 @@ msgid "Close"
 msgstr "Schließen"
 
 #: src/Admin/Core/AssetManager.php:1659 src/Admin/Setup/SetupWizard.php:319 src/Admin/Setup/SetupWizard.php:393 src/Admin/Setup/SetupWizard.php:527 src/Admin/Setup/SetupWizard.php:600
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:149
 msgid "Back"
 msgstr "Zurück"
 
@@ -15503,11 +15504,13 @@ msgstr[0] "%d Nachricht endgültig löschen? Dies kann nicht rückgängig gemach
 msgstr[1] "%d Nachrichten endgültig löschen? Dies kann nicht rückgängig gemacht werden."
 
 #: src-react/admin/contact-messages/components/ContactBulkBar.jsx:19 src-react/admin/contact-messages/ContactMessageDetail.jsx:213
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:374
 msgid "Yes, delete"
 msgstr "Ja, löschen"
 
 #: src-react/admin/contact-messages/components/ContactBulkBar.jsx:21 src-react/admin/contact-messages/ContactMessageDetail.jsx:215 src-react/admin/contact-messages/ContactMessageDetail.jsx:256
 #: src-react/admin/pricing-calendar/components/PeriodRows.jsx:142
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:376
 msgid "Deleting…"
 msgstr "Wird gelöscht …"
 
@@ -17900,6 +17903,7 @@ msgid "Configure vehicle display options and availability settings."
 msgstr "Konfiguriere Anzeigeoptionen und Verfügbarkeitseinstellungen für Fahrzeuge."
 
 #: src-react/admin/pricing-calendar/App.jsx:34
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:163
 msgid "Try again"
 msgstr "Erneut versuchen"
 
@@ -18418,3 +18422,202 @@ msgstr "Beheben Sie die mit \"Erforderlich\" markierten Punkte, um fortzufahren.
 #: src/Admin/Setup/SetupWizard.php:651
 msgid "This step is no longer part of the setup wizard. Nothing was saved."
 msgstr "Dieser Schritt gehört nicht mehr zum Einrichtungsassistenten. Es wurde nichts gespeichert."
+
+#: src/Admin/Vehicle/Samples/SampleVehicles.php:55
+msgid "A sample vehicle needs a key and a title."
+msgstr "Ein Beispielfahrzeug braucht einen Schlüssel und einen Titel."
+
+#: src/Admin/Vehicle/Samples/SampleScreen.php:38
+msgid "Sample"
+msgstr "Beispiel"
+
+#. translators: %s: number of sample vehicles.
+#: src/Admin/Vehicle/Samples/SampleScreen.php:60
+#, php-format
+msgid "There is %s sample vehicle on the site. Visitors see it but cannot rent it."
+msgid_plural "There are %s sample vehicles on the site. Visitors see them but cannot rent them."
+msgstr[0] "Auf der Website gibt es %s Beispielfahrzeug. Besucher sehen es, können es aber nicht mieten."
+msgstr[1] "Auf der Website gibt es %s Beispielfahrzeuge. Besucher sehen sie, können sie aber nicht mieten."
+
+#: src/Admin/Vehicle/Samples/SampleScreen.php:69
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:362
+msgid "Delete the samples"
+msgstr "Beispiele löschen"
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:26
+msgid "You changed its price."
+msgstr "Sie haben den Preis geändert."
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:27
+msgid "You changed its name."
+msgstr "Sie haben den Namen geändert."
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:28
+msgid "You changed its photos."
+msgstr "Sie haben die Fotos geändert."
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:29
+msgid "You changed its details."
+msgstr "Sie haben die Angaben geändert."
+
+#. translators: <name/>: name of a vehicle, %d: number of bookings.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:48
+#, js-format
+msgid "<name/> has %d booking."
+msgid_plural "<name/> has %d bookings."
+msgstr[0] "Für <name/> gibt es %d Buchung."
+msgstr[1] "Für <name/> gibt es %d Buchungen."
+
+#. translators: <name/>: name of a vehicle, %d: number of orders.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:57
+#, js-format
+msgid "<name/> is in %d order."
+msgid_plural "<name/> is in %d orders."
+msgstr[0] "<name/> ist in %d Bestellung enthalten."
+msgstr[1] "<name/> ist in %d Bestellungen enthalten."
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:72
+msgid "View the order"
+msgstr "Bestellung ansehen"
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:75
+msgid "Open the Trash"
+msgstr "Papierkorb öffnen"
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:77
+msgid "View the booking"
+msgstr "Buchung ansehen"
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:77
+msgid "View a booking"
+msgstr "Eine Buchung ansehen"
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:100
+msgid "The sample vehicles could not be loaded."
+msgstr "Die Beispielfahrzeuge konnten nicht geladen werden."
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:132
+msgid "The sample vehicles could not be deleted. Try again."
+msgstr "Die Beispielfahrzeuge konnten nicht gelöscht werden. Versuchen Sie es erneut."
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:144
+msgid "Delete the sample vehicles"
+msgstr "Beispielfahrzeuge löschen"
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:168
+msgid "Loading the sample vehicles…"
+msgstr "Beispielfahrzeuge werden geladen…"
+
+#. translators: %d: number of sample vehicles.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:188
+#, js-format
+msgid "%d sample vehicle was deleted."
+msgid_plural "%d sample vehicles were deleted."
+msgstr[0] "%d Beispielfahrzeug wurde gelöscht."
+msgstr[1] "%d Beispielfahrzeuge wurden gelöscht."
+
+#. translators: %d: number of pictures and vehicle categories.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:195
+#, js-format
+msgid "We left %d picture or category because you changed it."
+msgid_plural "We left %d pictures and categories because you changed them."
+msgstr[0] "Wir haben %d Bild oder Kategorie behalten, weil Sie es geändert haben."
+msgstr[1] "Wir haben %d Bilder und Kategorien behalten, weil Sie sie geändert haben."
+
+#. translators: %d: number of sample vehicles.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:209
+#, js-format
+msgid "%d sample vehicle could not be deleted. Try again."
+msgid_plural "%d sample vehicles could not be deleted. Try again."
+msgstr[0] "%d Beispielfahrzeug konnte nicht gelöscht werden. Versuchen Sie es erneut."
+msgstr[1] "%d Beispielfahrzeuge konnten nicht gelöscht werden. Versuchen Sie es erneut."
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:222
+msgid "There are no sample vehicles on the site."
+msgstr "Auf der Website gibt es keine Beispielfahrzeuge."
+
+#. translators: %d: number of vehicles the site owner added.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:228
+#, js-format
+msgid "The %d vehicle you added, your pages and your menu are not touched."
+msgid_plural "The %d vehicles you added, your pages and your menu are not touched."
+msgstr[0] "Das %d Fahrzeug, das Sie hinzugefügt haben, Ihre Seiten und Ihr Menü bleiben unberührt."
+msgstr[1] "Die %d Fahrzeuge, die Sie hinzugefügt haben, Ihre Seiten und Ihr Menü bleiben unberührt."
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:236
+msgid "Your pages and your menu are not touched."
+msgstr "Ihre Seiten und Ihr Menü bleiben unberührt."
+
+#. translators: %d: number of sample vehicles.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:246
+#, js-format
+msgid "%d sample vehicle will be deleted"
+msgid_plural "%d sample vehicles will be deleted"
+msgstr[0] "%d Beispielfahrzeug wird gelöscht"
+msgstr[1] "%d Beispielfahrzeuge werden gelöscht"
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:262
+msgid "Hide the list"
+msgstr "Liste ausblenden"
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:262
+msgid "Show the list"
+msgstr "Liste anzeigen"
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:266
+msgid "They are deleted for good together with their photos; this cannot be undone."
+msgstr "Sie werden zusammen mit ihren Fotos endgültig gelöscht; das lässt sich nicht rückgängig machen."
+
+#. translators: %d: number of sample vehicles the site owner changed.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:282
+#, js-format
+msgid "You changed %d vehicle"
+msgid_plural "You changed %d vehicles"
+msgstr[0] "Sie haben %d Fahrzeug geändert"
+msgstr[1] "Sie haben %d Fahrzeuge geändert"
+
+#. translators: <name/>: name of a vehicle.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:302
+msgid "Delete this one too: <name/>"
+msgstr "Auch dieses löschen: <name/>"
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:307
+msgid "Unticked, it stays on the site."
+msgstr "Ohne Häkchen bleibt es auf der Website."
+
+#. translators: %d: number of sample vehicles.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:321
+#, js-format
+msgid "%d vehicle cannot be deleted"
+msgid_plural "%d vehicles cannot be deleted"
+msgstr[0] "%d Fahrzeug kann nicht gelöscht werden"
+msgstr[1] "%d Fahrzeuge können nicht gelöscht werden"
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:338
+msgid "If it is your own test booking, delete it first, also from the Trash, then come back to this screen."
+msgstr "Wenn es Ihre eigene Testbuchung ist, löschen Sie sie zuerst, auch aus dem Papierkorb, und kehren Sie dann zu dieser Ansicht zurück."
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:342
+msgid "If it is your own test booking, delete it first, then come back to this screen."
+msgstr "Wenn es Ihre eigene Testbuchung ist, löschen Sie sie zuerst und kehren Sie dann zu dieser Ansicht zurück."
+
+#. translators: %d: number of sample vehicles.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:359
+#, js-format
+msgid "Delete %d sample vehicle"
+msgid_plural "Delete %d sample vehicles"
+msgstr[0] "%d Beispielfahrzeug löschen"
+msgstr[1] "%d Beispielfahrzeuge löschen"
+
+#. translators: %d: number of sample vehicles.
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:366
+#, js-format
+msgid "Delete %d sample vehicle and its photos for good?"
+msgid_plural "Delete %d sample vehicles and their photos for good?"
+msgstr[0] "%d Beispielfahrzeug und seine Fotos endgültig löschen?"
+msgstr[1] "%d Beispielfahrzeuge und ihre Fotos endgültig löschen?"
+
+#: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:375
+msgctxt "sample vehicles: do not delete"
+msgid "Cancel"
+msgstr "Abbrechen"
