@@ -940,6 +940,39 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$this->assertSame(Money::toMinor('40'), RefundNotifications::hand_refunded_kurus(PaymentState::forBooking($first), $first));
 	}
 
+	/** 40 + 60 with 20 off, given back as 40 and 40: the mails name what went back, 80 in all. */
+	public function test_the_mails_never_name_more_than_the_order_gave_back(): void
+	{
+		$first  = $this->booking('40');
+		$second = $this->booking('60');
+		$order  = $this->paid_order(array( array( $first, '40' ), array( $second, '60' ) ));
+		$fee    = new \WC_Order_Item_Fee();
+		$fee->set_name('Discount');
+		$fee->set_total('-20');
+		$order->add_item($fee);
+		$order->set_total('80');
+		$order->save();
+		$order = wc_get_order($order->get_id());
+		$this->assertSame(Money::toMinor('48'), PaymentState::forBooking($second)->ownPaid());
+		foreach (array( $first, $second ) as $booking_id) {
+			update_post_meta($booking_id, '_mhmrentiva_contact_email', 'elif@example.test');
+		}
+
+		$told = $this->told(function () use ($order, $first, $second): void {
+			$this->refund_part($order, $this->line_of($order, $first)->get_id(), '40');
+			$this->refund_part($order, $this->line_of($order, $second)->get_id(), '40');
+		});
+
+		$this->assertSame(
+			array(
+				$first  => array( 'manual', $this->price(40.0, $order) ),
+				$second => array( 'manual', $this->price(40.0, $order) ),
+			),
+			$told
+		);
+		$this->assertSame('refunded', $this->meta($second, '_mhmrentiva_payment_status'));
+	}
+
 	/** Deposit in a shared order, remainder paid in another currency: the two are never added up. */
 	public function test_a_refund_of_a_booking_paid_in_two_currencies_is_still_announced(): void
 	{

@@ -7076,7 +7076,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		foreach ($emptied ? $bookings : array_keys($shares) as $id) {
 			$state    = PaymentState::forBooking($id);
 			$recorded = (int) get_post_meta($id, '_mhmrentiva_refunded_amount', true);
-			$new      = $emptied ? self::given_back_now($order, $refund, $id) : $shares[ $id ];
+			$on_lines = $shares[ $id ] ?? 0;
+			$new      = $emptied ? $on_lines + min(PaymentState::unassignedRefund($order), max(0, self::given_back_now($order, $refund, $id) - $on_lines)) : $on_lines;
 			// Only a refund deleted since can have been announced already. The
 			// recorded total is not asked otherwise: up to 6.7.1 it was that of
 			// the whole order. A booking paid in two currencies has no total.
@@ -7088,7 +7089,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				continue;
 			}
 
-			$auto          = self::sent_by_gateway($order, $refund, $new, $shares[ $id ] ?? 0, $by_gateway);
+			$auto          = self::sent_by_gateway($order, $refund, $new, $on_lines, $by_gateway);
 			$shares[ $id ] = array(
 				'amount' => null === $auto ? 0 : $new,
 				'auto'   => (int) $auto,
