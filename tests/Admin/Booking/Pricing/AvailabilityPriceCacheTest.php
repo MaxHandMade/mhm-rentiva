@@ -12,6 +12,7 @@ use MHMRentiva\Admin\Core\ShortcodeServiceProvider;
 use MHMRentiva\Admin\Frontend\Shortcodes\Account\UserDashboard;
 use MHMRentiva\Admin\Frontend\Shortcodes\Core\AbstractShortcode;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
+use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use ReflectionMethod;
 use WP_UnitTestCase;
 
@@ -29,6 +30,14 @@ use WP_UnitTestCase;
  */
 final class AvailabilityPriceCacheTest extends WP_UnitTestCase
 {
+	use WooCommerceFixtures;
+
+	public function setUp(): void
+	{
+		parent::setUp();
+		$this->lift_the_advance_limit();
+	}
+
 	public function tearDown(): void
 	{
 		delete_option('mhmrentiva_settings');
@@ -52,16 +61,12 @@ final class AvailabilityPriceCacheTest extends WP_UnitTestCase
 
 	/**
 	 * Three weekdays of a summer still to come: the customer's check refuses a
-	 * pickup in the past, or past the advance limit (0: no limit).
+	 * pickup in the past, or past the advance limit (lifted in setUp()).
 	 *
 	 * @return array<string, mixed>
 	 */
 	private function monday_to_thursday_in_july(int $vehicle_id): array
 	{
-		$settings = (array) get_option('mhmrentiva_settings', array());
-		if (0 !== ( $settings['mhmrentiva_vehicle_advance_booking_days'] ?? null )) {
-			update_option('mhmrentiva_settings', array( 'mhmrentiva_vehicle_advance_booking_days' => 0 ) + $settings);
-		}
 		$monday = new \DateTimeImmutable('second monday of july next year');
 
 		return Util::check_availability($vehicle_id, $monday->format('Y-m-d'), '10:00', $monday->modify('+3 days')->format('Y-m-d'), '10:00');

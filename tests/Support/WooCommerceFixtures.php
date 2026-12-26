@@ -142,11 +142,26 @@ trait WooCommerceFixtures
 	 * date years ahead (one that never passes) is what it needs, and the
 	 * pickup-date rules are not what it is about. The core test case puts the
 	 * filters back.
+	 *
+	 * The 0 is for readers only: code that reads the settings, changes a key and
+	 * saves them must not store it, because the plugin's lock commits the test's
+	 * writes. A test that keeps the settings to put them back later
+	 * (sandbox_option()) reads the 0 too: it sets the limit in what it saves
+	 * instead of calling this.
 	 */
 	private function lift_the_advance_limit(): void
 	{
 		$lift = static fn($settings): array => array( 'mhmrentiva_vehicle_advance_booking_days' => 0 ) + ( is_array($settings) ? $settings : array() );
 		add_filter('option_mhmrentiva_settings', $lift);
 		add_filter('default_option_mhmrentiva_settings', $lift);
+		add_filter(
+			'pre_update_option_mhmrentiva_settings',
+			static function ($settings) {
+				if (is_array($settings) && 0 === ( $settings['mhmrentiva_vehicle_advance_booking_days'] ?? null )) {
+					unset($settings['mhmrentiva_vehicle_advance_booking_days']);
+				}
+				return $settings;
+			}
+		);
 	}
 }
