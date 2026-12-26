@@ -5118,7 +5118,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				// that gets overwritten a moment later is a second writer
 				// under a new name -- and a wrong one, during the not-fully-
 				// refunded case, is live for however long that gap is.
-				if (PaymentState::forBooking($booking_id)->isFullyRefunded()) {
+				if (PaymentState::forBooking($booking_id)->isOwnFullyRefunded()) {
 					self::settle_fully_refunded_rental($booking_id);
 				}
 				break;
@@ -7021,26 +7021,130 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return;
 		}
 
-		// Payment-history scope (PaymentView): the refund's meta writes below
-		// run inside it; the body is its own method so every early return
-		// still closes the scope.
-		$scope = PaymentView::begin($booking_id);
-		try {
-			self::apply_order_refund_to_booking($refund_id, $args, $order, $order_id, $booking_id);
-		} finally {
-			PaymentView::end($scope);
+		$targets = array( $booking_id => null );
+		if ($order instanceof \WC_Order && PaymentState::orderCarriesOtherItems($order, $booking_id)) {
+			$targets = self::shared_refund_targets($order, $refund_id, $booking_id);
+		}
+
+		foreach ($targets as $target_id => $share) {
+			// Payment-history scope (PaymentView): the refund's meta writes below
+			// run inside it; the body is its own method so every early return
+			// still closes the scope.
+			$scope = PaymentView::begin($target_id);
+			try {
+				self::apply_order_refund_to_booking($refund_id, $args, $order, $order_id, $target_id, $share);
+			} finally {
+				PaymentView::end($scope);
+			}
 		}
 	}
 
 	/**
-	 * The booking half of handle_order_refunded(), unchanged, inside the
-	 * caller's payment scope.
+	 * The bookings a refund on a shared order belongs to, with what it gave
+	 * each of them back, in minor units.
+	 *
+	 * A refund made line by line belongs to the bookings whose lines it names,
+	 * not to the one booking the order happens to name; a line of another
+	 * product belongs to none. Money the lines do not explain -- a refund of
+	 * an amount alone, or of more than its lines -- is recorded on no booking
+	 * and the bookings are put up for review; unless the refund empties the
+	 * order: every booking's money is then back.
+	 *
+	 * The amount is what was not recorded on the booking yet, so a refund
+	 * deleted and entered again is not announced twice. An amount of 0 is a
+	 * record to bring up to date, with no new money to announce.
+	 *
+	 * An order from before line ids says nothing about its lines: the refund
+	 * is then the order's own booking's, as before (null).
+	 *
+	 * @return array<int, int|null>
+	 */
+	private static function shared_refund_targets(\WC_Order $order, int $refund_id, int $booking_id): array
+	{
+		$bookings = CancelledOrderRefundReview::booking_ids($order);
+		$refund   = wc_get_order($refund_id);
+		if (array() === $bookings || ! $refund instanceof \WC_Order_Refund) {
+			return array( $booking_id => null );
+		}
+
+		$shares = PaymentState::refundByBooking($order, $refund);
+		unset($shares[0]);
+		$shares = array_filter($shares);
+
+		$emptied = Money::toMinor($order->get_remaining_refund_amount()) <= 0;
+		foreach ($emptied ? $bookings : array_keys($shares) as $id) {
+			$state = PaymentState::forBooking($id);
+			$new   = max(0, $state->ownRefunded() - (int) get_post_meta($id, '_mhmrentiva_refunded_amount', true));
+			if (! $emptied) {
+				$shares[ $id ] = min($shares[ $id ], $new);
+			} elseif ($new > 0 || ( $state->ownPaid() > 0 && 'refunded' !== (string) get_post_meta($id, '_mhmrentiva_payment_status', true) )) {
+				$shares[ $id ] = $new;
+			} else {
+				unset($shares[ $id ]);
+			}
+		}
+
+		if (! $emptied) {
+			$unassigned = PaymentState::unassignedRefund($order) - PaymentState::unassignedRefund($order, $refund_id);
+			if ($unassigned > 0) {
+				self::flag_unassigned_refund($order, $bookings, $unassigned);
+			}
+		}
+
+		return array_filter(
+			$shares,
+			static fn(int $id): bool => 'mhmrentiva_booking' === get_post_type($id),
+			ARRAY_FILTER_USE_KEY
+		);
+	}
+
+	/**
+	 * Money left a shared order and no line says whose it was: say so on the
+	 * order, and put its bookings that still hold money up for refund review,
+	 * so that a refund mirrored from a gateway is not left to a note nobody
+	 * reads.
+	 *
+	 * The way out is written with care: the money may really have been sent,
+	 * so the record is entered again with the button that sends none.
+	 *
+	 * @param int[] $bookings
+	 */
+	private static function flag_unassigned_refund(\WC_Order $order, array $bookings, int $unassigned): void
+	{
+		$order->add_order_note(
+			sprintf(
+				/* translators: %s: amount with currency. */
+				__('%s of this refund is not explained by an order line, and the order holds more than one item, so it was recorded on no booking. The bookings of this order were put up for refund review. If the money was for one of them, delete this refund and enter it again on the line of that booking, with the manual refund button: it sends no money a second time.', 'mhm-rentiva'),
+				number_format_i18n( (float) Money::toMajor($unassigned), Money::decimals()) . ' ' . strtoupper($order->get_currency())
+			)
+		);
+
+		foreach ($bookings as $id) {
+			if (! CancelledOrderRefundReview::is_live_booking($id) || PaymentState::shareOf($order, $id)['left'] <= 0) {
+				continue;
+			}
+			$scope = PaymentView::begin($id);
+			try {
+				\MHMRentiva\Admin\Payment\Core\RefundReview::flag($id, \MHMRentiva\Admin\Payment\Core\RefundStatus::REASON_REFUND_UNASSIGNED);
+			} finally {
+				PaymentView::end($scope);
+			}
+		}
+	}
+
+	/**
+	 * The booking half of handle_order_refunded(), inside the caller's payment
+	 * scope.
 	 *
 	 * @param array<string, mixed> $args
 	 * @param \WC_Order            $order
 	 * @param int|string           $order_id
+	 * @param int|null             $share    What this refund gave back on this
+	 *                                       booking's own lines (minor units) when
+	 *                                       the order is shared; null: the order is
+	 *                                       read as a whole.
 	 */
-	private static function apply_order_refund_to_booking(int $refund_id, array $args, $order, $order_id, int $booking_id): void
+	private static function apply_order_refund_to_booking(int $refund_id, array $args, $order, $order_id, int $booking_id, ?int $share = null): void
 	{
 		$currency = $order->get_currency();
 
@@ -7058,8 +7162,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$state = PaymentState::forBooking($booking_id);
 
 		if (in_array($order_id, $state->orders(), true)) {
-			$recorded_refunded = $state->refunded();
-			$fully_refunded    = $state->isFullyRefunded();
+			// The booking's own money: in a shared order, its own lines only.
+			$recorded_refunded = $state->ownRefunded();
+			$fully_refunded    = $state->isOwnFullyRefunded();
 		} else {
 			// This order reached the booking through get_booking_id_from_order()
 			// (order meta, or an item's), but PaymentState::resolvePaidOrders()
@@ -7110,9 +7215,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// is strictly worse: an offline refund can only be lost once,
 			// while an unboundedly growing WooCommerce figure is precisely
 			// the bug this task exists to remove.
+			$this_order        = PaymentState::shareOf($order, $booking_id);
 			$recorded_refunded = array() === $state->orders()
-				? Money::toMinor($refund_amount)
-				: $state->refunded() + Money::toMinor($refund_amount);
+				? $this_order['refunded']
+				: $state->ownRefunded() + $this_order['refunded'];
 
 			// Terminal-status authority is granted here ONLY when this
 			// invisible order is the booking's ENTIRE known WooCommerce
@@ -7138,8 +7244,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// avoids is THIS fallback adding a second, independent way to
 			// reach the same terminal write from one order's own totals.
 			$fully_refunded = array() === $state->orders()
-				? Money::toMinor($refund_amount) >= Money::toMinor( (float) $order->get_total() )
-				: $state->isFullyRefunded();
+				? $this_order['refunded'] >= $this_order['paid']
+				: $state->isOwnFullyRefunded();
 		}
 
 		update_post_meta($booking_id, '_mhmrentiva_refunded_amount', $recorded_refunded);
@@ -7164,7 +7270,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// While Service is walking a booking's orders it owns the message and
 		// sends it once at the end; a refund created from WooCommerce's own
 		// order screen has no operation behind it, so this hook owns it.
-		if (! \MHMRentiva\Admin\Payment\Refunds\Service::isRefundInFlight($booking_id)
+		if (0 !== $share
+			&& ! \MHMRentiva\Admin\Payment\Refunds\Service::isRefundInFlight($booking_id)
 			&& class_exists('\MHMRentiva\Admin\Emails\Notifications\RefundNotifications')) {
 			try {
 				// Mirrors the write above -- not a second, independently-derived
@@ -7210,7 +7317,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					throw new \RuntimeException( 'Refund order object unavailable for amount calculation' );
 				}
 
-				$this_refund_amount_kurus = Money::toMinor( (float) $refund->get_amount() );
+				$this_refund_amount_kurus = $share ?? Money::toMinor( (float) $refund->get_amount() );
 
 				\MHMRentiva\Admin\Emails\Notifications\RefundNotifications::notify(
 					$booking_id,

@@ -78,11 +78,11 @@ final class BookingTimeline {
 			$steps[] = self::step('cancelled', __('Cancelled', 'mhm-rentiva'), null, $changes[ Status::CANCELLED ] ?? self::cancelled_at($booking_id), true);
 
 			$state = PaymentState::forBooking($booking_id);
-			if ($state->refunded() > 0) {
+			if ($state->ownRefunded() > 0) {
 				$steps[] = self::step(
 					'refunded',
 					/* translators: %s: refunded amount. */
-					sprintf(__('Refunded · %s', 'mhm-rentiva'), wp_strip_all_tags(self::recorded_html($state->refunded(), $state->currency()))),
+					sprintf(__('Refunded · %s', 'mhm-rentiva'), wp_strip_all_tags(self::recorded_html($state->ownRefunded(), $state->currency()))),
 					null,
 					self::local_mysql_ts( (string) get_post_meta($booking_id, '_mhmrentiva_refund_completed_at', true)),
 					true
@@ -224,8 +224,9 @@ final class BookingTimeline {
 				continue;
 			}
 
-			// Each order in its own currency (a deposit and a balance can differ).
-			$amount = wp_strip_all_tags(self::recorded_html(Money::toMinor($order->get_total()), (string) $order->get_currency()));
+			// Each order in its own currency (a deposit and a balance can
+			// differ), and of a shared order this booking's own lines.
+			$amount = wp_strip_all_tags(self::recorded_html(PaymentState::ownTotalOf($order, $booking_id), (string) $order->get_currency()));
 			// A remaining-payment order that is no longer the link paid a
 			// balance too, even when it is the first paid order.
 			if (( $remaining_id > 0 && $order_id === $remaining_id )

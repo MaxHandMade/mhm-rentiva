@@ -40,10 +40,15 @@ final class RefundStatus {
 	public const COMPLETED_MANUALLY   = 'completed_manually';
 
 	/**
-	 * The context reason of the one edge that is not in the matrix: a payment
-	 * that arrived after the booking was cancelled (see transition()).
+	 * The context reasons of the one edge that is not in the matrix, from
+	 * not_required back to needs_review (see transition()): a payment that
+	 * arrived after the booking was cancelled; a refund wanted for a booking
+	 * whose order holds other items' money too; and money refunded on such an
+	 * order that no order line explains.
 	 */
-	public const REASON_LATE_PAYMENT = 'late_payment';
+	public const REASON_LATE_PAYMENT      = 'late_payment';
+	public const REASON_UNATTRIBUTABLE    = 'unattributable';
+	public const REASON_REFUND_UNASSIGNED = 'refund_unassigned';
 
 	/**
 	 * Spec v3 section 3: the value sets the refund_status_changed context is
@@ -134,12 +139,15 @@ final class RefundStatus {
 		// as that cancellation goes. Money that arrives afterwards (a remaining
 		// payment landing on the cancelled booking) is a new question: it is
 		// put back to needs_review, from where a refund follows the matrix
-		// (needs_review -> pending -> ...). Only a caller that says so in its
+		// (needs_review -> pending -> ...). A booking in a shared order can be
+		// asked about while it is still live, so "no refund is due" answers
+		// only that one time: a later cancellation, or a later refund no line
+		// explains, is a new question too. Only a caller that says so in its
 		// context takes this edge, and only to needs_review; not_required stays
 		// terminal for every other caller and in terminalStates().
 		if ( self::NOT_REQUIRED === $from
 			&& self::NEEDS_REVIEW === $to
-			&& self::REASON_LATE_PAYMENT === ( $context['reason'] ?? '' )
+			&& in_array( $context['reason'] ?? '', array( self::REASON_LATE_PAYMENT, self::REASON_UNATTRIBUTABLE, self::REASON_REFUND_UNASSIGNED ), true )
 		) {
 			$allowed[] = self::NEEDS_REVIEW;
 		}

@@ -93,7 +93,7 @@ final class BookingRefundMetaBox {
 		$currency  = $state->currency() ?: (string) \MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_currency', 'USD' );
 
 		if ( $remaining <= 0 ) {
-			if ( $state->refundableAuto() > 0 ) {
+			if ( $state->ownRefundable() > 0 ) {
 				// This booking's money is genuinely refundable; "no refundable
 				// payment found" would be false. With the button above the
 				// fact is enough; without it (a paid booking not cancelled yet)
@@ -224,7 +224,16 @@ final class BookingRefundMetaBox {
 		// moves money instead of offering one that cannot. No new refund
 		// path is invented here -- WooCommerce's own order screen already
 		// does this, and remains how the money actually moves.
-		if ( \MHMRentiva\Admin\Booking\Core\Status::CANCELLED === \MHMRentiva\Admin\Booking\Core\Status::get( $booking_id ) ) {
+		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id );
+		self::render_unassigned_refunds( $state );
+		if ( \MHMRentiva\Admin\Booking\Core\Status::CANCELLED === \MHMRentiva\Admin\Booking\Core\Status::get( $booking_id ) && $state->sharesAnOrder() ) {
+			// The order holds someone else's money too: name this booking's
+			// part of each order, never "its paid order". Once that is back
+			// there is only the review left to close.
+			if ( $state->ownRefundable() > 0 ) {
+				self::render_own_parts( $state );
+			}
+		} elseif ( \MHMRentiva\Admin\Booking\Core\Status::CANCELLED === \MHMRentiva\Admin\Booking\Core\Status::get( $booking_id ) ) {
 			echo '<p class="description">' . esc_html__( 'This booking is already cancelled. Refund its paid order from the WooCommerce order screen, then close this review below once the money has actually moved.', 'mhm-rentiva' ) . '</p>';
 		} else {
 			echo '<p><button type="button" class="button button-primary" id="review-cancel-and-refund" data-booking-id="' . esc_attr( (string) $booking_id ) . '">'
@@ -235,5 +244,59 @@ final class BookingRefundMetaBox {
 			. '<textarea id="refund-review-dismiss-reason" class="widefat" rows="2"></textarea></p>';
 		echo '<p><button type="button" class="button" id="review-dismiss" data-booking-id="' . esc_attr( (string) $booking_id ) . '">'
 			. esc_html__( 'No refund is due', 'mhm-rentiva' ) . '</button></p>';
+	}
+
+	/**
+	 * Money already left a shared order and no line says whose it was: say it
+	 * before the box asks for a refund, or the same money is sent twice.
+	 */
+	private static function render_unassigned_refunds( \MHMRentiva\Admin\Payment\Core\PaymentState $state ): void {
+		foreach ( $state->ownByOrder() as $order_id => $part ) {
+			$order      = $part['shared'] && $part['left'] > 0 ? wc_get_order( $order_id ) : null;
+			$unassigned = $order instanceof \WC_Order ? \MHMRentiva\Admin\Payment\Core\PaymentState::unassignedRefund( $order ) : 0;
+			if ( $unassigned <= 0 ) {
+				continue;
+			}
+
+			echo '<p><strong>' . esc_html(
+				sprintf(
+					/* translators: 1: amount with currency, 2: WooCommerce order id. */
+					__( '%1$s was already refunded on order #%2$s without an order line, so it is recorded on no booking. Check whether it was for this booking before you refund anything.', 'mhm-rentiva' ),
+					number_format_i18n( (float) Money::toMajor( $unassigned ), Money::decimals() ) . ' ' . strtoupper( $state->currency() ),
+					$order_id
+				)
+			) . '</strong></p>';
+		}
+	}
+
+	/**
+	 * What to give back by hand for a cancelled booking in a shared order,
+	 * order by order: its line in the shared one, all of an order of its own.
+	 */
+	private static function render_own_parts( \MHMRentiva\Admin\Payment\Core\PaymentState $state ): void {
+		echo '<p class="description">' . esc_html__( 'This booking is cancelled, but its order also holds other items. On the WooCommerce order screen, refund only what belongs to this booking, then close this review below once the money has actually moved.', 'mhm-rentiva' ) . '</p><ul>';
+
+		foreach ( $state->ownByOrder() as $order_id => $part ) {
+			if ( $part['left'] <= 0 ) {
+				continue;
+			}
+
+			$amount = number_format_i18n( (float) Money::toMajor( $part['left'] ), Money::decimals() ) . ' ' . strtoupper( $state->currency() );
+			if ( ! $part['known'] ) {
+				/* translators: %s: WooCommerce order id. */
+				$text = sprintf( __( 'Order #%s: the order does not record which amount belongs to this booking.', 'mhm-rentiva' ), $order_id );
+			} elseif ( $part['shared'] ) {
+				/* translators: 1: WooCommerce order id, 2: amount. */
+				$text = sprintf( __( 'Order #%1$s, only the line of this booking: %2$s', 'mhm-rentiva' ), $order_id, $amount );
+			} else {
+				/* translators: 1: WooCommerce order id, 2: amount. */
+				$text = sprintf( __( 'Order #%1$s: %2$s', 'mhm-rentiva' ), $order_id, $amount );
+			}
+
+			$order = wc_get_order( $order_id );
+			echo '<li><a href="' . esc_url( $order instanceof \WC_Order ? $order->get_edit_order_url() : '' ) . '">' . esc_html( $text ) . '</a></li>';
+		}
+
+		echo '</ul>';
 	}
 }

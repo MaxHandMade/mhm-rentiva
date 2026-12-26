@@ -124,7 +124,7 @@ class NotificationHelper {
 			$amount_line = sprintf(
 				/* translators: 1: amount held, 2: currency code */
 				__('Amount held: %1$s %2$s', 'mhm-rentiva'),
-				\MHMRentiva\Admin\Payment\Core\Money::toMajor($state->paid()),
+				\MHMRentiva\Admin\Payment\Core\Money::toMajor($state->ownPaid()),
 				$currency
 			);
 		}
@@ -203,7 +203,7 @@ class NotificationHelper {
 			$amount_line = sprintf(
 				/* translators: 1: amount still owed to the customer, 2: currency code */
 				__('Amount still owed to the customer: %1$s %2$s', 'mhm-rentiva'),
-				\MHMRentiva\Admin\Payment\Core\Money::toMajor($state->refundable()),
+				\MHMRentiva\Admin\Payment\Core\Money::toMajor($state->ownRefundable()),
 				$currency
 			);
 		}

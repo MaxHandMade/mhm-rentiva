@@ -159,18 +159,18 @@ final class BookingSummaryPage {
 				'label' => _x('Paid', 'payment box label', 'mhm-rentiva'),
 				'html'  => BookingTimeline::recorded_orders_html(array_map('intval', $state->orders())),
 			);
-		} elseif ($state->paid() > 0 && ( null === ( $breakdown['deposit'] ?? null ) || abs(Money::toMinor($deposit) - $state->paid()) > 0 )) {
+		} elseif ($state->ownPaid() > 0 && ( null === ( $breakdown['deposit'] ?? null ) || abs(Money::toMinor($deposit) - $state->ownPaid()) > 0 )) {
 			$rows[] = array(
 				'kind'  => 'paid',
 				'label' => _x('Paid', 'payment box label', 'mhm-rentiva'),
-				'html'  => BookingTimeline::recorded_html($state->paid(), $state->currency()),
+				'html'  => BookingTimeline::recorded_html($state->ownPaid(), $state->currency()),
 			);
 		}
-		if ($state->refunded() > 0) {
+		if ($state->ownRefunded() > 0) {
 			$rows[] = array(
 				'kind'  => 'refunded',
 				'label' => _x('Refunded', 'payment box label', 'mhm-rentiva'),
-				'html'  => BookingTimeline::recorded_html($state->refunded(), $state->currency()),
+				'html'  => BookingTimeline::recorded_html($state->ownRefunded(), $state->currency()),
 			);
 		}
 

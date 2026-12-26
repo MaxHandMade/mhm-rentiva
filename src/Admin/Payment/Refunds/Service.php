@@ -375,23 +375,27 @@ final class Service {
 	}
 
 	/**
-	 * Refuse an automatic refund of a booking whose remainder is collected
-	 * online and whose share of its order cannot be told apart.
+	 * Refuse an automatic refund of a booking paid in an order with other items.
 	 *
-	 * Such a booking sits in an order with other items (another booking's line,
-	 * another product's): refunding "its" money through that order would take
-	 * the amount from the whole order, other items' money included. Nothing is
-	 * refunded; the booking is parked for a human (needs_review) and the
-	 * refusal is logged. A booking collected at pickup is never refused here.
+	 * Another booking's line or another product's sits in the same order:
+	 * refunding "its" money through that order would take the amount from the
+	 * whole order, other items' money included -- and an order refunded in full
+	 * cancels every booking in it. Nothing is refunded; the booking is parked
+	 * for a human (needs_review) and the refusal is logged. A booking collected
+	 * at pickup is refused only while its orders still hold money: with none
+	 * left there is nothing to settle by hand.
 	 *
 	 * Decided under the refund lock, on fresh meta; the lock is re-entrant, so
 	 * a caller already holding it (the cancellation flow) asks the same way.
-	 * The park lands only from an empty refund status -- the cancellation flow
-	 * asks before it writes pending. When the lock cannot be taken, null: the
+	 * The park lands from an empty refund status -- the cancellation flow asks
+	 * before it writes pending -- or from an earlier "no refund is due". When the lock cannot be taken, null: the
 	 * refund path that follows reports the held lock itself.
 	 */
 	public static function refuseUnattributable( int $bookingId, string $surface = '' ): ?\WP_Error {
-		if ( RemainingPolicy::ONLINE !== RemainingPolicy::of_booking( $bookingId ) ) {
+		wp_cache_delete( $bookingId, 'post_meta' );
+		$online = RemainingPolicy::ONLINE === RemainingPolicy::of_booking( $bookingId );
+		// Whether a paid order is shared does not change under the lock.
+		if ( ! $online && ! PaymentState::forBooking( $bookingId )->sharesAnOrder() ) {
 			return null;
 		}
 
@@ -402,7 +406,8 @@ final class Service {
 		try {
 			wp_cache_delete( $bookingId, 'post_meta' );
 
-			if ( ! PaymentState::forBooking( $bookingId )->isUnattributable() ) {
+			$state = PaymentState::forBooking( $bookingId );
+			if ( $online ? ! $state->isUnattributable() : $state->refundable() <= 0 ) {
 				return null;
 			}
 
@@ -412,14 +417,16 @@ final class Service {
 				$bookingId,
 				RefundStatus::NEEDS_REVIEW,
 				array(
-					'reason'  => 'unattributable',
+					'reason'  => RefundStatus::REASON_UNATTRIBUTABLE,
 					'surface' => $surface,
 				)
 			);
 
-			// The matrix reaches needs_review from an empty status only. When it
-			// refused, the booking is not parked: say which status blocked it,
-			// in the log and in what the caller shows.
+			// Any other status has no edge to needs_review. When the matrix
+			// refused, the booking is not parked -- unless an earlier try parked
+			// it already: say which status blocked it, in the log and in what
+			// the caller shows.
+			$parked = $parked || RefundStatus::NEEDS_REVIEW === RefundStatus::get( $bookingId );
 			if ( ! $parked ) {
 				$message = sprintf(
 					/* translators: %s: the booking's current refund status, which has no edge to needs_review. */

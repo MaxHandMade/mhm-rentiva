@@ -133,13 +133,14 @@ final class CancellationView {
 		$check = RefundValidator::validateFullRefund($booking_id);
 		$state = PaymentState::forBooking($booking_id);
 
-		if (empty($check['valid']) || $state->refundable() <= 0) {
+		if (empty($check['valid']) || $state->ownRefundable() <= 0) {
 			return null;
 		}
 
-		// Manual as the refund service decides it: offline money, or any paid
-		// order whose gateway cannot refund by itself.
-		$manual = $state->refundableManual() > 0;
+		// Manual as the refund service decides it: offline money, an order
+		// shared with other items, or any paid order whose gateway cannot
+		// refund by itself.
+		$manual = $state->refundableManual() > 0 || $state->sharesAnOrder();
 		if (! $manual && function_exists('wc_get_order')) {
 			foreach ($state->orders() as $order_id) {
 				$order = wc_get_order($order_id);
@@ -153,7 +154,7 @@ final class CancellationView {
 		return array(
 			// What was paid, as recorded (gross, its currency) -- not the
 			// cart's tax display of it.
-			'html'   => BookingTimeline::recorded_html($state->refundable(), $state->currency()),
+			'html'   => BookingTimeline::recorded_html($state->ownRefundable(), $state->currency()),
 			'manual' => $manual,
 		);
 	}

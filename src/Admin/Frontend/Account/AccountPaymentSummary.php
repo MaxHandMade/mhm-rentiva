@@ -40,7 +40,7 @@ final class AccountPaymentSummary {
 		$remaining      = (float) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true);
 		$closed         = in_array($status, array( Status::CANCELLED, Status::REFUNDED ), true);
 
-		if ($state->refunded() > 0 && ( $closed || $state->refunded() >= $state->paid() )) {
+		if ($state->ownRefunded() > 0 && ( $closed || $state->ownRefunded() >= $state->ownPaid() )) {
 			$kind = self::REFUNDED;
 		} elseif ($money_received) {
 			$kind = $remaining > 0 ? self::DEPOSIT : self::PAID;
@@ -53,9 +53,9 @@ final class AccountPaymentSummary {
 		return array(
 			'kind'           => $kind,
 			'money_received' => $money_received,
-			'paid_minor'     => $state->paid(),
+			'paid_minor'     => $state->ownPaid(),
 			'order_ids'      => array_map('intval', $state->orders()),
-			'refunded_minor' => $state->refunded(),
+			'refunded_minor' => $state->ownRefunded(),
 			'remaining'      => $remaining,
 			'currency'       => $state->currency(),
 		);

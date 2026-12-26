@@ -294,7 +294,7 @@ final class PaymentStateOrderChannelTest extends WP_UnitTestCase
 		$this->assertSame(0, Money::toMinor(wc_get_order($shared->get_id())->get_total_refunded()));
 	}
 
-	public function test_pickup_booking_in_shared_order_refunds_as_today(): void
+	public function test_pickup_booking_in_shared_order_is_not_refunded(): void
 	{
 		$other      = $this->booking(RemainingPolicy::PICKUP, '40');
 		$booking_id = $this->booking(RemainingPolicy::PICKUP, '60');
@@ -303,9 +303,10 @@ final class PaymentStateOrderChannelTest extends WP_UnitTestCase
 
 		$result = Service::processFullRefund($booking_id, 'pickup shared', $this->admin_id);
 
-		$this->assertIsArray($result);
-		$this->assertSame('1', $result['mhmrentiva_refund'], (string) $result['mhmrentiva_refund_msg']);
-		$this->assertSame(Money::toMinor('100'), Money::toMinor(wc_get_order($shared->get_id())->get_total_refunded()), 'The whole order total, as before.');
+		// It used to refund the whole 100, the other booking's 40 included.
+		$this->assertInstanceOf(\WP_Error::class, $result);
+		$this->assertSame('mhmrentiva_refund_unattributable', $result->get_error_code());
+		$this->assertSame(0, Money::toMinor(wc_get_order($shared->get_id())->get_total_refunded()));
 	}
 
 	public function test_tax_exclusive_deposit_does_not_cover_the_total(): void
