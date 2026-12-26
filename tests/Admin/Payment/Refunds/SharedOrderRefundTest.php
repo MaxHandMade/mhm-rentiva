@@ -394,6 +394,8 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$this->assertStringContainsString('Order #' . $order->get_id() . ', only the line of this booking: 40', $box);
 		$this->assertStringNotContainsString('Refund its paid order', $box);
 		$this->assertStringContainsString('id="review-dismiss"', $box, 'The review can be closed.');
+		$this->assertStringContainsString('no money moved', $box);
+		$this->assertStringNotContainsString('was refunded', $box);
 
 		// Once the line is back, nothing asks for the other booking's money.
 		$this->refund_line($order, $first);
@@ -402,6 +404,37 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('only the line of this booking', $box);
 		$this->assertStringNotContainsString('has a refundable WooCommerce payment', $box);
 		$this->assertStringContainsString('id="review-dismiss"', $box);
+
+		// And it no longer says the money stayed where it was.
+		$this->assertStringNotContainsString('no money moved', $box);
+		$this->assertStringNotContainsString('No refund is due', $box);
+		$this->assertStringContainsString('do not refund it again', $box);
+
+		$this->assertTrue(RefundLock::acquire($first));
+		$this->assertTrue(RefundStatus::transition($first, RefundStatus::NOT_REQUIRED, array( 'surface' => 'review_action' )));
+		RefundLock::release($first);
+		$box = $this->refund_box($first);
+		$this->assertStringNotContainsString('No refund was due', $box);
+		$this->assertStringContainsString('The payment of this booking was refunded', $box);
+	}
+
+	public function test_a_part_of_the_money_back_is_not_called_refunded(): void
+	{
+		$first = $this->booking('40');
+		$order = $this->paid_order(array( array( $first, '40' ), array( $this->booking('60'), '60' ) ));
+		wp_set_current_user($this->admin_id);
+		CancellationHandler::cancel_booking($first, $this->admin_id, '', true);
+		$item = $this->line_of($order, $first);
+		wc_create_refund(array(
+			'order_id'   => $order->get_id(),
+			'amount'     => '15',
+			'line_items' => array( $item->get_id() => array( 'qty' => 0, 'refund_total' => '15', 'refund_tax' => array() ) ),
+		));
+		wp_cache_delete($first, 'post_meta');
+
+		$box = $this->refund_box($first);
+		$this->assertStringContainsString('only the line of this booking: 25', $box);
+		$this->assertStringNotContainsString('was refunded', $box);
 	}
 
 	/** The deposit in a shared order, the remainder in an order of its own. */

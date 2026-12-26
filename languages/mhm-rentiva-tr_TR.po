@@ -22680,3 +22680,33 @@ msgstr "Bu iadenin %s tutarındaki kısmı hiçbir sipariş satırına bağlı d
 #, php-format
 msgid "%1$s was already refunded on order #%2$s without an order line, so it is recorded on no booking. Check whether it was for this booking before you refund anything."
 msgstr "Sipariş #%2$s üzerinde sipariş satırı seçilmeden %1$s iade edilmiş; bu yüzden hiçbir rezervasyona yazılmadı. Yeni bir iade yapmadan önce bu paranın bu rezervasyon için olup olmadığını kontrol edin."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:131
+msgid "Needs review — the payment of this booking was refunded"
+msgstr "İnceleme gerekiyor — bu rezervasyonun ödemesi iade edildi"
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:132
+msgid "The payment of this booking was refunded"
+msgstr "Bu rezervasyonun ödemesi iade edildi"
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:241
+msgid "The payment of this booking was refunded; do not refund it again. Write a short note and close the review."
+msgstr "Bu rezervasyonun ödemesi iade edildi; yeniden iade etmeyin. Kısa bir not yazıp incelemeyi kapatın."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:259
+msgid "Close the review"
+msgstr "İncelemeyi kapat"
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1210
+msgid "Write a short note before you close the review."
+msgstr "İncelemeyi kapatmadan önce kısa bir not yazın."
+
+#. translators: %s: the operator's note
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1288
+#, php-format
+msgid "Refund review closed: the payment of this booking was refunded. Note: %s"
+msgstr "İade incelemesi kapatıldı: bu rezervasyonun ödemesi iade edildi. Not: %s"
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1315
+msgid "The refund review is closed."
+msgstr "İade incelemesi kapatıldı."

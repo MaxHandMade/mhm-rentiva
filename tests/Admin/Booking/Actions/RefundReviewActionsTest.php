@@ -322,6 +322,28 @@ final class RefundReviewActionsTest extends WP_Ajax_UnitTestCase
     }
 
     /**
+     * Closing a review after the money went back is recorded as that, not as
+     * "no refund is due".
+     */
+    public function test_closing_after_the_refund_does_not_record_that_none_was_due(): void
+    {
+        $order = $this->create_paid_order_for_booking($this->booking_id, '80');
+        wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '80' ));
+        update_post_meta($this->booking_id, '_mhmrentiva_refund_status', RefundStatus::NEEDS_REVIEW);
+
+        $response = $this->call('mhmrentiva_review_dismiss', array( 'reason' => '' ));
+        $this->assertFalse((bool) ( $response['success'] ?? true ), 'A note is still asked for.');
+        $this->assertStringNotContainsString('no refund is due', (string) ( $response['data']['message'] ?? '' ));
+
+        $response = $this->call('mhmrentiva_review_dismiss', array( 'reason' => 'Refunded on the card.' ));
+        $this->assertTrue((bool) ( $response['success'] ?? false ), 'Raw: ' . $this->_last_response);
+        $this->assertStringNotContainsString('no refund is due', (string) ( $response['data']['message'] ?? '' ));
+        $history = (string) wp_json_encode(get_post_meta($this->booking_id));
+        $this->assertStringContainsString('the payment of this booking was refunded. Note: Refunded on the card.', $history);
+        $this->assertStringNotContainsString('Recorded that no refund is due', $history);
+    }
+
+    /**
      * Plan assertion 5, corrected per #6: the plan's own assertion is green
      * even against a completely broken endpoint, because review_dismiss()
      * writes no booking-status or availability meta on success OR on

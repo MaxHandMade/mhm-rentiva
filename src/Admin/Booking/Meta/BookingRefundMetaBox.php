@@ -122,6 +122,16 @@ final class BookingRefundMetaBox {
 		// The meta can hold a legacy or foreign value; never echo it raw.
 		$label = $labels[ $status ] ?? __( 'Unrecognised refund status', 'mhm-rentiva' );
 
+		// These two say how the review went, not what happened to the money
+		// since. "No money moved" beside a refund that was made invites a
+		// second one, out of the other bookings of a shared order.
+		if ( in_array( $status, array( RefundStatus::NEEDS_REVIEW, RefundStatus::NOT_REQUIRED ), true )
+			&& \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id )->isOwnFullyRefunded() ) {
+			$label = RefundStatus::NEEDS_REVIEW === $status
+				? __( 'Needs review — the payment of this booking was refunded', 'mhm-rentiva' )
+				: __( 'The payment of this booking was refunded', 'mhm-rentiva' );
+		}
+
 		echo '<p class="mhm-refund-status"><strong>'
 			. esc_html__( 'Refund status:', 'mhm-rentiva' ) . '</strong> '
 			. esc_html( $label ) . '</p>';
@@ -226,7 +236,10 @@ final class BookingRefundMetaBox {
 		// does this, and remains how the money actually moves.
 		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id );
 		self::render_unassigned_refunds( $state );
-		if ( \MHMRentiva\Admin\Booking\Core\Status::CANCELLED === \MHMRentiva\Admin\Booking\Core\Status::get( $booking_id ) && $state->sharesAnOrder() ) {
+		$money_is_back = $state->isOwnFullyRefunded();
+		if ( $money_is_back ) {
+			echo '<p class="description">' . esc_html__( 'The payment of this booking was refunded; do not refund it again. Write a short note and close the review.', 'mhm-rentiva' ) . '</p>';
+		} elseif ( \MHMRentiva\Admin\Booking\Core\Status::CANCELLED === \MHMRentiva\Admin\Booking\Core\Status::get( $booking_id ) && $state->sharesAnOrder() ) {
 			// The order holds someone else's money too: name this booking's
 			// part of each order, never "its paid order". Once that is back
 			// there is only the review left to close.
@@ -240,10 +253,10 @@ final class BookingRefundMetaBox {
 				. esc_html__( 'Cancel and start the refund', 'mhm-rentiva' ) . '</button></p>';
 		}
 
-		echo '<p><label for="refund-review-dismiss-reason">' . esc_html__( 'Why is no refund due?', 'mhm-rentiva' ) . '</label><br />'
+		echo '<p><label for="refund-review-dismiss-reason">' . esc_html( $money_is_back ? __( 'Note', 'mhm-rentiva' ) : __( 'Why is no refund due?', 'mhm-rentiva' ) ) . '</label><br />'
 			. '<textarea id="refund-review-dismiss-reason" class="widefat" rows="2"></textarea></p>';
 		echo '<p><button type="button" class="button" id="review-dismiss" data-booking-id="' . esc_attr( (string) $booking_id ) . '">'
-			. esc_html__( 'No refund is due', 'mhm-rentiva' ) . '</button></p>';
+			. esc_html( $money_is_back ? __( 'Close the review', 'mhm-rentiva' ) : __( 'No refund is due', 'mhm-rentiva' ) ) . '</button></p>';
 	}
 
 	/**

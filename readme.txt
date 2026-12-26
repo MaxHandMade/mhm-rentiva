@@ -225,6 +225,7 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 * MHM Rentiva Pro needs no update: Pro 6.9.0 works with this release. No database step runs when you update from 6.7.x.
 * Fixed: cancelling one of several bookings paid in the same order no longer refunds the whole order or cancels the others. The cancelled booking waits for a refund review; refund its own order line in WooCommerce.
 * Fixed: My Account, e-mails and the booking screens show what was paid and refunded for that booking, not for the whole order.
+* Fixed: once the payment of a booking has gone back, its refund box says so instead of "no money moved".
 * Changed: the same-day and advance booking rules are also checked by the server: booking form, price, availability, search and a rental waiting in the cart. Bookings entered by staff are not limited.
 * Fixed: the booking form offers half hours and says why a date cannot be booked; the vehicle page opens on free dates.
 * Added: a theme package can add sample vehicles, which visitors see but cannot rent, and its own setup wizard steps. The wizard deletes untouched samples in one step.

@@ -18664,3 +18664,33 @@ msgstr "%s de este reembolso no corresponden a ninguna línea del pedido y el pe
 #, php-format
 msgid "%1$s was already refunded on order #%2$s without an order line, so it is recorded on no booking. Check whether it was for this booking before you refund anything."
 msgstr "Ya se han reembolsado %1$s en el pedido n.º %2$s sin una línea de pedido, por lo que no constan en ninguna reserva. Comprueba si eran para esta reserva antes de reembolsar nada."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:131
+msgid "Needs review — the payment of this booking was refunded"
+msgstr "Requiere revisión: el pago de esta reserva se ha reembolsado"
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:132
+msgid "The payment of this booking was refunded"
+msgstr "El pago de esta reserva se ha reembolsado"
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:241
+msgid "The payment of this booking was refunded; do not refund it again. Write a short note and close the review."
+msgstr "El pago de esta reserva ya se ha reembolsado; no lo reembolses otra vez. Escribe una nota breve y cierra la revisión."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:259
+msgid "Close the review"
+msgstr "Cerrar la revisión"
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1210
+msgid "Write a short note before you close the review."
+msgstr "Escribe una nota breve antes de cerrar la revisión."
+
+#. translators: %s: the operator's note
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1288
+#, php-format
+msgid "Refund review closed: the payment of this booking was refunded. Note: %s"
+msgstr "Revisión del reembolso cerrada: el pago de esta reserva se ha reembolsado. Nota: %s"
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1315
+msgid "The refund review is closed."
+msgstr "La revisión del reembolso está cerrada."

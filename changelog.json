@@ -9,6 +9,7 @@
       "Fixed: cancelling one of several bookings paid in the same order no longer refunds the whole order or cancels the other bookings. The cancelled booking waits for a refund review; refund its own order line on the WooCommerce order screen.",
       "Fixed: a refund made on one line of a shared order is recorded on the booking of that line. A refund entered only as an amount, without a line, is written to no booking and puts the order's bookings up for refund review.",
       "Fixed: My Account, e-mails and the booking screens show what was paid and refunded for that booking, not for the whole order it shares.",
+      "Fixed: once the payment of a booking has gone back, its refund box says so instead of \"no money moved\", and the review closes as refunded instead of \"no refund was due\".",
       "Changed: \"no same-day pickup\" and \"at most N days ahead\" are now applied by the server too, not only by the calendar: the booking form, the price, the availability answers (REST included), the search and a rental waiting in the cart. A booking entered by staff on the booking screen is not limited.",
       "Fixed: the classic checkout page says why a rental in the cart was refused.",
       "Fixed: the booking form lists half hours, so a 10:30 pickup chosen on the vehicle page is no longer lost.",
