@@ -778,7 +778,47 @@ final class SampleVehicles {
 			}
 		}
 
-		return self::picture_named_elsewhere($image_id, $except);
+		return self::picture_named_elsewhere($image_id, $except) || self::picture_shown_by_address($image_id, $except);
+	}
+
+	/**
+	 * Whether the picture's address, in any of its sizes, is written somewhere:
+	 * a post's text or its details, an option (a widget, a theme setting), a
+	 * term. An address carries no id, so its file name is what is looked for.
+	 */
+	private static function picture_shown_by_address(int $image_id, int $except): bool
+	{
+		global $wpdb;
+
+		$stem = (string) preg_replace('/(-e\d{9,})?(-scaled)?$/', '', pathinfo( (string) get_post_meta($image_id, '_wp_attached_file', true), PATHINFO_FILENAME));
+		if ('' === $stem) {
+			return false;
+		}
+		$like  = '%' . $wpdb->esc_like('/' . $stem) . '%';
+		$exact = '/' . preg_quote($stem, '/') . '(-e[0-9]+)?(-scaled)?(-[0-9]+x[0-9]+)?[.]';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- must be current: decides whether a picture may be deleted.
+		$shown = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT ( EXISTS ( SELECT 1 FROM {$wpdb->posts} WHERE post_type NOT IN ('revision', 'attachment') AND ID <> %d AND post_content LIKE %s AND post_content REGEXP %s )
+					OR EXISTS ( SELECT 1 FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE p.post_type NOT IN ('revision', 'attachment') AND m.post_id <> %d AND m.meta_value LIKE %s AND m.meta_value REGEXP %s )
+					OR EXISTS ( SELECT 1 FROM {$wpdb->options} WHERE option_name NOT LIKE %s AND option_value LIKE %s AND option_value REGEXP %s )
+					OR EXISTS ( SELECT 1 FROM {$wpdb->termmeta} WHERE meta_value LIKE %s AND meta_value REGEXP %s ) ) AS shown_by_address",
+				$except,
+				$like,
+				$exact,
+				$except,
+				$like,
+				$exact,
+				'%' . $wpdb->esc_like('_transient_') . '%',
+				$like,
+				$exact,
+				$like,
+				$exact
+			)
+		);
+
+		return self::unanswered() || '0' !== (string) $shown;
 	}
 
 	/**

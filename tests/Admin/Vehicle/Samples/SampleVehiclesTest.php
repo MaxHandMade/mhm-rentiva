@@ -535,6 +535,7 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 			'galleries'                   => array( "meta_key = '_mhmrentiva_gallery_images' AND meta_value LIKE" ),
 			'texts'                       => array( 'SELECT post_content FROM' ),
 			'product galleries, Elementor' => array( "'_product_image_gallery'" ),
+			'its address'                 => array( 'AS shown_by_address' ),
 		);
 	}
 
@@ -749,6 +750,31 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 
 		delete_option('site_icon');
 		remove_theme_mod('custom_logo');
+	}
+
+	/** A picture put on a page by its address alone carries no id to find it by. */
+	public function test_image_shown_by_its_address_is_kept(): void
+	{
+		$images = $this->images(5);
+		$this->sample('a', array(), $images);
+
+		self::factory()->post->create(array( 'post_content' => '<img src="' . wp_get_attachment_url($images[0]) . '" alt="">' ));
+		// One of its smaller sizes, as a page builder writes it.
+		$page = (int) self::factory()->post->create(array( 'post_type' => 'page' ));
+		$file = pathinfo( (string) get_attached_file($images[1]), PATHINFO_FILENAME);
+		update_post_meta($page, '_a_builder', wp_slash((string) wp_json_encode(array( 'src' => home_url('/wp-content/uploads/' . $file . '-300x225.jpg') ))));
+		update_option('widget_block', array( 2 => array( 'content' => '<img src="' . wp_get_attachment_url($images[2]) . '">' ) ));
+		$term = (int) self::factory()->category->create();
+		update_term_meta($term, 'a_cover', wp_get_attachment_url($images[3]));
+
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(1, $result['deleted']);
+		$this->assertNotNull(get_post($images[0]), 'a page shows it');
+		$this->assertNotNull(get_post($images[1]), 'a page builder shows it');
+		$this->assertNotNull(get_post($images[2]), 'a widget shows it');
+		$this->assertNotNull(get_post($images[3]), 'a category shows it');
+		$this->assertNull(get_post($images[4]));
 	}
 
 	public function test_image_shared_by_two_samples_goes_with_the_last_one(): void

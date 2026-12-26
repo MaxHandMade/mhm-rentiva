@@ -906,6 +906,14 @@ final class SearchResultsRvsPageTest extends WP_Ajax_UnitTestCase
 		$this->assertSame(1, $data['meta']['active_filters']);
 	}
 
+	/** A result kept from before midnight must not offer a day that is refused after it. */
+	public function test_the_stored_results_do_not_outlive_the_day(): void
+	{
+		$factors = ( new \ReflectionMethod(SearchResults::class, 'cache_request_factors') )->invoke(null);
+
+		$this->assertSame(wp_date('Y-m-d'), $factors['day'] ?? null);
+	}
+
 	/**
 	 * A same-day return used to answer "No cars are free for these dates"
 	 * (customer lens r2 #7): the dates were the problem, not the cars. PR-A names

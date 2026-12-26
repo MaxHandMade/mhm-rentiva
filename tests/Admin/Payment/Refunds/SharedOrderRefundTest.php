@@ -608,7 +608,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		remove_action('mhmrentiva_email_sent', $read, 10);
 
 		$price = static fn (float $amount): string => \MHMRentiva\Admin\Core\CurrencyHelper::format_price($amount, \MHMRentiva\Admin\Core\CurrencyHelper::get_price_decimals(), $order->get_currency());
-		$this->assertSame(array( $whole => $price(100.0), $old => $price(70.0) ), $sent);
+		$this->assertSame(array( $whole => $price(40.0), $old => $price(70.0) ), $sent);
 	}
 
 	public function test_a_refund_naming_no_line_is_recorded_on_no_booking(): void
@@ -708,6 +708,157 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$this->assertStringContainsString(wp_strip_all_tags($amount), implode("\n", $mails));
 		$this->assertSame((string) Money::toMinor('60'), $this->meta($second, '_mhmrentiva_refunded_amount'));
 		$this->assertSame('refunded', $this->meta($second, '_mhmrentiva_payment_status'));
+	}
+
+	/**
+	 * What the refund notices say while $run happens: [booking id => [mode, amount]].
+	 *
+	 * @return array<int, array{0: string, 1: string}>
+	 */
+	private function told(callable $run): array
+	{
+		$told = array();
+		$read = static function ($key, $to, $ok, $subject, $context) use (&$told): void {
+			if ('refund_customer' === $key) {
+				$told[ $context['booking']['id'] ] = array( $context['mode'], $context['amount'] );
+			}
+		};
+		add_action('mhmrentiva_email_sent', $read, 10, 5);
+		$run();
+		remove_action('mhmrentiva_email_sent', $read, 10);
+		ksort($told);
+
+		return $told;
+	}
+
+	private function price(float $amount, \WC_Order $order): string
+	{
+		return \MHMRentiva\Admin\Core\CurrencyHelper::format_price($amount, \MHMRentiva\Admin\Core\CurrencyHelper::get_price_decimals(), $order->get_currency());
+	}
+
+	/** A refund of an amount alone, sent by the payment method or only recorded. */
+	private function refund_amount(\WC_Order $order, string $amount, bool $by_gateway): void
+	{
+		$refund = wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => $amount ));
+		$this->assertInstanceOf(\WC_Order_Refund::class, $refund);
+		$refund->set_refunded_payment($by_gateway);
+		$refund->save();
+	}
+
+	/** The refund that empties the order is not how the earlier money went. */
+	public function test_money_an_earlier_refund_sent_is_not_asked_for_by_hand(): void
+	{
+		$first  = $this->booking('40');
+		$second = $this->booking('60');
+		$order  = $this->paid_order(array( array( $first, '40' ), array( $second, '60' ) ));
+		foreach (array( $first, $second ) as $booking_id) {
+			update_post_meta($booking_id, '_mhmrentiva_contact_email', 'elif@example.test');
+		}
+
+		$told = $this->told(function () use ($order, $second): void {
+			$this->refund_amount($order, '40', true);
+			$this->refund_line($order, $second);
+		});
+
+		$this->assertSame(
+			array(
+				$first  => array( 'auto', $this->price(40.0, $order) ),
+				$second => array( 'manual', $this->price(60.0, $order) ),
+			),
+			$told
+		);
+	}
+
+	/** Part sent by the payment method, part recorded, no line: nobody can say which was whose. */
+	public function test_money_whose_way_is_unknown_is_reviewed_not_announced(): void
+	{
+		$first  = $this->booking('40');
+		$second = $this->booking('60');
+		$order  = $this->paid_order(array( array( $first, '40' ), array( $second, '60' ) ));
+		foreach (array( $first, $second ) as $booking_id) {
+			update_post_meta($booking_id, '_mhmrentiva_contact_email', 'elif@example.test');
+		}
+
+		$told = $this->told(function () use ($order, $second): void {
+			$this->refund_amount($order, '30', true);
+			$this->refund_amount($order, '10', false);
+			$this->refund_line($order, $second);
+		});
+
+		$this->assertSame(array( $second => array( 'manual', $this->price(60.0, $order) ) ), $told);
+		$this->assertSame('refunded', $this->meta($first, '_mhmrentiva_payment_status'));
+		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($first));
+	}
+
+	/** The whole order given back by hand in one amount: each booking asks for its own part. */
+	public function test_the_box_asks_for_this_bookings_part_of_a_refund_without_lines(): void
+	{
+		wp_set_current_user($this->admin_id);
+		$first  = $this->booking('40');
+		$second = $this->booking('60');
+		$order  = $this->paid_order(array( array( $first, '40' ), array( $second, '60' ) ));
+		CancellationHandler::cancel_booking($first, $this->admin_id, '', true);
+		CancellationHandler::cancel_booking($second, $this->admin_id, '', true);
+		$this->refund_amount($order, '100', false);
+
+		foreach (array( array( $first, '40.00' ), array( $second, '60.00' ) ) as $case) {
+			wp_cache_delete($case[0], 'post_meta');
+			$this->assertStringContainsString('Check that ' . $case[1], $this->refund_box($case[0]));
+		}
+
+		// The payment method sent this booking's line; the amount without a line was for the other.
+		$first = $this->booking('40');
+		$order = $this->paid_order(array( array( $first, '40' ), array( $this->booking('60'), '60' ) ));
+		CancellationHandler::cancel_booking($first, $this->admin_id, '', true);
+		$this->refund_line($order, $first);
+		$refunds = wc_get_order($order->get_id())->get_refunds();
+		$refunds[0]->set_refunded_payment(true);
+		$refunds[0]->save();
+		$this->refund_amount($order, '20', false);
+		wp_cache_delete($first, 'post_meta');
+
+		$this->assertStringContainsString('do not refund it again', $this->refund_box($first));
+	}
+
+	/** Up to 6.7.1 the order's booking was given the refunds of the whole order. */
+	public function test_a_total_an_older_version_recorded_does_not_silence_a_refund(): void
+	{
+		$other = $this->booking('60');
+		$named = $this->booking('40');
+		$order = $this->paid_order(array( array( $other, '60' ), array( $named, '40' ) ));
+		$this->refund_line($order, $other);
+		update_post_meta($named, '_mhmrentiva_refunded_amount', Money::toMinor('60'));
+		update_post_meta($named, '_mhmrentiva_payment_status', 'partially_refunded');
+		update_post_meta($named, '_mhmrentiva_contact_email', 'elif@example.test');
+
+		$told = $this->told(function () use ($order, $named): void {
+			wc_create_refund(array(
+				'order_id'   => $order->get_id(),
+				'amount'     => '15',
+				'line_items' => array( $this->line_of($order, $named)->get_id() => array( 'qty' => 0, 'refund_total' => '15', 'refund_tax' => array() ) ),
+			));
+		});
+
+		$this->assertSame(array( $named => array( 'manual', $this->price(15.0, $order) ) ), $told);
+		$this->assertSame((string) Money::toMinor('15'), $this->meta($named, '_mhmrentiva_refunded_amount'));
+	}
+
+	/** Deposit in a shared order, remainder paid in another currency: the two are never added up. */
+	public function test_a_refund_of_a_booking_paid_in_two_currencies_is_still_announced(): void
+	{
+		$named = $this->booking('70');
+		list( $shared, $own ) = $this->deposit_and_remainder($named, $this->booking('60'));
+		$own->set_currency('EUR' === $shared->get_currency() ? 'USD' : 'EUR');
+		$own->save();
+		update_post_meta($named, '_mhmrentiva_contact_email', 'elif@example.test');
+		$this->assertTrue(PaymentState::forBooking($named)->isMixedCurrency());
+
+		$paid = (float) $this->line_of($shared, $named)->get_total();
+		$told = $this->told(function () use ($shared, $named): void {
+			$this->refund_line($shared, $named);
+		});
+
+		$this->assertSame(array( $named => array( 'manual', $this->price($paid, $shared) ) ), $told);
 	}
 
 	/** "No refund is due" on a live booking answers that one time only. */
