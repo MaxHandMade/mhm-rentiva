@@ -22647,8 +22647,28 @@ msgstr "Bu örnek araçtır, kiralanamaz."
 msgid "The bookings of <name/> could not be checked, so it cannot be deleted now. Try again later."
 msgstr "<name/> aracının rezervasyonları denetlenemedi, bu yüzden araç şimdi silinemez. Daha sonra yeniden deneyin."
 
-#. translators: %s: the amount of this booking's own order line.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:236
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:253
+msgid "This booking is cancelled, but its order also holds other items. On the WooCommerce order screen, refund only what belongs to this booking, then close this review below once the money has actually moved."
+msgstr "Bu rezervasyon iptal edildi, ancak siparişinde başka kalemler de var. WooCommerce sipariş ekranından yalnız bu rezervasyona ait tutarı iade edin; para gerçekten gönderildikten sonra bu incelemeyi aşağıdan kapatın."
+
+#. translators: %s: WooCommerce order id.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:263
 #, php-format
-msgid "This booking is cancelled, but its order also holds other items. Refund only the line of this booking (%s) from the WooCommerce order screen, then close this review below once the money has actually moved."
-msgstr "Bu rezervasyon iptal edildi, ancak siparişinde başka kalemler de var. WooCommerce sipariş ekranından yalnız bu rezervasyonun satırını (%s) iade edin; para gerçekten gönderildikten sonra bu incelemeyi aşağıdan kapatın."
+msgid "Order #%s: the order does not record which amount belongs to this booking."
+msgstr "Sipariş #%s: siparişte hangi tutarın bu rezervasyona ait olduğu kayıtlı değil."
+
+#. translators: 1: WooCommerce order id, 2: amount.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:266
+#, php-format
+msgid "Order #%1$s, only the line of this booking: %2$s"
+msgstr "Sipariş #%1$s, yalnız bu rezervasyonun satırı: %2$s"
+
+#. translators: 1: WooCommerce order id, 2: amount.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:269
+#, php-format
+msgid "Order #%1$s: %2$s"
+msgstr "Sipariş #%1$s: %2$s"
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7080
+msgid "This refund names no order line, and the order holds more than one item, so no booking was marked as refunded. If it was meant for a booking, delete this refund and refund the line of that booking instead."
+msgstr "Bu iadede sipariş satırı seçilmemiş ve siparişte birden fazla kalem var; bu yüzden hiçbir rezervasyon iade edilmiş olarak işaretlenmedi. İade bir rezervasyon içinse bu iadeyi silin ve onun yerine o rezervasyonun satırını iade edin."

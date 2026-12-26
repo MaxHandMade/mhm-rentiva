@@ -392,6 +392,7 @@ final class Service {
 	 * refund path that follows reports the held lock itself.
 	 */
 	public static function refuseUnattributable( int $bookingId, string $surface = '' ): ?\WP_Error {
+		wp_cache_delete( $bookingId, 'post_meta' );
 		$online = RemainingPolicy::ONLINE === RemainingPolicy::of_booking( $bookingId );
 		// Whether a paid order is shared does not change under the lock.
 		if ( ! $online && ! PaymentState::forBooking( $bookingId )->sharesAnOrder() ) {

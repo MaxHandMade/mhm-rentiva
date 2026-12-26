@@ -54,6 +54,8 @@ final class PaymentState {
 
 	/**
 	 * @param int[] $order_ids Paid WooCommerce orders, in payment order.
+	 * @param array<int, array{paid: int, refunded: int, left: int, shared: bool, known: bool}> $own
+	 *        This booking's part of each paid order, by order id.
 	 */
 	private function __construct(
 		private readonly array  $order_ids,
@@ -68,8 +70,7 @@ final class PaymentState {
 		private readonly bool   $unattributable = false,
 		private readonly int    $wc_retained = 0,
 		private readonly bool   $shared = false,
-		private readonly int    $own_wc_paid = 0,
-		private readonly int    $own_wc_refunded = 0,
+		private readonly array  $own = array(),
 	) {
 	}
 
@@ -113,8 +114,7 @@ final class PaymentState {
 
 		$unattributable = false;
 		$shared         = false;
-		$own_paid       = 0;
-		$own_refunded   = 0;
+		$own            = array();
 
 		$paid       = 0;
 		$paid_tax   = 0;
@@ -141,13 +141,8 @@ final class PaymentState {
 			$paid     += $order_total;
 			$refunded += $order_refunded;
 
-			$share = null;
-			if (self::orderIsShared($order, $booking_id, $online)) {
-				$shared = true;
-				$share  = self::shareOfOrder($order, $booking_id);
-			}
-			$own_paid     += $share['paid'] ?? $order_total;
-			$own_refunded += $share['refunded'] ?? $order_refunded;
+			$own[ $order_id ] = self::shareOf($order, $booking_id);
+			$shared           = $shared || $own[ $order_id ]['shared'];
 			// get_remaining_refund_amount() returns a MAJOR-unit string.
 			$refundable += Money::toMinor($order->get_remaining_refund_amount());
 
@@ -194,8 +189,7 @@ final class PaymentState {
 			$unattributable,
 			$retained,
 			$shared,
-			$own_paid,
-			$own_refunded
+			$own
 		);
 	}
 
@@ -743,46 +737,86 @@ final class PaymentState {
 	}
 
 	/**
-	 * This booking's part of a shared order, in minor units, with its tax: what
-	 * its own lines were charged and what was given back on them.
+	 * This booking's part of one of its orders, in minor units with tax: what
+	 * it was charged, what was given back, and what is left to give back.
 	 *
-	 * A refund of an amount alone names no line, so it is nobody's share --
-	 * until the order is refunded in full, when every share is back. An order
-	 * in which this booking has no line of its own has no share to read: null,
-	 * and the caller keeps the order's figures.
+	 * An order of its own is its part in full. In a shared order it is the
+	 * booking's own lines. A refund of an amount alone names no line, so it is
+	 * nobody's share -- until the order is refunded in full, when every share
+	 * is back. A shared order in which this booking has no line of its own has
+	 * no share to read: `known` is false and the figures are the order's.
 	 *
-	 * @return array{paid: int, refunded: int}|null
+	 * @return array{paid: int, refunded: int, left: int, shared: bool, known: bool}
 	 */
-	private static function shareOfOrder(\WC_Order $order, int $booking_id): ?array
+	public static function shareOf(\WC_Order $order, int $booking_id): array
 	{
-		$line_ids = self::bookingLineIds($order, $booking_id);
+		$online   = RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id);
+		$shared   = self::orderIsShared($order, $booking_id, $online);
+		$line_ids = $shared ? self::bookingLineIds($order, $booking_id) : array();
+		$left     = max(0, Money::toMinor($order->get_remaining_refund_amount()));
+
 		if (array() === $line_ids) {
-			return null;
-		}
-
-		$paid = 0;
-		foreach ($order->get_items() as $item) {
-			if ($item instanceof \WC_Order_Item_Product && in_array( (int) $item->get_id(), $line_ids, true)) {
-				$paid += Money::toMinor( (float) $item->get_total() + (float) $item->get_total_tax());
-			}
-		}
-
-		if (Money::toMinor($order->get_remaining_refund_amount()) <= 0) {
 			return array(
-				'paid'     => $paid,
-				'refunded' => $paid,
+				'paid'     => Money::toMinor($order->get_total()),
+				'refunded' => Money::toMinor($order->get_total_refunded()),
+				'left'     => $left,
+				'shared'   => $shared,
+				'known'    => ! $shared,
 			);
 		}
 
+		$paid     = 0;
 		$refunded = 0;
-		foreach ($order->get_refunds() as $refund) {
-			$refunded += self::refundByBooking($order, $refund)[ $booking_id ] ?? 0;
+		foreach ($order->get_items() as $item) {
+			if (! $item instanceof \WC_Order_Item_Product || ! in_array( (int) $item->get_id(), $line_ids, true)) {
+				continue;
+			}
+			// The line's taxes as stored: get_total_tax() may be a sum of
+			// taxes rounded one by one, a cent off what was charged.
+			$taxes = (array) ( $item->get_taxes()['total'] ?? array() );
+			$tax   = array() === $taxes ? (float) $item->get_total_tax() : (float) array_sum(array_map('floatval', $taxes));
+			$line  = Money::toMinor( (float) $item->get_total() + $tax);
+			$back  = $left <= 0 ? $line : self::refundedOnLine($order, (int) $item->get_id());
+
+			// WooCommerce's order screen gives back the net amount and each tax
+			// rounded on its own. What that rounding can leave behind, half a
+			// minor unit a part, is not money still held.
+			if ($back > 0 && $line - $back <= intdiv(1 + count($taxes), 2)) {
+				$back = $line;
+			}
+
+			$paid     += $line;
+			$refunded += min($line, $back);
 		}
 
 		return array(
 			'paid'     => $paid,
-			'refunded' => min($paid, $refunded),
+			'refunded' => $refunded,
+			'left'     => min($left, $paid - $refunded),
+			'shared'   => true,
+			'known'    => true,
 		);
+	}
+
+	/** What the refunds of an order gave back on one of its lines, with tax. */
+	private static function refundedOnLine(\WC_Order $order, int $item_id): int
+	{
+		$refunded = 0;
+		foreach ($order->get_refunds() as $refund) {
+			foreach ($refund->get_items() as $line) {
+				if ($line instanceof \WC_Order_Item_Product && (int) $line->get_meta('_refunded_item_id', true) === $item_id) {
+					$refunded += self::refundLineAmount($line);
+				}
+			}
+		}
+
+		return $refunded;
+	}
+
+	/** WooCommerce stores the lines of a refund as negative amounts. */
+	private static function refundLineAmount(\WC_Order_Item_Product $line): int
+	{
+		return abs(Money::toMinor( (float) $line->get_total() + (float) $line->get_total_tax()));
 	}
 
 	/**
@@ -791,10 +825,7 @@ final class PaymentState {
 	 */
 	public static function ownTotalOf(\WC_Order $order, int $booking_id): int
 	{
-		$online = RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id);
-		$share  = self::orderIsShared($order, $booking_id, $online) ? self::shareOfOrder($order, $booking_id) : null;
-
-		return $share['paid'] ?? Money::toMinor($order->get_total());
+		return self::shareOf($order, $booking_id)['paid'];
 	}
 
 	/**
@@ -817,7 +848,7 @@ final class PaymentState {
 			$item = $items[ (int) $line->get_meta('_refunded_item_id', true) ] ?? null;
 			$id   = null !== $item ? (int) $item->get_meta('_mhmrentiva_booking_id', true) : 0;
 
-			$shares[ $id ] = ( $shares[ $id ] ?? 0 ) + abs(Money::toMinor( (float) $line->get_total() + (float) $line->get_total_tax()));
+			$shares[ $id ] = ( $shares[ $id ] ?? 0 ) + self::refundLineAmount($line);
 		}
 
 		return $shares;
@@ -983,7 +1014,7 @@ final class PaymentState {
 	 */
 	public function ownPaid(): int
 	{
-		return $this->mixed_currency ? 0 : $this->own_wc_paid + $this->offline_paid;
+		return $this->mixed_currency ? 0 : array_sum(array_column($this->own, 'paid')) + $this->offline_paid;
 	}
 
 	/**
@@ -991,7 +1022,7 @@ final class PaymentState {
 	 */
 	public function ownRefunded(): int
 	{
-		return $this->mixed_currency ? 0 : $this->own_wc_refunded + $this->offline_refunded;
+		return $this->mixed_currency ? 0 : array_sum(array_column($this->own, 'refunded')) + $this->offline_refunded;
 	}
 
 	/**
@@ -1000,9 +1031,26 @@ final class PaymentState {
 	 */
 	public function ownRefundable(): int
 	{
-		return $this->shared
-			? min($this->refundable(), max(0, $this->ownPaid() - $this->ownRefunded()))
-			: $this->refundable();
+		return $this->mixed_currency ? 0 : array_sum(array_column($this->own, 'left')) + $this->refundableManual();
+	}
+
+	/**
+	 * Did everything paid for this booking come back? isFullyRefunded() asks
+	 * it of the whole of its orders, the other bookings' money included.
+	 */
+	public function isOwnFullyRefunded(): bool
+	{
+		return $this->ownPaid() > 0 && $this->ownRefunded() >= $this->ownPaid();
+	}
+
+	/**
+	 * This booking's part of each of its paid orders, by order id (shareOf()).
+	 *
+	 * @return array<int, array{paid: int, refunded: int, left: int, shared: bool, known: bool}>
+	 */
+	public function ownByOrder(): array
+	{
+		return $this->mixed_currency ? array() : $this->own;
 	}
 
 	/**

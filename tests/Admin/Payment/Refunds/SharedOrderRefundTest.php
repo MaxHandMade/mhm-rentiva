@@ -282,6 +282,61 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$this->assertSame(Money::toMinor('72'), PaymentState::forBooking($second)->ownRefunded());
 	}
 
+	/** Two refunds in one request: the second reads the first, not a cached order. */
+	public function test_two_partial_refunds_in_one_request_add_up(): void
+	{
+		$first  = $this->booking('40');
+		$second = $this->booking('60');
+		$order  = $this->paid_order(array( array( $first, '40' ), array( $second, '60' ) ));
+		$line   = $this->line_of($order, $first)->get_id();
+
+		foreach (array( '15' => '15', '25' => '40' ) as $amount => $sum) {
+			PaymentState::forBooking($first); // Fill the caches before the refund.
+			$refund = wc_create_refund(array(
+				'order_id'   => $order->get_id(),
+				'amount'     => (string) $amount,
+				'line_items' => array( $line => array( 'qty' => 0, 'refund_total' => (string) $amount, 'refund_tax' => array() ) ),
+			));
+			$this->assertInstanceOf(\WC_Order_Refund::class, $refund);
+			$this->assertSame((string) Money::toMinor($sum), $this->meta($first, '_mhmrentiva_refunded_amount'));
+		}
+
+		$this->assertSame('refunded', $this->meta($first, '_mhmrentiva_payment_status'));
+		$this->assertSame('confirmed', $this->meta($second, '_mhmrentiva_status'));
+	}
+
+	/**
+	 * WooCommerce's order screen fills in each part of a line rounded on its
+	 * own: 22.00 with 10% and 8% inside goes back as 18.64 + 1.86 + 1.49.
+	 */
+	public function test_a_line_refunded_in_rounded_parts_is_refunded_in_full(): void
+	{
+		$first  = $this->booking('22');
+		$second = $this->booking('60');
+		$order  = $this->paid_order(array( array( $first, '18.644068' ), array( $second, '60' ) ));
+		$item   = $this->line_of($order, $first);
+		$taxes  = array( 1 => '1.864407', 2 => '1.491525' );
+		$item->set_taxes(array( 'total' => $taxes, 'subtotal' => $taxes ));
+		$item->save();
+		$order = wc_get_order($order->get_id());
+		$order->set_total('82');
+		$order->save();
+
+		$this->assertSame(Money::toMinor('22'), PaymentState::forBooking($first)->ownPaid());
+
+		wc_create_refund(array(
+			'order_id'   => $order->get_id(),
+			'amount'     => '21.99',
+			'line_items' => array(
+				$item->get_id() => array( 'qty' => 1, 'refund_total' => '18.64', 'refund_tax' => array( 1 => '1.86', 2 => '1.49' ) ),
+			),
+		));
+
+		$this->assertSame('refunded', $this->meta($first, '_mhmrentiva_payment_status'));
+		$this->assertSame(0, PaymentState::forBooking($first)->ownRefundable(), 'Nobody is asked for the last cent.');
+		$this->assertSame('confirmed', $this->meta($second, '_mhmrentiva_status'));
+	}
+
 	public function test_own_figures_of_a_booking_alone_are_the_order_figures(): void
 	{
 		$booking_id = $this->booking('60');
@@ -335,7 +390,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 
 		$this->assertFalse(BookingDepositMetaBox::can_refund_from_deposit_screen($first), 'No button that can only refuse.');
 		$box = $this->refund_box($first);
-		$this->assertStringContainsString('Refund only the line of this booking (40', $box);
+		$this->assertStringContainsString('Order #' . $order->get_id() . ', only the line of this booking: 40', $box);
 		$this->assertStringNotContainsString('Refund its paid order', $box);
 		$this->assertStringContainsString('id="review-dismiss"', $box, 'The review can be closed.');
 
@@ -343,9 +398,112 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$this->refund_line($order, $first);
 		wp_cache_delete($first, 'post_meta');
 		$box = $this->refund_box($first);
-		$this->assertStringNotContainsString('Refund only the line', $box);
+		$this->assertStringNotContainsString('only the line of this booking', $box);
 		$this->assertStringNotContainsString('has a refundable WooCommerce payment', $box);
 		$this->assertStringContainsString('id="review-dismiss"', $box);
+	}
+
+	/** The deposit in a shared order, the remainder in an order of its own. */
+	private function deposit_and_remainder(int $booking_id, int $other): array
+	{
+		$deposit   = $this->paid_order(array( array( $booking_id, '30' ), array( $other, '60' ) ));
+		$remainder = $this->paid_order(array( array( $booking_id, '70' ) ));
+		$remainder->update_meta_data('_mhmrentiva_is_remaining_payment', '1');
+		$remainder->save();
+		update_post_meta($booking_id, '_mhmrentiva_woocommerce_order_id', $deposit->get_id());
+		update_post_meta($booking_id, '_mhmrentiva_remaining_order_id', $remainder->get_id());
+
+		return array( $deposit, $remainder );
+	}
+
+	public function test_a_booking_is_closed_when_all_its_own_money_is_back_in_either_order(): void
+	{
+		foreach (array( 'deposit first', 'remainder first' ) as $sequence) {
+			$booking_id = $this->booking('100');
+			$other      = $this->booking('60');
+			$orders     = $this->deposit_and_remainder($booking_id, $other);
+			$this->assertSame(Money::toMinor('100'), PaymentState::forBooking($booking_id)->ownPaid(), $sequence);
+
+			foreach ('deposit first' === $sequence ? $orders : array_reverse($orders) as $order) {
+				$this->assertSame('confirmed', $this->meta($booking_id, '_mhmrentiva_status'), $sequence);
+				$this->refund_line($order, $booking_id);
+			}
+
+			$this->assertSame('refunded', $this->meta($booking_id, '_mhmrentiva_payment_status'), $sequence);
+			$this->assertSame((string) Money::toMinor('100'), $this->meta($booking_id, '_mhmrentiva_refunded_amount'), $sequence);
+			$this->assertSame('cancelled', $this->meta($booking_id, '_mhmrentiva_status'), $sequence);
+			$this->assertSame('confirmed', $this->meta($other, '_mhmrentiva_status'), $sequence);
+			$this->assertSame('paid', $this->meta($other, '_mhmrentiva_payment_status'), $sequence);
+		}
+	}
+
+	public function test_the_other_bookings_refund_is_not_counted_on_this_one(): void
+	{
+		$booking_id = $this->booking('100');
+		$other      = $this->booking('60');
+		list( $deposit, $remainder ) = $this->deposit_and_remainder($booking_id, $other);
+
+		$this->refund_line($deposit, $other);
+		$this->refund_line($remainder, $booking_id);
+
+		$this->assertSame((string) Money::toMinor('70'), $this->meta($booking_id, '_mhmrentiva_refunded_amount'));
+		$this->assertSame('partially_refunded', $this->meta($booking_id, '_mhmrentiva_payment_status'));
+		$this->assertSame('confirmed', $this->meta($booking_id, '_mhmrentiva_status'), 'Its deposit is still held.');
+	}
+
+	public function test_the_refund_box_gives_each_order_its_own_amount(): void
+	{
+		$booking_id = $this->booking('100');
+		list( $deposit, $remainder ) = $this->deposit_and_remainder($booking_id, $this->booking('60'));
+		wp_set_current_user($this->admin_id);
+		CancellationHandler::cancel_booking($booking_id, $this->admin_id, '', true);
+		wp_cache_delete($booking_id, 'post_meta');
+
+		$box = $this->refund_box($booking_id);
+		$this->assertStringContainsString('Order #' . $deposit->get_id() . ', only the line of this booking: 30', $box);
+		$this->assertStringContainsString('Order #' . $remainder->get_id() . ': 70', $box);
+		$this->assertStringNotContainsString(': 100', $box, 'No order holds 100 of it: that would be taken from the other booking.');
+	}
+
+	public function test_a_refund_naming_no_line_is_recorded_on_no_booking(): void
+	{
+		$first  = $this->booking('40');
+		$second = $this->booking('60');
+		$order  = $this->paid_order(array( array( $first, '40' ), array( $second, '60' ) ));
+
+		wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '40' ));
+
+		foreach (array( $first, $second ) as $booking_id) {
+			$this->assertSame('paid', $this->meta($booking_id, '_mhmrentiva_payment_status'));
+			$this->assertSame('', $this->meta($booking_id, '_mhmrentiva_refunded_amount'));
+			$this->assertSame('confirmed', $this->meta($booking_id, '_mhmrentiva_status'));
+		}
+		$notes = implode(' | ', wp_list_pluck(wc_get_order_notes(array( 'order_id' => $order->get_id() )), 'content'));
+		$this->assertStringContainsString('This refund names no order line', $notes);
+
+		// The rest empties the order: the money of both is back.
+		wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '60' ));
+		foreach (array( $first => '40', $second => '60' ) as $booking_id => $amount) {
+			$this->assertSame('refunded', $this->meta($booking_id, '_mhmrentiva_payment_status'));
+			$this->assertSame((string) Money::toMinor($amount), $this->meta($booking_id, '_mhmrentiva_refunded_amount'));
+			$this->assertSame('cancelled', $this->meta($booking_id, '_mhmrentiva_status'));
+		}
+	}
+
+	public function test_an_order_from_before_line_ids_still_records_its_refund(): void
+	{
+		$booking_id = $this->booking('60');
+		$order      = $this->paid_order(array( array( 0, '40' ), array( $booking_id, '60' ) ), false);
+		$items      = array_values($order->get_items());
+
+		wc_create_refund(array(
+			'order_id'   => $order->get_id(),
+			'amount'     => '60',
+			'line_items' => array( $items[1]->get_id() => array( 'qty' => 1, 'refund_total' => '60', 'refund_tax' => array() ) ),
+		));
+
+		$this->assertSame((string) Money::toMinor('60'), $this->meta($booking_id, '_mhmrentiva_refunded_amount'));
+		$this->assertSame('partially_refunded', $this->meta($booking_id, '_mhmrentiva_payment_status'));
 	}
 
 	private function refund_box(int $booking_id): string

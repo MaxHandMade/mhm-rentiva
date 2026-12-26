@@ -18632,8 +18632,28 @@ msgstr "Ceci est un véhicule d’exemple et ne peut pas être loué."
 msgid "The bookings of <name/> could not be checked, so it cannot be deleted now. Try again later."
 msgstr "Les réservations de <name/> n’ont pas pu être vérifiées ; le véhicule ne peut donc pas être supprimé pour le moment. Réessayez plus tard."
 
-#. translators: %s: the amount of this booking's own order line.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:236
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:253
+msgid "This booking is cancelled, but its order also holds other items. On the WooCommerce order screen, refund only what belongs to this booking, then close this review below once the money has actually moved."
+msgstr "Cette réservation est annulée, mais sa commande contient aussi d’autres articles. Depuis l’écran de commande WooCommerce, remboursez uniquement ce qui revient à cette réservation, puis clôturez cette vérification ci-dessous une fois l’argent effectivement versé."
+
+#. translators: %s: WooCommerce order id.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:263
 #, php-format
-msgid "This booking is cancelled, but its order also holds other items. Refund only the line of this booking (%s) from the WooCommerce order screen, then close this review below once the money has actually moved."
-msgstr "Cette réservation est annulée, mais sa commande contient aussi d’autres articles. Remboursez uniquement la ligne de cette réservation (%s) depuis l’écran de commande WooCommerce, puis clôturez cette vérification ci-dessous une fois l’argent effectivement versé."
+msgid "Order #%s: the order does not record which amount belongs to this booking."
+msgstr "Commande n° %s : la commande n’indique pas quel montant revient à cette réservation."
+
+#. translators: 1: WooCommerce order id, 2: amount.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:266
+#, php-format
+msgid "Order #%1$s, only the line of this booking: %2$s"
+msgstr "Commande n° %1$s, uniquement la ligne de cette réservation : %2$s"
+
+#. translators: 1: WooCommerce order id, 2: amount.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:269
+#, php-format
+msgid "Order #%1$s: %2$s"
+msgstr "Commande n° %1$s : %2$s"
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7080
+msgid "This refund names no order line, and the order holds more than one item, so no booking was marked as refunded. If it was meant for a booking, delete this refund and refund the line of that booking instead."
+msgstr "Ce remboursement ne désigne aucune ligne de commande et la commande contient plusieurs articles : aucune réservation n’a donc été marquée comme remboursée. S’il concernait une réservation, supprimez ce remboursement et remboursez plutôt la ligne de cette réservation."
