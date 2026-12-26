@@ -7076,11 +7076,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		foreach ($emptied ? $bookings : array_keys($shares) as $id) {
 			$state    = PaymentState::forBooking($id);
 			$recorded = (int) get_post_meta($id, '_mhmrentiva_refunded_amount', true);
-			$new      = self::given_back_now($order, $refund, $id);
-			// What the booking heard of before is taken off, except where the
-			// record cannot say it: a booking paid in two currencies has no
-			// total, and up to 6.7.1 the total was that of the whole orders.
-			if (! $state->isMixedCurrency() && $recorded !== $state->refunded() - Money::toMinor($refund->get_amount())) {
+			$new      = $emptied ? self::given_back_now($order, $refund, $id) : $shares[ $id ];
+			// Only a refund deleted since can have been announced already. The
+			// recorded total is not asked otherwise: up to 6.7.1 it was that of
+			// the whole order. A booking paid in two currencies has no total.
+			if (! $state->isMixedCurrency() && self::has_deleted_refund($id)) {
 				$new = min($new, max(0, $state->ownRefunded() - $recorded));
 			}
 			if ($emptied && 0 === $new && ( 'refunded' === (string) get_post_meta($id, '_mhmrentiva_payment_status', true) || ( ! $state->isMixedCurrency() && $state->ownPaid() <= 0 ) )) {
@@ -7113,9 +7113,24 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
-	 * What this refund gave back to one booking of a shared order, in minor
-	 * units: its lines, and in the refund that empties the order also the
-	 * money earlier refunds left on no booking.
+	 * Was a refund recorded on this booking deleted afterwards?
+	 */
+	private static function has_deleted_refund(int $booking_id): bool
+	{
+		foreach ( get_post_meta($booking_id, '_mhmrentiva_refund_txn_id', false) as $id) {
+			// Money given back outside an order has an id of another form.
+			if (is_string($id) && ctype_digit($id) && ! wc_get_order( (int) $id) instanceof \WC_Order_Refund) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * What the refund that empties a shared order gave back to one of its
+	 * bookings, in minor units: the booking's lines, and the money earlier
+	 * refunds left on no booking.
 	 */
 	private static function given_back_now(\WC_Order $order, \WC_Order_Refund $refund, int $booking_id): int
 	{

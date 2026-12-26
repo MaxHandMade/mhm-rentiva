@@ -755,9 +755,11 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 	/** A picture put on a page by its address alone carries no id to find it by. */
 	public function test_image_shown_by_its_address_is_kept(): void
 	{
-		$images = $this->images(5);
+		$images = $this->images(7);
 		$this->sample('a', array(), $images);
 
+		self::factory()->post->create(array( 'post_excerpt' => '<img src="' . wp_get_attachment_url($images[5]) . '">' ));
+		self::factory()->category->create(array( 'description' => '<a href="' . wp_get_attachment_url($images[6]) . '">car</a>' ));
 		self::factory()->post->create(array( 'post_content' => '<img src="' . wp_get_attachment_url($images[0]) . '" alt="">' ));
 		// One of its smaller sizes, as a page builder writes it.
 		$page = (int) self::factory()->post->create(array( 'post_type' => 'page' ));
@@ -774,6 +776,8 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 		$this->assertNotNull(get_post($images[1]), 'a page builder shows it');
 		$this->assertNotNull(get_post($images[2]), 'a widget shows it');
 		$this->assertNotNull(get_post($images[3]), 'a category shows it');
+		$this->assertNotNull(get_post($images[5]), 'an excerpt shows it');
+		$this->assertNotNull(get_post($images[6]), 'a category description shows it');
 		$this->assertNull(get_post($images[4]));
 	}
 

@@ -120,19 +120,23 @@ final class RefundNotifications {
 				continue;
 			}
 
-			$part    = $state->ownByOrder()[ $order_id ] ?? array();
-			$by_line = ( $part['shared'] ?? false ) && ( $part['known'] ?? false );
+			$part     = $state->ownByOrder()[ $order_id ] ?? array();
+			$by_line  = ( $part['shared'] ?? false ) && ( $part['known'] ?? false );
 			$on_lines = 0;
 			$no_line  = 0;
 			foreach ( $order->get_refunds() as $refund ) {
-				$by_hand = ! $refund->get_refunded_payment();
-				$shares  = $by_line ? \MHMRentiva\Admin\Payment\Core\PaymentState::refundByBooking( $order, $refund ) : array();
-				if ( array() !== $shares ) {
-					$on_lines += $shares[ $booking_id ] ?? 0;
-					$total    += $by_hand ? ( $shares[ $booking_id ] ?? 0 ) : 0;
-				} elseif ( $by_hand ) {
-					$no_line += \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) $refund->get_amount() );
+				$by_hand   = ! $refund->get_refunded_payment();
+				$shares    = $by_line ? \MHMRentiva\Admin\Payment\Core\PaymentState::refundByBooking( $order, $refund ) : array();
+				$on_line   = $shares[ $booking_id ] ?? 0;
+				$on_lines += $on_line;
+				if ( ! $by_hand ) {
+					continue;
 				}
+				$total += $on_line;
+				// What its lines do not explain; a fee it names is not a booking's money.
+				$no_line += $by_line
+					? max( 0, \MHMRentiva\Admin\Payment\Core\PaymentState::unassignedRefund( $order ) - \MHMRentiva\Admin\Payment\Core\PaymentState::unassignedRefund( $order, (int) $refund->get_id() ) )
+					: \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) $refund->get_amount() );
 			}
 			$total += $by_line && $part['refunded'] > 0 ? min( $no_line, max( 0, $part['refunded'] - $on_lines ) ) : $no_line;
 		}
