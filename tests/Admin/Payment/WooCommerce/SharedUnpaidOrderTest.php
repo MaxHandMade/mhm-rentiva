@@ -461,6 +461,135 @@ final class SharedUnpaidOrderTest extends WP_UnitTestCase
 		$this->assertSame($retries, $wpdb->reconnect_retries);
 	}
 
+	/** A mark left from an earlier order must not cost the booking its present one. */
+	public function test_a_booking_that_moved_keeps_its_new_order(): void
+	{
+		$a     = $this->unpaid_booking('1000');
+		$b     = $this->unpaid_booking('1500');
+		$order = $this->unpaid_order(array( array( $a, '1000' ), array( $b, '1500' ) ));
+		$new   = $this->unpaid_order(array( array( $a, '1000' ) ));
+		$this->close($a, $order);
+		$this->assertSame( (string) $new->get_id(), (string) get_post_meta($a, '_mhmrentiva_woocommerce_order_id', true));
+
+		$this->assertSame(SharedUnpaidOrder::NOT_OURS, SharedUnpaidOrder::settle_closed($a, $order->get_id()));
+
+		wp_cache_delete($a, 'post_meta');
+		$this->assertSame( (string) $new->get_id(), (string) get_post_meta($a, '_mhmrentiva_woocommerce_order_id', true));
+		$this->assertSame(250000, $this->total_minor($this->stored_order($order->get_id())));
+	}
+
+	public function test_only_the_links_to_this_order_are_cut(): void
+	{
+		$a     = $this->unpaid_booking('1000');
+		$b     = $this->unpaid_booking('1500');
+		$order = $this->unpaid_order(array( array( $a, '1000' ), array( $b, '1500' ) ));
+		$other = BookingQueryHelper::wc_order_id_keys()[1];
+		update_post_meta($a, $other, 987654);
+		$this->close($a, $order);
+
+		$this->assertSame(SharedUnpaidOrder::DETACHED, SharedUnpaidOrder::settle_closed($a, $order->get_id()));
+
+		wp_cache_delete($a, 'post_meta');
+		$this->assertSame('987654', (string) get_post_meta($a, $other, true));
+		$this->assertFalse(metadata_exists('post', $a, '_mhmrentiva_woocommerce_order_id'));
+	}
+
+	/** The other booking points at the order but has no line on it: whose money is it? */
+	public function test_a_sibling_without_a_line_leaves_the_order_to_staff(): void
+	{
+		$a     = $this->unpaid_booking('1000');
+		$b     = $this->unpaid_booking('1500');
+		$order = $this->unpaid_order(array( array( $a, '1000' ) ));
+		update_post_meta($b, '_mhmrentiva_woocommerce_order_id', $order->get_id());
+		$this->close($a, $order);
+
+		$this->assertSame(SharedUnpaidOrder::LEFT, SharedUnpaidOrder::settle_closed($a, $order->get_id()));
+		$this->assertSame(100000, $this->total_minor($this->stored_order($order->get_id())));
+	}
+
+	/** The discount keeps no tax at a rate only the closed line was charged at. */
+	public function test_a_discount_fee_keeps_the_tax_rates_of_what_is_left(): void
+	{
+		$a     = $this->unpaid_booking('1000');
+		$order = $this->unpaid_order(array( array( $a, '1000', '200' ), array( 0, '1000' ) ), array( 'fee' => '-200' ));
+		foreach ($order->get_items() as $item) {
+			if ( (int) $item->get_meta('_mhmrentiva_booking_id', true) !== $a) {
+				$item->set_taxes(array(
+					'total'    => array( 2 => '100' ),
+					'subtotal' => array( 2 => '100' ),
+				));
+				$item->save();
+			}
+		}
+		foreach ($order->get_fees() as $fee) {
+			$fee->set_taxes(array( 'total' => array( 1 => '-20', 2 => '-10' ) ));
+			$fee->save();
+		}
+		$order = $this->stored_order($order->get_id());
+		$order->update_taxes();
+		$order->calculate_totals(false);
+		$order->save();
+		$this->assertSame(207000, $this->total_minor($order));
+		$this->close($a, $order);
+
+		$this->assertSame(SharedUnpaidOrder::DETACHED, SharedUnpaidOrder::settle_closed($a, $order->get_id()));
+
+		$after = $this->stored_order($order->get_id());
+		$fees  = array_values($after->get_fees());
+		$this->assertSame(99000, $this->total_minor($after));
+		$this->assertSame('-100.00', wc_format_decimal($fees[0]->get_total(), 2));
+		$this->assertSame(array( 2 => '-10.00' ), array_map(static fn($tax): string => wc_format_decimal($tax, 2), array_filter(array_map('floatval', $fees[0]->get_taxes()['total']))));
+	}
+
+	/** WooCommerce opens transactions of its own; a START TRANSACTION would commit them. */
+	public function test_it_does_not_start_inside_a_transaction_nobody_told_us_about(): void
+	{
+		$a     = $this->unpaid_booking('1000');
+		$b     = $this->unpaid_booking('1500');
+		$order = $this->unpaid_order(array( array( $a, '1000' ), array( $b, '1500' ) ));
+		$this->close($a, $order);
+		$this->somebody_elses = true;
+
+		$this->assertSame(SharedUnpaidOrder::FAILED, SharedUnpaidOrder::settle_closed($a, $order->get_id()));
+		$this->assertSame(250000, $this->total_minor($this->stored_order($order->get_id())));
+
+		$this->somebody_elses = false;
+		$this->assertSame(SharedUnpaidOrder::DETACHED, SharedUnpaidOrder::settle_closed($a, $order->get_id()));
+	}
+
+	/** @return array<string, array{0: string}> */
+	public static function session_settings(): array
+	{
+		return array(
+			'autocommit' => array( 'autocommit' ),
+			'lock wait'  => array( 'innodb_lock_wait_timeout' ),
+		);
+	}
+
+	/** @dataProvider session_settings */
+	public function test_a_session_setting_that_cannot_be_read_is_not_changed(string $setting): void
+	{
+		$a     = $this->unpaid_booking('1000');
+		$b     = $this->unpaid_booking('1500');
+		$order = $this->unpaid_order(array( array( $a, '1000' ), array( $b, '1500' ) ));
+		$this->close($a, $order);
+		$set  = 0;
+		$deaf = static function ($query) use ($setting, &$set) {
+			$set += str_starts_with( (string) $query, 'SET SESSION') ? 1 : 0;
+
+			return 'SELECT @@SESSION.' . $setting === $query ? 'SELECT 1 FROM rv_no_such_table' : $query;
+		};
+		add_filter('query', $deaf);
+		$GLOBALS['wpdb']->suppress_errors(true);
+		$answer = SharedUnpaidOrder::settle_closed($a, $order->get_id());
+		$GLOBALS['wpdb']->suppress_errors(false);
+		remove_filter('query', $deaf);
+
+		$this->assertSame(SharedUnpaidOrder::FAILED, $answer);
+		$this->assertSame(0, $set);
+		$this->assertSame(250000, $this->total_minor($this->stored_order($order->get_id())));
+	}
+
 	public function test_the_order_pointer_moves_only_from_the_closed_one(): void
 	{
 		$ids   = array( $this->unpaid_booking('1000'), $this->unpaid_booking('1000'), $this->unpaid_booking('1000') );

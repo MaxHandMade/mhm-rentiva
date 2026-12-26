@@ -120,17 +120,23 @@ final class SharedUnpaidOrderCancelTest extends WP_UnitTestCase
 		$this->assertFalse($this->marked($a));
 	}
 
+	private function as_cash(\WC_Order $order): \WC_Order
+	{
+		$order->set_payment_method('cod');
+		$order->save();
+		$this->hook('woocommerce_payment_complete_order_status', static fn(): string => 'completed');
+		$order->update_status('processing');
+		$order = $this->stored_order($order->get_id());
+		$this->assertNull($order->get_date_paid());
+
+		return $order;
+	}
+
 	/** Cash on delivery: WooCommerce puts it in processing with no paid date. */
 	public function test_a_cash_order_in_processing_is_unpaid_too(): void
 	{
 		list($a, $b, $order) = $this->two();
-		$order->set_payment_method('cod');
-		$order->save();
-		$cod = static fn(): string => 'completed';
-		$this->hook('woocommerce_payment_complete_order_status', $cod);
-		$order->update_status('processing');
-		$order = $this->stored_order($order->get_id());
-		$this->assertNull($order->get_date_paid());
+		$order = $this->as_cash($order);
 		$before = $this->status_of($b);
 
 		$this->assertIsArray($this->cancel($a));
@@ -147,9 +153,12 @@ final class SharedUnpaidOrderCancelTest extends WP_UnitTestCase
 	 *
 	 * @dataProvider doors
 	 */
-	public function test_money_the_closed_booking_says_it_holds_goes_to_review(string $door): void
+	public function test_money_the_closed_booking_says_it_holds_goes_to_review(string $door, string $order_status): void
 	{
 		list($a, $b, $order) = $this->two();
+		if ('processing' === $order_status) {
+			$order = $this->as_cash($order);
+		}
 		update_post_meta($a, '_mhmrentiva_payment_status', 'paid');
 		update_post_meta($b, '_mhmrentiva_payment_status', 'paid');
 
@@ -161,15 +170,17 @@ final class SharedUnpaidOrderCancelTest extends WP_UnitTestCase
 
 		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($a));
 		$this->assertSame('', RefundStatus::get($b));
-		$this->assert_order($order, 'on-hold', 1, 150000);
+		$this->assert_order($order, $order_status, 1, 150000);
 	}
 
-	/** @return array<string, array{0: string}> */
+	/** @return array<string, array{0: string, 1: string}> */
 	public static function doors(): array
 	{
 		return array(
-			'status change' => array( 'status' ),
-			'cancellation'  => array( 'handler' ),
+			'status change, approved by hand' => array( 'status', 'on-hold' ),
+			'status change, cash'             => array( 'status', 'processing' ),
+			'cancellation, approved by hand'  => array( 'handler', 'on-hold' ),
+			'cancellation, cash'              => array( 'handler', 'processing' ),
 		);
 	}
 
@@ -200,6 +211,37 @@ final class SharedUnpaidOrderCancelTest extends WP_UnitTestCase
 		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($a));
 		$this->assertFalse($this->marked($a));
 		$this->assert_order($order, 'on-hold', 1, 150000);
+	}
+
+	/** Taken off as a no-show, cancelled later: the money is asked about then. */
+	public function test_a_no_show_cancelled_later_goes_to_review(): void
+	{
+		list($a, , $order) = $this->two(array(), array( '_mhmrentiva_payment_status' => 'paid' ));
+		update_post_meta($a, '_mhmrentiva_status', 'confirmed');
+		update_post_meta($a, '_mhmrentiva_payment_status', 'paid');
+		$this->assertTrue(Status::update_status($a, 'no_show', 1));
+		$this->assert_order($order, 'on-hold', 1, 150000);
+		$this->assertSame('', RefundStatus::get($a));
+
+		$this->assertTrue(Status::update_status($a, 'cancelled', 1));
+
+		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($a));
+		$this->assert_order($order, 'on-hold', 1, 150000);
+	}
+
+	/** No mark and no detaching: nothing would ever come back to it, so staff hears now. */
+	public function test_staff_is_told_when_not_even_the_mark_was_written(): void
+	{
+		list($a, , $order) = $this->two();
+		$this->hook('update_post_metadata', static fn($check, $id, $key) => SharedUnpaidOrder::PENDING_META === $key ? false : $check);
+		$this->break_one_save();
+
+		$this->assertTrue(Status::update_status($a, 'cancelled', 1));
+
+		$this->assertFalse($this->marked($a));
+		$this->assert_order($order, 'on-hold', 2, 250000);
+		$notes = array_filter(wc_get_order_notes(array( 'order_id' => $order->get_id() )), static fn($note): bool => str_contains($note->content, 'could not be taken off'));
+		$this->assertCount(1, $notes);
 	}
 
 	public function test_cancelling_both_in_turn_cancels_the_order(): void

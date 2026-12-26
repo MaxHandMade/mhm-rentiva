@@ -51,6 +51,9 @@ final class RetryReplacesBookingTest extends WP_UnitTestCase
 
 		// A nested START TRANSACTION would commit the test's own transaction.
 		add_filter('query', static function ($query) {
+			if ('RELEASE SAVEPOINT mhmrentiva_probe' === $query) {
+				return 'RELEASE SAVEPOINT rv_test_none'; // Nor is it to be taken for somebody else's.
+			}
 			return preg_match('/^\s*(START TRANSACTION|COMMIT|ROLLBACK)\b/i', (string) $query) ? 'SELECT 1' : $query;
 		});
 

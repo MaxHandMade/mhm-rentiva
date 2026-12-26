@@ -5829,11 +5829,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		$order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id( (int) $booking_id);
-		if ($order_id <= 0) {
-			return; // No WC order (manual booking) — nothing to sync
-		}
-
 		if (! function_exists('wc_get_order')) {
+			return;
+		}
+		if ($order_id <= 0) {
+			// No WC order (manual booking) — nothing to sync. One that was taken
+			// off an unpaid order earlier can still say it holds money.
+			if ('cancelled' === $new_status) {
+				SharedUnpaidOrder::on_detached_cancelled($booking_id);
+			}
 			return;
 		}
 

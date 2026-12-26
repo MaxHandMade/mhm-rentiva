@@ -115,13 +115,47 @@ final class SharedUnpaidOrder {
 		}
 
 		self::mark($booking_id, $order_id);
-		if (Locker::inForeignTransaction()) {
+		if (Locker::isTransactionOpen()) {
 			self::$deferred[ $booking_id ] = $order_id;
 		} else {
-			self::finish($booking_id, $order_id);
+			self::finish_or_tell($booking_id, $order_id);
 		}
 
 		return true;
+	}
+
+	/** Settle now. What failed is started over from the mark; without one, only staff can. */
+	private static function finish_or_tell(int $booking_id, int $order_id): void
+	{
+		if (self::FAILED !== self::finish($booking_id, $order_id)) {
+			return;
+		}
+		try {
+			$marked = array() !== BookingMetaReader::rows($booking_id, self::PENDING_META);
+		} catch (\RuntimeException $e) {
+			$marked = false;
+		}
+		if (! $marked) {
+			self::tell_staff($booking_id, $order_id);
+		}
+	}
+
+	/**
+	 * Taken off its order when it closed another way (a no-show) and cancelled
+	 * only now: money it says it holds is asked about as for any cancellation.
+	 */
+	public static function on_detached_cancelled(int $booking_id): void
+	{
+		$order_id = (int) get_post_meta($booking_id, self::DETACHED_ORDER_META, true);
+		$order    = $order_id > 0 ? wc_get_order($order_id) : false;
+		if ($order instanceof \WC_Order && ! CancelledOrderRefundReview::on_order_going_on_without($booking_id, $order)) {
+			AdvancedLogger::error_linked(
+				'A cancelled booking is recorded as paid and its refund review could not be opened. Check whether a refund is due.',
+				$booking_id,
+				array( 'order_id' => $order_id ),
+				AdvancedLogger::CATEGORY_PAYMENT
+			);
+		}
 	}
 
 	/** The booking is on again: nothing is to be taken off. */
@@ -273,14 +307,14 @@ final class SharedUnpaidOrder {
 	/** Settle what closed inside a transaction, now that it has ended. */
 	public static function run_deferred(): void
 	{
-		if (Locker::inForeignTransaction()) {
+		if (array() === self::$deferred || Locker::isTransactionOpen()) {
 			return;
 		}
 		while (array() !== self::$deferred) {
 			$booking_id = (int) array_key_first(self::$deferred);
 			$order_id   = self::$deferred[ $booking_id ];
 			unset(self::$deferred[ $booking_id ]);
-			self::finish($booking_id, $order_id);
+			self::finish_or_tell($booking_id, $order_id);
 		}
 	}
 
@@ -485,7 +519,7 @@ final class SharedUnpaidOrder {
 	public static function settle_closed(int $booking_id, int $order_id): string
 	{
 		// A START TRANSACTION in here would commit the one that is open.
-		if (Locker::inForeignTransaction()) {
+		if (Locker::isTransactionOpen()) {
 			return self::FAILED;
 		}
 
@@ -552,8 +586,9 @@ final class SharedUnpaidOrder {
 			self::unmark($booking_id);
 			return self::REOPENED;
 		}
-		// The last one: another request settled it while this one waited.
-		if (null === $order || ! self::waits_for_money($order) || ! in_array($booking_id, self::bookings_on($order), true)) {
+		// The last two: it went on to another order, or another request settled
+		// it while this one waited.
+		if (null === $order || ! self::waits_for_money($order) || self::has_moved($booking_id, $order_id) || ! in_array($booking_id, self::bookings_on($order), true)) {
 			self::unmark($booking_id);
 			return self::NOT_OURS;
 		}
@@ -587,7 +622,10 @@ final class SharedUnpaidOrder {
 			return __('the order carries a refund', 'mhm-rentiva');
 		}
 
-		$own = array() !== self::lines_of($order, $booking_id);
+		// Not shared by its lines: another booking points at the order and has no
+		// line on it, so what this one owes cannot be told from the total.
+		$share = PaymentState::shareOf($order, $booking_id);
+		$own   = $share['shared'] && $share['known'] && array() !== self::lines_of($order, $booking_id);
 		foreach ($order->get_items() as $item) {
 			$own = $own && ( (int) $item->get_meta('_mhmrentiva_booking_id', true) > 0 || ! self::is_rental_line($item) );
 		}
@@ -647,8 +685,8 @@ final class SharedUnpaidOrder {
 		update_post_meta($booking_id, self::DETACHED_ORDER_META, $order_id);
 		update_post_meta($booking_id, self::DETACHED_SHARE_META, $share);
 		foreach (BookingQueryHelper::wc_order_id_keys() as $key) {
-			if (metadata_exists('post', $booking_id, $key)) {
-				delete_post_meta($booking_id, $key);
+			if (in_array( (string) $order_id, BookingMetaReader::rows($booking_id, $key), true)) {
+				delete_post_meta($booking_id, $key, (string) $order_id);
 			}
 		}
 		BookingMeta::add_history_note(
@@ -692,7 +730,8 @@ final class SharedUnpaidOrder {
 			}
 		}
 		$discount = min( (int) array_sum($lines), $given);
-		$own      = array_intersect_key(PaymentState::spread($lines, $discount), array_flip(self::lines_of($order, $booking_id)));
+		$closed   = self::lines_of($order, $booking_id);
+		$own      = array_intersect_key(PaymentState::spread($lines, $discount), array_flip($closed));
 		$left     = max(0, $discount - (int) array_sum($own));
 
 		$running = 0;
@@ -706,11 +745,14 @@ final class SharedUnpaidOrder {
 				continue;
 			}
 
-			// The tax keeps its rate; the net amount takes the rounding.
+			// Each tax shrinks as the lines charged at its rate did, so no tax
+			// stays at a rate nothing on the order has; the net amount takes the
+			// rounding.
 			$tax   = 0;
 			$taxes = array();
 			foreach ( (array) ( $fee->get_taxes()['total'] ?? array() ) as $rate_id => $value) {
-				$part              = (int) round(Money::toMinor( (float) $value) * $new / $amount);
+				$kept              = self::part_of_rate_left($order, (int) $rate_id, $closed) ?? $new / $amount;
+				$part              = (int) round(Money::toMinor( (float) $value) * $kept);
 				$tax              += $part;
 				$taxes[ $rate_id ] = Money::toMajor($part);
 			}
@@ -721,6 +763,25 @@ final class SharedUnpaidOrder {
 			$fee->set_total($net);
 			$fee->set_taxes(array( 'total' => $taxes ));
 		}
+	}
+
+	/**
+	 * How much of the tax the lines carry at one rate stays when the closed
+	 * ones go, from 0 to 1; null when no line carries any.
+	 *
+	 * @param int[] $closed Item ids.
+	 */
+	private static function part_of_rate_left(\WC_Order $order, int $rate_id, array $closed): ?float
+	{
+		$all  = 0.0;
+		$left = 0.0;
+		foreach ($order->get_items() as $item) {
+			$tax   = $item instanceof \WC_Order_Item_Product ? (float) ( $item->get_taxes()['total'][ $rate_id ] ?? 0 ) : 0.0;
+			$all  += $tax;
+			$left += in_array( (int) $item->get_id(), $closed, true) ? 0.0 : $tax;
+		}
+
+		return $all > 0.0 ? $left / $all : null;
 	}
 
 	/**
@@ -741,7 +802,7 @@ final class SharedUnpaidOrder {
 			&& (string) $share === BookingMetaReader::one($booking_id, self::DETACHED_SHARE_META)
 			&& array() === BookingMetaReader::rows($booking_id, self::PENDING_META);
 		foreach (BookingQueryHelper::wc_order_id_keys() as $key) {
-			$whole = $whole && array() === BookingMetaReader::rows($booking_id, $key);
+			$whole = $whole && ! in_array( (string) $order->get_id(), BookingMetaReader::rows($booking_id, $key), true);
 		}
 
 		if (! $whole) {
@@ -798,8 +859,12 @@ final class SharedUnpaidOrder {
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Session settings and transaction control, not data; the savepoint name is a class constant.
 		$retries    = $wpdb->reconnect_retries;
-		$autocommit = '0' === (string) $wpdb->get_var('SELECT @@SESSION.autocommit') ? 0 : 1;
+		$autocommit = $wpdb->get_var('SELECT @@SESSION.autocommit');
 		$row_wait   = $wpdb->get_var('SELECT @@SESSION.innodb_lock_wait_timeout');
+		if (! is_numeric($autocommit) || ! is_numeric($row_wait)) {
+			// What cannot be put back is not changed.
+			throw new \RuntimeException('mhmrentiva_transaction_not_started');
+		}
 		$flag       = Locker::enterForeignTransaction();
 		$done       = false;
 
@@ -833,10 +898,8 @@ final class SharedUnpaidOrder {
 			if (! $done) {
 				$wpdb->query('ROLLBACK');
 			}
-			if (is_numeric($row_wait)) {
-				$wpdb->query($wpdb->prepare('SET SESSION innodb_lock_wait_timeout = %d', (int) $row_wait));
-			}
-			$wpdb->query($wpdb->prepare('SET SESSION autocommit = %d', $autocommit));
+			$wpdb->query($wpdb->prepare('SET SESSION innodb_lock_wait_timeout = %d', (int) $row_wait));
+			$wpdb->query($wpdb->prepare('SET SESSION autocommit = %d', (int) $autocommit));
 			$wpdb->reconnect_retries = $retries;
 			Locker::leaveForeignTransaction($flag);
 		}

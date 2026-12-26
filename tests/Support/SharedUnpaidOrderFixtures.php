@@ -23,10 +23,17 @@ trait SharedUnpaidOrderFixtures
 	/** @var callable|null */
 	private $nested_transactions = null;
 
+	/** Somebody else's transaction is open on the connection. */
+	private bool $somebody_elses = false;
+
 	private function nest_transactions(): void
 	{
-		$this->nested_transactions = static function ($query) {
+		$this->somebody_elses      = false;
+		$this->nested_transactions = function ($query) {
 			switch (strtoupper(trim((string) $query))) {
+				case 'RELEASE SAVEPOINT MHMRENTIVA_PROBE':
+					// The test case's own transaction is not to be seen.
+					return $this->somebody_elses ? $query : 'RELEASE SAVEPOINT rv_test_none';
 				case 'START TRANSACTION':
 					return 'SAVEPOINT rv_test_tx';
 				case 'COMMIT':

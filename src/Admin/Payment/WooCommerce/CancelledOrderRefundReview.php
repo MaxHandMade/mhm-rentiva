@@ -502,7 +502,8 @@ final class CancelledOrderRefundReview {
 	 * The booking was cancelled and its unpaid order goes on for the others.
 	 * The booking can hold money all the same: cash on delivery and a payment
 	 * staff approved by hand are written on the booking, not on the order.
-	 * Asked while the booking still points at the order.
+	 * Asked before the booking is taken off the order, and again when one that
+	 * was taken off as a no-show is cancelled.
 	 *
 	 * @return bool False when the review has to be opened and could not be asked for now.
 	 */
@@ -528,7 +529,9 @@ final class CancelledOrderRefundReview {
 	private static function has_undecided_money(int $booking_id, \WC_Order $order): bool
 	{
 		return self::is_live_booking($booking_id)
-			&& self::preconditions_hold($booking_id, $order)
+			&& BookingQueryHelper::reference_order_id($booking_id) === (int) $order->get_id()
+			&& '1' !== (string) $order->get_meta('_mhmrentiva_is_remaining_payment', true)
+			&& ! WooCommerceBridge::has_paid_sibling_order($booking_id, (int) $order->get_id())
 			&& '' === RefundStatus::get($booking_id)
 			&& PaymentState::forBooking($booking_id, true)->refundable() > 0;
 	}

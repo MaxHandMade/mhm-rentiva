@@ -152,6 +152,32 @@ final class Locker {
 		return self::$open;
 	}
 
+	/**
+	 * Is a transaction open on the connection, whoever opened it?
+	 *
+	 * WooCommerce and other plugins open transactions without telling. With
+	 * none open a savepoint is gone as soon as it is set, so releasing it
+	 * fails; inside a transaction it stands.
+	 *
+	 * @phpstan-impure It asks the database.
+	 */
+	public static function isTransactionOpen(): bool {
+		if ( self::$open ) {
+			return true;
+		}
+
+		global $wpdb;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A question about the connection, not data.
+		$suppress = $wpdb->suppress_errors( true );
+		$open     = false !== $wpdb->query( 'SAVEPOINT mhmrentiva_probe' )
+			&& false !== $wpdb->query( 'RELEASE SAVEPOINT mhmrentiva_probe' );
+		$wpdb->suppress_errors( $suppress );
+		// phpcs:enable
+
+		return $open;
+	}
+
 	private static function may_open(): bool {
 		if ( ! self::$open ) {
 			return true;

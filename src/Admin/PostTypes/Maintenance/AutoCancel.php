@@ -784,7 +784,7 @@ final class AutoCancel {
 					if (! $order || ! $order->has_status(array( 'pending', 'on-hold', 'failed', 'processing' ))) {
 						continue;
 					}
-					if ($oid === $main_order && ! $whole) {
+					if ( (int) $oid === $main_order && ! $whole) {
 						self::cancel_if_empty($order, $bid, __('Reservation time expired.', 'mhm-rentiva'));
 					} else {
 						$order->update_status('cancelled', __('Reservation time expired.', 'mhm-rentiva'));
