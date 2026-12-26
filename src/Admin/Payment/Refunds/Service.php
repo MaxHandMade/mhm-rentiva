@@ -994,7 +994,7 @@ final class Service {
 				$bookingId,
 				$operation['refunded'],
 				self::resolveCurrency( $state ),
-				$state->isFullyRefunded() ? 'refunded' : 'partially_refunded',
+				$state->isOwnFullyRefunded() ? 'refunded' : 'partially_refunded',
 				'',
 				$operation['mode'],
 				// 'mode' alone collapses a mixed

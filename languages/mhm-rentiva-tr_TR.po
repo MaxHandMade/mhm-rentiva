@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Rentiva 6.7.1\n"
+"Project-Id-Version: MHM Rentiva 6.8.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mhm-rentiva\n"
 "POT-Creation-Date: 2026-11-24T18:36:41+00:00\n"
 "PO-Revision-Date: 2026-11-11 15:00+0000\n"
@@ -55,7 +55,7 @@ msgstr "https://wpalemi.com/"
 #, php-format
 msgid "MHM Rentiva plugin requires PHP 8.2 or higher. Your version: %s"
 msgstr ""
-"MHM Rentiva eklentisi PHP 8.2 veya üstü gerektiriyor. Mevcut sürümünüz: %s"
+"MHM Rentiva eklentisi PHP 8.2 veya daha yüksek sürüm gerektirir. Sizin sürümünüz: %s"
 
 #: mhm-rentiva.php:127
 msgid ""
@@ -89,7 +89,7 @@ msgstr "Veritabanı kurulumu başarısız"
 
 #: mhm-rentiva.php:578
 msgid "MHM Rentiva plugin requires PHP 8.2 or higher."
-msgstr "MHM Rentiva eklentisi PHP 8.2 veya üstü sürüm gerektirir."
+msgstr "MHM Rentiva eklentisi PHP 8.2 veya daha yüksek sürüm gerektirir."
 
 #. translators: %s: Plugin name.
 #: mhm-rentiva.php:587
@@ -237,8 +237,8 @@ msgstr "Test edildi:"
 
 #: src/Admin/About/Tabs/GeneralTab.php:187
 #: src/Admin/About/Tabs/GeneralTab.php:299
-msgid "WP 7.0, PHP 8.2"
-msgstr "WP 7.0, PHP 8.2"
+msgid "WP 7.2, PHP 8.5"
+msgstr "WP 7.2, PHP 8.5"
 
 #: src/Admin/About/Tabs/GeneralTab.php:193
 #: src-react/admin/about/components/GeneralTab.jsx:9
@@ -18272,8 +18272,8 @@ msgstr ""
 "Her dağıtım otomatik PHPUnit kapsamı ve statik analiz kapılarıyla yayımlanır."
 
 #: src-react/admin/about/components/SupportTab.jsx:50
-msgid "Tested with: WP 7.0, PHP 8.2"
-msgstr "Test edildi: WP 7.0, PHP 8.2"
+msgid "Tested with: WP 7.2, PHP 8.5"
+msgstr "Test edildi: WP 7.2, PHP 8.5"
 
 #: src-react/admin/contact-messages/components/ContactBulkBar.jsx:13
 #: src-react/admin/contact-messages/ContactMessageDetail.jsx:207
@@ -22680,3 +22680,47 @@ msgstr "Bu iadenin %s tutarındaki kısmı hiçbir sipariş satırına bağlı d
 #, php-format
 msgid "%1$s was already refunded on order #%2$s without an order line, so it is recorded on no booking. Check whether it was for this booking before you refund anything."
 msgstr "Sipariş #%2$s üzerinde sipariş satırı seçilmeden %1$s iade edilmiş; bu yüzden hiçbir rezervasyona yazılmadı. Yeni bir iade yapmadan önce bu paranın bu rezervasyon için olup olmadığını kontrol edin."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:131
+msgid "Needs review — the payment of this booking was refunded"
+msgstr "İnceleme gerekiyor — bu rezervasyonun ödemesi iade edildi"
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:132
+msgid "The payment of this booking was refunded"
+msgstr "Bu rezervasyonun ödemesi iade edildi"
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:241
+msgid "The payment of this booking was refunded; do not refund it again. Write a short note and close the review."
+msgstr "Bu rezervasyonun ödemesi iade edildi; yeniden iade etmeyin. Kısa bir not yazıp incelemeyi kapatın."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:259
+msgid "Close the review"
+msgstr "İncelemeyi kapat"
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1210
+msgid "Write a short note before you close the review."
+msgstr "İncelemeyi kapatmadan önce kısa bir not yazın."
+
+#. translators: %s: the operator's note
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1288
+#, php-format
+msgid "Refund review closed: the payment of this booking was refunded. Note: %s"
+msgstr "İade incelemesi kapatıldı: bu rezervasyonun ödemesi iade edildi. Not: %s"
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1315
+msgid "The refund review is closed."
+msgstr "İade incelemesi kapatıldı."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:258
+msgid "Close this review? The payment of this booking was refunded."
+msgstr "Bu inceleme kapatılsın mı? Bu rezervasyonun ödemesi iade edildi."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:135
+msgid "Needs review — the refund is recorded; check that the money was sent"
+msgstr "İnceleme gerekiyor — iade kaydedildi; paranın gönderildiğini denetleyin"
+
+#. translators: %s: amount with currency.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:250
+#, php-format
+msgid "The refund of this booking is recorded on its order, but WooCommerce did not send the money itself. Check that %s has reached the customer; if it has not, transfer it by hand. Then write a short note and close the review. Do not record the refund again."
+msgstr "Bu rezervasyonun iadesi siparişine kaydedildi, ancak parayı WooCommerce göndermedi. %s tutarının müşteriye ulaştığını denetleyin; ulaşmadıysa elle aktarın. Sonra kısa bir not yazıp incelemeyi kapatın. İadeyi yeniden kaydetmeyin."

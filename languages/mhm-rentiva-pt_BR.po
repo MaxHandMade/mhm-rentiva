@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Rentiva 6.7.1\n"
+"Project-Id-Version: MHM Rentiva 6.8.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mhm-rentiva\n"
 "POT-Creation-Date: 2026-11-24T18:36:41+00:00\n"
 "PO-Revision-Date: 2026-11-21 01:21+0000\n"
@@ -178,8 +178,8 @@ msgid "Tested:"
 msgstr "Testado:"
 
 #: src/Admin/About/Tabs/GeneralTab.php:187 src/Admin/About/Tabs/GeneralTab.php:299
-msgid "WP 7.0, PHP 8.2"
-msgstr "WP 7.0, PHP 8.2"
+msgid "WP 7.2, PHP 8.5"
+msgstr "WP 7.2, PHP 8.5"
 
 #: src/Admin/About/Tabs/GeneralTab.php:193 src-react/admin/about/components/GeneralTab.jsx:9
 msgid "Statistics"
@@ -15491,8 +15491,8 @@ msgid "Every release ships with automated PHPUnit coverage and static analysis g
 msgstr "Cada versão é lançada com cobertura automatizada de PHPUnit e verificações de análise estática."
 
 #: src-react/admin/about/components/SupportTab.jsx:50
-msgid "Tested with: WP 7.0, PHP 8.2"
-msgstr "Testado com: WP 7.0, PHP 8.2"
+msgid "Tested with: WP 7.2, PHP 8.5"
+msgstr "Testado com: WP 7.2, PHP 8.5"
 
 #: src-react/admin/contact-messages/components/ContactBulkBar.jsx:13 src-react/admin/contact-messages/ContactMessageDetail.jsx:207 src-react/admin/contact-messages/ContactMessageDetail.jsx:242
 msgid "Delete permanently"
@@ -18666,3 +18666,47 @@ msgstr "%s deste reembolso não correspondem a nenhuma linha do pedido e o pedid
 #, php-format
 msgid "%1$s was already refunded on order #%2$s without an order line, so it is recorded on no booking. Check whether it was for this booking before you refund anything."
 msgstr "%1$s já foram reembolsados no pedido nº %2$s sem uma linha do pedido; por isso, o valor não consta em nenhuma reserva. Verifique se era para esta reserva antes de reembolsar qualquer valor."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:131
+msgid "Needs review — the payment of this booking was refunded"
+msgstr "Requer revisão — o pagamento desta reserva foi reembolsado"
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:132
+msgid "The payment of this booking was refunded"
+msgstr "O pagamento desta reserva foi reembolsado"
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:241
+msgid "The payment of this booking was refunded; do not refund it again. Write a short note and close the review."
+msgstr "O pagamento desta reserva foi reembolsado; não o reembolse novamente. Escreva uma nota curta e encerre a revisão."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:259
+msgid "Close the review"
+msgstr "Encerrar a revisão"
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1210
+msgid "Write a short note before you close the review."
+msgstr "Escreva uma nota curta antes de encerrar a revisão."
+
+#. translators: %s: the operator's note
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1288
+#, php-format
+msgid "Refund review closed: the payment of this booking was refunded. Note: %s"
+msgstr "Revisão do reembolso encerrada: o pagamento desta reserva foi reembolsado. Nota: %s"
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1315
+msgid "The refund review is closed."
+msgstr "A revisão do reembolso está encerrada."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:258
+msgid "Close this review? The payment of this booking was refunded."
+msgstr "Encerrar esta revisão? O pagamento desta reserva foi reembolsado."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:135
+msgid "Needs review — the refund is recorded; check that the money was sent"
+msgstr "Requer revisão — o reembolso está registrado; confira se o dinheiro foi enviado"
+
+#. translators: %s: amount with currency.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:250
+#, php-format
+msgid "The refund of this booking is recorded on its order, but WooCommerce did not send the money itself. Check that %s has reached the customer; if it has not, transfer it by hand. Then write a short note and close the review. Do not record the refund again."
+msgstr "O reembolso desta reserva está registrado no pedido, mas o WooCommerce não enviou o dinheiro. Confira se %s chegou ao cliente; se não chegou, transfira manualmente. Depois escreva uma nota curta e encerre a revisão. Não registre o reembolso novamente."

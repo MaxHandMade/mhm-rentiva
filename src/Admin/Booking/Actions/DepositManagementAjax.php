@@ -1202,6 +1202,14 @@ final class DepositManagementAjax {
 		// collapses the newlines a multi-line reason relies on.
 		$reason = trim( ( VerifiedRequest::from( $_POST ) )->textarea( 'reason' ) );
 
+		// Closing after the money went back is not "no refund is due"; the record
+		// says which of the two it was.
+		$money_is_back = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id, true )->isOwnFullyRefunded();
+
+		if ( '' === $reason && $money_is_back ) {
+			wp_send_json_error( array( 'message' => __( 'Write a short note before you close the review.', 'mhm-rentiva' ) ) );
+		}
+
 		if ( '' === $reason ) {
 			wp_send_json_error( array( 'message' => __( 'Say why no refund is due. This closes a money obligation and the reason is the record of it.', 'mhm-rentiva' ) ) );
 		}
@@ -1275,8 +1283,11 @@ final class DepositManagementAjax {
 					);
 					BookingMeta::add_history_note(
 						$booking_id,
-						/* translators: %s: the operator's reason */
-						sprintf( __( 'Recorded that no refund is due. Reason: %s', 'mhm-rentiva' ), $reason ),
+						$money_is_back
+							/* translators: %s: the operator's note */
+							? sprintf( __( 'Refund review closed: the payment of this booking was refunded. Note: %s', 'mhm-rentiva' ), $reason )
+							/* translators: %s: the operator's reason */
+							: sprintf( __( 'Recorded that no refund is due. Reason: %s', 'mhm-rentiva' ), $reason ),
 						'payment_update',
 						$actor
 					);
@@ -1301,7 +1312,7 @@ final class DepositManagementAjax {
 			wp_send_json_error( array( 'message' => __( 'Could not record this decision. Please refresh the page and try again.', 'mhm-rentiva' ) ) );
 		}
 
-		wp_send_json_success( array( 'message' => __( 'Recorded: no refund is due.', 'mhm-rentiva' ) ) );
+		wp_send_json_success( array( 'message' => $money_is_back ? __( 'The refund review is closed.', 'mhm-rentiva' ) : __( 'Recorded: no refund is due.', 'mhm-rentiva' ) ) );
 	}
 
 	/**

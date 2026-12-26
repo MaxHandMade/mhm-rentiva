@@ -1443,6 +1443,8 @@ final class SearchResults extends AbstractShortcode {
 		// The pickup time moves the window, so it changes which cars are free.
 		$factors['filters']['pickup_time'] = get_query_var(self::query_var('pickup_time'), null);
 		$factors['page']                   = get_query_var('page', null);
+		// Which pickup days are refused changes at midnight.
+		$factors['day'] = wp_date('Y-m-d');
 
 		return $factors;
 	}

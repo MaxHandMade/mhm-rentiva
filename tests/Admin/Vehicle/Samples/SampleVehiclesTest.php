@@ -248,8 +248,24 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 		update_post_meta($id, '_mhmrentiva_seats', 5);
 		update_post_meta($id, '_mhmrentiva_year', '2022');
 		update_post_meta($id, '_mhmrentiva_features', array( 'navigation', 'air_conditioning', 'cruise_control', 'bluetooth' ));
-		update_post_meta($id, '_mhmrentiva_view_count', 12);
 		update_post_meta($id, '_mhmrentiva_rating_average', '4.5');
+		// Fields the sample never had, as the screen stores them when left alone.
+		foreach (array( 'availability', 'color', 'deposit', 'license_plate', 'mileage', 'vehicle_max_big_luggage' ) as $empty) {
+			update_post_meta($id, '_mhmrentiva_' . $empty, '');
+		}
+		update_post_meta($id, '_mhmrentiva_doors', 4);
+		update_post_meta($id, '_mhmrentiva_engine_size', 0.0);
+		update_post_meta($id, '_mhmrentiva_equipment', array());
+		update_post_meta($id, '_mhmrentiva_custom_details', array());
+		update_post_meta($id, '_mhmrentiva_removed_details', array());
+		update_post_meta($id, '_mhmrentiva_details_order', array( 'brand', 'model' ));
+		update_post_meta($id, '_mhmrentiva_blocked_dates', '[]');
+		update_post_meta($id, '_mhmrentiva_blocked_dates_notes', '{}');
+		update_post_meta($id, '_mhmrentiva_transfer_max_pax', 0);
+		update_post_meta($id, '_mhmrentiva_transfer_max_luggage_score', 0.0);
+		update_post_meta($id, '_mhmrentiva_transfer_price_multiplier', 1.0);
+		update_post_meta($id, '_mhmrentiva_vehicle_lifecycle_status', 'active');
+		update_post_meta($id, '_mhmrentiva_vehicle_listing_started_at', '2026-12-26 10:00:00');
 
 		$groups = SampleVehicles::groups();
 		$this->assertSame(array( $id ), $this->ids($groups['deletable']));
@@ -287,6 +303,54 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 		$this->assertSame(array( 'other' ), $what[ $status ]);
 		$this->assertSame(array( 'other' ), $what[ $draft ]);
 		$this->assertSame(array( 'other' ), $what[ $term ]);
+	}
+
+	/**
+	 * A sample has none of these, so one that carries a value was filled in by
+	 * the owner and is not deleted unasked.
+	 *
+	 * @dataProvider owner_details
+	 * @param mixed $value
+	 */
+	public function test_a_detail_the_owner_filled_in_moves_it_to_changed(string $meta_key, $value): void
+	{
+		$id    = $this->sample('a');
+		$plain = $this->sample('b');
+		update_post_meta($id, $meta_key, $value);
+
+		$groups = SampleVehicles::groups();
+		$this->assertSame(array( $plain ), $this->ids($groups['deletable']));
+		$this->assertSame(array( $id ), $this->ids($groups['changed']));
+		$this->assertSame(array( 'other' ), $groups['changed'][0]['what']);
+
+		SampleVehicles::delete();
+		$this->assertNotNull(get_post($id));
+		$this->assertNull(get_post($plain));
+	}
+
+	/**
+	 * @return array<string, array{0:string,1:mixed}>
+	 */
+	public static function owner_details(): array
+	{
+		return array(
+			'plate'             => array( '_mhmrentiva_license_plate', '34 ABC 123' ),
+			'deposit'           => array( '_mhmrentiva_deposit', '20' ),
+			'mileage'           => array( '_mhmrentiva_mileage', '45000' ),
+			'a new car, 0 km'   => array( '_mhmrentiva_mileage', '0' ),
+			'a zero of theirs'  => array( '_mhmrentiva_custom_1785588418_4832', '000' ),
+			'location'          => array( '_mhmrentiva_location_id', 7 ),
+			'colour'            => array( '_mhmrentiva_color', 'Red' ),
+			'doors'             => array( '_mhmrentiva_doors', 2 ),
+			'engine'            => array( '_mhmrentiva_engine_size', 1.6 ),
+			'equipment'         => array( '_mhmrentiva_equipment', array( 'spare_tire' ) ),
+			'daily km limit'    => array( '_mhmrentiva_daily_km_limit', '250' ),
+			'blocked day'       => array( '_mhmrentiva_blocked_dates', '["2027-03-01"]' ),
+			'period price'      => array( '_mhmrentiva_period_overrides', array( 'summer' => array( 'price' => 900 ) ) ),
+			'transfer settings' => array( '_mhmrentiva_transfer_max_pax', 6 ),
+			'a field of theirs' => array( '_mhmrentiva_custom_1785588418_4832', 'Yes' ),
+			'insurance paper'   => array( '_vehicle_doc_insurance_private', array( 'file' => 'x' ) ),
+		);
 	}
 
 	public function test_count_leaves_out_the_owners_vehicles_and_the_trash(): void
@@ -471,6 +535,7 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 			'galleries'                   => array( "meta_key = '_mhmrentiva_gallery_images' AND meta_value LIKE" ),
 			'texts'                       => array( 'SELECT post_content FROM' ),
 			'product galleries, Elementor' => array( "'_product_image_gallery'" ),
+			'its address'                 => array( 'AS shown_by_address' ),
 		);
 	}
 
@@ -685,6 +750,35 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 
 		delete_option('site_icon');
 		remove_theme_mod('custom_logo');
+	}
+
+	/** A picture put on a page by its address alone carries no id to find it by. */
+	public function test_image_shown_by_its_address_is_kept(): void
+	{
+		$images = $this->images(7);
+		$this->sample('a', array(), $images);
+
+		self::factory()->post->create(array( 'post_excerpt' => '<img src="' . wp_get_attachment_url($images[5]) . '">' ));
+		self::factory()->category->create(array( 'description' => '<a href="' . wp_get_attachment_url($images[6]) . '">car</a>' ));
+		self::factory()->post->create(array( 'post_content' => '<img src="' . wp_get_attachment_url($images[0]) . '" alt="">' ));
+		// One of its smaller sizes, as a page builder writes it.
+		$page = (int) self::factory()->post->create(array( 'post_type' => 'page' ));
+		$file = pathinfo( (string) get_attached_file($images[1]), PATHINFO_FILENAME);
+		update_post_meta($page, '_a_builder', wp_slash((string) wp_json_encode(array( 'src' => home_url('/wp-content/uploads/' . $file . '-300x225.jpg') ))));
+		update_option('widget_block', array( 2 => array( 'content' => '<img src="' . wp_get_attachment_url($images[2]) . '">' ) ));
+		$term = (int) self::factory()->category->create();
+		update_term_meta($term, 'a_cover', wp_get_attachment_url($images[3]));
+
+		$result = SampleVehicles::delete();
+
+		$this->assertSame(1, $result['deleted']);
+		$this->assertNotNull(get_post($images[0]), 'a page shows it');
+		$this->assertNotNull(get_post($images[1]), 'a page builder shows it');
+		$this->assertNotNull(get_post($images[2]), 'a widget shows it');
+		$this->assertNotNull(get_post($images[3]), 'a category shows it');
+		$this->assertNotNull(get_post($images[5]), 'an excerpt shows it');
+		$this->assertNotNull(get_post($images[6]), 'a category description shows it');
+		$this->assertNull(get_post($images[4]));
 	}
 
 	public function test_image_shared_by_two_samples_goes_with_the_last_one(): void

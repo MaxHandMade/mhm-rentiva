@@ -14,7 +14,7 @@
   <img src=".wordpress-org/banner-1544x500.png" alt="MHM Rentiva — WordPress için Araç Kiralama Rezervasyon Sistemi" width="800">
 </p>
 
-![Version](https://img.shields.io/badge/version-6.7.1-blue.svg)
+![Version](https://img.shields.io/badge/version-6.8.0-blue.svg)
 ![WordPress](https://img.shields.io/badge/WordPress-7.0%2B-blue.svg)
 ![PHP](https://img.shields.io/badge/PHP-8.2%2B-purple.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0%2B-green.svg)
@@ -190,7 +190,7 @@ Kılavuz: [Türkçe](https://maxhandmade.github.io/mhm-rentiva-docs/tr/docs/feat
 Hepsi siz açana kadar kapalıdır (`MHM Rentiva > Ayarlar > Rezervasyon yönetimi`). Yasal yükümlülükleri yerine getirmek işletmenizin sorumluluğundadır.
 
 - Rezervasyon belgelerinde yer alan **işletme bilgileri**
-- **Kiralama sözleşmesi**: müşterinin ödemede onayladığı metin, parmak iziyle rezervasyona mühürlenir
+- **Kiralama sözleşmesi**: müşterinin rezervasyon formunda onayladığı metin, parmak iziyle rezervasyona mühürlenir
 - Ödeme sayfasında **ön ödeme (kapora) bildirimi**: metin olarak ya da müşterinin işaretlemesi gereken kutu olarak
 - **Teslim ve iade kayıtları**: yer ve saat, kilometre, yakıt ya da şarj, hasar, ekipman ve sürücüler
 - **Saklama süresi**: süre dolmadan belgeli rezervasyon silinemez ve anonimleştirilemez
@@ -516,7 +516,7 @@ Müsaitlik uçları `RateLimiter` ile IP başına sınırlanır — varsayılan 
 
 İlk iki uç geçerli bir `X-WP-Nonce` ister (oturum değil); `blocked-dates` nonce istemez.
 
-Bu ad alanındaki diğer rotalar yönetim ekranlarını (pano, fiyat takvimi, müşteriler, iletişim mesajları, kısa kod sayfaları, hakkında) besler ve yönetici düzeyi yetki ister (`manage_options`; müşteriler: `edit_users` / `delete_users`). MHM Rentiva Pro kendi rotalarını ekler (lokasyonlar, bayi ve müşteri hesabı özellikleri).
+Bu ad alanındaki diğer rotalar yönetim ekranlarını (pano, fiyat takvimi, örnek araçlar, müşteriler, iletişim mesajları, kısa kod sayfaları, hakkında) besler ve yönetici düzeyi yetki ister (`manage_options`; müşteriler: `edit_users` / `delete_users`). MHM Rentiva Pro kendi rotalarını ekler (lokasyonlar, bayi ve müşteri hesabı özellikleri).
 
 ---
 

@@ -7023,7 +7023,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		$targets = array( $booking_id => null );
 		if ($order instanceof \WC_Order && PaymentState::orderCarriesOtherItems($order, $booking_id)) {
-			$targets = self::shared_refund_targets($order, $refund_id, $booking_id);
+			$targets = self::shared_refund_targets($order, $refund_id, $booking_id, ! empty($args['refund_payment']));
 		}
 
 		foreach ($targets as $target_id => $share) {
@@ -7052,14 +7052,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 *
 	 * The amount is what was not recorded on the booking yet, so a refund
 	 * deleted and entered again is not announced twice. An amount of 0 is a
-	 * record to bring up to date, with no new money to announce.
+	 * record to bring up to date, with no new money to announce. `auto` is the
+	 * part of it the payment method sent back itself.
 	 *
 	 * An order from before line ids says nothing about its lines: the refund
 	 * is then the order's own booking's, as before (null).
 	 *
-	 * @return array<int, int|null>
+	 * @return array<int, array{amount: int, auto: int}|null>
 	 */
-	private static function shared_refund_targets(\WC_Order $order, int $refund_id, int $booking_id): array
+	private static function shared_refund_targets(\WC_Order $order, int $refund_id, int $booking_id, bool $by_gateway): array
 	{
 		$bookings = CancelledOrderRefundReview::booking_ids($order);
 		$refund   = wc_get_order($refund_id);
@@ -7073,14 +7074,28 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		$emptied = Money::toMinor($order->get_remaining_refund_amount()) <= 0;
 		foreach ($emptied ? $bookings : array_keys($shares) as $id) {
-			$state = PaymentState::forBooking($id);
-			$new   = max(0, $state->ownRefunded() - (int) get_post_meta($id, '_mhmrentiva_refunded_amount', true));
-			if (! $emptied) {
-				$shares[ $id ] = min($shares[ $id ], $new);
-			} elseif ($new > 0 || ( $state->ownPaid() > 0 && 'refunded' !== (string) get_post_meta($id, '_mhmrentiva_payment_status', true) )) {
-				$shares[ $id ] = $new;
-			} else {
+			$state    = PaymentState::forBooking($id);
+			$recorded = (int) get_post_meta($id, '_mhmrentiva_refunded_amount', true);
+			$on_lines = $shares[ $id ] ?? 0;
+			$new      = $emptied ? $on_lines + min(PaymentState::unassignedRefund($order), max(0, self::given_back_now($order, $refund, $id) - $on_lines)) : $on_lines;
+			// Only a refund deleted since can have been announced already. The
+			// recorded total is not asked otherwise: up to 6.7.1 it was that of
+			// the whole order. A booking paid in two currencies has no total.
+			if (! $state->isMixedCurrency() && self::has_deleted_refund($id)) {
+				$new = min($new, max(0, $state->ownRefunded() - $recorded));
+			}
+			if ($emptied && 0 === $new && ( 'refunded' === (string) get_post_meta($id, '_mhmrentiva_payment_status', true) || ( ! $state->isMixedCurrency() && $state->ownPaid() <= 0 ) )) {
 				unset($shares[ $id ]);
+				continue;
+			}
+
+			$auto          = self::sent_by_gateway($order, $refund, $new, $on_lines, $by_gateway);
+			$shares[ $id ] = array(
+				'amount' => null === $auto ? 0 : $new,
+				'auto'   => (int) $auto,
+			);
+			if (null === $auto) {
+				self::flag_for_unassigned_refund($id);
 			}
 		}
 
@@ -7096,6 +7111,90 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			static fn(int $id): bool => 'mhmrentiva_booking' === get_post_type($id),
 			ARRAY_FILTER_USE_KEY
 		);
+	}
+
+	/**
+	 * Was a refund recorded on this booking deleted afterwards?
+	 */
+	private static function has_deleted_refund(int $booking_id): bool
+	{
+		foreach ( get_post_meta($booking_id, '_mhmrentiva_refund_txn_id', false) as $id) {
+			// Money given back outside an order has an id of another form.
+			if (is_string($id) && ctype_digit($id) && ! wc_get_order( (int) $id) instanceof \WC_Order_Refund) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * What the refund that empties a shared order gave back to one of its
+	 * bookings, in minor units: the booking's lines, and the money earlier
+	 * refunds left on no booking.
+	 */
+	private static function given_back_now(\WC_Order $order, \WC_Order_Refund $refund, int $booking_id): int
+	{
+		$part   = PaymentState::shareOf($order, $booking_id);
+		$before = 0;
+		foreach ($order->get_refunds() as $other) {
+			if ( (int) $other->get_id() !== (int) $refund->get_id()) {
+				$before += PaymentState::refundByBooking($order, $other)[ $booking_id ] ?? 0;
+			}
+		}
+
+		return max(0, $part['refunded'] - max(0, $before));
+	}
+
+	/**
+	 * How much of what a booking got back the payment method sent itself, in
+	 * minor units; null when nobody can tell.
+	 *
+	 * The booking's own lines went the way of this refund. The rest is money
+	 * refunds without a line gave back, this one or earlier ones, and went
+	 * their way: saying "transfer it by hand" about money the bank has sent
+	 * already would send it twice. Null when those went both ways.
+	 *
+	 * @param int $on_lines What this refund names on the booking's lines.
+	 */
+	private static function sent_by_gateway(\WC_Order $order, \WC_Order_Refund $refund, int $amount, int $on_lines, bool $by_gateway): ?int
+	{
+		$on_lines = max(0, min($amount, $on_lines));
+		$rest     = $amount - $on_lines;
+		$ways     = array();
+		if ($rest > 0) {
+			$unassigned = PaymentState::unassignedRefund($order);
+			foreach ($order->get_refunds() as $any) {
+				$id = (int) $any->get_id();
+				if ($unassigned > PaymentState::unassignedRefund($order, $id)) {
+					$ways[] = $id === (int) $refund->get_id() ? $by_gateway : (bool) $any->get_refunded_payment();
+				}
+			}
+			$ways = array_values(array_unique($ways));
+			if (count($ways) > 1) {
+				return null;
+			}
+		}
+
+		return ( $by_gateway ? $on_lines : 0 ) + ( ( $ways[0] ?? $by_gateway ) ? $rest : 0 );
+	}
+
+	/**
+	 * Put a booking up for refund review because money left its shared order
+	 * without saying whose it was, or which way it went.
+	 */
+	private static function flag_for_unassigned_refund(int $booking_id): void
+	{
+		if (! CancelledOrderRefundReview::is_live_booking($booking_id)) {
+			return;
+		}
+
+		$scope = PaymentView::begin($booking_id);
+		try {
+			\MHMRentiva\Admin\Payment\Core\RefundReview::flag($booking_id, \MHMRentiva\Admin\Payment\Core\RefundStatus::REASON_REFUND_UNASSIGNED);
+		} finally {
+			PaymentView::end($scope);
+		}
 	}
 
 	/**
@@ -7120,15 +7219,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		);
 
 		foreach ($bookings as $id) {
-			if (! CancelledOrderRefundReview::is_live_booking($id) || PaymentState::shareOf($order, $id)['left'] <= 0) {
+			if (PaymentState::shareOf($order, $id)['left'] <= 0) {
 				continue;
 			}
-			$scope = PaymentView::begin($id);
-			try {
-				\MHMRentiva\Admin\Payment\Core\RefundReview::flag($id, \MHMRentiva\Admin\Payment\Core\RefundStatus::REASON_REFUND_UNASSIGNED);
-			} finally {
-				PaymentView::end($scope);
-			}
+			self::flag_for_unassigned_refund($id);
 		}
 	}
 
@@ -7139,12 +7233,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * @param array<string, mixed> $args
 	 * @param \WC_Order            $order
 	 * @param int|string           $order_id
-	 * @param int|null             $share    What this refund gave back on this
-	 *                                       booking's own lines (minor units) when
-	 *                                       the order is shared; null: the order is
-	 *                                       read as a whole.
+	 * @param array{amount: int, auto: int}|null $share What this refund gave
+	 *                                       back to this booking (minor units) when
+	 *                                       the order is shared, and how much of it
+	 *                                       the payment method sent itself; null: the
+	 *                                       order is read as a whole.
 	 */
-	private static function apply_order_refund_to_booking(int $refund_id, array $args, $order, $order_id, int $booking_id, ?int $share = null): void
+	private static function apply_order_refund_to_booking(int $refund_id, array $args, $order, $order_id, int $booking_id, ?array $share = null): void
 	{
 		$currency = $order->get_currency();
 
@@ -7270,7 +7365,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// While Service is walking a booking's orders it owns the message and
 		// sends it once at the end; a refund created from WooCommerce's own
 		// order screen has no operation behind it, so this hook owns it.
-		if (0 !== $share
+		if (( null === $share || $share['amount'] > 0 )
 			&& ! \MHMRentiva\Admin\Payment\Refunds\Service::isRefundInFlight($booking_id)
 			&& class_exists('\MHMRentiva\Admin\Emails\Notifications\RefundNotifications')) {
 			try {
@@ -7317,7 +7412,17 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					throw new \RuntimeException( 'Refund order object unavailable for amount calculation' );
 				}
 
-				$this_refund_amount_kurus = $share ?? Money::toMinor( (float) $refund->get_amount() );
+				$this_refund_amount_kurus = $share['amount'] ?? Money::toMinor( (float) $refund->get_amount() );
+
+				// In a shared order the money may have left with an earlier
+				// refund, by another way than this one (sent_by_gateway()).
+				$auto_kurus = 0;
+				if (null !== $share) {
+					$auto_kurus = $share['auto'];
+					$mode       = $auto_kurus >= $share['amount']
+						? \MHMRentiva\Admin\Payment\Refunds\RefundValidator::MODE_AUTO
+						: \MHMRentiva\Admin\Payment\Refunds\RefundValidator::MODE_MANUAL;
+				}
 
 				\MHMRentiva\Admin\Emails\Notifications\RefundNotifications::notify(
 					$booking_id,
@@ -7325,7 +7430,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					$currency,
 					$payment_status,
 					$refund_reason,
-					$mode
+					$mode,
+					$auto_kurus,
+					null === $share ? 0 : $this_refund_amount_kurus - $auto_kurus
 				);
 			} catch (\Throwable $e) {
 				AdvancedLogger::error(

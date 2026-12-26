@@ -59,7 +59,7 @@ final class RefundNotifications {
 		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id );
 
 		$currency = $state->currency() ?: \MHMRentiva\Admin\Core\CurrencyHelper::get_currency_code();
-		$amount   = self::hand_refunded_kurus( $state );
+		$amount   = self::hand_refunded_kurus( $state, $booking_id );
 
 		// "0.00 has been transferred to you" would be false; nothing to say.
 		if ( $amount <= 0 ) {
@@ -81,7 +81,7 @@ final class RefundNotifications {
 					$booking_id,
 					$amount,
 					$currency,
-					$state->isFullyRefunded() ? 'refunded' : 'partially_refunded',
+					$state->isOwnFullyRefunded() ? 'refunded' : 'partially_refunded',
 					'',
 					self::MODE_TRANSFERRED,
 					0,
@@ -98,9 +98,13 @@ final class RefundNotifications {
 	 * A WooCommerce refund the gateway accepted is marked on the refund
 	 * itself (WC_Order_Refund::get_refunded_payment()); every other refund on
 	 * the booking's orders was money to hand over. A booking with no order
-	 * (offline channel) has nothing but hand refunds.
+	 * (offline channel) has nothing but hand refunds. Of an order shared with
+	 * another booking, a refund that names its lines counts with this
+	 * booking's lines only. One that names none counts with at most what this
+	 * booking got back beyond its lines; when that is nothing on record it
+	 * counts in full, as nobody can tell whose it was.
 	 */
-	private static function hand_refunded_kurus( \MHMRentiva\Admin\Payment\Core\PaymentState $state ): int {
+	public static function hand_refunded_kurus( \MHMRentiva\Admin\Payment\Core\PaymentState $state, int $booking_id ): int {
 		$orders = $state->orders();
 
 		if ( array() === $orders ) {
@@ -116,11 +120,25 @@ final class RefundNotifications {
 				continue;
 			}
 
+			$part     = $state->ownByOrder()[ $order_id ] ?? array();
+			$by_line  = ( $part['shared'] ?? false ) && ( $part['known'] ?? false );
+			$on_lines = 0;
+			$no_line  = 0;
 			foreach ( $order->get_refunds() as $refund ) {
-				if ( ! $refund->get_refunded_payment() ) {
-					$total += \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) $refund->get_amount() );
+				$by_hand   = ! $refund->get_refunded_payment();
+				$shares    = $by_line ? \MHMRentiva\Admin\Payment\Core\PaymentState::refundByBooking( $order, $refund ) : array();
+				$on_line   = $shares[ $booking_id ] ?? 0;
+				$on_lines += $on_line;
+				if ( ! $by_hand ) {
+					continue;
 				}
+				$total += $on_line;
+				// What its lines do not explain; a fee it names is not a booking's money.
+				$no_line += $by_line
+					? max( 0, \MHMRentiva\Admin\Payment\Core\PaymentState::unassignedRefund( $order ) - \MHMRentiva\Admin\Payment\Core\PaymentState::unassignedRefund( $order, (int) $refund->get_id() ) )
+					: \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) $refund->get_amount() );
 			}
+			$total += $by_line && $part['refunded'] > 0 ? min( $no_line, max( 0, $part['refunded'] - $on_lines ) ) : $no_line;
 		}
 
 		return $total;

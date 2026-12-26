@@ -47,7 +47,7 @@ export default function SupportTab( { data } ) {
 				<div className="mhm-widget rv-abt-card mhm-support-card">
 					<h3>{ __( 'Tests & Verification', 'mhm-rentiva' ) }</h3>
 					<p>{ __( 'Every release ships with automated PHPUnit coverage and static analysis gates.', 'mhm-rentiva' ) }</p>
-					<p className="mhm-support-card-meta">{ __( 'Tested with: WP 7.0, PHP 8.2', 'mhm-rentiva' ) }</p>
+					<p className="mhm-support-card-meta">{ __( 'Tested with: WP 7.2, PHP 8.5', 'mhm-rentiva' ) }</p>
 				</div>
 
 			</div>

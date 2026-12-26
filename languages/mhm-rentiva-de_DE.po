@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Rentiva 6.7.1\n"
+"Project-Id-Version: MHM Rentiva 6.8.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mhm-rentiva\n"
 "POT-Creation-Date: 2026-11-24T18:36:41+00:00\n"
 "PO-Revision-Date: 2026-11-20 23:31+0000\n"
@@ -178,8 +178,8 @@ msgid "Tested:"
 msgstr "Getestet:"
 
 #: src/Admin/About/Tabs/GeneralTab.php:187 src/Admin/About/Tabs/GeneralTab.php:299
-msgid "WP 7.0, PHP 8.2"
-msgstr "WP 7.0, PHP 8.2"
+msgid "WP 7.2, PHP 8.5"
+msgstr "WP 7.2, PHP 8.5"
 
 #: src/Admin/About/Tabs/GeneralTab.php:193 src-react/admin/about/components/GeneralTab.jsx:9
 msgid "Statistics"
@@ -15489,8 +15489,8 @@ msgid "Every release ships with automated PHPUnit coverage and static analysis g
 msgstr "Jede Version wird mit automatisierten PHPUnit-Tests und statischer Codeanalyse geprüft."
 
 #: src-react/admin/about/components/SupportTab.jsx:50
-msgid "Tested with: WP 7.0, PHP 8.2"
-msgstr "Getestet mit: WP 7.0, PHP 8.2"
+msgid "Tested with: WP 7.2, PHP 8.5"
+msgstr "Getestet mit: WP 7.2, PHP 8.5"
 
 #: src-react/admin/contact-messages/components/ContactBulkBar.jsx:13 src-react/admin/contact-messages/ContactMessageDetail.jsx:207 src-react/admin/contact-messages/ContactMessageDetail.jsx:242
 msgid "Delete permanently"
@@ -18664,3 +18664,47 @@ msgstr "%s dieser Erstattung lassen sich keiner Bestellposition zuordnen und die
 #, php-format
 msgid "%1$s was already refunded on order #%2$s without an order line, so it is recorded on no booking. Check whether it was for this booking before you refund anything."
 msgstr "In Bestellung #%2$s wurden bereits %1$s ohne Bestellposition erstattet; der Betrag ist daher bei keiner Buchung erfasst. Prüfe, ob er für diese Buchung bestimmt war, bevor du etwas erstattest."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:131
+msgid "Needs review — the payment of this booking was refunded"
+msgstr "Prüfung erforderlich – die Zahlung dieser Buchung wurde erstattet"
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:132
+msgid "The payment of this booking was refunded"
+msgstr "Die Zahlung dieser Buchung wurde erstattet"
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:241
+msgid "The payment of this booking was refunded; do not refund it again. Write a short note and close the review."
+msgstr "Die Zahlung dieser Buchung wurde erstattet; erstatte sie nicht noch einmal. Schreibe eine kurze Notiz und schließe die Prüfung ab."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:259
+msgid "Close the review"
+msgstr "Prüfung abschließen"
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1210
+msgid "Write a short note before you close the review."
+msgstr "Schreibe eine kurze Notiz, bevor du die Prüfung abschließt."
+
+#. translators: %s: the operator's note
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1288
+#, php-format
+msgid "Refund review closed: the payment of this booking was refunded. Note: %s"
+msgstr "Erstattungsprüfung abgeschlossen: Die Zahlung dieser Buchung wurde erstattet. Notiz: %s"
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:1315
+msgid "The refund review is closed."
+msgstr "Die Erstattungsprüfung ist abgeschlossen."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:258
+msgid "Close this review? The payment of this booking was refunded."
+msgstr "Diese Prüfung abschließen? Die Zahlung dieser Buchung wurde erstattet."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:135
+msgid "Needs review — the refund is recorded; check that the money was sent"
+msgstr "Prüfung erforderlich – die Erstattung ist erfasst; prüfe, ob das Geld gesendet wurde"
+
+#. translators: %s: amount with currency.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:250
+#, php-format
+msgid "The refund of this booking is recorded on its order, but WooCommerce did not send the money itself. Check that %s has reached the customer; if it has not, transfer it by hand. Then write a short note and close the review. Do not record the refund again."
+msgstr "Die Erstattung dieser Buchung ist in der Bestellung erfasst, aber WooCommerce hat das Geld nicht selbst gesendet. Prüfe, ob %s beim Kunden angekommen ist; falls nicht, überweise den Betrag von Hand. Schreibe dann eine kurze Notiz und schließe die Prüfung ab. Erfasse die Erstattung nicht noch einmal."
