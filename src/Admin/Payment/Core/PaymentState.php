@@ -812,7 +812,7 @@ final class PaymentState {
 	 * stored: get_total_tax() may be a sum of taxes rounded one by one, a cent
 	 * off what was charged.
 	 */
-	private static function chargedOnLine(\WC_Order_Item_Product|\WC_Order_Item_Fee|\WC_Order_Item_Shipping $item): int
+	public static function chargedOnLine(\WC_Order_Item_Product|\WC_Order_Item_Fee|\WC_Order_Item_Shipping $item): int
 	{
 		$taxes = self::lineTaxes($item);
 
@@ -848,16 +848,34 @@ final class PaymentState {
 			return $lines;
 		}
 
-		$running = 0;
-		$taken   = 0;
-		foreach ($lines as $id => $amount) {
-			$running     += $amount;
-			$part         = (int) round($discount * $running / $sum) - $taken;
-			$taken       += $part;
-			$lines[ $id ] = $amount - $part;
+		foreach (self::spread($lines, $discount) as $id => $part) {
+			$lines[ $id ] -= $part;
 		}
 
 		return $lines;
+	}
+
+	/**
+	 * Share a discount out over lines in proportion, to the last minor unit:
+	 * the parts always add up to the discount.
+	 *
+	 * @param array<int, int> $lines    Line id => amount, in minor units.
+	 * @param int             $discount No more than the lines add up to.
+	 * @return array<int, int> Line id => its part.
+	 */
+	public static function spread(array $lines, int $discount): array
+	{
+		$sum     = array_sum($lines);
+		$running = 0;
+		$taken   = 0;
+		$parts   = array();
+		foreach ($lines as $id => $amount) {
+			$running     += $amount;
+			$parts[ $id ] = $sum > 0 ? (int) round($discount * $running / $sum) - $taken : 0;
+			$taken       += $parts[ $id ];
+		}
+
+		return $parts;
 	}
 
 	/**

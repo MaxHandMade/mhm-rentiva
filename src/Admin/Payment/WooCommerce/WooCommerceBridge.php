@@ -1518,7 +1518,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * On an order whose unpaid bookings another took over: that order's id
 	 * (replaceable_booking()).
 	 */
-	private const REPLACED_BY_ORDER = '_mhmrentiva_replaced_by_order';
+	public const REPLACED_BY_ORDER = '_mhmrentiva_replaced_by_order';
 
 	/**
 	 * An order whose payment the customer may still be trying again.
@@ -2371,7 +2371,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * Tell everyone but the customer of the bookings this order replaced. The
 	 * customer is at the checkout for the same rental: a cancellation e-mail
 	 * would be about the booking they are paying for. The status hook cancels
-	 * the replaced booking's order (sync_completed_to_wc()).
+	 * the replaced booking's order (sync_completed_to_wc()), or takes the line
+	 * off it when another booking still needs it. Then the old order must not
+	 * read as replaced: the next attempt would look for that other booking on
+	 * the new order.
 	 *
 	 * @param list<array{0: int, 1: string}> $replaced Booking, the status it had.
 	 * @param int                            $order_id The order placed instead.
@@ -2381,7 +2384,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		foreach ($replaced as list($booking_id, $was)) {
 			$old_order = wc_get_order( (int) get_post_meta($booking_id, '_mhmrentiva_woocommerce_order_id', true));
 			if ($old_order instanceof \WC_Order) {
-				$old_order->update_meta_data(self::REPLACED_BY_ORDER, (string) $order_id);
+				if (self::another_booking_stays($old_order, $booking_id)) {
+					$old_order->add_meta_data(SharedUnpaidOrder::LINES_REPLACED_BY, (string) $order_id);
+				} else {
+					$old_order->update_meta_data(self::REPLACED_BY_ORDER, (string) $order_id);
+				}
 				$old_order->save();
 			}
 			\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
@@ -2399,6 +2406,16 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					do_action('mhmrentiva_booking_status_changed', $booking_id, $was, Status::CANCELLED);
 				}
 			);
+		}
+	}
+
+	/** Unknown counts as yes: a live booking is not cancelled for a failed read. */
+	private static function another_booking_stays(\WC_Order $order, int $booking_id): bool
+	{
+		try {
+			return SharedUnpaidOrder::holds_another_booking($order, $booking_id);
+		} catch (\RuntimeException $e) {
+			return true;
 		}
 	}
 
@@ -2808,9 +2825,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			)
 		);
 
-		foreach ($order_ids as $order_id) {
-			$order = self::latest_attempt($order_id);
-			if (null === $order || ! $order->has_status(self::RETRIED_ORDER_STATUSES)) {
+		foreach (self::attempts($order_ids) as $order) {
+			if (! $order->has_status(self::RETRIED_ORDER_STATUSES)) {
 				continue;
 			}
 			$booking_id = self::order_booking_for($order->get_id(), $booking_data);
@@ -2823,22 +2839,40 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
-	 * The order the customer placed last, starting from one the session names.
+	 * The orders of this checkout, the last one placed first, starting from
+	 * those the session names.
 	 *
 	 * WooCommerce saves the whole session at the end of each request: a cart
 	 * refresh still running while the next order is placed writes the previous
-	 * order back into it. Each replaced order names the one placed instead.
+	 * order back into it. Each replaced order names the one placed instead; one
+	 * replaced in part names each order that took a line of it.
+	 *
+	 * @param array<int, int> $order_ids
+	 * @return list<\WC_Order>
 	 */
-	private static function latest_attempt(int $order_id): ?\WC_Order
+	private static function attempts(array $order_ids): array
 	{
-		$seen = array();
-		do {
-			$seen[]   = $order_id;
-			$order    = wc_get_order($order_id);
-			$order_id = $order instanceof \WC_Order ? (int) $order->get_meta(self::REPLACED_BY_ORDER, true) : 0;
-		} while ($order_id > 0 && ! in_array($order_id, $seen, true));
+		$orders = array();
+		$seen   = array();
+		while (array() !== $order_ids) {
+			$order_id = (int) array_shift($order_ids);
+			if ($order_id <= 0 || isset($seen[ $order_id ])) {
+				continue;
+			}
+			$seen[ $order_id ] = true;
+			$order             = wc_get_order($order_id);
+			if (! $order instanceof \WC_Order) {
+				continue;
+			}
+			$orders[ $order_id ] = $order;
+			$order_ids[]         = (int) $order->get_meta(self::REPLACED_BY_ORDER, true);
+			foreach ( (array) $order->get_meta(SharedUnpaidOrder::LINES_REPLACED_BY, false) as $row) {
+				$order_ids[] = $row instanceof \WC_Meta_Data ? (int) $row->get_data()['value'] : 0;
+			}
+		}
+		krsort($orders);
 
-		return $order instanceof \WC_Order ? $order : null;
+		return array_values($orders);
 	}
 
 	/**
@@ -5088,7 +5122,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					break;
 				}
 
-				Status::update_status($booking_id, 'cancelled', get_current_user_id());
+				if (! $order instanceof \WC_Order || ! SharedUnpaidOrder::outlives_its_order($booking_id, $order)) {
+					Status::update_status($booking_id, 'cancelled', get_current_user_id());
+				}
 				// Not tied to whether the status change above held (a
 				// completed booking refuses it): money the booking still
 				// holds must be visible either way.
@@ -5784,7 +5820,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	public static function sync_completed_to_wc(int $booking_id, string $old_status, string $new_status): void
 	{
-		if (! in_array($new_status, array( 'completed', 'cancelled' ), true)) {
+		$closes = in_array($new_status, SharedUnpaidOrder::CLOSED, true);
+		if (! $closes && in_array($old_status, SharedUnpaidOrder::CLOSED, true)) {
+			SharedUnpaidOrder::on_booking_reopened($booking_id);
+		}
+		if (! $closes && 'completed' !== $new_status) {
 			return;
 		}
 
@@ -5799,6 +5839,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		$order = wc_get_order($order_id);
 		if (! $order instanceof \WC_Order) {
+			return;
+		}
+
+		// An unpaid order others still need goes on without this booking.
+		if ($closes && SharedUnpaidOrder::on_booking_closed($booking_id, $order_id)) {
 			return;
 		}
 

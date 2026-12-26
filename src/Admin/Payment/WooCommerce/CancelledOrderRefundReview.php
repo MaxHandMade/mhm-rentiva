@@ -471,17 +471,7 @@ final class CancelledOrderRefundReview {
 		$status = RefundStatus::get($booking_id);
 
 		if ('' === $status) {
-			if (! RefundReview::park_locked($booking_id, self::SURFACE, true)) {
-				return 'none';
-			}
-
-			$note = __('The booking was cancelled; the amount paid was put up for refund review.', 'mhm-rentiva');
-			$fresh->add_order_note($note);
-			if (class_exists('MHMRentiva\Admin\Booking\Meta\BookingMeta')) {
-				\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note($booking_id, $note, 'system');
-			}
-
-			return 'parked';
+			return self::park_and_note($booking_id, $fresh) ? 'parked' : 'none';
 		}
 
 		if (RefundStatus::NOT_REQUIRED === $status || in_array($status, self::DECIDED_STATES, true)) {
@@ -491,6 +481,56 @@ final class CancelledOrderRefundReview {
 		}
 
 		return 'none';
+	}
+
+	private static function park_and_note(int $booking_id, \WC_Order $order): bool
+	{
+		if (! RefundReview::park_locked($booking_id, self::SURFACE, true)) {
+			return false;
+		}
+
+		$note = __('The booking was cancelled; the amount paid was put up for refund review.', 'mhm-rentiva');
+		$order->add_order_note($note);
+		if (class_exists('MHMRentiva\Admin\Booking\Meta\BookingMeta')) {
+			\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note($booking_id, $note, 'system');
+		}
+
+		return true;
+	}
+
+	/**
+	 * The booking was cancelled and its unpaid order goes on for the others.
+	 * The booking can hold money all the same: cash on delivery and a payment
+	 * staff approved by hand are written on the booking, not on the order.
+	 * Asked while the booking still points at the order.
+	 *
+	 * @return bool False when the review has to be opened and could not be asked for now.
+	 */
+	public static function on_order_going_on_without(int $booking_id, \WC_Order $order): bool
+	{
+		if (! self::has_undecided_money($booking_id, $order)) {
+			return true;
+		}
+		if (! RefundLock::acquire($booking_id)) {
+			return false;
+		}
+
+		try {
+			wp_cache_delete($booking_id, 'post_meta');
+
+			return ! self::has_undecided_money($booking_id, $order) || self::park_and_note($booking_id, $order);
+		} finally {
+			RefundLock::release($booking_id);
+		}
+	}
+
+	/** @phpstan-impure Another request may change it between the two reads. */
+	private static function has_undecided_money(int $booking_id, \WC_Order $order): bool
+	{
+		return self::is_live_booking($booking_id)
+			&& self::preconditions_hold($booking_id, $order)
+			&& '' === RefundStatus::get($booking_id)
+			&& PaymentState::forBooking($booking_id, true)->refundable() > 0;
 	}
 
 	/**

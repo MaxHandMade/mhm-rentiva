@@ -390,7 +390,7 @@ final class Mailer {
 		$deposit_amount   = get_post_meta( $booking_id, '_mhmrentiva_deposit_amount', true );
 		$remaining_amount = get_post_meta( $booking_id, '_mhmrentiva_remaining_amount', true );
 		$payment_deadline = get_post_meta( $booking_id, '_mhmrentiva_payment_deadline', true );
-		$wc_order_id      = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id( (int) $booking_id );
+		$wc_order_id      = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::reference_order_id( (int) $booking_id );
 
 		// Service type: 'rental' (default) or 'transfer'
 		$service_type  = (string) get_post_meta( $booking_id, '_mhmrentiva_service_type', true );
@@ -628,7 +628,7 @@ final class Mailer {
 			? (string) $root_id
 			: get_post_meta( $message_id, '_mhmrentiva_thread_id', true );
 		$msg_booking_id = (int) get_post_meta( $message_id, '_mhmrentiva_booking_id', true );
-		$msg_order_id   = $msg_booking_id ? \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id( $msg_booking_id ) : 0;
+		$msg_order_id   = $msg_booking_id ? \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::reference_order_id( $msg_booking_id ) : 0;
 		$sender_name    = $customer_name ?: __( 'Anonymous', 'mhm-rentiva' );
 		// Text, not the stored HTML: Pro saves content through wp_kses_post, and
 		// a saved custom body puts {message_body} through the placeholder engine

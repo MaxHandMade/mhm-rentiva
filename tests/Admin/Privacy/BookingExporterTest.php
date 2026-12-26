@@ -74,6 +74,16 @@ final class BookingExporterTest extends WP_UnitTestCase
 		), 'Booked by phone');
 	}
 
+	public function test_a_booking_taken_off_its_order_still_names_it(): void
+	{
+		$id = $this->full_booking();
+		update_post_meta($id, '_mhmrentiva_detached_order_id', 4711);
+
+		$fields = $this->fields(BookingExporter::export('guest@example.test', 1)['data'][0]);
+
+		$this->assertSame('4711', $fields['Order number'] ?? null);
+	}
+
 	public function test_item_shape_is_core_contract(): void
 	{
 		$id     = $this->full_booking();

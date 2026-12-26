@@ -22724,3 +22724,51 @@ msgstr "İnceleme gerekiyor — iade kaydedildi; paranın gönderildiğini denet
 #, php-format
 msgid "The refund of this booking is recorded on its order, but WooCommerce did not send the money itself. Check that %s has reached the customer; if it has not, transfer it by hand. Then write a short note and close the review. Do not record the refund again."
 msgstr "Bu rezervasyonun iadesi siparişine kaydedildi, ancak parayı WooCommerce göndermedi. %s tutarının müşteriye ulaştığını denetleyin; ulaşmadıysa elle aktarın. Sonra kısa bir not yazıp incelemeyi kapatın. İadeyi yeniden kaydetmeyin."
+
+#. translators: 1: the booking number, 2: why the line stays.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:569
+#, php-format
+msgid "Booking #%1$d was closed, but its line stays on this order: %2$s."
+msgstr "#%1$d numaralı rezervasyon kapandı ama satırı bu siparişte duruyor: %2$s."
+
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:587
+msgid "the order carries a refund"
+msgstr "siparişte bir iade kaydı var"
+
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:595
+msgid "the order does not say which line is whose"
+msgstr "sipariş hangi satırın hangi rezervasyona ait olduğunu söylemiyor"
+
+#. translators: 1: the booking number, 2: the amount of its line.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:641
+#, php-format
+msgid "Booking #%1$d was closed, so its line (%2$s) was taken off this unpaid order. A payment the customer had already started may still be for the previous amount: compare before you accept it."
+msgstr "#%1$d numaralı rezervasyon kapandı, bu yüzden satırı (%2$s) bu ödenmemiş siparişten çıkarıldı. Müşterinin önceden başlattığı bir ödeme hâlâ eski tutarda olabilir: kabul etmeden önce karşılaştırın."
+
+#. translators: %s: the WooCommerce order number.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:658
+#, php-format
+msgid "This booking was closed, so it was taken off the unpaid order #%s. The order goes on for the rest of it."
+msgstr "Bu rezervasyon kapandı, bu yüzden ödenmemiş #%s numaralı siparişten çıkarıldı. Sipariş geri kalanlar için devam ediyor."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:887
+#, php-format
+msgid "This order was paid at the moment booking #%d was taken off it. Compare the amount received with the order total."
+msgstr "#%d numaralı rezervasyon çıkarılırken bu sipariş ödendi. Gelen tutarı sipariş toplamıyla karşılaştırın."
+
+#. translators: 1: the booking number, 2: the booking status it keeps.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:246
+#, php-format
+msgid "This order was cancelled. Booking #%1$d keeps its status (%2$s)."
+msgstr "Bu sipariş iptal edildi. #%1$d numaralı rezervasyonun durumu değişmedi (%2$s)."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:334
+#, php-format
+msgid "Booking #%d is closed, but its line could not be taken off this order after several attempts. Check the order total before you accept a payment."
+msgstr "#%d numaralı rezervasyon kapalı ama satırı birkaç denemeye rağmen bu siparişten çıkarılamadı. Ödeme kabul etmeden önce sipariş toplamını kontrol edin."
+
+#: src/Admin/Privacy/BookingExporter.php:121
+msgid "Order number"
+msgstr "Sipariş numarası"

@@ -371,7 +371,7 @@ final class DashboardService {
 			$booking_id = (int) $booking['id'];
 
 			if ( function_exists( 'wc_get_order' ) ) {
-				$order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id( $booking_id );
+				$order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::reference_order_id( $booking_id );
 
 				if ( $order_id ) {
 					$order = wc_get_order( $order_id );

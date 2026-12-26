@@ -636,6 +636,7 @@ src/Admin/Payment/WooCommerce/OrderItemAdminMeta.php
 src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php
 src/Admin/Payment/WooCommerce/RentalCheckoutLook.php
 src/Admin/Payment/WooCommerce/RentalMoneyLabels.php
+src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php
 src/Admin/Payment/WooCommerce/WooCommerceBridge.php
 src/Admin/PostTypes/Logs/AdvancedLogger.php
 src/Admin/PostTypes/Logs/MetaBox.php

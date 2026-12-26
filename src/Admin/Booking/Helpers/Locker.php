@@ -147,6 +147,11 @@ final class Locker {
 		self::$open = $previous;
 	}
 
+	/** Is a transaction open on this request, ours or one we were told about? */
+	public static function inForeignTransaction(): bool {
+		return self::$open;
+	}
+
 	private static function may_open(): bool {
 		if ( ! self::$open ) {
 			return true;

@@ -353,6 +353,19 @@ final class BookingQueryHelper {
 	}
 
 	/**
+	 * The order a booking is known by: the one it is on, else the unpaid one
+	 * it was taken off when it closed (SharedUnpaidOrder).
+	 *
+	 * For what people read -- the number, the customer's name, the way it was
+	 * to be paid. Never for money or status: that order goes on for others.
+	 */
+	public static function reference_order_id( int $booking_id ): int {
+		$order_id = self::resolve_wc_order_id( $booking_id );
+
+		return $order_id > 0 ? $order_id : max( 0, (int) get_post_meta( $booking_id, '_mhmrentiva_detached_order_id', true ) );
+	}
+
+	/**
 	 * The four order-ID meta keys, in resolve order -- for callers that must
 	 * ask the same question in SQL (the privacy eraser's linked-order note)
 	 * and so cannot loop over resolve_wc_order_id().
@@ -414,7 +427,7 @@ final class BookingQueryHelper {
 
 		// If still empty, try WooCommerce order
 		if ( ( empty( $first_name ) || empty( $email ) ) && function_exists( 'wc_get_order' ) ) {
-			$order_id = self::resolve_wc_order_id( $booking_id );
+			$order_id = self::reference_order_id( $booking_id );
 
 			if ( $order_id ) {
 				$order = wc_get_order( $order_id );

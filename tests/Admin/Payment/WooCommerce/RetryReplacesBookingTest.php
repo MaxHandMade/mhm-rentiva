@@ -292,6 +292,66 @@ final class RetryReplacesBookingTest extends WP_UnitTestCase
 		$this->assertSame(array( array( $old[0], Status::PENDING, Status::CANCELLED ), array( $old[1], Status::PENDING, Status::CANCELLED ) ), $this->changes);
 	}
 
+	/** Two vehicles, the retry has only the first: the other one keeps its booking, and the next attempt finds both. */
+	public function test_a_replaced_booking_leaves_its_sibling_findable(): void
+	{
+		$other = $this->vehicle('Renault Clio');
+		list($first, $old) = $this->failed_attempt(array( $this->snapshot(), $this->snapshot(array( 'vehicle_id' => $other )) ));
+
+		$second    = $this->place($this->order(array( $this->full() )));
+		list($new) = $this->booking_ids($second);
+
+		$this->assertSame(Status::CANCELLED, $this->meta($old[0], 'status'));
+		$this->assertSame(Status::PENDING, $this->meta($old[1], 'status'));
+		$this->assertSame('failed', wc_get_order($first->get_id())->get_status());
+		$this->assertSame(array( $old[1] ), $this->booking_ids($first));
+
+		// The session still names the first order; the second failed too.
+		$second->update_status('failed');
+		$third = $this->booking_ids($this->place($this->order(array( $this->snapshot(), $this->full(array( 'vehicle_id' => $other )) ))));
+		$this->assertCount(2, array_filter($third));
+		$this->assertSame(Status::CANCELLED, $this->meta($new, 'status'), 'The first vehicle was found on the second order.');
+		$this->assertSame(Status::CANCELLED, $this->meta($old[1], 'status'), 'The other one on the first.');
+		$this->assertSame('cancelled', wc_get_order($first->get_id())->get_status());
+		$this->assertSame('cancelled', wc_get_order($second->get_id())->get_status());
+	}
+
+	public function test_two_replacements_in_a_row_are_both_found(): void
+	{
+		$other = $this->vehicle('Renault Clio');
+		$clio  = array( 'vehicle_id' => $other );
+		$this->failed_attempt(array( $this->snapshot(), $this->snapshot($clio) ));
+
+		$second = $this->place($this->order(array( $this->full() )));
+		$second->update_status('failed');
+		$third = $this->place($this->order(array( $this->full($clio) )));
+		$third->update_status('failed');
+
+		$last = $this->booking_ids($this->place($this->order(array( $this->snapshot(), $this->snapshot($clio) ))));
+
+		$this->assertCount(2, array_filter($last));
+		$this->assertSame('cancelled', wc_get_order($second->get_id())->get_status());
+		$this->assertSame('cancelled', wc_get_order($third->get_id())->get_status());
+	}
+
+	public function test_replacing_every_booking_cancels_the_old_order_whole(): void
+	{
+		$other = $this->vehicle('Renault Clio');
+		$clio  = array( 'vehicle_id' => $other );
+		list($first) = $this->failed_attempt(array( $this->snapshot(), $this->snapshot($clio) ));
+		$seat = new \WC_Product_Simple();
+		$seat->set_name('Child seat to keep');
+		$seat->set_regular_price('50');
+		$seat->save();
+		$first->add_product($seat);
+		$first->save();
+
+		$this->place($this->order(array( $this->full(), $this->full($clio) )));
+
+		$this->assertSame('cancelled', wc_get_order($first->get_id())->get_status());
+		$this->assertCount(3, wc_get_order($first->get_id())->get_items());
+	}
+
 	/**
 	 * All or nothing: the customer reads "not available" and must still hold
 	 * what they held before.
@@ -344,7 +404,8 @@ final class RetryReplacesBookingTest extends WP_UnitTestCase
 
 		$this->assertSame(Status::CANCELLED, $this->meta($old[0], 'status'));
 		$this->assertContains(array( $old[0], Status::PENDING, Status::CANCELLED ), $this->changes);
-		$this->assertSame('cancelled', wc_get_order($first->get_id())->get_status(), 'Nobody can pay for it.');
+		$this->assertSame(array( $old[1] ), $this->booking_ids($first), 'Nobody can pay for it; the other vehicle still can be paid.');
+		$this->assertSame('failed', wc_get_order($first->get_id())->get_status());
 	}
 
 	/**
