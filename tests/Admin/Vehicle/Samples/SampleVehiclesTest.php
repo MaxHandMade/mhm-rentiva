@@ -250,6 +250,22 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 		update_post_meta($id, '_mhmrentiva_features', array( 'navigation', 'air_conditioning', 'cruise_control', 'bluetooth' ));
 		update_post_meta($id, '_mhmrentiva_view_count', 12);
 		update_post_meta($id, '_mhmrentiva_rating_average', '4.5');
+		// Fields the sample never had, as the screen stores them when left alone.
+		foreach (array( 'availability', 'color', 'deposit', 'license_plate', 'mileage', 'vehicle_max_big_luggage' ) as $empty) {
+			update_post_meta($id, '_mhmrentiva_' . $empty, '');
+		}
+		update_post_meta($id, '_mhmrentiva_doors', 4);
+		update_post_meta($id, '_mhmrentiva_engine_size', 0.0);
+		update_post_meta($id, '_mhmrentiva_equipment', array());
+		update_post_meta($id, '_mhmrentiva_custom_details', array());
+		update_post_meta($id, '_mhmrentiva_removed_details', array());
+		update_post_meta($id, '_mhmrentiva_details_order', array( 'brand', 'model' ));
+		update_post_meta($id, '_mhmrentiva_blocked_dates', '[]');
+		update_post_meta($id, '_mhmrentiva_blocked_dates_notes', '{}');
+		update_post_meta($id, '_mhmrentiva_transfer_max_pax', 0);
+		update_post_meta($id, '_mhmrentiva_transfer_price_multiplier', 1.0);
+		update_post_meta($id, '_mhmrentiva_vehicle_lifecycle_status', 'active');
+		update_post_meta($id, '_mhmrentiva_vehicle_listing_started_at', '2026-12-26 10:00:00');
 
 		$groups = SampleVehicles::groups();
 		$this->assertSame(array( $id ), $this->ids($groups['deletable']));
@@ -287,6 +303,52 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 		$this->assertSame(array( 'other' ), $what[ $status ]);
 		$this->assertSame(array( 'other' ), $what[ $draft ]);
 		$this->assertSame(array( 'other' ), $what[ $term ]);
+	}
+
+	/**
+	 * A sample has none of these, so one that carries a value was filled in by
+	 * the owner and is not deleted unasked.
+	 *
+	 * @dataProvider owner_details
+	 * @param mixed $value
+	 */
+	public function test_a_detail_the_owner_filled_in_moves_it_to_changed(string $meta_key, $value): void
+	{
+		$id    = $this->sample('a');
+		$plain = $this->sample('b');
+		update_post_meta($id, $meta_key, $value);
+
+		$groups = SampleVehicles::groups();
+		$this->assertSame(array( $plain ), $this->ids($groups['deletable']));
+		$this->assertSame(array( $id ), $this->ids($groups['changed']));
+		$this->assertSame(array( 'other' ), $groups['changed'][0]['what']);
+
+		SampleVehicles::delete();
+		$this->assertNotNull(get_post($id));
+		$this->assertNull(get_post($plain));
+	}
+
+	/**
+	 * @return array<string, array{0:string,1:mixed}>
+	 */
+	public static function owner_details(): array
+	{
+		return array(
+			'plate'             => array( '_mhmrentiva_license_plate', '34 ABC 123' ),
+			'deposit'           => array( '_mhmrentiva_deposit', '20' ),
+			'mileage'           => array( '_mhmrentiva_mileage', '45000' ),
+			'location'          => array( '_mhmrentiva_location_id', 7 ),
+			'colour'            => array( '_mhmrentiva_color', 'Red' ),
+			'doors'             => array( '_mhmrentiva_doors', 2 ),
+			'engine'            => array( '_mhmrentiva_engine_size', 1.6 ),
+			'equipment'         => array( '_mhmrentiva_equipment', array( 'spare_tire' ) ),
+			'daily km limit'    => array( '_mhmrentiva_daily_km_limit', '250' ),
+			'blocked day'       => array( '_mhmrentiva_blocked_dates', '["2027-03-01"]' ),
+			'period price'      => array( '_mhmrentiva_period_overrides', array( 'summer' => array( 'price' => 900 ) ) ),
+			'transfer settings' => array( '_mhmrentiva_transfer_max_pax', 6 ),
+			'a field of theirs' => array( '_mhmrentiva_custom_1785588418_4832', 'Yes' ),
+			'insurance paper'   => array( '_vehicle_doc_insurance_private', array( 'file' => 'x' ) ),
+		);
 	}
 
 	public function test_count_leaves_out_the_owners_vehicles_and_the_trash(): void

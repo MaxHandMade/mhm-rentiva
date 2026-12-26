@@ -389,7 +389,8 @@
             const bookingId = $button.data('booking-id');
             const reason = $('#refund-review-dismiss-reason').val() || '';
 
-            if (!this.confirmAction(mhmDepositManagement.strings.confirmReviewDismiss)) {
+            // The box words the question: is no refund due, or is the money back?
+            if (!this.confirmAction($button.data('confirm'))) {
                 return;
             }
 

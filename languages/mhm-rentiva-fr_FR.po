@@ -18695,3 +18695,7 @@ msgstr "Vérification du remboursement clôturée : le paiement de cette réserv
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:1315
 msgid "The refund review is closed."
 msgstr "La vérification du remboursement est clôturée."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:258
+msgid "Close this review? The payment of this booking was refunded."
+msgstr "Clôturer cette vérification ? Le paiement de cette réservation a été remboursé."

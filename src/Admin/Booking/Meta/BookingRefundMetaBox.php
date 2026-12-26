@@ -255,7 +255,7 @@ final class BookingRefundMetaBox {
 
 		echo '<p><label for="refund-review-dismiss-reason">' . esc_html( $money_is_back ? __( 'Note', 'mhm-rentiva' ) : __( 'Why is no refund due?', 'mhm-rentiva' ) ) . '</label><br />'
 			. '<textarea id="refund-review-dismiss-reason" class="widefat" rows="2"></textarea></p>';
-		echo '<p><button type="button" class="button" id="review-dismiss" data-booking-id="' . esc_attr( (string) $booking_id ) . '">'
+		echo '<p><button type="button" class="button" id="review-dismiss" data-booking-id="' . esc_attr( (string) $booking_id ) . '" data-confirm="' . esc_attr( $money_is_back ? __( 'Close this review? The payment of this booking was refunded.', 'mhm-rentiva' ) : __( 'Confirm no refund is due for this booking?', 'mhm-rentiva' ) ) . '">'
 			. esc_html( $money_is_back ? __( 'Close the review', 'mhm-rentiva' ) : __( 'No refund is due', 'mhm-rentiva' ) ) . '</button></p>';
 	}
 

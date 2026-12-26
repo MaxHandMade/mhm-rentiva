@@ -18696,3 +18696,7 @@ msgstr "Revisão do reembolso encerrada: o pagamento desta reserva foi reembolsa
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:1315
 msgid "The refund review is closed."
 msgstr "A revisão do reembolso está encerrada."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:258
+msgid "Close this review? The payment of this booking was refunded."
+msgstr "Encerrar esta revisão? O pagamento desta reserva foi reembolsado."

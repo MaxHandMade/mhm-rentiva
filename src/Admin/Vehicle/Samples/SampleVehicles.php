@@ -8,6 +8,7 @@ if (! defined('ABSPATH')) {
 }
 
 use MHMRentiva\Admin\Core\MetaKeys;
+use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Setup\SetupWizard;
 use MHMRentiva\Admin\Vehicle\Meta\VehicleGallery;
 use MHMRentiva\Admin\Vehicle\Meta\VehicleMeta;
@@ -36,6 +37,30 @@ final class SampleVehicles {
 	private const PER_REQUEST = 5;
 
 	private const GALLERY_META = '_mhmrentiva_gallery_images';
+
+	/**
+	 * Vehicle values the plugin writes by itself: views, ratings, the order of
+	 * the fields on the screen, the life of a listing. None of them is a change
+	 * of the owner's.
+	 */
+	private const UPKEEP = array(
+		self::META,
+		self::META_HASH,
+		MetaKeys::VEHICLE_RATING_AVERAGE,
+		MetaKeys::VEHICLE_RATING_COUNT,
+		MetaKeys::VEHICLE_CONFIDENCE_SCORE,
+		MetaKeys::VEHICLE_LIFECYCLE_STATUS,
+		MetaKeys::VEHICLE_LISTING_STARTED_AT,
+		MetaKeys::VEHICLE_LISTING_EXPIRES_AT,
+		MetaKeys::VEHICLE_LISTING_RENEWED_AT,
+		MetaKeys::VEHICLE_LISTING_RENEWAL_CNT,
+		'_mhmrentiva_vehicle_expiry_warning_first_sent',
+		'_mhmrentiva_vehicle_expiry_warning_second_sent',
+		'_mhmrentiva_view_count',
+		'_mhmrentiva_details_order',
+		'_mhmrentiva_features_order',
+		'_mhmrentiva_equipment_order',
+	);
 
 	/** Every status a vehicle can be found in, the Trash included. */
 	private const STATUSES = array( 'publish', 'draft', 'pending', 'private', 'future', 'trash' );
@@ -361,6 +386,9 @@ final class SampleVehicles {
 				$state['what'][] = $part;
 			}
 		}
+		if (! in_array('other', $state['what'], true) && self::has_owner_details($id)) {
+			$state['what'][] = 'other';
+		}
 		if (array() !== $state['what']) {
 			$state['group'] = 'changed';
 		}
@@ -427,6 +455,60 @@ final class SampleVehicles {
 		);
 
 		return array_map(static fn ($part): string => hash('sha256', (string) wp_json_encode($part)), $parts);
+	}
+
+	/**
+	 * Does the vehicle carry a value create() never writes: a plate, a deposit,
+	 * a blocked day, a price for a period, a field of the owner's own? Asked of
+	 * every key and not of a list of them, so that a value this class does not
+	 * know keeps the vehicle.
+	 */
+	private static function has_owner_details(int $id): bool
+	{
+		$settled = array_merge(self::UPKEEP, array_keys(self::meta_of(array())), array( self::GALLERY_META ));
+
+		foreach ( (array) get_post_meta($id) as $key => $values) {
+			$key = (string) $key;
+			if (( ! str_starts_with($key, '_mhmrentiva_') && ! str_starts_with($key, '_vehicle_doc_') ) || in_array($key, $settled, true)) {
+				continue;
+			}
+			foreach ( (array) $values as $value) {
+				if (! self::is_left_alone($key, maybe_unserialize($value))) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Is this what the vehicle screen stores for a field nobody filled in?
+	 *
+	 * @param mixed $value
+	 */
+	private static function is_left_alone(string $key, $value): bool
+	{
+		if (! is_scalar($value)) {
+			return empty($value);
+		}
+
+		$value = trim( (string) $value);
+		if (in_array($value, array( '', '[]', '{}' ), true)) {
+			return true;
+		}
+		if (! is_numeric($value)) {
+			return false;
+		}
+
+		// The number the screen fills in, within the limits of the settings.
+		$filled_in = array(
+			'_mhmrentiva_doors'                     => max(2, min( (int) SettingsCore::get('mhmrentiva_vehicle_max_doors', 20), 4)),
+			'_mhmrentiva_engine_size'               => (float) SettingsCore::get('mhmrentiva_vehicle_min_engine_size', 0.0),
+			'_mhmrentiva_transfer_price_multiplier' => 1,
+		);
+
+		return 0.0 === (float) $value || (float) ( $filled_in[ $key ] ?? 0 ) === (float) $value;
 	}
 
 	/**

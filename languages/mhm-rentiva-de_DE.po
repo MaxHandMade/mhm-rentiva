@@ -18694,3 +18694,7 @@ msgstr "Erstattungsprüfung abgeschlossen: Die Zahlung dieser Buchung wurde erst
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:1315
 msgid "The refund review is closed."
 msgstr "Die Erstattungsprüfung ist abgeschlossen."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:258
+msgid "Close this review? The payment of this booking was refunded."
+msgstr "Diese Prüfung abschließen? Die Zahlung dieser Buchung wurde erstattet."

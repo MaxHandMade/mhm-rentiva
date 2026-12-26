@@ -396,6 +396,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$this->assertStringContainsString('id="review-dismiss"', $box, 'The review can be closed.');
 		$this->assertStringContainsString('no money moved', $box);
 		$this->assertStringNotContainsString('was refunded', $box);
+		$this->assertStringContainsString('data-confirm="Confirm no refund is due for this booking?"', $box);
 
 		// Once the line is back, nothing asks for the other booking's money.
 		$this->refund_line($order, $first);
@@ -409,6 +410,8 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('no money moved', $box);
 		$this->assertStringNotContainsString('No refund is due', $box);
 		$this->assertStringContainsString('do not refund it again', $box);
+		$this->assertStringNotContainsString('no refund is due', $box);
+		$this->assertStringContainsString('data-confirm="Close this review? The payment of this booking was refunded."', $box);
 
 		$this->assertTrue(RefundLock::acquire($first));
 		$this->assertTrue(RefundStatus::transition($first, RefundStatus::NOT_REQUIRED, array( 'surface' => 'review_action' )));

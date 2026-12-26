@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-26T17:41:16+00:00\n"
+"POT-Creation-Date: 2026-12-26T18:03:06+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -573,7 +573,7 @@ msgstr ""
 
 #: src/Admin/Addons/AddonListTable.php:82
 #: src/Admin/Addons/AddonManager.php:281
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:127
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:126
 #: src/Admin/Core/AssetManager.php:1218
 #: src/Admin/Core/AssetManager.php:1674
 #: src/Admin/Emails/Core/EmailTemplates.php:583
@@ -3056,13 +3056,13 @@ msgid "Dates"
 msgstr ""
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:287
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:268
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:267
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:343
 msgid "Deposit Amount"
 msgstr ""
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:288
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:274
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:273
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:344
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:823
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:894
@@ -3186,7 +3186,7 @@ msgid "All payment methods"
 msgstr ""
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:1217
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:249
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:248
 #: src/Admin/Booking/Meta/BookingRefundMetaBox.php:112
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:720
 msgid "Offline"
@@ -3342,46 +3342,42 @@ msgid "Cancel this booking and start the refund?"
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:123
-msgid "Confirm no refund is due for this booking?"
-msgstr ""
-
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:124
 msgid "Refund the payment that arrived after the cancellation? Earlier payments of this booking are not refunded."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:125
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:124
 msgid "Reopen this booking and keep the payment that arrived after the cancellation?"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:126
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:125
 #: src/Admin/Core/AssetManager.php:1228
 #: src-react/admin/pricing-calendar/components/SaveNotice.jsx:42
 #: src-react/admin/pricing-calendar/components/WelcomeNotice.jsx:7
 msgid "Dismiss this notice"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:128
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:127
 msgid "Operation successful!"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:129
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:128
 #: src/Admin/Core/AssetManager.php:1477
 msgid "An error occurred!"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:130
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:129
 msgid "Copy Link"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:131
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:130
 msgid "Link copied to clipboard!"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:220
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:219
 msgid "This booking was created with the old system. Deposit system information is not available."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:233
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:232
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:709
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:814
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:885
@@ -3389,7 +3385,7 @@ msgstr ""
 msgid "Payment Type"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:236
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:235
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:242
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:713
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:631
@@ -3405,8 +3401,8 @@ msgstr ""
 msgid "Deposit"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:238
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:628
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:237
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:627
 #: src/Admin/Booking/Meta/BookingEditVehicleMove.php:113
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:711
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:811
@@ -3420,212 +3416,212 @@ msgstr ""
 msgid "Full Payment"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:245
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:244
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:718
 #: src/Admin/Utilities/ListTable/LogColumns.php:74
 #: templates/account/payment-history.php:70
 msgid "Payment Method"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:249
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:248
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:223
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:721
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:159
 msgid "Online"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:261
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:260
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:342
 msgid "Total Amount"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:283
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:282
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:237
 msgid "Rental Days"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:284
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:283
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:238
 #: templates/emails/booking-created-admin.html.php:50
 #: templates/emails/booking-created-customer.html.php:37
 msgid "days"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:291
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:290
 msgid "Deposit Type"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:300
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:299
 msgid "Payment Status"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:319
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:318
 msgid "Cancellation Policy"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:320
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:319
 msgid "Cancellation Deadline:"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:323
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:322
 msgid "This booking can be cancelled."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:325
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:324
 msgid "Cancellation period expired."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:341
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:340
 msgid "Payment Deadline"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:342
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:341
 msgid "Deadline:"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:347
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:346
 msgid "Payment period expired. Booking can be cancelled."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:354
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:353
 msgid "Remaining Payment"
 msgstr ""
 
 #. translators: %s: date and time the remainder is due by, in site time.
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:356
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:355
 #, php-format
 msgid "Remainder due by %s"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:374
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:373
 #: src/Admin/Frontend/Widgets/Elementor/PaymentHistoryWidget.php:35
 #: src/Admin/Settings/ShortcodePages/ShortcodePageActions.php:57
 msgid "Payment History"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:382
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:381
 msgid "Booking Created"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:383
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:382
 msgid "Booking successfully created and deposit information saved."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:394
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:393
 msgid "Payment Received"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:395
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:394
 msgid "Deposit payment successfully received."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:402
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:401
 #: templates/emails/booking-created-admin.html.php:64
 msgid "Payment Pending"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:403
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:402
 msgid "Deposit payment not yet received."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:413
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:412
 msgid "Remaining Amount Payment"
 msgstr ""
 
 #. translators: %s: formatted price
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:415
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:414
 #, php-format
 msgid "Remaining amount: %s"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:421
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:420
 msgid "All Payments Completed"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:422
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:421
 msgid "Deposit and remaining amount payments completed."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:442
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:441
 msgid "Mark Payment Received"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:459
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:458
 msgid "Unpaid debt"
 msgstr ""
 
 #. translators: %s: amount still owed.
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:461
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:460
 #, php-format
 msgid "%s is still owed on this booking although its vehicle was handed over. Send the customer a payment link."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:469
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:468
 msgid "Process Remaining Amount"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:476
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:475
 msgid "Send Payment Link"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:479
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:478
 msgid "The deposit was paid outside WooCommerce, so no payment link can be sent for the remaining balance."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:481
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:480
 msgid "The deposit was paid outside WooCommerce, so no payment link can be sent for the remaining balance; use \"Process Remaining Amount\" instead to record it as settled."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:495
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:494
 msgid "Reason, for the booking history:"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:499
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:498
 msgid "Cancel without refund"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:501
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:500
 msgid "The remaining payment was not made in time. Cancelling keeps what the customer has paid and sends them the same e-mail as a cancellation at the deadline."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:532
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:531
 #: src/Admin/Settings/Groups/FrontendSettings.php:323
 msgid "Cancel Booking"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:536
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:535
 msgid "Cancelling starts the refund of the amount paid and sends the customer a notification."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:536
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:535
 msgid "Choosing Cancelled in the status list and pressing Update does the same."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:560
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:559
 msgid "Process Refund"
 msgstr ""
 
 #. translators: 1: deposit type label ("Percentage"), 2: the deposit rate, e.g. 10 or 12.5 -- place the percent sign as your language does.
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:620
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:619
 #, php-format
 msgctxt "deposit type with its rate"
 msgid "%1$s · %2$s%%"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:629
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:628
 #: src/Admin/Vehicle/Deposit/DepositCalculator.php:209
 msgid "Percentage"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:630
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:629
 msgid "Fixed Amount"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:631
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:630
 msgid "Both"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:632
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:631
 #: src/Admin/Settings/Groups/BookingSettings.php:426
 msgid "None"
 msgstr ""
@@ -4398,6 +4394,14 @@ msgstr ""
 
 #: src/Admin/Booking/Meta/BookingRefundMetaBox.php:256
 msgid "Why is no refund due?"
+msgstr ""
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:258
+msgid "Close this review? The payment of this booking was refunded."
+msgstr ""
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:258
+msgid "Confirm no refund is due for this booking?"
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingRefundMetaBox.php:259
@@ -16901,7 +16905,7 @@ msgstr[1] ""
 msgid "Delete the samples"
 msgstr ""
 
-#: src/Admin/Vehicle/Samples/SampleVehicles.php:55
+#: src/Admin/Vehicle/Samples/SampleVehicles.php:80
 msgid "A sample vehicle needs a key and a title."
 msgstr ""
 

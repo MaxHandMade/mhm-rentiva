@@ -22710,3 +22710,7 @@ msgstr "İade incelemesi kapatıldı: bu rezervasyonun ödemesi iade edildi. Not
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:1315
 msgid "The refund review is closed."
 msgstr "İade incelemesi kapatıldı."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:258
+msgid "Close this review? The payment of this booking was refunded."
+msgstr "Bu inceleme kapatılsın mı? Bu rezervasyonun ödemesi iade edildi."
