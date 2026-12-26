@@ -248,7 +248,6 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 		update_post_meta($id, '_mhmrentiva_seats', 5);
 		update_post_meta($id, '_mhmrentiva_year', '2022');
 		update_post_meta($id, '_mhmrentiva_features', array( 'navigation', 'air_conditioning', 'cruise_control', 'bluetooth' ));
-		update_post_meta($id, '_mhmrentiva_view_count', 12);
 		update_post_meta($id, '_mhmrentiva_rating_average', '4.5');
 		// Fields the sample never had, as the screen stores them when left alone.
 		foreach (array( 'availability', 'color', 'deposit', 'license_plate', 'mileage', 'vehicle_max_big_luggage' ) as $empty) {

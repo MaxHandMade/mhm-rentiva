@@ -7,6 +7,7 @@ namespace MHMRentiva\Tests\Admin\Payment\Refunds;
 use MHMRentiva\Admin\Booking\Helpers\CancellationHandler;
 use MHMRentiva\Admin\Booking\Meta\BookingDepositMetaBox;
 use MHMRentiva\Admin\Booking\Meta\BookingRefundMetaBox;
+use MHMRentiva\Admin\Emails\Notifications\RefundNotifications;
 use MHMRentiva\Admin\Frontend\Account\AccountPaymentSummary;
 use MHMRentiva\Admin\Frontend\Account\BookingSummaryPage;
 use MHMRentiva\Admin\Frontend\Account\BookingTimeline;
@@ -500,6 +501,48 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$this->assertStringContainsString('Order #' . $deposit->get_id() . ', only the line of this booking: 30', $box);
 		$this->assertStringContainsString('Order #' . $remainder->get_id() . ': 70', $box);
 		$this->assertStringNotContainsString(': 100', $box, 'No order holds 100 of it: that would be taken from the other booking.');
+	}
+
+	/**
+	 * A remainder that arrives after the cancellation goes back on its own
+	 * order, past the refusal of shared orders. What the customer reads is
+	 * about their booking, not about the order the other booking is in.
+	 */
+	public function test_the_refund_mails_speak_of_this_booking_alone(): void
+	{
+		$booking_id = $this->booking('100');
+		$other      = $this->booking('60');
+		list( $deposit, $remainder ) = $this->deposit_and_remainder($booking_id, $other);
+		update_post_meta($booking_id, '_mhmrentiva_contact_email', 'elif@example.test');
+		update_post_meta($booking_id, '_mhmrentiva_status', 'cancelled');
+		$this->refund_line($deposit, $booking_id);
+
+		$sent = array();
+		$read = static function ($key, $to, $ok, $subject, $context) use (&$sent): void {
+			if ('refund_customer' === $key) {
+				$sent[] = $context;
+			}
+		};
+		add_action('mhmrentiva_email_sent', $read, 10, 5);
+
+		wp_set_current_user($this->admin_id);
+		$result = Service::processOrder($booking_id, $remainder->get_id(), Money::toMinor('70'), 'late', $this->admin_id, 'review_action');
+		$this->assertSame('1', $result['mhmrentiva_refund'], $result['mhmrentiva_refund_msg']);
+		$this->assertCount(1, $sent);
+		$this->assertSame('refunded', $sent[0]['booking']['payment']['status'], 'Everything this customer paid is back.');
+
+		// The other booking's line is given back by hand too: none of this one's money.
+		$this->refund_line($deposit, $other);
+		$sent = array();
+		RefundNotifications::notify_transferred($booking_id, 'EFT-1');
+		remove_action('mhmrentiva_email_sent', $read, 10);
+
+		$this->assertCount(1, $sent);
+		$this->assertSame('refunded', $sent[0]['booking']['payment']['status']);
+		$this->assertSame(
+			\MHMRentiva\Admin\Core\CurrencyHelper::format_price(100.0, \MHMRentiva\Admin\Core\CurrencyHelper::get_price_decimals(), $deposit->get_currency()),
+			$sent[0]['amount']
+		);
 	}
 
 	public function test_a_refund_naming_no_line_is_recorded_on_no_booking(): void

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-26T18:03:06+00:00\n"
+"POT-Creation-Date: 2026-12-26T18:18:28+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -7706,55 +7706,55 @@ msgstr ""
 msgid "Transfer notice not sent: no hand refund amount found on this booking."
 msgstr ""
 
-#: src/Admin/Emails/Notifications/RefundNotifications.php:206
+#: src/Admin/Emails/Notifications/RefundNotifications.php:210
 msgid "full refund"
 msgstr ""
 
-#: src/Admin/Emails/Notifications/RefundNotifications.php:206
+#: src/Admin/Emails/Notifications/RefundNotifications.php:210
 msgid "partial refund"
 msgstr ""
 
 #. translators: 1: the refunded amount, 2: the bank transfer or receipt reference
-#: src/Admin/Emails/Notifications/RefundNotifications.php:232
+#: src/Admin/Emails/Notifications/RefundNotifications.php:236
 #, php-format
 msgid "%1$s has been transferred to you. Transfer reference: %2$s"
 msgstr ""
 
 #. translators: %s: the refunded amount
-#: src/Admin/Emails/Notifications/RefundNotifications.php:238
+#: src/Admin/Emails/Notifications/RefundNotifications.php:242
 #, php-format
 msgid "%s has been transferred to you."
 msgstr ""
 
 #. translators: 1: the amount already returned automatically to the customer's original payment method, 2: the amount that will still be transferred to the customer by hand
-#: src/Admin/Emails/Notifications/RefundNotifications.php:258
+#: src/Admin/Emails/Notifications/RefundNotifications.php:262
 #, php-format
 msgid "%1$s was returned to your original payment method automatically; the remaining %2$s will be transferred to you manually."
 msgstr ""
 
 #. translators: 1: the amount the payment gateway already returned automatically, 2: the amount that must still be transferred to the customer manually
-#: src/Admin/Emails/Notifications/RefundNotifications.php:270
+#: src/Admin/Emails/Notifications/RefundNotifications.php:274
 #, php-format
 msgid "The payment gateway already returned %1$s of this refund automatically; only the remaining %2$s must be transferred to the customer manually."
 msgstr ""
 
-#: src/Admin/Emails/Notifications/RefundNotifications.php:276
+#: src/Admin/Emails/Notifications/RefundNotifications.php:280
 msgid "The refund will be transferred to you manually; it will not appear on your original payment method automatically."
 msgstr ""
 
-#: src/Admin/Emails/Notifications/RefundNotifications.php:277
+#: src/Admin/Emails/Notifications/RefundNotifications.php:281
 msgid "The refund has been sent back to your original payment method."
 msgstr ""
 
-#: src/Admin/Emails/Notifications/RefundNotifications.php:284
+#: src/Admin/Emails/Notifications/RefundNotifications.php:288
 msgid "The payment gateway could not process this refund automatically; the amount above must be transferred to the customer manually."
 msgstr ""
 
-#: src/Admin/Emails/Notifications/RefundNotifications.php:285
+#: src/Admin/Emails/Notifications/RefundNotifications.php:289
 msgid "The payment gateway processed this refund automatically; no manual transfer is required."
 msgstr ""
 
-#: src/Admin/Emails/Notifications/RefundNotifications.php:328
+#: src/Admin/Emails/Notifications/RefundNotifications.php:332
 msgid "Refund notice not sent: no customer address on this booking."
 msgstr ""
 
@@ -16905,7 +16905,7 @@ msgstr[1] ""
 msgid "Delete the samples"
 msgstr ""
 
-#: src/Admin/Vehicle/Samples/SampleVehicles.php:80
+#: src/Admin/Vehicle/Samples/SampleVehicles.php:79
 msgid "A sample vehicle needs a key and a title."
 msgstr ""
 

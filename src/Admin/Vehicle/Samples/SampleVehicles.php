@@ -39,7 +39,7 @@ final class SampleVehicles {
 	private const GALLERY_META = '_mhmrentiva_gallery_images';
 
 	/**
-	 * Vehicle values the plugin writes by itself: views, ratings, the order of
+	 * Vehicle values the plugin writes by itself: ratings, the order of
 	 * the fields on the screen, the life of a listing. None of them is a change
 	 * of the owner's.
 	 */
@@ -56,7 +56,6 @@ final class SampleVehicles {
 		MetaKeys::VEHICLE_LISTING_RENEWAL_CNT,
 		'_mhmrentiva_vehicle_expiry_warning_first_sent',
 		'_mhmrentiva_vehicle_expiry_warning_second_sent',
-		'_mhmrentiva_view_count',
 		'_mhmrentiva_details_order',
 		'_mhmrentiva_features_order',
 		'_mhmrentiva_equipment_order',
@@ -407,7 +406,7 @@ final class SampleVehicles {
 	/**
 	 * What create() wrote, as one hash a part: name, price, pictures and the
 	 * rest, so that the screen can say what the owner changed. Values that
-	 * appear later on their own (views, ratings, listing dates) are not part
+	 * appear later on their own (ratings, listing dates) are not part
 	 * of it, and neither is the form a value takes when the vehicle screen
 	 * saves it again.
 	 *
