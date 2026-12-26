@@ -66,6 +66,34 @@ final class RefundReview {
 	}
 
 	/**
+	 * Put a booking nobody has decided on up for review without the e-mail:
+	 * that one says a cancelled booking still holds money, which is not true
+	 * of every booking that has to be looked at. The review notice counts it.
+	 */
+	public static function flag(int $booking_id, string $surface, string $reason): bool
+	{
+		if (! RefundLock::acquire($booking_id)) {
+			return false;
+		}
+
+		try {
+			wp_cache_delete($booking_id, 'post_meta');
+
+			return '' === RefundStatus::get($booking_id)
+				&& RefundStatus::transition(
+					$booking_id,
+					RefundStatus::NEEDS_REVIEW,
+					array(
+						'surface' => $surface,
+						'reason'  => $reason,
+					)
+				);
+		} finally {
+			RefundLock::release($booking_id);
+		}
+	}
+
+	/**
 	 * Park a booking whose refund lock the caller already holds.
 	 *
 	 * @return bool True only when this call recorded needs_review.

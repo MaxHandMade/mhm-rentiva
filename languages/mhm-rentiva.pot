@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-26T06:19:31+00:00\n"
+"POT-Creation-Date: 2026-12-26T06:37:50+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -1111,8 +1111,8 @@ msgstr ""
 #: src/Admin/Frontend/Account/AccountController.php:786
 #: src/Admin/Frontend/Account/AccountController.php:1116
 #: src/Admin/Frontend/Account/AccountController.php:1347
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7415
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7474
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7452
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7511
 msgid "Invalid booking ID."
 msgstr ""
 
@@ -4361,40 +4361,46 @@ msgstr ""
 msgid "Confirm hand transfer"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:236
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:237
 msgid "This booking is already cancelled. Refund its paid order from the WooCommerce order screen, then close this review below once the money has actually moved."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:239
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:240
 msgid "Cancel and start the refund"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:242
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:243
 msgid "Why is no refund due?"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:245
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:246
 msgid "No refund is due"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:253
+#. translators: 1: amount with currency, 2: WooCommerce order id.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:264
+#, php-format
+msgid "%1$s was already refunded on order #%2$s without an order line, so it is recorded on no booking. Check whether it was for this booking before you refund anything."
+msgstr ""
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:277
 msgid "This booking is cancelled, but its order also holds other items. On the WooCommerce order screen, refund only what belongs to this booking, then close this review below once the money has actually moved."
 msgstr ""
 
 #. translators: %s: WooCommerce order id.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:263
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:287
 #, php-format
 msgid "Order #%s: the order does not record which amount belongs to this booking."
 msgstr ""
 
 #. translators: 1: WooCommerce order id, 2: amount.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:266
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:290
 #, php-format
 msgid "Order #%1$s, only the line of this booking: %2$s"
 msgstr ""
 
 #. translators: 1: WooCommerce order id, 2: amount.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:269
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:293
 #, php-format
 msgid "Order #%1$s: %2$s"
 msgstr ""
@@ -11556,13 +11562,13 @@ msgid "Refund lock refused for booking #%1$d (surface: %2$s): the booking holds 
 msgstr ""
 
 #. translators: 1: the surface, 2: the booking's current refund_status, which has no outgoing edge to NEEDS_REVIEW.
-#: src/Admin/Payment/Core/RefundReview.php:92
+#: src/Admin/Payment/Core/RefundReview.php:120
 #, php-format
 msgid "Refund NEEDS_REVIEW could not be recorded (surface: %1$s): current refund_status is '%2$s'."
 msgstr ""
 
 #. translators: 1: booking id, 2: the surface that parked this booking for review.
-#: src/Admin/Payment/Core/RefundReview.php:124
+#: src/Admin/Payment/Core/RefundReview.php:152
 #, php-format
 msgid "Refund review notification failed for booking #%1$d (surface: %2$s): the booking is parked in needs_review, but the notification e-mail could not be sent -- no one has been told that it is holding paid money."
 msgstr ""
@@ -12595,48 +12601,50 @@ msgstr ""
 msgid "Sorry, booking for vehicle \"%s\" has been cancelled. Please select another vehicle."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7080
-msgid "This refund names no order line, and the order holds more than one item, so no booking was marked as refunded. If it was meant for a booking, delete this refund and refund the line of that booking instead."
+#. translators: %s: amount with currency.
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7110
+#, php-format
+msgid "%s of this refund is not explained by an order line, and the order holds more than one item, so it was recorded on no booking. The bookings of this order were put up for refund review. If the money was for one of them, delete this refund and enter it again on the line of that booking, with the manual refund button: it sends no money a second time."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7370
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7407
 #: src/Admin/Setup/SetupWizard.php:1197
 msgid "WooCommerce"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7426
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7463
 msgid "Payment already processed by WooCommerce."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7444
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7481
 msgid "Redirecting to checkout..."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7451
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7488
 msgid "Failed to add booking to cart."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7467
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7504
 msgid "WooCommerce is not installed or activated."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7482
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7519
 msgid "Invalid payment amount."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7577
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7614
 msgid "City"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7578
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7615
 msgid "District / Neighborhood"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7715
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7752
 msgid "Return to Cart"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7748
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7785
 msgid "(incl. tax)"
 msgstr ""
 

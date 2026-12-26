@@ -479,7 +479,12 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 			$this->assertSame('confirmed', $this->meta($booking_id, '_mhmrentiva_status'));
 		}
 		$notes = implode(' | ', wp_list_pluck(wc_get_order_notes(array( 'order_id' => $order->get_id() )), 'content'));
-		$this->assertStringContainsString('This refund names no order line', $notes);
+		$this->assertStringContainsString('40.00 USD of this refund is not explained by an order line', $notes);
+		foreach (array( $first, $second ) as $booking_id) {
+			$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($booking_id), 'Not left to a note nobody reads.');
+			wp_set_current_user($this->admin_id);
+			$this->assertStringContainsString('40.00 USD was already refunded on order #' . $order->get_id(), $this->refund_box($booking_id));
+		}
 
 		// The rest empties the order: the money of both is back.
 		wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '60' ));
@@ -488,6 +493,75 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 			$this->assertSame((string) Money::toMinor($amount), $this->meta($booking_id, '_mhmrentiva_refunded_amount'));
 			$this->assertSame('cancelled', $this->meta($booking_id, '_mhmrentiva_status'));
 		}
+	}
+
+	/** One refund of 50 naming a line of 40: ten of it is somebody else's money. */
+	public function test_a_refund_above_its_line_puts_the_other_booking_up_for_review(): void
+	{
+		foreach (array( '40', '50', '0' ) as $on_line) {
+			$first  = $this->booking('40');
+			$second = $this->booking('60');
+			$order  = $this->paid_order(array( array( $first, '40' ), array( $second, '60' ) ));
+
+			wc_create_refund(array(
+				'order_id'   => $order->get_id(),
+				'amount'     => '50',
+				'line_items' => array(
+					$this->line_of($order, $first)->get_id() => array( 'qty' => 1, 'refund_total' => $on_line, 'refund_tax' => array() ),
+				),
+			));
+
+			$this->assertSame('0' === $on_line ? 'paid' : 'refunded', $this->meta($first, '_mhmrentiva_payment_status'), $on_line);
+			$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($second), $on_line);
+			$this->assertSame('confirmed', $this->meta($second, '_mhmrentiva_status'), $on_line);
+			$this->assertSame(Money::toMinor('0' === $on_line ? '50' : '10'), PaymentState::unassignedRefund(wc_get_order($order->get_id())), $on_line);
+		}
+	}
+
+	public function test_a_refund_its_lines_explain_opens_no_review(): void
+	{
+		$first  = $this->booking('48');
+		$second = $this->booking('72');
+		$order  = $this->paid_order(array( array( $first, '40', '8' ), array( $second, '60', '12' ) ));
+
+		$this->refund_line($order, $first);
+
+		$this->assertSame(0, PaymentState::unassignedRefund(wc_get_order($order->get_id())));
+		$this->assertSame('', RefundStatus::get($second));
+	}
+
+	/** 40 + 60: 30 of an amount alone, the first line, then the rest on the second. */
+	public function test_the_refund_that_empties_the_order_tells_each_booking_what_was_not_recorded(): void
+	{
+		$first  = $this->booking('40');
+		$second = $this->booking('60');
+		$order  = $this->paid_order(array( array( $first, '40' ), array( $second, '60' ) ));
+		wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '30' ));
+		$this->refund_line($order, $first);
+
+		$told  = array();
+		$mails = array();
+		add_filter('mhmrentiva_refund_notification_mode', static function ($mode, $booking_id) use (&$told) {
+			$told[] = (int) $booking_id;
+			return $mode;
+		}, 10, 2);
+		add_filter('pre_wp_mail', static function ($sent, $mail) use (&$mails) {
+			$mails[] = wp_strip_all_tags(html_entity_decode( (string) $mail['message']));
+			return true;
+		}, 10, 2);
+		update_post_meta($second, '_mhmrentiva_customer_email', 'elif@example.test');
+
+		wc_create_refund(array(
+			'order_id'   => $order->get_id(),
+			'amount'     => '30',
+			'line_items' => array( $this->line_of($order, $second)->get_id() => array( 'qty' => 1, 'refund_total' => '30', 'refund_tax' => array() ) ),
+		));
+
+		$this->assertSame(array( $second ), $told, 'The first booking heard of its money already.');
+		$amount = html_entity_decode(\MHMRentiva\Admin\Core\CurrencyHelper::format_price(60.0, \MHMRentiva\Admin\Core\CurrencyHelper::get_price_decimals(), $order->get_currency()));
+		$this->assertStringContainsString(wp_strip_all_tags($amount), implode("\n", $mails));
+		$this->assertSame((string) Money::toMinor('60'), $this->meta($second, '_mhmrentiva_refunded_amount'));
+		$this->assertSame('refunded', $this->meta($second, '_mhmrentiva_payment_status'));
 	}
 
 	public function test_an_order_from_before_line_ids_still_records_its_refund(): void

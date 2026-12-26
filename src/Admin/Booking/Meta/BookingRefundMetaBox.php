@@ -225,6 +225,7 @@ final class BookingRefundMetaBox {
 		// path is invented here -- WooCommerce's own order screen already
 		// does this, and remains how the money actually moves.
 		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id );
+		self::render_unassigned_refunds( $state );
 		if ( \MHMRentiva\Admin\Booking\Core\Status::CANCELLED === \MHMRentiva\Admin\Booking\Core\Status::get( $booking_id ) && $state->sharesAnOrder() ) {
 			// The order holds someone else's money too: name this booking's
 			// part of each order, never "its paid order". Once that is back
@@ -243,6 +244,29 @@ final class BookingRefundMetaBox {
 			. '<textarea id="refund-review-dismiss-reason" class="widefat" rows="2"></textarea></p>';
 		echo '<p><button type="button" class="button" id="review-dismiss" data-booking-id="' . esc_attr( (string) $booking_id ) . '">'
 			. esc_html__( 'No refund is due', 'mhm-rentiva' ) . '</button></p>';
+	}
+
+	/**
+	 * Money already left a shared order and no line says whose it was: say it
+	 * before the box asks for a refund, or the same money is sent twice.
+	 */
+	private static function render_unassigned_refunds( \MHMRentiva\Admin\Payment\Core\PaymentState $state ): void {
+		foreach ( $state->ownByOrder() as $order_id => $part ) {
+			$order      = $part['shared'] && $part['left'] > 0 ? wc_get_order( $order_id ) : null;
+			$unassigned = $order instanceof \WC_Order ? \MHMRentiva\Admin\Payment\Core\PaymentState::unassignedRefund( $order ) : 0;
+			if ( $unassigned <= 0 ) {
+				continue;
+			}
+
+			echo '<p><strong>' . esc_html(
+				sprintf(
+					/* translators: 1: amount with currency, 2: WooCommerce order id. */
+					__( '%1$s was already refunded on order #%2$s without an order line, so it is recorded on no booking. Check whether it was for this booking before you refund anything.', 'mhm-rentiva' ),
+					number_format_i18n( (float) Money::toMajor( $unassigned ), Money::decimals() ) . ' ' . strtoupper( $state->currency() ),
+					$order_id
+				)
+			) . '</strong></p>';
+		}
 	}
 
 	/**

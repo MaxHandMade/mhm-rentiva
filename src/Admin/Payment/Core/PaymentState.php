@@ -771,11 +771,8 @@ final class PaymentState {
 			if (! $item instanceof \WC_Order_Item_Product || ! in_array( (int) $item->get_id(), $line_ids, true)) {
 				continue;
 			}
-			// The line's taxes as stored: get_total_tax() may be a sum of
-			// taxes rounded one by one, a cent off what was charged.
-			$taxes = (array) ( $item->get_taxes()['total'] ?? array() );
-			$tax   = array() === $taxes ? (float) $item->get_total_tax() : (float) array_sum(array_map('floatval', $taxes));
-			$line  = Money::toMinor( (float) $item->get_total() + $tax);
+			$taxes = self::lineTaxes($item);
+			$line  = self::chargedOnLine($item);
 			$back  = $left <= 0 ? $line : self::refundedOnLine($order, (int) $item->get_id());
 
 			// WooCommerce's order screen gives back the net amount and each tax
@@ -798,6 +795,28 @@ final class PaymentState {
 		);
 	}
 
+	/**
+	 * The taxes charged on an order line, zero ones left out.
+	 *
+	 * @return float[]
+	 */
+	private static function lineTaxes(\WC_Order_Item_Product|\WC_Order_Item_Fee|\WC_Order_Item_Shipping $item): array
+	{
+		return array_filter(array_map('floatval', (array) ( $item->get_taxes()['total'] ?? array() )));
+	}
+
+	/**
+	 * What an order line was charged, with tax, in minor units. The taxes as
+	 * stored: get_total_tax() may be a sum of taxes rounded one by one, a cent
+	 * off what was charged.
+	 */
+	private static function chargedOnLine(\WC_Order_Item_Product|\WC_Order_Item_Fee|\WC_Order_Item_Shipping $item): int
+	{
+		$taxes = self::lineTaxes($item);
+
+		return Money::toMinor( (float) $item->get_total() + ( array() === $taxes ? (float) $item->get_total_tax() : (float) array_sum($taxes) ));
+	}
+
 	/** What the refunds of an order gave back on one of its lines, with tax. */
 	private static function refundedOnLine(\WC_Order $order, int $item_id): int
 	{
@@ -813,10 +832,52 @@ final class PaymentState {
 		return $refunded;
 	}
 
-	/** WooCommerce stores the lines of a refund as negative amounts. */
-	private static function refundLineAmount(\WC_Order_Item_Product $line): int
+	/** WooCommerce stores the lines of a refund with the sign turned round. */
+	private static function refundLineAmount(\WC_Order_Item_Product|\WC_Order_Item_Fee|\WC_Order_Item_Shipping $line): int
 	{
-		return abs(Money::toMinor( (float) $line->get_total() + (float) $line->get_total_tax()));
+		return - Money::toMinor( (float) $line->get_total() + (float) $line->get_total_tax());
+	}
+
+	/**
+	 * What an order gave back that none of its lines explains, in minor units:
+	 * a refund of an amount alone, or one larger than the lines it names. In a
+	 * shared order nobody can tell whose money that was.
+	 *
+	 * @param int $without A refund to leave out: what was unexplained before it.
+	 */
+	public static function unassignedRefund(\WC_Order $order, int $without = 0): int
+	{
+		$types   = array( 'line_item', 'fee', 'shipping' );
+		$charged = array();
+		foreach ($order->get_items($types) as $item) {
+			if ($item instanceof \WC_Order_Item_Product || $item instanceof \WC_Order_Item_Fee || $item instanceof \WC_Order_Item_Shipping) {
+				$charged[ (int) $item->get_id() ] = self::chargedOnLine($item);
+			}
+		}
+
+		$total = 0;
+		$back  = array();
+		foreach ($order->get_refunds() as $refund) {
+			if ( (int) $refund->get_id() === $without) {
+				continue;
+			}
+			$total += Money::toMinor($refund->get_amount());
+			foreach ($refund->get_items($types) as $line) {
+				if ($line instanceof \WC_Order_Item_Product || $line instanceof \WC_Order_Item_Fee || $line instanceof \WC_Order_Item_Shipping) {
+					$id          = (int) $line->get_meta('_refunded_item_id', true);
+					$back[ $id ] = ( $back[ $id ] ?? 0 ) + self::refundLineAmount($line);
+				}
+			}
+		}
+
+		$explained = 0;
+		foreach ($back as $id => $amount) {
+			$line       = $charged[ $id ] ?? 0;
+			$explained += $line < 0 ? $amount : min($line, $amount); // Below 0: a discount written as a fee.
+		}
+
+		// Lines rounded one by one can miss the total by a minor unit each.
+		return $total - $explained > count($charged) ? $total - $explained : 0;
 	}
 
 	/**

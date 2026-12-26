@@ -7045,10 +7045,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 *
 	 * A refund made line by line belongs to the bookings whose lines it names,
 	 * not to the one booking the order happens to name; a line of another
-	 * product belongs to none. One of an amount alone names nobody's line, so
-	 * it is recorded on no booking and the order says so -- unless it empties
-	 * the order: every booking's money is then back. An amount of 0 is a
-	 * record to bring up to date, with no new money to announce.
+	 * product belongs to none. Money the lines do not explain -- a refund of
+	 * an amount alone, or of more than its lines -- is recorded on no booking
+	 * and the bookings are put up for review; unless the refund empties the
+	 * order: every booking's money is then back, and each is told what had not
+	 * been recorded on it yet. An amount of 0 is a record to bring up to date,
+	 * with no new money to announce.
 	 *
 	 * An order from before line ids says nothing about its lines: the refund
 	 * is then the order's own booking's, as before (null).
@@ -7063,22 +7065,23 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return array( $booking_id => null );
 		}
 
-		$shares    = PaymentState::refundByBooking($order, $refund);
-		$has_lines = array() !== $shares;
+		$shares = PaymentState::refundByBooking($order, $refund);
 		unset($shares[0]);
 		$shares = array_filter($shares);
 
 		if (Money::toMinor($order->get_remaining_refund_amount()) <= 0) {
-			foreach (array_diff($bookings, array_keys($shares)) as $id) {
-				$back = PaymentState::forBooking($id)->ownRefunded() - (int) get_post_meta($id, '_mhmrentiva_refunded_amount', true);
-				if ($back > 0 || 'refunded' !== (string) get_post_meta($id, '_mhmrentiva_payment_status', true)) {
-					$shares[ $id ] = max(0, $back);
+			foreach ($bookings as $id) {
+				$state = PaymentState::forBooking($id);
+				$back  = $state->ownRefunded() - (int) get_post_meta($id, '_mhmrentiva_refunded_amount', true);
+				if ($back > 0 || ( $state->ownPaid() > 0 && 'refunded' !== (string) get_post_meta($id, '_mhmrentiva_payment_status', true) )) {
+					$shares[ $id ] = max(0, $back, $shares[ $id ] ?? 0);
 				}
 			}
-		} elseif (! $has_lines) {
-			$order->add_order_note(
-				__('This refund names no order line, and the order holds more than one item, so no booking was marked as refunded. If it was meant for a booking, delete this refund and refund the line of that booking instead.', 'mhm-rentiva')
-			);
+		} else {
+			$unassigned = PaymentState::unassignedRefund($order) - PaymentState::unassignedRefund($order, $refund_id);
+			if ($unassigned > 0) {
+				self::flag_unassigned_refund($order, $bookings, $unassigned);
+			}
 		}
 
 		return array_filter(
@@ -7086,6 +7089,40 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			static fn(int $id): bool => 'mhmrentiva_booking' === get_post_type($id),
 			ARRAY_FILTER_USE_KEY
 		);
+	}
+
+	/**
+	 * Money left a shared order and no line says whose it was: say so on the
+	 * order, and put its bookings that still hold money up for refund review,
+	 * so that a refund mirrored from a gateway is not left to a note nobody
+	 * reads.
+	 *
+	 * The way out is written with care: the money may really have been sent,
+	 * so the record is entered again with the button that sends none.
+	 *
+	 * @param int[] $bookings
+	 */
+	private static function flag_unassigned_refund(\WC_Order $order, array $bookings, int $unassigned): void
+	{
+		$order->add_order_note(
+			sprintf(
+				/* translators: %s: amount with currency. */
+				__('%s of this refund is not explained by an order line, and the order holds more than one item, so it was recorded on no booking. The bookings of this order were put up for refund review. If the money was for one of them, delete this refund and enter it again on the line of that booking, with the manual refund button: it sends no money a second time.', 'mhm-rentiva'),
+				number_format_i18n( (float) Money::toMajor($unassigned), Money::decimals()) . ' ' . strtoupper($order->get_currency())
+			)
+		);
+
+		foreach ($bookings as $id) {
+			if (! CancelledOrderRefundReview::is_live_booking($id) || PaymentState::shareOf($order, $id)['left'] <= 0) {
+				continue;
+			}
+			$scope = PaymentView::begin($id);
+			try {
+				\MHMRentiva\Admin\Payment\Core\RefundReview::flag($id, 'order_refund', 'refund_unassigned');
+			} finally {
+				PaymentView::end($scope);
+			}
+		}
 	}
 
 	/**
