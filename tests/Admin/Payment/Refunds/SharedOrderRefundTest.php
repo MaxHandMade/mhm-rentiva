@@ -639,6 +639,76 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($second));
 	}
 
+	/** WooCommerce does not hold a refund's amount against the lines it names. */
+	public function test_lines_worth_more_than_the_refund_prove_nothing(): void
+	{
+		$first  = $this->booking('40');
+		$second = $this->booking('60');
+		$order  = $this->paid_order(array( array( $first, '40' ), array( $second, '60' ) ));
+
+		wc_create_refund(array(
+			'order_id'   => $order->get_id(),
+			'amount'     => '10',
+			'line_items' => array( $this->line_of($order, $first)->get_id() => array( 'qty' => 1, 'refund_total' => '40', 'refund_tax' => array() ) ),
+		));
+
+		$this->assertNotSame('refunded', $this->meta($first, '_mhmrentiva_payment_status'));
+		$this->assertSame('confirmed', $this->meta($first, '_mhmrentiva_status'), 'Only 10 of 40 came back.');
+		$this->assertSame(Money::toMinor('10'), PaymentState::unassignedRefund(wc_get_order($order->get_id())));
+		$this->assertSame(Money::toMinor('40'), PaymentState::forBooking($first)->ownRefundable());
+		foreach (array( $first, $second ) as $id) {
+			$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($id));
+		}
+	}
+
+	/** A discount written as a fee is taken off the bookings' shares. */
+	public function test_shares_never_add_up_to_more_than_was_paid(): void
+	{
+		foreach (array( 'fee', 'total only' ) as $discount) {
+			$first  = $this->booking('40');
+			$second = $this->booking('60');
+			$order  = $this->paid_order(array( array( $first, '40' ), array( $second, '60' ) ));
+			if ('fee' === $discount) {
+				$fee = new \WC_Order_Item_Fee();
+				$fee->set_total('-20');
+				$order->add_item($fee);
+			}
+			$order->set_total('80');
+			$order->save();
+
+			$this->assertSame(Money::toMinor('32'), PaymentState::forBooking($first)->ownPaid(), $discount);
+			$this->assertSame(Money::toMinor('48'), PaymentState::forBooking($second)->ownPaid(), $discount);
+
+			// The share itself, entered on the line, settles the booking.
+			wc_create_refund(array(
+				'order_id'   => $order->get_id(),
+				'amount'     => '32',
+				'line_items' => array( $this->line_of($order, $first)->get_id() => array( 'qty' => 1, 'refund_total' => '32', 'refund_tax' => array() ) ),
+			));
+			$this->assertSame('refunded', $this->meta($first, '_mhmrentiva_payment_status'), $discount);
+			$this->assertSame(Money::toMinor('48'), PaymentState::forBooking($second)->ownRefundable(), $discount);
+
+			wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '48' ));
+			$this->assertSame((string) Money::toMinor('32'), $this->meta($first, '_mhmrentiva_refunded_amount'), $discount);
+			$this->assertSame((string) Money::toMinor('48'), $this->meta($second, '_mhmrentiva_refunded_amount'), $discount);
+		}
+	}
+
+	/** An odd minor unit of the discount goes to one booking, not to none. */
+	public function test_a_discount_is_shared_out_to_the_last_cent(): void
+	{
+		$ids   = array( $this->booking('10'), $this->booking('10'), $this->booking('10') );
+		$order = $this->paid_order(array_map(static fn(int $id): array => array( $id, '10' ), $ids));
+		$fee   = new \WC_Order_Item_Fee();
+		$fee->set_total('-10');
+		$order->add_item($fee);
+		$order->set_total('20');
+		$order->save();
+
+		$shares = array_map(static fn(int $id): int => PaymentState::forBooking($id)->ownPaid(), $ids);
+		$this->assertSame(Money::toMinor('20'), array_sum($shares));
+	}
+
 	public function test_an_order_from_before_line_ids_still_records_its_refund(): void
 	{
 		$booking_id = $this->booking('60');
@@ -667,8 +737,10 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$customer = (int) self::factory()->user->create(array( 'role' => 'customer' ));
 		$first    = $this->booking('40', $customer);
 		$order    = $this->paid_order(array( array( $first, '40' ), array( $this->booking('60', $customer), '60' ) ));
-		$share    = wp_strip_all_tags(BookingTimeline::recorded_html(Money::toMinor('40'), $order->get_currency()));
-		$whole    = wp_strip_all_tags(BookingTimeline::recorded_html(Money::toMinor('100'), $order->get_currency()));
+		// WordPress 7.0 writes the currency sign as another entity than 7.1.
+		$plain    = static fn(string $html): string => html_entity_decode(wp_strip_all_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		$share    = $plain(BookingTimeline::recorded_html(Money::toMinor('40'), $order->get_currency()));
+		$whole    = $plain(BookingTimeline::recorded_html(Money::toMinor('100'), $order->get_currency()));
 
 		$view = CancellationView::for_booking($first, $customer);
 		$this->assertSame('open', $view['state']);
@@ -684,7 +756,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 			'progress'     => implode(' | ', array_column(BookingTimeline::for_booking($first), 'label')),
 		);
 		foreach ($shown as $where => $html) {
-			$text = wp_strip_all_tags(stripslashes($html));
+			$text = $plain(stripslashes($html));
 			$this->assertStringContainsString($share, $text, $where);
 			$this->assertStringNotContainsString($whole, $text, $where);
 		}

@@ -741,7 +741,8 @@ final class PaymentState {
 	 * it was charged, what was given back, and what is left to give back.
 	 *
 	 * An order of its own is its part in full. In a shared order it is the
-	 * booking's own lines. A refund of an amount alone names no line, so it is
+	 * booking's own lines, less their part of a discount the lines do not
+	 * carry (chargedOnLines()). A refund of an amount alone names no line, so it is
 	 * nobody's share -- until the order is refunded in full, when every share
 	 * is back. A shared order in which this booking has no line of its own has
 	 * no share to read: `known` is false and the figures are the order's.
@@ -765,6 +766,7 @@ final class PaymentState {
 			);
 		}
 
+		$charged  = self::chargedOnLines($order);
 		$paid     = 0;
 		$refunded = 0;
 		foreach ($order->get_items() as $item) {
@@ -772,7 +774,7 @@ final class PaymentState {
 				continue;
 			}
 			$taxes = self::lineTaxes($item);
-			$line  = self::chargedOnLine($item);
+			$line  = $charged[ (int) $item->get_id() ] ?? 0;
 			$back  = $left <= 0 ? $line : self::refundedOnLine($order, (int) $item->get_id());
 
 			// WooCommerce's order screen gives back the net amount and each tax
@@ -817,11 +819,75 @@ final class PaymentState {
 		return Money::toMinor( (float) $item->get_total() + ( array() === $taxes ? (float) $item->get_total_tax() : (float) array_sum($taxes) ));
 	}
 
+	/**
+	 * What each product line of an order was really charged, in minor units
+	 * with tax: line id => amount. A coupon is in the line totals already; a
+	 * discount written as a negative fee, or taken off the order total alone,
+	 * is not, and the lines then add up to more than was paid. It comes off
+	 * every line in proportion, to the last minor unit.
+	 *
+	 * @return array<int, int>
+	 */
+	private static function chargedOnLines(\WC_Order $order): array
+	{
+		$lines    = array();
+		$discount = 0;
+		foreach ($order->get_items(array( 'line_item', 'fee' )) as $item) {
+			if ($item instanceof \WC_Order_Item_Product) {
+				$lines[ (int) $item->get_id() ] = max(0, self::chargedOnLine($item));
+			} elseif ($item instanceof \WC_Order_Item_Fee) {
+				$discount += max(0, -self::chargedOnLine($item));
+			}
+		}
+
+		$sum = array_sum($lines);
+		// Lines rounded one by one can miss the total by a minor unit each.
+		$over     = $sum - Money::toMinor($order->get_total());
+		$discount = min($sum, max($discount, $over > count($lines) ? $over : 0));
+		if ($discount <= 0) {
+			return $lines;
+		}
+
+		$running = 0;
+		$taken   = 0;
+		foreach ($lines as $id => $amount) {
+			$running     += $amount;
+			$part         = (int) round($discount * $running / $sum) - $taken;
+			$taken       += $part;
+			$lines[ $id ] = $amount - $part;
+		}
+
+		return $lines;
+	}
+
+	/**
+	 * Do the lines of a refund add up to no more than the money it gave back?
+	 * WooCommerce checks a refund's amount against the order only, so 10 can
+	 * be given back under a line of 40: such lines prove nothing, and the
+	 * money is nobody's until someone looks.
+	 */
+	private static function refundLinesHold(\WC_Order_Refund $refund): bool
+	{
+		$named = 0;
+		$lines = 0;
+		foreach ($refund->get_items(array( 'line_item', 'fee', 'shipping' )) as $line) {
+			if ($line instanceof \WC_Order_Item_Product || $line instanceof \WC_Order_Item_Fee || $line instanceof \WC_Order_Item_Shipping) {
+				$named += self::refundLineAmount($line);
+				++$lines;
+			}
+		}
+
+		return $named - Money::toMinor($refund->get_amount()) <= $lines;
+	}
+
 	/** What the refunds of an order gave back on one of its lines, with tax. */
 	private static function refundedOnLine(\WC_Order $order, int $item_id): int
 	{
 		$refunded = 0;
 		foreach ($order->get_refunds() as $refund) {
+			if (! self::refundLinesHold($refund)) {
+				continue;
+			}
 			foreach ($refund->get_items() as $line) {
 				if ($line instanceof \WC_Order_Item_Product && (int) $line->get_meta('_refunded_item_id', true) === $item_id) {
 					$refunded += self::refundLineAmount($line);
@@ -840,8 +906,9 @@ final class PaymentState {
 
 	/**
 	 * What an order gave back that none of its lines explains, in minor units:
-	 * a refund of an amount alone, or one larger than the lines it names. In a
-	 * shared order nobody can tell whose money that was.
+	 * a refund of an amount alone, one larger than the lines it names, or one
+	 * smaller than them (refundLinesHold()). In a shared order nobody can tell
+	 * whose money that was.
 	 *
 	 * @param int $without A refund to leave out: what was unexplained before it.
 	 */
@@ -862,6 +929,9 @@ final class PaymentState {
 				continue;
 			}
 			$total += Money::toMinor($refund->get_amount());
+			if (! self::refundLinesHold($refund)) {
+				continue;
+			}
 			foreach ($refund->get_items($types) as $line) {
 				if ($line instanceof \WC_Order_Item_Product || $line instanceof \WC_Order_Item_Fee || $line instanceof \WC_Order_Item_Shipping) {
 					$id          = (int) $line->get_meta('_refunded_item_id', true);
@@ -893,7 +963,8 @@ final class PaymentState {
 	/**
 	 * What one refund gave back on each booking's lines, in minor units with
 	 * tax: booking id => amount. Lines of other products are under 0. Empty for
-	 * a refund of an amount alone, which names no line.
+	 * a refund of an amount alone, which names no line, and for one whose
+	 * lines are worth more than it gave back (refundLinesHold()).
 	 *
 	 * @return array<int, int>
 	 */
@@ -901,6 +972,10 @@ final class PaymentState {
 	{
 		$items  = $order->get_items();
 		$shares = array();
+
+		if (! self::refundLinesHold($refund)) {
+			return $shares;
+		}
 
 		foreach ($refund->get_items() as $line) {
 			if (! $line instanceof \WC_Order_Item_Product) {
