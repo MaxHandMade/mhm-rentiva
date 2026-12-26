@@ -40,20 +40,7 @@ final class RefundReview {
 	public static function park(int $booking_id, string $surface, bool $log_matrix_refusal = true): bool
 	{
 		if (! RefundLock::acquire($booking_id)) {
-			AdvancedLogger::error_linked(
-				sprintf(
-					/* translators: 1: booking id, 2: the surface that could not park this booking for review. */
-					__('Refund lock refused for booking #%1$d (surface: %2$s): the booking holds paid money and could not park the booking for review -- its refund lock could not be taken. Another refund operation may still be running, or a lock left behind by one that did not finish is waiting to expire.', 'mhm-rentiva'),
-					$booking_id,
-					$surface
-				),
-				$booking_id,
-				array(
-					'surface' => $surface,
-					'reason'  => 'lock_refused',
-				),
-				AdvancedLogger::CATEGORY_SYSTEM
-			);
+			self::log_lock_refused($booking_id, $surface);
 
 			return false;
 		}
@@ -66,31 +53,43 @@ final class RefundReview {
 	}
 
 	/**
-	 * Put a booking nobody has decided on up for review without the e-mail:
-	 * that one says a cancelled booking still holds money, which is not true
-	 * of every booking that has to be looked at. The review notice counts it.
+	 * Put a booking up for review without the e-mail: that one says a
+	 * cancelled booking still holds money, which is not true of every booking
+	 * that has to be looked at. The review notice counts it. RefundStatus
+	 * decides, by the reason (one of its REASON_* values), whether the
+	 * booking's status allows it.
 	 */
-	public static function flag(int $booking_id, string $surface, string $reason): bool
+	public static function flag(int $booking_id, string $reason): bool
 	{
 		if (! RefundLock::acquire($booking_id)) {
+			self::log_lock_refused($booking_id, $reason);
+
 			return false;
 		}
 
 		try {
-			wp_cache_delete($booking_id, 'post_meta');
-
-			return '' === RefundStatus::get($booking_id)
-				&& RefundStatus::transition(
-					$booking_id,
-					RefundStatus::NEEDS_REVIEW,
-					array(
-						'surface' => $surface,
-						'reason'  => $reason,
-					)
-				);
+			return RefundStatus::transition($booking_id, RefundStatus::NEEDS_REVIEW, array( 'reason' => $reason ));
 		} finally {
 			RefundLock::release($booking_id);
 		}
+	}
+
+	private static function log_lock_refused(int $booking_id, string $surface): void
+	{
+		AdvancedLogger::error_linked(
+			sprintf(
+				/* translators: 1: booking id, 2: the surface that could not park this booking for review. */
+				__('Refund lock refused for booking #%1$d (surface: %2$s): the booking holds paid money and could not park the booking for review -- its refund lock could not be taken. Another refund operation may still be running, or a lock left behind by one that did not finish is waiting to expire.', 'mhm-rentiva'),
+				$booking_id,
+				$surface
+			),
+			$booking_id,
+			array(
+				'surface' => $surface,
+				'reason'  => 'lock_refused',
+			),
+			AdvancedLogger::CATEGORY_SYSTEM
+		);
 	}
 
 	/**

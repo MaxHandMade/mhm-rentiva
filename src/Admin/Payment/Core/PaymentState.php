@@ -873,7 +873,8 @@ final class PaymentState {
 		$explained = 0;
 		foreach ($back as $id => $amount) {
 			$line       = $charged[ $id ] ?? 0;
-			$explained += $line < 0 ? $amount : min($line, $amount); // Below 0: a discount written as a fee.
+			// Below 0: a discount written as a fee, which a refund takes back.
+			$explained += $line < 0 ? max($line, min(0, $amount)) : min($line, $amount);
 		}
 
 		// Lines rounded one by one can miss the total by a minor unit each.

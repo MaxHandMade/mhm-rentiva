@@ -387,8 +387,8 @@ final class Service {
 	 *
 	 * Decided under the refund lock, on fresh meta; the lock is re-entrant, so
 	 * a caller already holding it (the cancellation flow) asks the same way.
-	 * The park lands only from an empty refund status -- the cancellation flow
-	 * asks before it writes pending. When the lock cannot be taken, null: the
+	 * The park lands from an empty refund status -- the cancellation flow asks
+	 * before it writes pending -- or from an earlier "no refund is due". When the lock cannot be taken, null: the
 	 * refund path that follows reports the held lock itself.
 	 */
 	public static function refuseUnattributable( int $bookingId, string $surface = '' ): ?\WP_Error {
@@ -417,12 +417,12 @@ final class Service {
 				$bookingId,
 				RefundStatus::NEEDS_REVIEW,
 				array(
-					'reason'  => 'unattributable',
+					'reason'  => RefundStatus::REASON_UNATTRIBUTABLE,
 					'surface' => $surface,
 				)
 			);
 
-			// The matrix reaches needs_review from an empty status only. When it
+			// Any other status has no edge to needs_review. When the matrix
 			// refused, the booking is not parked -- unless an earlier try parked
 			// it already: say which status blocked it, in the log and in what
 			// the caller shows.

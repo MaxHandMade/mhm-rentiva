@@ -7048,9 +7048,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * product belongs to none. Money the lines do not explain -- a refund of
 	 * an amount alone, or of more than its lines -- is recorded on no booking
 	 * and the bookings are put up for review; unless the refund empties the
-	 * order: every booking's money is then back, and each is told what had not
-	 * been recorded on it yet. An amount of 0 is a record to bring up to date,
-	 * with no new money to announce.
+	 * order: every booking's money is then back.
+	 *
+	 * The amount is what was not recorded on the booking yet, so a refund
+	 * deleted and entered again is not announced twice. An amount of 0 is a
+	 * record to bring up to date, with no new money to announce.
 	 *
 	 * An order from before line ids says nothing about its lines: the refund
 	 * is then the order's own booking's, as before (null).
@@ -7069,15 +7071,20 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		unset($shares[0]);
 		$shares = array_filter($shares);
 
-		if (Money::toMinor($order->get_remaining_refund_amount()) <= 0) {
-			foreach ($bookings as $id) {
-				$state = PaymentState::forBooking($id);
-				$back  = $state->ownRefunded() - (int) get_post_meta($id, '_mhmrentiva_refunded_amount', true);
-				if ($back > 0 || ( $state->ownPaid() > 0 && 'refunded' !== (string) get_post_meta($id, '_mhmrentiva_payment_status', true) )) {
-					$shares[ $id ] = max(0, $back, $shares[ $id ] ?? 0);
-				}
+		$emptied = Money::toMinor($order->get_remaining_refund_amount()) <= 0;
+		foreach ($emptied ? $bookings : array_keys($shares) as $id) {
+			$state = PaymentState::forBooking($id);
+			$new   = max(0, $state->ownRefunded() - (int) get_post_meta($id, '_mhmrentiva_refunded_amount', true));
+			if (! $emptied) {
+				$shares[ $id ] = min($shares[ $id ], $new);
+			} elseif ($new > 0 || ( $state->ownPaid() > 0 && 'refunded' !== (string) get_post_meta($id, '_mhmrentiva_payment_status', true) )) {
+				$shares[ $id ] = $new;
+			} else {
+				unset($shares[ $id ]);
 			}
-		} else {
+		}
+
+		if (! $emptied) {
 			$unassigned = PaymentState::unassignedRefund($order) - PaymentState::unassignedRefund($order, $refund_id);
 			if ($unassigned > 0) {
 				self::flag_unassigned_refund($order, $bookings, $unassigned);
@@ -7118,7 +7125,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			}
 			$scope = PaymentView::begin($id);
 			try {
-				\MHMRentiva\Admin\Payment\Core\RefundReview::flag($id, 'order_refund', 'refund_unassigned');
+				\MHMRentiva\Admin\Payment\Core\RefundReview::flag($id, \MHMRentiva\Admin\Payment\Core\RefundStatus::REASON_REFUND_UNASSIGNED);
 			} finally {
 				PaymentView::end($scope);
 			}

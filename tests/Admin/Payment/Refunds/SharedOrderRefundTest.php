@@ -13,6 +13,7 @@ use MHMRentiva\Admin\Frontend\Account\BookingTimeline;
 use MHMRentiva\Admin\Frontend\Account\CancellationView;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Refunds\Service;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
@@ -562,6 +563,80 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$this->assertStringContainsString(wp_strip_all_tags($amount), implode("\n", $mails));
 		$this->assertSame((string) Money::toMinor('60'), $this->meta($second, '_mhmrentiva_refunded_amount'));
 		$this->assertSame('refunded', $this->meta($second, '_mhmrentiva_payment_status'));
+	}
+
+	/** "No refund is due" on a live booking answers that one time only. */
+	public function test_a_dismissed_review_opens_again_for_a_new_event(): void
+	{
+		foreach (array( 'cancelled later', 'another refund' ) as $event) {
+			$first  = $this->booking('40');
+			$second = $this->booking('60');
+			$order  = $this->paid_order(array( array( $first, '40' ), array( $second, '60' ) ));
+			wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '5' ));
+			$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($second), $event);
+
+			$this->assertTrue(RefundLock::acquire($second));
+			$this->assertTrue(RefundStatus::transition($second, RefundStatus::NOT_REQUIRED, array( 'surface' => 'review_action' )));
+			$this->assertFalse(RefundStatus::transition($second, RefundStatus::NEEDS_REVIEW, array( 'surface' => 'review_action' )), 'Closed for every other caller.');
+			RefundLock::release($second);
+
+			if ('another refund' === $event) {
+				wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '10' ));
+			} else {
+				wp_set_current_user($this->admin_id);
+				CancellationHandler::cancel_booking($second, $this->admin_id, '', true);
+				$this->assertSame('cancelled', $this->meta($second, '_mhmrentiva_status'));
+			}
+
+			wp_cache_delete($second, 'post_meta');
+			$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($second), $event);
+		}
+	}
+
+	/** The order note's advice: delete the refund, enter it again on the line. */
+	public function test_a_refund_entered_again_is_not_announced_twice(): void
+	{
+		$first  = $this->booking('40');
+		$second = $this->booking('60');
+		$order  = $this->paid_order(array( array( $first, '40' ), array( $second, '60' ) ));
+		$told   = array();
+		add_filter('mhmrentiva_refund_notification_mode', static function ($mode, $booking_id) use (&$told) {
+			$told[] = (int) $booking_id;
+			return $mode;
+		}, 10, 2);
+
+		$refund = wc_create_refund(array(
+			'order_id'   => $order->get_id(),
+			'amount'     => '50',
+			'line_items' => array( $this->line_of($order, $first)->get_id() => array( 'qty' => 1, 'refund_total' => '40', 'refund_tax' => array() ) ),
+		));
+		$refund->delete(true);
+		$this->refund_line($order, $first);
+
+		$this->assertSame(array( $first ), $told);
+		$this->assertSame((string) Money::toMinor('40'), $this->meta($first, '_mhmrentiva_refunded_amount'));
+		$this->assertSame('refunded', $this->meta($first, '_mhmrentiva_payment_status'));
+	}
+
+	public function test_a_discount_line_cannot_explain_a_refund(): void
+	{
+		$first  = $this->booking('40');
+		$second = $this->booking('60');
+		$order  = $this->paid_order(array( array( $first, '40' ), array( $second, '60' ) ));
+		$fee    = new \WC_Order_Item_Fee();
+		$fee->set_total('-20');
+		$order->add_item($fee);
+		$order->set_total('80');
+		$order->save();
+
+		wc_create_refund(array(
+			'order_id'   => $order->get_id(),
+			'amount'     => '50',
+			'line_items' => array( $fee->get_id() => array( 'qty' => 0, 'refund_total' => '50', 'refund_tax' => array() ) ),
+		));
+
+		$this->assertSame(Money::toMinor('50'), PaymentState::unassignedRefund(wc_get_order($order->get_id())));
+		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($second));
 	}
 
 	public function test_an_order_from_before_line_ids_still_records_its_refund(): void

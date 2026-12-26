@@ -22670,7 +22670,7 @@ msgid "Order #%1$s: %2$s"
 msgstr "Sipariş #%1$s: %2$s"
 
 #. translators: %s: amount with currency.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7110
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7117
 #, php-format
 msgid "%s of this refund is not explained by an order line, and the order holds more than one item, so it was recorded on no booking. The bookings of this order were put up for refund review. If the money was for one of them, delete this refund and enter it again on the line of that booking, with the manual refund button: it sends no money a second time."
 msgstr "Bu iadenin %s tutarındaki kısmı hiçbir sipariş satırına bağlı değil ve siparişte birden fazla kalem var; bu yüzden hiçbir rezervasyona yazılmadı. Bu siparişteki rezervasyonlar iade incelemesine alındı. Para bunlardan biri içinse bu iadeyi silin ve elle iade düğmesiyle o rezervasyonun satırına yeniden girin; bu düğme parayı ikinci kez göndermez."
