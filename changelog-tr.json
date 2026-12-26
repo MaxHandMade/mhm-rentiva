@@ -1,5 +1,38 @@
 [
   {
+    "version": "6.8.0",
+    "date": "2026-12-27",
+    "type": "minor",
+    "title": "Rezervasyonuyla kalan iadeler, sunucuda denetlenen tarih kuralları ve tema paketlerinden örnek araçlar",
+    "summary": "6.8.0, aynı siparişte ödenmiş birkaç rezervasyondan birinin iptalini düzeltir: öteki rezervasyonlara ve paralarına artık dokunulmaz. Aynı gün ve ileri rezervasyon kuralları artık bütün müşteri yollarında sunucuda da denetlenir, rezervasyon formu yarım saatleri sunar ve bir tema paketi, ziyaretçilerin gördüğü ama kiralayamadığı örnek araçlar ekleyebilir. 6.7.x'ten güncellerken veritabanı adımı çalışmaz. MHM Rentiva Pro için güncelleme gerekmez: Pro 6.9.0 bu sürümle çalışır.",
+    "changes": [
+      "Düzeltildi: aynı siparişte ödenmiş birkaç rezervasyondan biri iptal edilince artık bütün sipariş iade edilmez, öteki rezervasyonlar iptal olmaz. İptal edilen rezervasyon iade incelemesine düşer; WooCommerce sipariş ekranında yalnız onun satırını iade edin.",
+      "Düzeltildi: ortak siparişin bir satırına yapılan iade, o satırın rezervasyonuna yazılır. Satır seçmeden yalnız tutar girilen iade hiçbir rezervasyona yazılmaz, siparişin rezervasyonları iade incelemesine düşer.",
+      "Düzeltildi: Hesabım, e-postalar ve rezervasyon ekranları, paylaşılan siparişin bütününü değil o rezervasyon için ödenen ve iade edilen tutarı gösterir.",
+      "Değişti: \"aynı gün teslim yok\" ve \"en fazla N gün önceden\" kurallarını artık yalnız takvim değil sunucu da uygular: rezervasyon formu, fiyat, müsaitlik yanıtları (REST dahil), arama ve sepette bekleyen kiralama. Personelin rezervasyon ekranından girdiği kayda sınır uygulanmaz.",
+      "Düzeltildi: klasik ödeme sayfası, sepetteki kiralamanın neden reddedildiğini yazar.",
+      "Düzeltildi: rezervasyon formu yarım saatleri de listeler; araç sayfasında seçilen 10:30 teslim saati artık kaybolmaz.",
+      "Düzeltildi: tarih seçilmeden açılan araç sayfası, aracın boş olduğu tarihlerle başlar.",
+      "Düzeltildi: alınamayacak bir teslim tarihiyle açılan rezervasyon formu nedenini yazar ve boş başlar; alanlarda bir tarih, özette başka bir tarih göstermez.",
+      "Düzeltildi: alınamayacak tarihlerle yapılan arama nedenini yazar; araçlar günlük fiyatla, o tarihlere ait toplam ve rezervasyon bağlantısı olmadan gelir.",
+      "Düzeltildi: dönüş tarihi ileri rezervasyon sınırını aşabilir; rezervasyon formu böyle bir kiralamayı artık kısaltmaz.",
+      "Eklendi: bir tema paketi örnek araçlar ekleyebilir. Ziyaretçi onları örnek olarak görür ama kiralayamaz; site yöneticisi deneme rezervasyonu yapabilir. Araç listesi örnekleri işaretler; kurulum sihirbazındaki \"Örnek araçları sil\" dokunulmamış olanları siler, değiştirdiğiniz, rezervasyonu olan ya da başka yerde kullandığınız kalır.",
+      "Eklendi: bir tema, kurulum sihirbazına kendi adımlarını ekleyebilir. Dar ekranda sihirbaz bulunduğunuz adımı \"Adım 2 / 5\" biçiminde gösterir.",
+      "Değişti: kurulum sihirbazı, Gerekli işaretli denetimlerin hepsi geçene kadar ilk adımda bekler; sihirbazı yine de atlayabilirsiniz.",
+      "Düzeltildi: etkinleştirmeden sonra kurulum sihirbazına yönlendirme, gönderilmekte olan bir formu artık yutmaz.",
+      "Değişti: araç listesi, aracın durumunu (Taslak, Beklemede) adının yanında gösterir.",
+      "Düzeltildi: var olmayan ya da yayında olmayan aracın adresi, boş sayfa yerine \"bulunamadı\" (404) yanıtı verir.",
+      "Düzeltildi: rezervasyon sayfası, başlık basmayan temalarda da ana başlık taşır.",
+      "Düzeltildi: öne çıkan araçlar şeridi kartlarını ekrana değil kendi genişliğine göre dizer; ayarladığınız sütun sayısı en fazla sayıdır.",
+      "Düzeltildi: yorum şeridi telefonda kaydırma çubuğu göstermez ve sayfa kenarından taşmaz.",
+      "Düzeltildi: blok temalarda Hesabım, ekran izin verdiğinde en az 1000 piksel genişliktedir; telefonda araç fotoğrafı sepet kartını doldurur.",
+      "Değişti: araç kartlarında günlük fiyat ve vergi notu tek satırda okunur.",
+      "Düzeltildi: çok uzun müşteri adı, rezervasyon listesinde satırını artık uzatmaz.",
+      "Düzeltildi: bütün ayarlar birden kaydedildiğinde (örneğin kurulum sihirbazında) e-posta alt bilgisi satır sonlarını korur.",
+      "Geliştiriciler: yeni filtre mhmrentiva_setup_steps, eylemler mhmrentiva_setup_finished ve mhmrentiva_setup_skipped; tema paketleri için SampleVehicles ve SampleGate sınıfları; yöneticiler için REST yolu mhm-rentiva/v1/sample-vehicles (GET, DELETE). Müsaitlik yolları, rezervasyon kurallarının reddettiği tarihe pickup_date_refused (400) yanıtı verir; /availability artık geçmişteki teslimi de reddeder (past_pickup)."
+    ]
+  },
+  {
     "version": "6.7.1",
     "date": "2026-12-24",
     "type": "patch",
@@ -100,7 +133,7 @@
     "changes": [
       "Eklendi: Ayarlar > Rezervasyon yönetimi > İşletme bilgileri ve rezervasyon kayıtları: resmî unvan, adres (çok satırlı), vergi numarası, ticaret sicil numarası, telefon, e-posta ve arıza ve kaza iletişimi (rezervasyon belgeleri işletmeyi bunlarla anar); yıl olarak belge saklama süresi (0-10, varsayılan 0 = kapalı); yalnız bir eklenti profil kaydedince görünen ülke profili seçicisi. Hepsi varsayılan olarak boş ya da kapalı.",
       "Eklendi: ödeme sayfasında, siparişi veren düğmenin üstünde isteğe bağlı ön ödeme (kapora) bildirimi; metin olarak ya da müşterinin işaretlemesi gereken kutu olarak. Sonradan ödenen rezervasyonun ödeme sayfasında da görünür, kalan tutar ödenirken görünmez. Her gösterim rezervasyona kaydedilir (sayfa, metin sürümü, tutar, para birimi, kip, onay ve sayfanın bildirimi gerçekten gösterip göstermediği).",
-      "Eklendi: sözleşme onayı açıkken müşterinin ödeme sırasında kabul ettiği metin, rezervasyonda belge olarak mühürlenir (işletme, kiracı, araç, tarih ve yerler, hizmetler, tutarlar, depozito notu, iptal koşulu) ve parmak izi taşır. Rezervasyon ekranındaki Belgeler kutusu her kaydı listeler; personel kiracıya nüshayı e-postayla (\"Nüshayı ver\") ya da kâğıt üzerinde (\"Yazdır\", \"Elden verildi olarak işaretle\") verir. Kabulden sonra araç, tarih ya da toplam değişirse nüsha bir değişiklik eki taşır. Yeni e-posta şablonu: Kira Sözleşmesi Nüshası (Müşteri).",
+      "Eklendi: sözleşme onayı açıkken müşterinin rezervasyon formunda kabul ettiği metin, rezervasyonda belge olarak mühürlenir (işletme, kiracı, araç, tarih ve yerler, hizmetler, tutarlar, depozito notu, iptal koşulu) ve parmak izi taşır. Rezervasyon ekranındaki Belgeler kutusu her kaydı listeler; personel kiracıya nüshayı e-postayla (\"Nüshayı ver\") ya da kâğıt üzerinde (\"Yazdır\", \"Elden verildi olarak işaretle\") verir. Kabulden sonra araç, tarih ya da toplam değişirse nüsha bir değişiklik eki taşır. Yeni e-posta şablonu: Kira Sözleşmesi Nüshası (Müşteri).",
       "Eklendi: rezervasyon ekranındaki Teslim ve iade kutusundan araç teslim ve iade tutanakları: an ve yer, kilometre, yakıt ya da şarj düzeyi, araçta önceden bulunan hasar ve arızalar, aracın listesine göre ekipman, sürücüler (ad ve ehliyet görüldü), personel ve not; iadede yeni hasar, temassız iade ve araçta kalan eşya. E-postayla ve/veya basılı verilir; düzeltme yeni sürüm açar. İki yeni e-posta şablonu: Araç Teslim Tutanağı ve Araç İade Tutanağı (Müşteri).",
       "Eklendi: saklama kilidi. Ayarladığınız saklama süresi boyunca, kiracıya belgesi verilmiş ya da ödenip onaylanmış, devam eden veya tamamlanmış rezervasyon çöpe atılamaz, silinemez, anonimleştirilemez; kişisel veri silme isteği onu tutuldu diye raporlar, toplu işlemler onu atlar, günlük e-posta günlüğü temizliği e-postalarını tutar. Yönetici kilidi gerekçe yazarak kaldırabilir; gerekçe kaydedilir. Eklenti verileriyle birlikte kaldırılınca kilitli rezervasyonlar ve kayıtları kalır.",
       "Eklendi: bir bayiye (MHM Rentiva Pro) ait aracın belgeleri siteyi aracı platform olarak anar ve araç sahibini listeler.",

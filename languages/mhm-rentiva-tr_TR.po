@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Rentiva 6.7.1\n"
+"Project-Id-Version: MHM Rentiva 6.8.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mhm-rentiva\n"
 "POT-Creation-Date: 2026-11-24T18:36:41+00:00\n"
 "PO-Revision-Date: 2026-11-11 15:00+0000\n"
@@ -55,7 +55,7 @@ msgstr "https://wpalemi.com/"
 #, php-format
 msgid "MHM Rentiva plugin requires PHP 8.2 or higher. Your version: %s"
 msgstr ""
-"MHM Rentiva eklentisi PHP 8.2 veya üstü gerektiriyor. Mevcut sürümünüz: %s"
+"MHM Rentiva eklentisi PHP 8.2 veya daha yüksek sürüm gerektirir. Sizin sürümünüz: %s"
 
 #: mhm-rentiva.php:127
 msgid ""
@@ -89,7 +89,7 @@ msgstr "Veritabanı kurulumu başarısız"
 
 #: mhm-rentiva.php:578
 msgid "MHM Rentiva plugin requires PHP 8.2 or higher."
-msgstr "MHM Rentiva eklentisi PHP 8.2 veya üstü sürüm gerektirir."
+msgstr "MHM Rentiva eklentisi PHP 8.2 veya daha yüksek sürüm gerektirir."
 
 #. translators: %s: Plugin name.
 #: mhm-rentiva.php:587
@@ -237,8 +237,8 @@ msgstr "Test edildi:"
 
 #: src/Admin/About/Tabs/GeneralTab.php:187
 #: src/Admin/About/Tabs/GeneralTab.php:299
-msgid "WP 7.0, PHP 8.2"
-msgstr "WP 7.0, PHP 8.2"
+msgid "WP 7.2, PHP 8.5"
+msgstr "WP 7.2, PHP 8.5"
 
 #: src/Admin/About/Tabs/GeneralTab.php:193
 #: src-react/admin/about/components/GeneralTab.jsx:9
@@ -18272,8 +18272,8 @@ msgstr ""
 "Her dağıtım otomatik PHPUnit kapsamı ve statik analiz kapılarıyla yayımlanır."
 
 #: src-react/admin/about/components/SupportTab.jsx:50
-msgid "Tested with: WP 7.0, PHP 8.2"
-msgstr "Test edildi: WP 7.0, PHP 8.2"
+msgid "Tested with: WP 7.2, PHP 8.5"
+msgstr "Test edildi: WP 7.2, PHP 8.5"
 
 #: src-react/admin/contact-messages/components/ContactBulkBar.jsx:13
 #: src-react/admin/contact-messages/ContactMessageDetail.jsx:207

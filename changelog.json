@@ -1,5 +1,38 @@
 [
   {
+    "version": "6.8.0",
+    "date": "2026-12-27",
+    "type": "minor",
+    "title": "Refunds that stay with their booking, date rules checked by the server and sample vehicles from theme packages",
+    "summary": "6.8.0 fixes the cancellation of one of several bookings paid in the same order: the other bookings and their money are no longer touched. The same-day and advance booking rules are now checked by the server on every customer path, the booking form offers half hours, and a theme package can add sample vehicles that visitors see but cannot rent. No database step runs when you update from 6.7.x. MHM Rentiva Pro needs no update: Pro 6.9.0 works with this release.",
+    "changes": [
+      "Fixed: cancelling one of several bookings paid in the same order no longer refunds the whole order or cancels the other bookings. The cancelled booking waits for a refund review; refund its own order line on the WooCommerce order screen.",
+      "Fixed: a refund made on one line of a shared order is recorded on the booking of that line. A refund entered only as an amount, without a line, is written to no booking and puts the order's bookings up for refund review.",
+      "Fixed: My Account, e-mails and the booking screens show what was paid and refunded for that booking, not for the whole order it shares.",
+      "Changed: \"no same-day pickup\" and \"at most N days ahead\" are now applied by the server too, not only by the calendar: the booking form, the price, the availability answers (REST included), the search and a rental waiting in the cart. A booking entered by staff on the booking screen is not limited.",
+      "Fixed: the classic checkout page says why a rental in the cart was refused.",
+      "Fixed: the booking form lists half hours, so a 10:30 pickup chosen on the vehicle page is no longer lost.",
+      "Fixed: a vehicle page opened without dates starts on dates the vehicle is free.",
+      "Fixed: a booking form opened with a pickup date that cannot be booked says why and starts empty, instead of showing one date in the fields and another in the summary.",
+      "Fixed: a search on dates that cannot be booked says why; its vehicles show their daily price, without a total or a booking link for those dates.",
+      "Fixed: the return date may lie past the advance booking limit; the booking form no longer shortens such a rental.",
+      "Added: a theme package can add sample vehicles. Visitors see them, marked as samples, but cannot rent them; a site manager can still make a test booking. The vehicle list marks them, and \"Delete sample vehicles\" in the setup wizard removes the untouched ones and keeps what you changed, booked or use elsewhere.",
+      "Added: a theme can bring its own steps to the setup wizard. On narrow screens the wizard shows the current step as \"Step 2 of 5\".",
+      "Changed: the setup wizard waits on its first step until every check marked Required passes; you can still skip the wizard.",
+      "Fixed: after activation, the redirect to the setup wizard no longer swallows a form that is being sent.",
+      "Changed: the vehicle list shows a vehicle's state (Draft, Pending) beside its name.",
+      "Fixed: the address of a vehicle that does not exist or is not published answers \"not found\" (404) instead of an empty page.",
+      "Fixed: the booking page has a main heading in themes that print none.",
+      "Fixed: the featured vehicles slider fits its cards to its own width, not the screen's; the number of columns you set is the most it shows.",
+      "Fixed: the reviews slider no longer shows a scrollbar or runs past the page edge on phones.",
+      "Fixed: in block themes, My Account is at least 1000 px wide where the screen allows, and the vehicle photo fills the cart card on phones.",
+      "Changed: a daily price and its tax note read on one line on vehicle cards.",
+      "Fixed: a very long customer name no longer stretches its row in the bookings list.",
+      "Fixed: the e-mail footer text keeps its line breaks when all settings are saved at once, for example by the setup wizard.",
+      "Developers: new filter mhmrentiva_setup_steps and actions mhmrentiva_setup_finished and mhmrentiva_setup_skipped; classes SampleVehicles and SampleGate for theme packages; REST route mhm-rentiva/v1/sample-vehicles (GET, DELETE) for administrators. The availability routes answer pickup_date_refused (400) for a date the booking rules refuse, and /availability now refuses a pickup in the past (past_pickup)."
+    ]
+  },
+  {
     "version": "6.7.1",
     "date": "2026-12-24",
     "type": "patch",
@@ -100,7 +133,7 @@
     "changes": [
       "Added: Settings > Booking Management > Business details and booking records: legal name, address (several lines), tax number, registry number, phone, e-mail and an incident contact, which the booking documents name; a document retention period in years (0-10, default 0 = off); a country profile selector that appears only when an add-on registers a profile. All empty or off by default.",
       "Added: an optional prepayment notice on the checkout page, above the button that places the order, as text or as a box the customer must tick. It also shows on the pay-for-order page of a booking paid later, not when paying the remainder. Each display is recorded on the booking (page, text version, amount, currency, mode, consent, and whether the page really showed it).",
-      "Added: with the rental agreement on, the text the customer accepts at checkout is sealed on the booking as a document (business, renter, vehicle, dates and places, services, totals, deposit note, cancellation terms) with a fingerprint. A Documents box on the booking screen lists every record; staff give the renter a copy by e-mail (\"Give copy\") or on paper (\"Print\", \"Mark as handed over\"). When the vehicle, dates or total change after acceptance, the copy carries an addendum. New e-mail template: Rental Agreement Copy (Customer).",
+      "Added: with the rental agreement on, the text the customer accepts on the booking form is sealed on the booking as a document (business, renter, vehicle, dates and places, services, totals, deposit note, cancellation terms) with a fingerprint. A Documents box on the booking screen lists every record; staff give the renter a copy by e-mail (\"Give copy\") or on paper (\"Print\", \"Mark as handed over\"). When the vehicle, dates or total change after acceptance, the copy carries an addendum. New e-mail template: Rental Agreement Copy (Customer).",
       "Added: vehicle pickup and return records from the booking screen's Handover and return box: time and place, odometer, fuel or charge level, damage and faults already on the vehicle, equipment checked against the vehicle's list, drivers (name and licence seen), staff and a note; on return, new damage, contactless return and items left in the vehicle. Issued by e-mail and/or printed; a correction opens a new version. Two new e-mail templates: Vehicle Handover Record (Customer) and Vehicle Return Record (Customer).",
       "Added: retention lock. While the retention period you set runs, a booking with a delivered document, or paid and confirmed, in progress or completed, cannot be trashed, deleted or anonymised; a personal data erasure request reports it as kept, bulk actions skip it, and the daily e-mail log clean-up keeps its e-mails. An administrator can lift the lock with a reason, which is recorded. Removing the plugin with its data leaves locked bookings and their records.",
       "Added: documents for a vehicle that belongs to a vendor (MHM Rentiva Pro) name the site as the intermediary platform and list the vehicle owner.",

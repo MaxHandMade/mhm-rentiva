@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Rentiva 6.7.1\n"
+"Project-Id-Version: MHM Rentiva 6.8.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mhm-rentiva\n"
 "POT-Creation-Date: 2026-11-24T18:36:41+00:00\n"
 "PO-Revision-Date: 2026-11-21 00:47+0000\n"
@@ -178,8 +178,8 @@ msgid "Tested:"
 msgstr "Testé :"
 
 #: src/Admin/About/Tabs/GeneralTab.php:187 src/Admin/About/Tabs/GeneralTab.php:299
-msgid "WP 7.0, PHP 8.2"
-msgstr "WP 7.0, PHP 8.2"
+msgid "WP 7.2, PHP 8.5"
+msgstr "WP 7.2, PHP 8.5"
 
 #: src/Admin/About/Tabs/GeneralTab.php:193 src-react/admin/about/components/GeneralTab.jsx:9
 msgid "Statistics"
@@ -15490,8 +15490,8 @@ msgid "Every release ships with automated PHPUnit coverage and static analysis g
 msgstr "Chaque version est livrée avec des tests PHPUnit automatisés et des contrôles d’analyse statique."
 
 #: src-react/admin/about/components/SupportTab.jsx:50
-msgid "Tested with: WP 7.0, PHP 8.2"
-msgstr "Testé avec : WP 7.0, PHP 8.2"
+msgid "Tested with: WP 7.2, PHP 8.5"
+msgstr "Testé avec : WP 7.2, PHP 8.5"
 
 #: src-react/admin/contact-messages/components/ContactBulkBar.jsx:13 src-react/admin/contact-messages/ContactMessageDetail.jsx:207 src-react/admin/contact-messages/ContactMessageDetail.jsx:242
 msgid "Delete permanently"

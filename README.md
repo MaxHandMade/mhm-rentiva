@@ -14,7 +14,7 @@
   <img src=".wordpress-org/banner-1544x500.png" alt="MHM Rentiva — Car Rental Booking for WordPress" width="800">
 </p>
 
-![Version](https://img.shields.io/badge/version-6.7.1-blue.svg)
+![Version](https://img.shields.io/badge/version-6.8.0-blue.svg)
 ![WordPress](https://img.shields.io/badge/WordPress-7.0%2B-blue.svg)
 ![PHP](https://img.shields.io/badge/PHP-8.2%2B-purple.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0%2B-green.svg)
@@ -188,7 +188,7 @@ Guide: [English](https://maxhandmade.github.io/mhm-rentiva-docs/docs/features-us
 All of it is off until you turn it on, under `MHM Rentiva > Settings > Booking Management`. Meeting your legal obligations remains your business's responsibility.
 
 - **Business details** that the booking documents name
-- **Rental agreement**: the text the customer accepts at checkout is sealed on the booking with a fingerprint
+- **Rental agreement**: the text the customer accepts on the booking form is sealed on the booking with a fingerprint
 - **Prepayment notice** at checkout, as text or as a box the customer must tick
 - **Pickup and return records**: time and place, odometer, fuel or charge level, damage, equipment and drivers
 - **Retention period**: while it runs, a booking with documents cannot be deleted or anonymised
@@ -698,7 +698,7 @@ The availability endpoints are limited per IP by `RateLimiter` — 60 requests p
 
 None of these needs a login. The two availability routes require a valid `X-WP-Nonce`; `blocked-dates` needs none.
 
-The remaining routes under this namespace back the admin screens (dashboard, pricing calendar, customers, contact messages, shortcode pages, about) and require an administrator-level capability (`manage_options`; customers: `edit_users` / `delete_users`). MHM Rentiva Pro adds its own routes (locations, vendor and customer-account features).
+The remaining routes under this namespace back the admin screens (dashboard, pricing calendar, sample vehicles, customers, contact messages, shortcode pages, about) and require an administrator-level capability (`manage_options`; customers: `edit_users` / `delete_users`). MHM Rentiva Pro adds its own routes (locations, vendor and customer-account features).
 
 ---
 
