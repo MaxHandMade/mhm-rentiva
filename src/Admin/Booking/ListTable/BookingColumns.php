@@ -608,7 +608,7 @@ final class BookingColumns {
 				// owes reads "Partially paid"; the current key wins over the legacy
 				// one (the old order here read the legacy key first).
 				$status    = \MHMRentiva\Admin\Booking\Core\PaymentView::status( $post_id );
-				$amount    = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $post_id )->paid();
+				$amount    = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $post_id )->ownPaid();
 				$currency  = (string) ( get_post_meta( $post_id, '_mhmrentiva_booking_payment_currency', true ) ?: get_post_meta( $post_id, '_mhmrentiva_payment_currency', true ) );
 				$gateway   = (string) ( get_post_meta( $post_id, '_mhmrentiva_booking_payment_gateway', true ) ?: get_post_meta( $post_id, '_mhmrentiva_payment_gateway', true ) );
 				$receiptId = (int) ( get_post_meta( $post_id, '_mhmrentiva_booking_offline_receipt_id', true ) ?: get_post_meta( $post_id, '_mhmrentiva_offline_receipt_id', true ) );

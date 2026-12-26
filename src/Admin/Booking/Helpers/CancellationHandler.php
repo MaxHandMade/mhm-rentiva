@@ -1347,9 +1347,9 @@ final class CancellationHandler {
 			}
 
 			// Before pending, for the same reason as the currency guard above:
-			// a booking whose remainder is collected online, found in an order
-			// with other items, is parked for a human (needs_review is reachable
-			// from the empty status only) and nothing is refunded. The
+			// a booking paid in an order with other items is parked for a human
+			// (needs_review is reachable from the empty status only) and nothing
+			// is refunded. The
 			// cancellation itself has committed already.
 			$unattributable = \MHMRentiva\Admin\Payment\Refunds\Service::refuseUnattributable( $booking_id, $surface );
 			if ( null !== $unattributable ) {

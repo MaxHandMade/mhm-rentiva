@@ -7021,26 +7021,46 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return;
 		}
 
-		// Payment-history scope (PaymentView): the refund's meta writes below
-		// run inside it; the body is its own method so every early return
-		// still closes the scope.
-		$scope = PaymentView::begin($booking_id);
-		try {
-			self::apply_order_refund_to_booking($refund_id, $args, $order, $order_id, $booking_id);
-		} finally {
-			PaymentView::end($scope);
+		// A refund made line by line on an order that holds more than one
+		// booking or product belongs to the bookings whose lines it names, not
+		// to the one booking the order happens to name; a line of another
+		// product belongs to none. null: the refund as before, the order's.
+		$targets = array( $booking_id => null );
+		if ($order instanceof \WC_Order && PaymentState::orderCarriesOtherItems($order, $booking_id)) {
+			$refund = wc_get_order($refund_id);
+			$shares = $refund instanceof \WC_Order_Refund ? PaymentState::refundByBooking($order, $refund) : array();
+			if (array() !== $shares) {
+				unset($shares[0]);
+				$targets = $shares;
+			}
+		}
+
+		foreach ($targets as $target_id => $share) {
+			// Payment-history scope (PaymentView): the refund's meta writes below
+			// run inside it; the body is its own method so every early return
+			// still closes the scope.
+			$scope = PaymentView::begin($target_id);
+			try {
+				self::apply_order_refund_to_booking($refund_id, $args, $order, $order_id, $target_id, $share);
+			} finally {
+				PaymentView::end($scope);
+			}
 		}
 	}
 
 	/**
-	 * The booking half of handle_order_refunded(), unchanged, inside the
-	 * caller's payment scope.
+	 * The booking half of handle_order_refunded(), inside the caller's payment
+	 * scope.
 	 *
 	 * @param array<string, mixed> $args
 	 * @param \WC_Order            $order
 	 * @param int|string           $order_id
+	 * @param int|null             $share    What this refund gave back on this
+	 *                                       booking's own lines (minor units) when
+	 *                                       the order is shared; null: the order is
+	 *                                       read as a whole.
 	 */
-	private static function apply_order_refund_to_booking(int $refund_id, array $args, $order, $order_id, int $booking_id): void
+	private static function apply_order_refund_to_booking(int $refund_id, array $args, $order, $order_id, int $booking_id, ?int $share = null): void
 	{
 		$currency = $order->get_currency();
 
@@ -7057,7 +7077,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// no matter which order fired the hook or how many times.
 		$state = PaymentState::forBooking($booking_id);
 
-		if (in_array($order_id, $state->orders(), true)) {
+		if (null !== $share && in_array($order_id, $state->orders(), true)) {
+			$recorded_refunded = $state->ownRefunded();
+			$fully_refunded    = $state->ownPaid() > 0 && $state->ownRefunded() >= $state->ownPaid();
+		} elseif (in_array($order_id, $state->orders(), true)) {
 			$recorded_refunded = $state->refunded();
 			$fully_refunded    = $state->isFullyRefunded();
 		} else {
@@ -7210,7 +7233,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					throw new \RuntimeException( 'Refund order object unavailable for amount calculation' );
 				}
 
-				$this_refund_amount_kurus = Money::toMinor( (float) $refund->get_amount() );
+				$this_refund_amount_kurus = $share ?? Money::toMinor( (float) $refund->get_amount() );
 
 				\MHMRentiva\Admin\Emails\Notifications\RefundNotifications::notify(
 					$booking_id,

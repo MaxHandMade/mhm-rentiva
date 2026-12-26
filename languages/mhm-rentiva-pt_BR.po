@@ -18632,3 +18632,9 @@ msgstr "Este é um veículo de exemplo e não pode ser alugado."
 #: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:58
 msgid "The bookings of <name/> could not be checked, so it cannot be deleted now. Try again later."
 msgstr "Não foi possível verificar as reservas de <name/>, por isso o veículo não pode ser excluído agora. Tente novamente mais tarde."
+
+#. translators: %s: the amount of this booking's own order line.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:236
+#, php-format
+msgid "This booking is cancelled, but its order also holds other items. Refund only the line of this booking (%s) from the WooCommerce order screen, then close this review below once the money has actually moved."
+msgstr "Esta reserva está cancelada, mas o pedido dela também contém outros itens. Reembolse somente a linha desta reserva (%s) na tela do pedido do WooCommerce e, quando o dinheiro tiver sido realmente transferido, encerre esta revisão abaixo."

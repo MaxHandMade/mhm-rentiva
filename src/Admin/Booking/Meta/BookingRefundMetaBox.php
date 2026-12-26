@@ -93,7 +93,7 @@ final class BookingRefundMetaBox {
 		$currency  = $state->currency() ?: (string) \MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_currency', 'USD' );
 
 		if ( $remaining <= 0 ) {
-			if ( $state->refundableAuto() > 0 ) {
+			if ( $state->ownRefundable() > 0 ) {
 				// This booking's money is genuinely refundable; "no refundable
 				// payment found" would be false. With the button above the
 				// fact is enough; without it (a paid booking not cancelled yet)
@@ -224,7 +224,21 @@ final class BookingRefundMetaBox {
 		// moves money instead of offering one that cannot. No new refund
 		// path is invented here -- WooCommerce's own order screen already
 		// does this, and remains how the money actually moves.
-		if ( \MHMRentiva\Admin\Booking\Core\Status::CANCELLED === \MHMRentiva\Admin\Booking\Core\Status::get( $booking_id ) ) {
+		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id );
+		if ( \MHMRentiva\Admin\Booking\Core\Status::CANCELLED === \MHMRentiva\Admin\Booking\Core\Status::get( $booking_id ) && $state->sharesAnOrder() ) {
+			// The order holds someone else's money too: name this booking's
+			// line and its amount, never "its paid order". Once that is back
+			// there is only the review left to close.
+			if ( $state->ownRefundable() > 0 ) {
+				echo '<p class="description">' . esc_html(
+					sprintf(
+						/* translators: %s: the amount of this booking's own order line. */
+						__( 'This booking is cancelled, but its order also holds other items. Refund only the line of this booking (%s) from the WooCommerce order screen, then close this review below once the money has actually moved.', 'mhm-rentiva' ),
+						number_format_i18n( (float) Money::toMajor( $state->ownRefundable() ), Money::decimals() ) . ' ' . strtoupper( $state->currency() )
+					)
+				) . '</p>';
+			}
+		} elseif ( \MHMRentiva\Admin\Booking\Core\Status::CANCELLED === \MHMRentiva\Admin\Booking\Core\Status::get( $booking_id ) ) {
 			echo '<p class="description">' . esc_html__( 'This booking is already cancelled. Refund its paid order from the WooCommerce order screen, then close this review below once the money has actually moved.', 'mhm-rentiva' ) . '</p>';
 		} else {
 			echo '<p><button type="button" class="button button-primary" id="review-cancel-and-refund" data-booking-id="' . esc_attr( (string) $booking_id ) . '">'

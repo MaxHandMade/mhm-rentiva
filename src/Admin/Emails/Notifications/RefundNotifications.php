@@ -296,7 +296,7 @@ final class RefundNotifications {
 				'status'   => (string) get_post_meta( $booking_id, '_mhmrentiva_status', true ),
 				'payment'  => array(
 					'status'   => $newPayStatus,
-					'amount'   => \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id )->paid(),
+					'amount'   => \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id )->ownPaid(),
 					'currency' => (string) get_post_meta( $booking_id, '_mhmrentiva_payment_currency', true )
 						?: \MHMRentiva\Admin\Core\CurrencyHelper::get_currency_code(),
 				),

@@ -22646,3 +22646,9 @@ msgstr "Bu örnek araçtır, kiralanamaz."
 #: src-react/admin/sample-vehicles/SampleVehiclesPage.jsx:58
 msgid "The bookings of <name/> could not be checked, so it cannot be deleted now. Try again later."
 msgstr "<name/> aracının rezervasyonları denetlenemedi, bu yüzden araç şimdi silinemez. Daha sonra yeniden deneyin."
+
+#. translators: %s: the amount of this booking's own order line.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:236
+#, php-format
+msgid "This booking is cancelled, but its order also holds other items. Refund only the line of this booking (%s) from the WooCommerce order screen, then close this review below once the money has actually moved."
+msgstr "Bu rezervasyon iptal edildi, ancak siparişinde başka kalemler de var. WooCommerce sipariş ekranından yalnız bu rezervasyonun satırını (%s) iade edin; para gerçekten gönderildikten sonra bu incelemeyi aşağıdan kapatın."

@@ -67,6 +67,9 @@ final class PaymentState {
 		private readonly int    $wc_paid_tax = 0,
 		private readonly bool   $unattributable = false,
 		private readonly int    $wc_retained = 0,
+		private readonly bool   $shared = false,
+		private readonly int    $own_wc_paid = 0,
+		private readonly int    $own_wc_refunded = 0,
 	) {
 	}
 
@@ -109,6 +112,9 @@ final class PaymentState {
 		$order_ids = self::resolvePaidOrders($booking_id, $online, $candidates);
 
 		$unattributable = false;
+		$shared         = false;
+		$own_paid       = 0;
+		$own_refunded   = 0;
 
 		$paid       = 0;
 		$paid_tax   = 0;
@@ -134,6 +140,14 @@ final class PaymentState {
 
 			$paid     += $order_total;
 			$refunded += $order_refunded;
+
+			$share = null;
+			if (self::orderIsShared($order, $booking_id, $online)) {
+				$shared = true;
+				$share  = self::shareOfOrder($order, $booking_id);
+			}
+			$own_paid     += $share['paid'] ?? $order_total;
+			$own_refunded += $share['refunded'] ?? $order_refunded;
 			// get_remaining_refund_amount() returns a MAJOR-unit string.
 			$refundable += Money::toMinor($order->get_remaining_refund_amount());
 
@@ -178,7 +192,10 @@ final class PaymentState {
 			$mixed,
 			$paid_tax,
 			$unattributable,
-			$retained
+			$retained,
+			$shared,
+			$own_paid,
+			$own_refunded
 		);
 	}
 
@@ -687,6 +704,126 @@ final class PaymentState {
 	}
 
 	/**
+	 * Is this order's money shared between this booking and something else?
+	 *
+	 * The question orderCarriesOtherItems() asks, except for an old order with
+	 * no booking id anywhere on it: a booking collected at pickup reaches an
+	 * order only through its own pointers and its remaining-payment orders, so
+	 * a single line there is this booking's.
+	 */
+	private static function orderIsShared(\WC_Order $order, int $booking_id, bool $online): bool
+	{
+		if (! self::orderCarriesOtherItems($order, $booking_id)) {
+			return false;
+		}
+
+		return $online
+			|| count($order->get_items()) > 1
+			|| (int) $order->get_meta('_mhmrentiva_booking_id', true) > 0
+			|| array() !== self::bookingLineIds($order, $booking_id, false);
+	}
+
+	/**
+	 * The ids of the order lines that carry a booking id: this booking's, or
+	 * any other booking's.
+	 *
+	 * @return int[]
+	 */
+	private static function bookingLineIds(\WC_Order $order, int $booking_id, bool $own = true): array
+	{
+		$ids = array();
+		foreach ($order->get_items() as $item) {
+			$id = (int) $item->get_meta('_mhmrentiva_booking_id', true);
+			if ($id > 0 && $own === ( $id === $booking_id )) {
+				$ids[] = (int) $item->get_id();
+			}
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * This booking's part of a shared order, in minor units, with its tax: what
+	 * its own lines were charged and what was given back on them.
+	 *
+	 * A refund of an amount alone names no line, so it is nobody's share --
+	 * until the order is refunded in full, when every share is back. An order
+	 * in which this booking has no line of its own has no share to read: null,
+	 * and the caller keeps the order's figures.
+	 *
+	 * @return array{paid: int, refunded: int}|null
+	 */
+	private static function shareOfOrder(\WC_Order $order, int $booking_id): ?array
+	{
+		$line_ids = self::bookingLineIds($order, $booking_id);
+		if (array() === $line_ids) {
+			return null;
+		}
+
+		$paid = 0;
+		foreach ($order->get_items() as $item) {
+			if ($item instanceof \WC_Order_Item_Product && in_array( (int) $item->get_id(), $line_ids, true)) {
+				$paid += Money::toMinor( (float) $item->get_total() + (float) $item->get_total_tax());
+			}
+		}
+
+		if (Money::toMinor($order->get_remaining_refund_amount()) <= 0) {
+			return array(
+				'paid'     => $paid,
+				'refunded' => $paid,
+			);
+		}
+
+		$refunded = 0;
+		foreach ($order->get_refunds() as $refund) {
+			$refunded += self::refundByBooking($order, $refund)[ $booking_id ] ?? 0;
+		}
+
+		return array(
+			'paid'     => $paid,
+			'refunded' => min($paid, $refunded),
+		);
+	}
+
+	/**
+	 * What this booking was charged in one of its orders, in minor units: the
+	 * order's total, or its own lines when the order is shared.
+	 */
+	public static function ownTotalOf(\WC_Order $order, int $booking_id): int
+	{
+		$online = RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id);
+		$share  = self::orderIsShared($order, $booking_id, $online) ? self::shareOfOrder($order, $booking_id) : null;
+
+		return $share['paid'] ?? Money::toMinor($order->get_total());
+	}
+
+	/**
+	 * What one refund gave back on each booking's lines, in minor units with
+	 * tax: booking id => amount. Lines of other products are under 0. Empty for
+	 * a refund of an amount alone, which names no line.
+	 *
+	 * @return array<int, int>
+	 */
+	public static function refundByBooking(\WC_Order $order, \WC_Order_Refund $refund): array
+	{
+		$items  = $order->get_items();
+		$shares = array();
+
+		foreach ($refund->get_items() as $line) {
+			if (! $line instanceof \WC_Order_Item_Product) {
+				continue;
+			}
+			// WooCommerce writes the refunded line's own id on the refund line.
+			$item = $items[ (int) $line->get_meta('_refunded_item_id', true) ] ?? null;
+			$id   = null !== $item ? (int) $item->get_meta('_mhmrentiva_booking_id', true) : 0;
+
+			$shares[ $id ] = ( $shares[ $id ] ?? 0 ) + abs(Money::toMinor( (float) $line->get_total() + (float) $line->get_total_tax()));
+		}
+
+		return $shares;
+	}
+
+	/**
 	 * Money taken outside WooCommerce, both directions, behind one gate.
 	 *
 	 * Both legs share a single predicate on purpose. They used to differ:
@@ -817,12 +954,55 @@ final class PaymentState {
 	 * automatic money path (refund, remaining-payment order, expiry) may act
 	 * on it; a human settles it.
 	 *
-	 * Always false for a booking collected at pickup, whose shared orders keep
-	 * their long-standing handling.
+	 * Always false for a booking collected at pickup: its remaining-payment
+	 * link is built from the booking's own amounts and stays available in a
+	 * shared order. What a refund has to ask is sharesAnOrder().
 	 */
 	public function isUnattributable(): bool
 	{
 		return $this->unattributable;
+	}
+
+	/**
+	 * True when one of this booking's paid orders also holds the money of
+	 * another booking or another product, whichever way its remainder is
+	 * collected. refundable() is then the whole order's, so no automatic
+	 * refund may act on it (Refunds\Service::refuseUnattributable()).
+	 */
+	public function sharesAnOrder(): bool
+	{
+		return $this->shared;
+	}
+
+	/**
+	 * What was paid for this booking: paid(), except that a shared order
+	 * counts with this booking's own lines only. The figure to show someone --
+	 * paid() would show the other booking's money as this one's.
+	 *
+	 * Zeroed when isMixedCurrency(), for the same reason as paid().
+	 */
+	public function ownPaid(): int
+	{
+		return $this->mixed_currency ? 0 : $this->own_wc_paid + $this->offline_paid;
+	}
+
+	/**
+	 * What was given back for this booking, read as ownPaid() is.
+	 */
+	public function ownRefunded(): int
+	{
+		return $this->mixed_currency ? 0 : $this->own_wc_refunded + $this->offline_refunded;
+	}
+
+	/**
+	 * What is still owed back for this booking if it is cancelled: its own
+	 * share, where refundable() is what its orders can still give back.
+	 */
+	public function ownRefundable(): int
+	{
+		return $this->shared
+			? min($this->refundable(), max(0, $this->ownPaid() - $this->ownRefunded()))
+			: $this->refundable();
 	}
 
 	/**

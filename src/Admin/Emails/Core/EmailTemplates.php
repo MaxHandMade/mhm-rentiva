@@ -390,7 +390,7 @@ final class EmailTemplates {
 				'display_id' => mhmrentiva_get_display_id( (int) $booking_id ),
 				'payment'    => array(
 					'status'   => (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true),
-					'amount'   => $paymentState->paid(),
+					'amount'   => $paymentState->ownPaid(),
 					// Falls back to the STORE's currency, not a fixed 'TRY': a
 					// booking that never stored one is a booking priced in
 					// whatever this shop sells in.

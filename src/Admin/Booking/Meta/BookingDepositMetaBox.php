@@ -185,7 +185,11 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 			return false;
 		}
 
-		return PaymentState::forBooking( $booking_id )->refundable() > 0;
+		// An order shared with other items is refunded by hand, line by line
+		// (Refunds\Service::refuseUnattributable()): no button that only refuses.
+		$state = PaymentState::forBooking( $booking_id );
+
+		return $state->refundable() > 0 && ! $state->sharesAnOrder();
 	}
 
 	public static function render_deposit_management( \WP_Post $post ): void {
