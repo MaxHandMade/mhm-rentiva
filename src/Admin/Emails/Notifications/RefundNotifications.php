@@ -99,7 +99,9 @@ final class RefundNotifications {
 	 * itself (WC_Order_Refund::get_refunded_payment()); every other refund on
 	 * the booking's orders was money to hand over. A booking with no order
 	 * (offline channel) has nothing but hand refunds. Of an order shared with
-	 * another booking, only what went back on this booking's lines.
+	 * another booking, a refund that names its lines counts with this
+	 * booking's lines only; one that names none counts in full, as nobody can
+	 * tell whose it was.
 	 */
 	private static function hand_refunded_kurus( \MHMRentiva\Admin\Payment\Core\PaymentState $state, int $booking_id ): int {
 		$orders = $state->orders();
@@ -117,13 +119,16 @@ final class RefundNotifications {
 				continue;
 			}
 
-			$shared = \MHMRentiva\Admin\Payment\Core\PaymentState::orderCarriesOtherItems( $order, $booking_id );
+			$part    = $state->ownByOrder()[ $order_id ] ?? array();
+			$by_line = ( $part['shared'] ?? false ) && ( $part['known'] ?? false );
 			foreach ( $order->get_refunds() as $refund ) {
-				if ( ! $refund->get_refunded_payment() ) {
-					$total += $shared
-						? ( \MHMRentiva\Admin\Payment\Core\PaymentState::refundByBooking( $order, $refund )[ $booking_id ] ?? 0 )
-						: \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) $refund->get_amount() );
+				if ( $refund->get_refunded_payment() ) {
+					continue;
 				}
+				$shares = $by_line ? \MHMRentiva\Admin\Payment\Core\PaymentState::refundByBooking( $order, $refund ) : array();
+				$total += array() === $shares
+					? \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) $refund->get_amount() )
+					: ( $shares[ $booking_id ] ?? 0 );
 			}
 		}
 

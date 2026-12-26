@@ -545,6 +545,41 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		);
 	}
 
+	/**
+	 * Refunds that cannot be read by line still tell the customer the transfer
+	 * was made: the whole order given back by an earlier version, waiting to
+	 * be handed over when the site updates, and an order from before any
+	 * booking id was written on it.
+	 */
+	public function test_a_transfer_that_names_no_line_is_still_announced(): void
+	{
+		$whole = $this->booking('40');
+		$order = $this->paid_order(array( array( $whole, '40' ), array( $this->booking('60'), '60' ) ));
+		wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '100' ));
+
+		$old       = $this->booking('70');
+		$old_order = $this->paid_order(array( array( $old, '70' ) ), false, false);
+		wc_create_refund(array(
+			'order_id'   => $old_order->get_id(),
+			'amount'     => '70',
+			'line_items' => array( (int) array_key_first($old_order->get_items()) => array( 'qty' => 1, 'refund_total' => '70', 'refund_tax' => array() ) ),
+		));
+
+		$sent = array();
+		$read = static function ($key, $to, $ok, $subject, $context) use (&$sent): void {
+			$sent[ $context['booking']['id'] ] = $context['amount'];
+		};
+		add_action('mhmrentiva_email_sent', $read, 10, 5);
+		foreach (array( $whole, $old ) as $booking_id) {
+			update_post_meta($booking_id, '_mhmrentiva_contact_email', 'elif@example.test');
+			RefundNotifications::notify_transferred($booking_id, 'EFT-2');
+		}
+		remove_action('mhmrentiva_email_sent', $read, 10);
+
+		$price = static fn (float $amount): string => \MHMRentiva\Admin\Core\CurrencyHelper::format_price($amount, \MHMRentiva\Admin\Core\CurrencyHelper::get_price_decimals(), $order->get_currency());
+		$this->assertSame(array( $whole => $price(100.0), $old => $price(70.0) ), $sent);
+	}
+
 	public function test_a_refund_naming_no_line_is_recorded_on_no_booking(): void
 	{
 		$first  = $this->booking('40');
