@@ -225,10 +225,11 @@ final class RvsCardView {
 	/**
 	 * The search context: the given keys, else the request's whitelisted query vars.
 	 *
-	 * Dates that cannot be booked (the pickup has passed, or the return is not
-	 * after it) come back empty: a card on them is the undated card, with the
-	 * daily price and a link that carries no dates. The search says beside the
-	 * list what is wrong with the dates (SearchResults::date_problem()).
+	 * Dates that cannot be booked (the pickup has passed or is not offered, or
+	 * the return is not after it) come back empty: a card on them is the
+	 * undated card, with the daily price and a link that carries no dates. The
+	 * search says beside the list what is wrong with the dates
+	 * (SearchResults::date_problem()).
 	 *
 	 * @param array<string, string> $dates
 	 * @return array<string, string>

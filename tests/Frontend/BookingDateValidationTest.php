@@ -7,6 +7,7 @@ namespace MHMRentiva\Tests\Frontend;
 use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Frontend\Shortcodes\BookingForm;
 use MHMRentiva\Admin\Frontend\Shortcodes\SearchResults;
+use MHMRentiva\Admin\REST\Availability;
 use WP_Ajax_UnitTestCase;
 
 /**
@@ -18,10 +19,17 @@ use WP_Ajax_UnitTestCase;
  *    (booking form submit, price, availability, search), while the operator's
  *    check still takes a past rental: an admin records rentals after the fact.
  * 3. The search names the date problem instead of "no cars are free".
+ * 4. (6.8.0) The two date rules of the settings -- no same-day pickup, at most
+ *    N days ahead -- are asked by the server on the same surfaces, not by the
+ *    date picker alone.
  *
  * @covers \MHMRentiva\Admin\Booking\Helpers\Util::parse_datetimes
  * @covers \MHMRentiva\Admin\Booking\Helpers\Util::check_availability_with_alternatives
+ * @covers \MHMRentiva\Admin\Booking\Helpers\Util::check_availability
  * @covers \MHMRentiva\Admin\Booking\Helpers\Util::pickup_has_passed
+ * @covers \MHMRentiva\Admin\Booking\Helpers\Util::pickup_refusal
+ * @covers \MHMRentiva\Admin\REST\Availability::check
+ * @covers \MHMRentiva\Admin\REST\Availability::check_with_alternatives
  * @covers \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::ajax_booking_form
  * @covers \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::ajax_calculate_price
  * @covers \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::ajax_check_availability
@@ -33,6 +41,9 @@ final class BookingDateValidationTest extends WP_Ajax_UnitTestCase
 	private const ORDER  = 'Return date must be after pickup date.';
 	private const PAST   = 'The pickup time has already passed. Please choose a later date or time.';
 	private const FORMAT = 'Invalid date/time format.';
+
+	private const SAME_DAY = 'Same-day pickup is not available. Please choose a later date.';
+	private const TOO_FAR  = 'Bookings can be made up to 30 days ahead.';
 
 	private int $vehicle_id;
 
@@ -63,6 +74,7 @@ final class BookingDateValidationTest extends WP_Ajax_UnitTestCase
 		if (function_exists('WC') && isset(WC()->cart)) {
 			WC()->cart->empty_cart();
 		}
+		delete_option('mhmrentiva_settings');
 		parent::tearDown();
 	}
 
@@ -210,7 +222,172 @@ final class BookingDateValidationTest extends WP_Ajax_UnitTestCase
 		$this->assertSame('not_searched', SearchResults::empty_state(array(), 4));
 	}
 
+	public function test_the_search_names_a_date_the_rules_refuse(): void
+	{
+		$this->close_same_day_and_limit_to_30();
+
+		foreach (self::refused_pickups() as $case => [$ahead, $time, $message]) {
+			$params = array( 'pickup_date' => $this->day($ahead), 'return_date' => $this->day($ahead + 3), 'pickup_time' => $time );
+
+			$this->assertSame('bad_dates', SearchResults::empty_state($params, 4), $case);
+			$this->assertStringContainsString($message, SearchResults::notice_html($params, array( 'vehicles' => array() ), 'bad_dates', '#'), $case);
+		}
+
+		$params = array( 'pickup_date' => $this->day(30), 'return_date' => $this->day(33), 'pickup_time' => '10:00' );
+		$this->assertNull(SearchResults::empty_state($params, 4), 'The last day of the limit can be booked.');
+	}
+
+	// ------------------------------- the settings' date rules, on the server
+
+	/** @return array<string, array{0: int, 1: string, 2: string}> Days ahead, pickup time, the refusal. */
+	public static function refused_pickups(): array
+	{
+		return array(
+			'today, same-day pickup off' => array( 0, '23:59', self::SAME_DAY ),
+			'past the advance limit'     => array( 31, '10:00', self::TOO_FAR ),
+		);
+	}
+
+	/** @return array<string, array{0: int}> */
+	public static function allowed_pickups(): array
+	{
+		return array(
+			'tomorrow'                  => array( 1 ),
+			'the last day of the limit' => array( 30 ),
+		);
+	}
+
+	/**
+	 * @dataProvider refused_pickups
+	 */
+	public function test_the_booking_form_refuses_a_date_the_rules_refuse(int $ahead, string $time, string $message): void
+	{
+		$this->close_same_day_and_limit_to_30();
+		$response = $this->dispatch('mhmrentiva_booking_form', $this->day($ahead), $this->day($ahead + 3), array( 'pickup_time' => $time ) + $this->customer());
+
+		$this->assertFalse($response['success'], wp_json_encode($response));
+		$this->assertSame($message, $response['data']['message']);
+		$this->assertSame('pickup_date_refused', $response['data']['code'] ?? '');
+	}
+
+	/**
+	 * @dataProvider refused_pickups
+	 */
+	public function test_the_price_is_not_quoted_for_a_date_the_rules_refuse(int $ahead, string $time, string $message): void
+	{
+		$this->close_same_day_and_limit_to_30();
+		$response = $this->dispatch('mhmrentiva_calculate_price', $this->day($ahead), $this->day($ahead + 3), array( 'pickup_time' => $time ));
+
+		$this->assertFalse($response['success'], wp_json_encode($response));
+		$this->assertSame($message, $response['data']['message']);
+	}
+
+	/**
+	 * @dataProvider refused_pickups
+	 */
+	public function test_the_availability_check_refuses_a_date_the_rules_refuse(int $ahead, string $time, string $message): void
+	{
+		$this->close_same_day_and_limit_to_30();
+		$response = $this->dispatch('mhmrentiva_check_availability', $this->day($ahead), $this->day($ahead + 3), array( 'pickup_time' => $time ));
+
+		$this->assertFalse($response['success'], wp_json_encode($response));
+		$this->assertSame('pickup_date_refused', $response['data']['code'] ?? '');
+		$this->assertSame($message, $response['data']['message']);
+		$this->assertArrayNotHasKey('alternatives', $response['data'], 'No other car can be picked up on that date either.');
+	}
+
+	/**
+	 * @dataProvider refused_pickups
+	 */
+	public function test_both_rest_routes_refuse_a_date_the_rules_refuse(int $ahead, string $time, string $message): void
+	{
+		$this->close_same_day_and_limit_to_30();
+
+		foreach (array( 'check', 'check_with_alternatives' ) as $route) {
+			$response = $this->rest($route, $ahead, $time);
+
+			$this->assertSame(400, $response->get_status(), $route);
+			$this->assertSame('pickup_date_refused', $response->get_data()['code'], $route);
+			$this->assertSame($message, $response->get_data()['message'], $route);
+			$this->assertArrayNotHasKey('total_price', $response->get_data(), $route);
+		}
+	}
+
+	/** The plain route called a pickup in the past available and priced it. */
+	public function test_both_rest_routes_refuse_a_pickup_that_has_passed(): void
+	{
+		foreach (array( 'check', 'check_with_alternatives' ) as $route) {
+			$response = $this->rest($route, -1, '10:00');
+
+			$this->assertSame(400, $response->get_status(), $route);
+			$this->assertSame('past_pickup', $response->get_data()['code'], $route);
+		}
+	}
+
+	/**
+	 * @dataProvider allowed_pickups
+	 */
+	public function test_the_dates_the_rules_allow_still_pass(int $ahead): void
+	{
+		$this->close_same_day_and_limit_to_30();
+
+		$this->assertTrue($this->dispatch('mhmrentiva_calculate_price', $this->day($ahead), $this->day($ahead + 3))['success']);
+		$this->assertTrue($this->dispatch('mhmrentiva_check_availability', $this->day($ahead), $this->day($ahead + 3))['success']);
+		$this->assertSame(200, $this->rest('check', $ahead, '10:00')->get_status());
+		$this->assertSame(200, $this->rest('check_with_alternatives', $ahead, '10:00')->get_status());
+	}
+
+	/** A car nobody rents out gets no "try these instead" for a date nobody can book. */
+	public function test_an_inactive_car_offers_no_other_car_on_a_refused_date(): void
+	{
+		$this->close_same_day_and_limit_to_30();
+		update_post_meta($this->vehicle_id, '_mhmrentiva_vehicle_status', 'inactive');
+
+		$result = Util::check_availability_with_alternatives($this->vehicle_id, $this->day(31), '10:00', $this->day(34), '10:00');
+
+		$this->assertSame('pickup_date_refused', $result['code']);
+		$this->assertArrayNotHasKey('alternatives', $result);
+	}
+
+	/** An operator books for today by phone, or a year and a half ahead. */
+	public function test_the_operator_check_does_not_ask_the_date_rules(): void
+	{
+		$this->close_same_day_and_limit_to_30();
+
+		foreach (array( 0, 31, 500 ) as $ahead) {
+			$result = Util::check_availability_for_operator($this->vehicle_id, $this->day($ahead), '23:59', $this->day($ahead + 3), '23:59');
+			$this->assertTrue($result['ok'], $ahead . ': ' . wp_json_encode($result));
+		}
+	}
+
 	// -------------------------------------------------------------- helpers
+
+	private function close_same_day_and_limit_to_30(): void
+	{
+		update_option(
+			'mhmrentiva_settings',
+			array(
+				'mhmrentiva_vehicle_allow_same_day'       => '0',
+				'mhmrentiva_vehicle_advance_booking_days' => '30',
+			)
+		);
+	}
+
+	private function rest(string $callback, int $ahead, string $time): \WP_REST_Response
+	{
+		$request = new \WP_REST_Request('GET', '/mhm-rentiva/v1/availability');
+		$request->set_query_params(
+			array(
+				'vehicle_id'   => $this->vehicle_id,
+				'pickup_date'  => $this->day($ahead),
+				'pickup_time'  => $time,
+				'dropoff_date' => $this->day($ahead + 3),
+				'dropoff_time' => $time,
+			)
+		);
+
+		return Availability::$callback($request);
+	}
 
 	/** A date in the site timezone, $days from today. */
 	private function day(int $days): string

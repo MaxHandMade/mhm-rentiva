@@ -30,6 +30,7 @@ final class RentalScopeTest extends WP_UnitTestCase
 	public function setUp(): void
 	{
 		parent::setUp();
+		$this->lift_the_advance_limit();
 
 		$this->require_woocommerce();
 		$this->product = $this->ensure_booking_product('100');

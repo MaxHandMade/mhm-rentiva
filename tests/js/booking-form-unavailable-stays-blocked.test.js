@@ -143,6 +143,16 @@ describe( 'booking form keeps submit blocked while the vehicle is unavailable', 
 		expect( form.form.find( '[data-rvs-availability]' ).text() ).toContain( 'Too many availability checks' );
 	} );
 
+	test.each( [ 'past_pickup', 'pickup_date_refused' ] )( 'a pickup date nobody can book (%s) locks submit', ( code ) => {
+		const form = setup();
+
+		respondWith( { success: false, data: { ok: false, code, message: 'choose a later date' } } );
+		form.checkAvailability();
+
+		expect( form.submitBtn.prop( 'disabled' ) ).toBe( true );
+		expect( form.form.find( '[data-rvs-availability]' ).text() ).toContain( 'choose a later date' );
+	} );
+
 	test( 'an older availability answer arriving late is ignored', () => {
 		const form = setup();
 		const pending = [];

@@ -1488,7 +1488,7 @@ final class SearchResults extends AbstractShortcode {
 	 */
 	public static function empty_state(array $params, int $total, array $extras = array()): ?string
 	{
-		// Dates that cannot be booked (return before pickup, pickup passed) are
+		// Dates that cannot be booked (return before pickup, a refused pickup) are
 		// the answer whatever the list holds: "no cars are free" or "choose
 		// dates" would send the visitor looking for the wrong problem.
 		if ('' !== self::date_problem($params)) {
@@ -1533,14 +1533,15 @@ final class SearchResults extends AbstractShortcode {
 		$raw = self::raw_window($params);
 
 		// A window that cannot be booked is no window: the list must not call a
-		// car "free" for a pickup that has passed (empty_state() names it).
+		// car "free" for a pickup nobody can book (empty_state() names it).
 		return null === $raw || '' !== self::date_problem($params) ? null : $raw;
 	}
 
 	/**
 	 * Why the searched dates cannot be booked: 'order' (return at or before the
-	 * pickup), 'past' (the pickup has passed) or '' (fine, or not both given --
-	 * a missing or unreadable date is "not searched", not a problem to name).
+	 * pickup), Util::pickup_refusal()'s code (the pickup has passed, or its date
+	 * is one the settings do not offer) or '' (fine, or not both given -- a
+	 * missing or unreadable date is "not searched", not a problem to name).
 	 *
 	 * @param array<string, mixed> $params Search params (logical keys).
 	 */
@@ -1554,7 +1555,7 @@ final class SearchResults extends AbstractShortcode {
 			return 'order';
 		}
 
-		return Util::pickup_has_passed($raw[0]) ? 'past' : '';
+		return (string) ( Util::pickup_refusal($raw[0])['code'] ?? '' );
 	}
 
 	/**
@@ -1866,12 +1867,14 @@ final class SearchResults extends AbstractShortcode {
 			), true);
 		}
 		if ('bad_dates' === $empty_state) {
+			// No window here: the return is not after the pickup.
+			$raw     = self::raw_window($params);
+			$refusal = null === $raw ? null : Util::pickup_refusal($raw[0]);
+
 			return Templates::render('partials/search/rvs-empty', array(
 				'kind'       => 'bad_dates',
 				'change_url' => $change_url,
-				'title'      => 'past' === self::date_problem($params)
-					? Util::past_pickup_message()
-					: __('Return date must be after pickup date.', 'mhm-rentiva'),
+				'title'      => $refusal['message'] ?? __('Return date must be after pickup date.', 'mhm-rentiva'),
 			), true);
 		}
 		if (! in_array($empty_state, self::NOTICE_STATES, true)) {

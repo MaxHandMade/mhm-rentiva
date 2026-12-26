@@ -32,6 +32,7 @@ final class BridgeOverlapMessageTest extends WP_UnitTestCase
 	public function setUp(): void
 	{
 		parent::setUp();
+		$this->lift_the_advance_limit();
 		$this->require_woocommerce();
 		$this->ensure_booking_product();
 		WC()->cart->empty_cart();
@@ -49,7 +50,7 @@ final class BridgeOverlapMessageTest extends WP_UnitTestCase
 		update_post_meta($this->vehicle_id, '_mhmrentiva_vehicle_status', 'active');
 
 		// A confirmed booking holding the vehicle 1-5 November, local noon.
-		$this->confirmed_booking((int) SiteTime::instant('2026-11-01', '12:00'), (int) SiteTime::instant('2026-11-05', '12:00'));
+		$this->confirmed_booking((int) SiteTime::instant('2037-11-01', '12:00'), (int) SiteTime::instant('2037-11-05', '12:00'));
 	}
 
 	public function tearDown(): void
@@ -72,8 +73,8 @@ final class BridgeOverlapMessageTest extends WP_UnitTestCase
 
 		$this->assertSame(1, wc_notice_count('error'), 'Precondition: the overlap is refused.');
 		$message = $this->first_error();
-		$this->assertStringContainsString('02.11.2026', $message);
-		$this->assertStringContainsString('04.11.2026', $message);
+		$this->assertStringContainsString('02.11.2037', $message);
+		$this->assertStringContainsString('04.11.2037', $message);
 	}
 
 	public function test_cart_refusal_message_prints_local_date(): void
@@ -84,8 +85,8 @@ final class BridgeOverlapMessageTest extends WP_UnitTestCase
 
 		$this->assertSame(1, wc_notice_count('error'), 'Precondition: the overlap is refused.');
 		$message = $this->first_error();
-		$this->assertStringContainsString('02.11.2026', $message);
-		$this->assertStringContainsString('04.11.2026', $message);
+		$this->assertStringContainsString('02.11.2037', $message);
+		$this->assertStringContainsString('04.11.2037', $message);
 	}
 
 	private function first_error(): string
@@ -120,9 +121,9 @@ final class BridgeOverlapMessageTest extends WP_UnitTestCase
 	{
 		return array(
 			'vehicle_id'          => $this->vehicle_id,
-			'pickup_date'         => '2026-11-02',
+			'pickup_date'         => '2037-11-02',
 			'pickup_time'         => '01:00',
-			'dropoff_date'        => '2026-11-04',
+			'dropoff_date'        => '2037-11-04',
 			'dropoff_time'        => '01:00',
 			'guests'              => 1,
 			'customer_user_id'    => 0,

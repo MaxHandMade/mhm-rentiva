@@ -121,6 +121,8 @@ final class RentalMoneyParityTest extends WP_UnitTestCase
 		$settings = SettingsSanitizer::sanitize(array( 'current_active_tab' => 'vehicle' ));
 		$settings['mhmrentiva_rental_deposit_type'] = $rate > 0 ? 'percentage' : 'none';
 		$settings['mhmrentiva_rental_deposit_rate'] = $rate;
+		// The carts are on fixed dates years ahead (0: no limit).
+		$settings['mhmrentiva_vehicle_advance_booking_days'] = 0;
 		$this->sandbox_option('mhmrentiva_settings', $settings);
 		update_post_meta($this->vehicle_id, '_mhmrentiva_deposit', 0 === $rate ? '0' : (string) $rate);
 	}
