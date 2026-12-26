@@ -410,9 +410,8 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		// And it no longer says the money stayed where it was.
 		$this->assertStringNotContainsString('no money moved', $box);
 		$this->assertStringNotContainsString('No refund is due', $box);
-		$this->assertStringContainsString('do not refund it again', $box);
+		$this->assertStringContainsString('Do not record the refund again', $box);
 		$this->assertStringNotContainsString('no refund is due', $box);
-		$this->assertStringContainsString('data-confirm="Close this review? The payment of this booking was refunded."', $box);
 
 		$this->assertTrue(RefundLock::acquire($first));
 		$this->assertTrue(RefundStatus::transition($first, RefundStatus::NOT_REQUIRED, array( 'surface' => 'review_action' )));
@@ -420,6 +419,38 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$box = $this->refund_box($first);
 		$this->assertStringNotContainsString('No refund was due', $box);
 		$this->assertStringContainsString('The payment of this booking was refunded', $box);
+	}
+
+	/**
+	 * A refund WooCommerce only recorded is no proof that money moved: a bank
+	 * transfer still has to be made. The box says "refunded" only when the
+	 * payment method sent the money back.
+	 */
+	public function test_a_refund_that_was_only_recorded_is_not_called_sent(): void
+	{
+		$first = $this->booking('40');
+		$order = $this->paid_order(array( array( $first, '40' ), array( $this->booking('60'), '60' ) ));
+		wp_set_current_user($this->admin_id);
+		CancellationHandler::cancel_booking($first, $this->admin_id, '', true);
+		$this->refund_line($order, $first);
+		wp_cache_delete($first, 'post_meta');
+
+		$box = $this->refund_box($first);
+		$this->assertStringContainsString('the refund is recorded; check that the money was sent', $box);
+		$this->assertStringContainsString('Check that 40.00', $box, 'This booking\'s part, not the order.');
+		$this->assertStringContainsString('data-confirm="Confirm this refund was handed over and is complete?"', $box);
+		$this->assertStringNotContainsString('was refunded', $box);
+		$this->assertStringNotContainsString('no money moved', $box);
+		$this->assertStringNotContainsString('No refund is due', $box);
+
+		$refunds = wc_get_order($order->get_id())->get_refunds();
+		$refunds[0]->set_refunded_payment(true);
+		$refunds[0]->save();
+
+		$box = $this->refund_box($first);
+		$this->assertStringContainsString('Needs review — the payment of this booking was refunded', $box);
+		$this->assertStringContainsString('do not refund it again', $box);
+		$this->assertStringContainsString('data-confirm="Close this review? The payment of this booking was refunded."', $box);
 	}
 
 	public function test_a_part_of_the_money_back_is_not_called_refunded(): void

@@ -103,7 +103,7 @@ final class RefundNotifications {
 	 * booking's lines only; one that names none counts in full, as nobody can
 	 * tell whose it was.
 	 */
-	private static function hand_refunded_kurus( \MHMRentiva\Admin\Payment\Core\PaymentState $state, int $booking_id ): int {
+	public static function hand_refunded_kurus( \MHMRentiva\Admin\Payment\Core\PaymentState $state, int $booking_id ): int {
 		$orders = $state->orders();
 
 		if ( array() === $orders ) {

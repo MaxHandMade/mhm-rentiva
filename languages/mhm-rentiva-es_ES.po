@@ -18698,3 +18698,13 @@ msgstr "La revisión del reembolso está cerrada."
 #: src/Admin/Booking/Meta/BookingRefundMetaBox.php:258
 msgid "Close this review? The payment of this booking was refunded."
 msgstr "¿Cerrar esta revisión? El pago de esta reserva se ha reembolsado."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:135
+msgid "Needs review — the refund is recorded; check that the money was sent"
+msgstr "Requiere revisión: el reembolso está registrado; comprueba que el dinero se haya enviado"
+
+#. translators: %s: amount with currency.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:250
+#, php-format
+msgid "The refund of this booking is recorded on its order, but WooCommerce did not send the money itself. Check that %s has reached the customer; if it has not, transfer it by hand. Then write a short note and close the review. Do not record the refund again."
+msgstr "El reembolso de esta reserva está registrado en su pedido, pero WooCommerce no envió el dinero. Comprueba que %s haya llegado al cliente; si no ha llegado, transfiérelo manualmente. Después escribe una nota breve y cierra la revisión. No registres el reembolso otra vez."

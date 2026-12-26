@@ -125,11 +125,16 @@ final class BookingRefundMetaBox {
 		// These two say how the review went, not what happened to the money
 		// since. "No money moved" beside a refund that was made invites a
 		// second one, out of the other bookings of a shared order.
-		if ( in_array( $status, array( RefundStatus::NEEDS_REVIEW, RefundStatus::NOT_REQUIRED ), true )
-			&& \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id )->isOwnFullyRefunded() ) {
-			$label = RefundStatus::NEEDS_REVIEW === $status
-				? __( 'Needs review — the payment of this booking was refunded', 'mhm-rentiva' )
-				: __( 'The payment of this booking was refunded', 'mhm-rentiva' );
+		if ( in_array( $status, array( RefundStatus::NEEDS_REVIEW, RefundStatus::NOT_REQUIRED ), true ) ) {
+			$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id );
+			if ( $state->isOwnFullyRefunded() ) {
+				$label = RefundStatus::NEEDS_REVIEW === $status
+					? __( 'Needs review — the payment of this booking was refunded', 'mhm-rentiva' )
+					: __( 'The payment of this booking was refunded', 'mhm-rentiva' );
+				if ( RefundStatus::NEEDS_REVIEW === $status && self::unsent_refund( $state, $booking_id ) > 0 ) {
+					$label = __( 'Needs review — the refund is recorded; check that the money was sent', 'mhm-rentiva' );
+				}
+			}
 		}
 
 		echo '<p class="mhm-refund-status"><strong>'
@@ -237,7 +242,16 @@ final class BookingRefundMetaBox {
 		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id );
 		self::render_unassigned_refunds( $state );
 		$money_is_back = $state->isOwnFullyRefunded();
-		if ( $money_is_back ) {
+		$unsent        = $money_is_back ? self::unsent_refund( $state, $booking_id ) : 0;
+		if ( $unsent > 0 ) {
+			echo '<p class="description">' . esc_html(
+				sprintf(
+					/* translators: %s: amount with currency. */
+					__( 'The refund of this booking is recorded on its order, but WooCommerce did not send the money itself. Check that %s has reached the customer; if it has not, transfer it by hand. Then write a short note and close the review. Do not record the refund again.', 'mhm-rentiva' ),
+					number_format_i18n( (float) Money::toMajor( $unsent ), Money::decimals() ) . ' ' . strtoupper( $state->currency() )
+				)
+			) . '</p>';
+		} elseif ( $money_is_back ) {
 			echo '<p class="description">' . esc_html__( 'The payment of this booking was refunded; do not refund it again. Write a short note and close the review.', 'mhm-rentiva' ) . '</p>';
 		} elseif ( \MHMRentiva\Admin\Booking\Core\Status::CANCELLED === \MHMRentiva\Admin\Booking\Core\Status::get( $booking_id ) && $state->sharesAnOrder() ) {
 			// The order holds someone else's money too: name this booking's
@@ -255,8 +269,24 @@ final class BookingRefundMetaBox {
 
 		echo '<p><label for="refund-review-dismiss-reason">' . esc_html( $money_is_back ? __( 'Note', 'mhm-rentiva' ) : __( 'Why is no refund due?', 'mhm-rentiva' ) ) . '</label><br />'
 			. '<textarea id="refund-review-dismiss-reason" class="widefat" rows="2"></textarea></p>';
-		echo '<p><button type="button" class="button" id="review-dismiss" data-booking-id="' . esc_attr( (string) $booking_id ) . '" data-confirm="' . esc_attr( $money_is_back ? __( 'Close this review? The payment of this booking was refunded.', 'mhm-rentiva' ) : __( 'Confirm no refund is due for this booking?', 'mhm-rentiva' ) ) . '">'
+		$question = __( 'Confirm no refund is due for this booking?', 'mhm-rentiva' );
+		if ( $money_is_back ) {
+			$question = $unsent > 0
+				? __( 'Confirm this refund was handed over and is complete?', 'mhm-rentiva' )
+				: __( 'Close this review? The payment of this booking was refunded.', 'mhm-rentiva' );
+		}
+		echo '<p><button type="button" class="button" id="review-dismiss" data-booking-id="' . esc_attr( (string) $booking_id ) . '" data-confirm="' . esc_attr( $question ) . '">'
 			. esc_html( $money_is_back ? __( 'Close the review', 'mhm-rentiva' ) : __( 'No refund is due', 'mhm-rentiva' ) ) . '</button></p>';
+	}
+
+	/**
+	 * What was refunded on this booking without WooCommerce sending it, in
+	 * minor units. That is a bank transfer still to be made, one made already,
+	 * or a refund from the payment provider's own panel: WooCommerce cannot
+	 * tell, so the box asks instead of saying the money is back.
+	 */
+	private static function unsent_refund( \MHMRentiva\Admin\Payment\Core\PaymentState $state, int $booking_id ): int {
+		return \MHMRentiva\Admin\Emails\Notifications\RefundNotifications::hand_refunded_kurus( $state, $booking_id );
 	}
 
 	/**

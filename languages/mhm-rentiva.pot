@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-26T18:18:28+00:00\n"
+"POT-Creation-Date: 2026-12-26T18:26:47+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -2105,7 +2105,7 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingMeta.php:895
 #: src/Admin/Booking/Meta/BookingMeta.php:983
 #: src/Admin/Booking/Meta/BookingMeta.php:992
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:256
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:270
 msgid "Note"
 msgstr ""
 
@@ -3334,6 +3334,7 @@ msgid "Enter the reason for the booking history first."
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:121
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:275
 msgid "Confirm this refund was handed over and is complete?"
 msgstr ""
 
@@ -4360,82 +4361,92 @@ msgstr ""
 msgid "Unrecognised refund status"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:131
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:132
 msgid "Needs review — the payment of this booking was refunded"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:132
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:133
 msgid "The payment of this booking was refunded"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:136
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:135
+msgid "Needs review — the refund is recorded; check that the money was sent"
+msgstr ""
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:141
 msgid "Refund status:"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:170
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:175
 msgid "Payment reference (optional)"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:173
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:178
 msgid "Confirm hand transfer"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:241
+#. translators: %s: amount with currency.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:250
+#, php-format
+msgid "The refund of this booking is recorded on its order, but WooCommerce did not send the money itself. Check that %s has reached the customer; if it has not, transfer it by hand. Then write a short note and close the review. Do not record the refund again."
+msgstr ""
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:255
 msgid "The payment of this booking was refunded; do not refund it again. Write a short note and close the review."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:250
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:264
 msgid "This booking is already cancelled. Refund its paid order from the WooCommerce order screen, then close this review below once the money has actually moved."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:253
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:267
 msgid "Cancel and start the refund"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:256
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:270
 msgid "Why is no refund due?"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:258
-msgid "Close this review? The payment of this booking was refunded."
-msgstr ""
-
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:258
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:272
 msgid "Confirm no refund is due for this booking?"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:259
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:276
+msgid "Close this review? The payment of this booking was refunded."
+msgstr ""
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:279
 msgid "Close the review"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:259
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:279
 msgid "No refund is due"
 msgstr ""
 
 #. translators: 1: amount with currency, 2: WooCommerce order id.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:277
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:307
 #, php-format
 msgid "%1$s was already refunded on order #%2$s without an order line, so it is recorded on no booking. Check whether it was for this booking before you refund anything."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:290
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:320
 msgid "This booking is cancelled, but its order also holds other items. On the WooCommerce order screen, refund only what belongs to this booking, then close this review below once the money has actually moved."
 msgstr ""
 
 #. translators: %s: WooCommerce order id.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:300
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:330
 #, php-format
 msgid "Order #%s: the order does not record which amount belongs to this booking."
 msgstr ""
 
 #. translators: 1: WooCommerce order id, 2: amount.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:303
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:333
 #, php-format
 msgid "Order #%1$s, only the line of this booking: %2$s"
 msgstr ""
 
 #. translators: 1: WooCommerce order id, 2: amount.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:306
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:336
 #, php-format
 msgid "Order #%1$s: %2$s"
 msgstr ""
@@ -7706,55 +7717,55 @@ msgstr ""
 msgid "Transfer notice not sent: no hand refund amount found on this booking."
 msgstr ""
 
-#: src/Admin/Emails/Notifications/RefundNotifications.php:210
+#: src/Admin/Emails/Notifications/RefundNotifications.php:215
 msgid "full refund"
 msgstr ""
 
-#: src/Admin/Emails/Notifications/RefundNotifications.php:210
+#: src/Admin/Emails/Notifications/RefundNotifications.php:215
 msgid "partial refund"
 msgstr ""
 
 #. translators: 1: the refunded amount, 2: the bank transfer or receipt reference
-#: src/Admin/Emails/Notifications/RefundNotifications.php:236
+#: src/Admin/Emails/Notifications/RefundNotifications.php:241
 #, php-format
 msgid "%1$s has been transferred to you. Transfer reference: %2$s"
 msgstr ""
 
 #. translators: %s: the refunded amount
-#: src/Admin/Emails/Notifications/RefundNotifications.php:242
+#: src/Admin/Emails/Notifications/RefundNotifications.php:247
 #, php-format
 msgid "%s has been transferred to you."
 msgstr ""
 
 #. translators: 1: the amount already returned automatically to the customer's original payment method, 2: the amount that will still be transferred to the customer by hand
-#: src/Admin/Emails/Notifications/RefundNotifications.php:262
+#: src/Admin/Emails/Notifications/RefundNotifications.php:267
 #, php-format
 msgid "%1$s was returned to your original payment method automatically; the remaining %2$s will be transferred to you manually."
 msgstr ""
 
 #. translators: 1: the amount the payment gateway already returned automatically, 2: the amount that must still be transferred to the customer manually
-#: src/Admin/Emails/Notifications/RefundNotifications.php:274
+#: src/Admin/Emails/Notifications/RefundNotifications.php:279
 #, php-format
 msgid "The payment gateway already returned %1$s of this refund automatically; only the remaining %2$s must be transferred to the customer manually."
 msgstr ""
 
-#: src/Admin/Emails/Notifications/RefundNotifications.php:280
+#: src/Admin/Emails/Notifications/RefundNotifications.php:285
 msgid "The refund will be transferred to you manually; it will not appear on your original payment method automatically."
 msgstr ""
 
-#: src/Admin/Emails/Notifications/RefundNotifications.php:281
+#: src/Admin/Emails/Notifications/RefundNotifications.php:286
 msgid "The refund has been sent back to your original payment method."
 msgstr ""
 
-#: src/Admin/Emails/Notifications/RefundNotifications.php:288
+#: src/Admin/Emails/Notifications/RefundNotifications.php:293
 msgid "The payment gateway could not process this refund automatically; the amount above must be transferred to the customer manually."
 msgstr ""
 
-#: src/Admin/Emails/Notifications/RefundNotifications.php:289
+#: src/Admin/Emails/Notifications/RefundNotifications.php:294
 msgid "The payment gateway processed this refund automatically; no manual transfer is required."
 msgstr ""
 
-#: src/Admin/Emails/Notifications/RefundNotifications.php:332
+#: src/Admin/Emails/Notifications/RefundNotifications.php:337
 msgid "Refund notice not sent: no customer address on this booking."
 msgstr ""
 

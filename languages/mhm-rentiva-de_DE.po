@@ -18698,3 +18698,13 @@ msgstr "Die Erstattungsprüfung ist abgeschlossen."
 #: src/Admin/Booking/Meta/BookingRefundMetaBox.php:258
 msgid "Close this review? The payment of this booking was refunded."
 msgstr "Diese Prüfung abschließen? Die Zahlung dieser Buchung wurde erstattet."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:135
+msgid "Needs review — the refund is recorded; check that the money was sent"
+msgstr "Prüfung erforderlich – die Erstattung ist erfasst; prüfe, ob das Geld gesendet wurde"
+
+#. translators: %s: amount with currency.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:250
+#, php-format
+msgid "The refund of this booking is recorded on its order, but WooCommerce did not send the money itself. Check that %s has reached the customer; if it has not, transfer it by hand. Then write a short note and close the review. Do not record the refund again."
+msgstr "Die Erstattung dieser Buchung ist in der Bestellung erfasst, aber WooCommerce hat das Geld nicht selbst gesendet. Prüfe, ob %s beim Kunden angekommen ist; falls nicht, überweise den Betrag von Hand. Schreibe dann eine kurze Notiz und schließe die Prüfung ab. Erfasse die Erstattung nicht noch einmal."

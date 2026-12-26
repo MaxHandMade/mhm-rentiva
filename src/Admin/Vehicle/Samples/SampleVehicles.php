@@ -502,12 +502,15 @@ final class SampleVehicles {
 
 		// The number the screen fills in, within the limits of the settings.
 		$filled_in = array(
-			'_mhmrentiva_doors'                     => max(2, min( (int) SettingsCore::get('mhmrentiva_vehicle_max_doors', 20), 4)),
-			'_mhmrentiva_engine_size'               => (float) SettingsCore::get('mhmrentiva_vehicle_min_engine_size', 0.0),
-			'_mhmrentiva_transfer_price_multiplier' => 1,
+			'_mhmrentiva_doors'                      => max(2, min( (int) SettingsCore::get('mhmrentiva_vehicle_max_doors', 20), 4)),
+			'_mhmrentiva_engine_size'                => (float) SettingsCore::get('mhmrentiva_vehicle_min_engine_size', 0.0),
+			'_mhmrentiva_transfer_max_pax'           => 0,
+			'_mhmrentiva_transfer_max_luggage_score' => 0,
+			'_mhmrentiva_transfer_price_multiplier'  => 1,
 		);
 
-		return 0.0 === (float) $value || (float) ( $filled_in[ $key ] ?? 0 ) === (float) $value;
+		// Any other number was typed, a 0 too: a new car has 0 km.
+		return isset($filled_in[ $key ]) && (float) $filled_in[ $key ] === (float) $value;
 	}
 
 	/**

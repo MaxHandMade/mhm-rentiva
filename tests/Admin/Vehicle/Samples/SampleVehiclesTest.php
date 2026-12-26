@@ -262,6 +262,7 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 		update_post_meta($id, '_mhmrentiva_blocked_dates', '[]');
 		update_post_meta($id, '_mhmrentiva_blocked_dates_notes', '{}');
 		update_post_meta($id, '_mhmrentiva_transfer_max_pax', 0);
+		update_post_meta($id, '_mhmrentiva_transfer_max_luggage_score', 0.0);
 		update_post_meta($id, '_mhmrentiva_transfer_price_multiplier', 1.0);
 		update_post_meta($id, '_mhmrentiva_vehicle_lifecycle_status', 'active');
 		update_post_meta($id, '_mhmrentiva_vehicle_listing_started_at', '2026-12-26 10:00:00');
@@ -336,6 +337,8 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 			'plate'             => array( '_mhmrentiva_license_plate', '34 ABC 123' ),
 			'deposit'           => array( '_mhmrentiva_deposit', '20' ),
 			'mileage'           => array( '_mhmrentiva_mileage', '45000' ),
+			'a new car, 0 km'   => array( '_mhmrentiva_mileage', '0' ),
+			'a zero of theirs'  => array( '_mhmrentiva_custom_1785588418_4832', '000' ),
 			'location'          => array( '_mhmrentiva_location_id', 7 ),
 			'colour'            => array( '_mhmrentiva_color', 'Red' ),
 			'doors'             => array( '_mhmrentiva_doors', 2 ),

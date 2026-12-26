@@ -9,7 +9,7 @@
       "Düzeltildi: aynı siparişte ödenmiş birkaç rezervasyondan biri iptal edilince artık bütün sipariş iade edilmez, öteki rezervasyonlar iptal olmaz. İptal edilen rezervasyon iade incelemesine düşer; WooCommerce sipariş ekranında yalnız onun satırını iade edin.",
       "Düzeltildi: ortak siparişin bir satırına yapılan iade, o satırın rezervasyonuna yazılır. Satır seçmeden yalnız tutar girilen iade hiçbir rezervasyona yazılmaz, siparişin rezervasyonları iade incelemesine düşer.",
       "Düzeltildi: Hesabım, e-postalar ve rezervasyon ekranları, paylaşılan siparişin bütününü değil o rezervasyon için ödenen ve iade edilen tutarı gösterir.",
-      "Düzeltildi: rezervasyonun ödemesi iade edilince iade kutusu artık \"para hareket etmedi\" demiyor, ödemenin iade edildiğini söylüyor; inceleme de \"iade gerekmiyordu\" diye değil, iade edildi diye kapanıyor.",
+      "Düzeltildi: rezervasyonun ödemesi iade edilince iade kutusu artık \"para hareket etmedi\" demiyor, ödemenin iade edildiğini söylüyor; inceleme de \"iade gerekmiyordu\" diye değil, iade edildi diye kapanıyor. WooCommerce iadeyi yalnız kaydettiyse kutu, paranın müşteriye ulaştığını denetlemenizi istiyor.",
       "Değişti: \"aynı gün teslim yok\" ve \"en fazla N gün önceden\" kurallarını artık yalnız takvim değil sunucu da uygular: rezervasyon formu, fiyat, müsaitlik yanıtları (REST dahil), arama ve sepette bekleyen kiralama. Personelin rezervasyon ekranından girdiği kayda sınır uygulanmaz.",
       "Düzeltildi: klasik ödeme sayfası, sepetteki kiralamanın neden reddedildiğini yazar.",
       "Düzeltildi: rezervasyon formu yarım saatleri de listeler; araç sayfasında seçilen 10:30 teslim saati artık kaybolmaz.",

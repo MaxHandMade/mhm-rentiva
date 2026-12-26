@@ -18699,3 +18699,13 @@ msgstr "La vérification du remboursement est clôturée."
 #: src/Admin/Booking/Meta/BookingRefundMetaBox.php:258
 msgid "Close this review? The payment of this booking was refunded."
 msgstr "Clôturer cette vérification ? Le paiement de cette réservation a été remboursé."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:135
+msgid "Needs review — the refund is recorded; check that the money was sent"
+msgstr "À vérifier — le remboursement est enregistré ; vérifiez que l’argent a été envoyé"
+
+#. translators: %s: amount with currency.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:250
+#, php-format
+msgid "The refund of this booking is recorded on its order, but WooCommerce did not send the money itself. Check that %s has reached the customer; if it has not, transfer it by hand. Then write a short note and close the review. Do not record the refund again."
+msgstr "Le remboursement de cette réservation est enregistré dans sa commande, mais WooCommerce n’a pas envoyé l’argent lui-même. Vérifiez que %s est bien parvenu au client ; sinon, virez ce montant manuellement. Écrivez ensuite une courte note et clôturez la vérification. N’enregistrez pas le remboursement une seconde fois."
