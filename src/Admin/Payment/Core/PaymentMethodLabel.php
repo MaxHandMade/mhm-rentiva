@@ -45,7 +45,7 @@ final class PaymentMethodLabel {
 	 */
 	public static function for_booking(int $booking_id): array
 	{
-		$order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id($booking_id);
+		$order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::reference_order_id($booking_id);
 		$order    = ( $order_id > 0 && function_exists('wc_get_order') ) ? wc_get_order($order_id) : false;
 		if ($order instanceof \WC_Order) {
 			$method = (string) $order->get_payment_method();

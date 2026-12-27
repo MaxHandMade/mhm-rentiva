@@ -995,7 +995,7 @@ final class AccountRenderer {
 				$woocommerce_method_title = '';
 
 				// Try to get method title from WooCommerce Order if exists
-				$wc_order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id( (int) $booking->ID);
+				$wc_order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::reference_order_id( (int) $booking->ID);
 				if ($wc_order_id && function_exists('wc_get_order')) {
 					$order = wc_get_order($wc_order_id);
 					if ($order instanceof \WC_Order && method_exists($order, 'get_payment_method_title')) {

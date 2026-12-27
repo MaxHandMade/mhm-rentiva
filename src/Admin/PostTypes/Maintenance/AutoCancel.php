@@ -13,6 +13,7 @@ use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Payment\Core\RefundReview;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
+use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use WP_Query;
 use Exception;
 
@@ -724,7 +725,19 @@ final class AutoCancel {
 			// `booking_cancelled` one; with it off, the status change's
 			// `booking_cancelled` notice is the only one.
 			$transition = static fn(): bool => Status::update_status($bid, Status::CANCELLED, 0);
-			$cancelled  = \MHMRentiva\Helpers\NotificationHelper::is_auto_cancel_email_enabled()
+
+			// The order it shares goes as a whole only when every other booking
+			// on it is due too; decided before the status change, which would
+			// take the line off (SharedUnpaidOrder). The lines then stay, so a
+			// late payment can still bring all of them back.
+			$main_order = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id($bid);
+			$whole      = $main_order > 0 && self::others_are_due($bid, $main_order);
+			if ($whole) {
+				$close      = $transition;
+				$transition = static fn(): bool => (bool) SharedUnpaidOrder::cancelling_whole($main_order, $close);
+			}
+
+			$cancelled = \MHMRentiva\Helpers\NotificationHelper::is_auto_cancel_email_enabled()
 				? \MHMRentiva\Admin\Emails\Notifications\BookingNotifications::with_customer_cancel_notice_owned($bid, $transition)
 				: $transition();
 
@@ -768,7 +781,12 @@ final class AutoCancel {
 			if ($wc_orders_to_cancel && function_exists('wc_get_order')) {
 				foreach (array_unique($wc_orders_to_cancel) as $oid) {
 					$order = call_user_func('\wc_get_order', $oid);
-					if ($order && $order->has_status(array( 'pending', 'on-hold', 'failed', 'processing' ))) {
+					if (! $order || ! $order->has_status(array( 'pending', 'on-hold', 'failed', 'processing' ))) {
+						continue;
+					}
+					if ( (int) $oid === $main_order && ! $whole) {
+						self::cancel_if_empty($order, $bid, __('Reservation time expired.', 'mhm-rentiva'));
+					} else {
 						$order->update_status('cancelled', __('Reservation time expired.', 'mhm-rentiva'));
 					}
 				}
@@ -851,6 +869,82 @@ final class AutoCancel {
 	 */
 	private static function is_paid( \WC_Order $order ): bool {
 		return (bool) $order->get_date_paid();
+	}
+
+	/**
+	 * Cancel an order nobody is left on; see SharedUnpaidOrder::cancel_empty().
+	 *
+	 * @return bool Whether the order is cancelled now.
+	 */
+	private static function cancel_if_empty( \WC_Order $order, int $bid, string $note ): bool {
+		try {
+			SharedUnpaidOrder::cancel_empty($order, $bid, $note);
+		} catch (\RuntimeException $e) {
+			AdvancedLogger::error_linked($e->getMessage(), $bid, array( 'order_id' => $order->get_id() ), 'system');
+
+			return false;
+		}
+
+		return $order->has_status('cancelled');
+	}
+
+	/**
+	 * Would these sweeps cancel every other booking still on this order too?
+	 * True when there is no other. A no-show among them leaves the order to
+	 * the staff, and a booking that cannot be read is not due.
+	 */
+	private static function others_are_due( int $bid, int $order_id ): bool {
+		$order = function_exists('wc_get_order') ? wc_get_order($order_id) : false;
+		if (! $order instanceof \WC_Order) {
+			return false;
+		}
+
+		try {
+			if (SharedUnpaidOrder::holds_a_no_show($order)) {
+				return false;
+			}
+			foreach (SharedUnpaidOrder::living_beside($order, $bid) as $other) {
+				if (! self::is_due($other)) {
+					return false;
+				}
+			}
+		} catch (\RuntimeException $e) {
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * Would one of the two sweeps of run() select this booking now, and cancel
+	 * it? The one that has a paid order is parked instead.
+	 */
+	private static function is_due( int $bid ): bool {
+		$orders = array_filter(
+			array(
+				\MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id($bid),
+				(int) get_post_meta($bid, '_mhmrentiva_remaining_order_id', true),
+			)
+		);
+		if (self::has_paid_order($orders)) {
+			return false;
+		}
+
+		$deadline = self::payment_deadline($bid);
+		if (null !== $deadline && $deadline <= time()) {
+			return true;
+		}
+
+		// sweep_past_pickup_unpaid()'s own conditions.
+		$pickup = (string) get_post_meta($bid, '_mhmrentiva_pickup_date', true);
+
+		return '' !== $pickup && $pickup < wp_date('Y-m-d')
+			&& metadata_exists('post', $bid, '_mhmrentiva_payment_status')
+			&& ! in_array( (string) get_post_meta($bid, '_mhmrentiva_payment_status', true), self::SETTLED_PAYMENT_STATUSES, true)
+			&& in_array( (string) get_post_meta($bid, '_mhmrentiva_status', true), self::selectable_status_values(), true)
+			&& ! in_array( (string) get_post_meta($bid, RefundStatus::META_KEY, true), self::parked_refund_statuses(), true)
+			&& ! ( 'admin_manual' === (string) get_post_meta($bid, '_mhmrentiva_created_via', true)
+				&& 'offline' === (string) get_post_meta($bid, '_mhmrentiva_payment_method', true) );
 	}
 
 	/**
@@ -1023,7 +1117,14 @@ final class AutoCancel {
 				if (! $order->has_status(array( 'pending', 'on-hold', 'failed', 'processing' ))) {
 					continue;
 				}
-				$order->update_status('cancelled', __('Booking auto-cancelled — orphan WC order backfill.', 'mhm-rentiva'));
+				$note = __('Booking auto-cancelled — orphan WC order backfill.', 'mhm-rentiva');
+				if ( (int) get_post_meta($bid, '_mhmrentiva_remaining_order_id', true) === (int) $oid) {
+					$order->update_status('cancelled', $note);
+				} elseif (! self::cancel_if_empty($order, 0, $note)) {
+					// Somebody still needs it: 0, so that a booking opened again
+					// after an automatic cancellation counts as well.
+					continue;
+				}
 				++$cancelled;
 				$booking_touched = true;
 			}

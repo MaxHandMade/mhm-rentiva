@@ -117,6 +117,8 @@ final class BookingExporter {
 			__( 'Special notes', 'mhm-rentiva' )        => $meta( '_mhmrentiva_special_notes' ),
 			__( 'Booking note', 'mhm-rentiva' )         => trim( (string) get_post_field( 'post_content', $id ) ),
 			__( 'Total', 'mhm-rentiva' )                => $meta( '_mhmrentiva_total_price' ),
+			// A closed booking's former order: no link names it any more.
+			__( 'Order number', 'mhm-rentiva' )         => $meta( '_mhmrentiva_detached_order_id' ),
 			__( 'Payment status', 'mhm-rentiva' )       => '' !== $payment ? PaymentView::label( $payment ) : '',
 			__( 'Cancellation reason', 'mhm-rentiva' )  => is_scalar( $cancellation['cancellation_reason'] ?? null ) ? (string) $cancellation['cancellation_reason'] : '',
 			__( 'Cancelled via', 'mhm-rentiva' )        => is_scalar( $cancellation['cancelled_via'] ?? null ) ? (string) $cancellation['cancelled_via'] : '',

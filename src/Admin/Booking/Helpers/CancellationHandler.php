@@ -14,6 +14,7 @@ if (!defined('ABSPATH')) {
 
 
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -162,8 +163,14 @@ final class CancellationHandler {
 		}
 
 		if ( is_wp_error( $committed ) ) {
+			SharedUnpaidOrder::drop_deferred( $booking_id );
+
 			return $committed;
 		}
+
+		// The order the booking shared: it could not be touched inside the
+		// transaction above.
+		SharedUnpaidOrder::run_deferred();
 
 		return self::after_commit( $booking_id, $user_id, $reason, $surface );
 	}
@@ -452,8 +459,11 @@ final class CancellationHandler {
 				return self::after_lost_transaction( $booking_id );
 			}
 
-			// Commit changes
-			$wpdb->query( 'COMMIT' );
+			// Commit changes. What follows a cancellation (the refund, the
+			// e-mails, the order) must not follow one that was not kept.
+			if ( false === $wpdb->query( 'COMMIT' ) || ! self::was_kept( $booking_id ) ) {
+				return self::after_lost_transaction( $booking_id );
+			}
 		} catch ( \Throwable $e ) {
 			// \Throwable, not \Exception: Status::update_status() above fires the
 			// public mhmrentiva_booking_status_changed action BEFORE COMMIT, and
@@ -506,6 +516,18 @@ final class CancellationHandler {
 		}
 
 		return true;
+	}
+
+	/**
+	 * After the commit: does the database say the booking is cancelled? A read
+	 * that fails says nothing against a commit that did not.
+	 */
+	private static function was_kept( int $booking_id ): bool {
+		try {
+			return Status::CANCELLED === BookingMetaReader::one( $booking_id, '_mhmrentiva_status' );
+		} catch ( \RuntimeException $e ) {
+			return true;
+		}
 	}
 
 	/** The savepoint that tells whether the cancellation's transaction is still open. */

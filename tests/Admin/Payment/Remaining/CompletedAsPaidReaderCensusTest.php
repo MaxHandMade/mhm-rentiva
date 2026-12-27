@@ -144,6 +144,8 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/WooCommerce/CancelledOrderRefundReview::(file scope)'          => array( self::LIFECYCLE, 1 ), // The refund decision's own "completed" states.
 		'Admin/Payment/WooCommerce/CancelledOrderRefundReview::on_booking_order_cancelled' => array( self::LIFECYCLE, 1 ), // A refund decision, not money received.
 		'Admin/Payment/WooCommerce/CancelledOrderRefundReview::settle_locked'         => array( self::LIFECYCLE, 1 ), // Same; money is read from PaymentState.
+		'Admin/Payment/WooCommerce/SharedUnpaidOrder::(file scope)'                    => array( self::LIFECYCLE, 1 ), // OVER: an order that is over; money is its paid date.
+		'Admin/Payment/WooCommerce/SharedUnpaidOrder::waits_for_money'                 => array( self::LIFECYCLE, 1 ), // Same.
 		'Admin/Payment/WooCommerce/WooCommerceBridge::apply_order_status_to_booking'   => array( self::ORDER, 5 ), // +1: a reopened order (to completed) gets the open-review note.
 		'Admin/Payment/WooCommerce/WooCommerceBridge::remaining_paid_earlier'          => array( self::ORDER, 1 ),
 		'Admin/Payment/WooCommerce/WooCommerceBridge::reopen_payment'                  => array( self::LIFECYCLE, 1 ), // The order failed: an ended rental keeps its status, its debt is open again.
@@ -158,6 +160,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		// is still moved, and the booking written paid.
 		'Admin/Payment/WooCommerce/WooCommerceBridge::sync_completed_to_wc'            => array( self::SETTLED, 3 ),
 		'Admin/PostTypes/Maintenance/AutoCancel::(file scope)'                         => array( self::META, 1 ), // SETTLED_PAYMENT_STATUSES.
+		'Admin/PostTypes/Maintenance/AutoCancel::is_due'                               => array( self::META, 1 ), // SETTLED_PAYMENT_STATUSES, the sweep's own condition.
 		'Admin/PostTypes/Maintenance/AutoCancel::sweep_past_pickup_unpaid'             => array( self::META, 1 ), // SETTLED_PAYMENT_STATUSES: the stored payment status ('completed' = legacy paid).
 		'Admin/PostTypes/Maintenance/AutoComplete::run'                                => array( self::LIFECYCLE, 1 ), // Writes the booking status only.
 		'Admin/Privacy/BookingState::(file scope)'                                     => array( self::LIFECYCLE, 1 ), // Personal-data erasure.

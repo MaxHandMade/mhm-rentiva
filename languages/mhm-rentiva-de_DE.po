@@ -18708,3 +18708,51 @@ msgstr "Prüfung erforderlich – die Erstattung ist erfasst; prüfe, ob das Gel
 #, php-format
 msgid "The refund of this booking is recorded on its order, but WooCommerce did not send the money itself. Check that %s has reached the customer; if it has not, transfer it by hand. Then write a short note and close the review. Do not record the refund again."
 msgstr "Die Erstattung dieser Buchung ist in der Bestellung erfasst, aber WooCommerce hat das Geld nicht selbst gesendet. Prüfe, ob %s beim Kunden angekommen ist; falls nicht, überweise den Betrag von Hand. Schreibe dann eine kurze Notiz und schließe die Prüfung ab. Erfasse die Erstattung nicht noch einmal."
+
+#. translators: 1: the booking number, 2: why the line stays.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:569
+#, php-format
+msgid "Booking #%1$d was closed, but its line stays on this order: %2$s."
+msgstr "Buchung #%1$d wurde geschlossen, aber ihre Position bleibt in dieser Bestellung: %2$s."
+
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:587
+msgid "the order carries a refund"
+msgstr "die Bestellung enthält eine Rückerstattung"
+
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:595
+msgid "the order does not say which line is whose"
+msgstr "die Bestellung sagt nicht, welche Position zu welcher Buchung gehört"
+
+#. translators: 1: the booking number, 2: the amount of its line.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:641
+#, php-format
+msgid "Booking #%1$d was closed, so its line (%2$s) was taken off this unpaid order. A payment the customer had already started may still be for the previous amount: compare before you accept it."
+msgstr "Buchung #%1$d wurde geschlossen, daher wurde ihre Position (%2$s) aus dieser unbezahlten Bestellung entfernt. Eine Zahlung, die der Kunde schon begonnen hatte, kann noch über den vorherigen Betrag lauten: Vergleichen Sie, bevor Sie sie annehmen."
+
+#. translators: %s: the WooCommerce order number.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:658
+#, php-format
+msgid "This booking was closed, so it was taken off the unpaid order #%s. The order goes on for the rest of it."
+msgstr "Diese Buchung wurde geschlossen und daher aus der unbezahlten Bestellung #%s entfernt. Die Bestellung läuft für den Rest weiter."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:887
+#, php-format
+msgid "This order was paid at the moment booking #%d was taken off it. Compare the amount received with the order total."
+msgstr "Diese Bestellung wurde genau in dem Moment bezahlt, als Buchung #%d entfernt wurde. Vergleichen Sie den eingegangenen Betrag mit der Bestellsumme."
+
+#. translators: 1: the booking number, 2: the booking status it keeps.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:246
+#, php-format
+msgid "This order was cancelled. Booking #%1$d keeps its status (%2$s)."
+msgstr "Diese Bestellung wurde storniert. Buchung #%1$d behält ihren Status (%2$s)."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:334
+#, php-format
+msgid "Booking #%d is closed, but its line could not be taken off this order after several attempts. Check the order total before you accept a payment."
+msgstr "Buchung #%d ist geschlossen, aber ihre Position konnte auch nach mehreren Versuchen nicht aus dieser Bestellung entfernt werden. Prüfen Sie die Bestellsumme, bevor Sie eine Zahlung annehmen."
+
+#: src/Admin/Privacy/BookingExporter.php:121
+msgid "Order number"
+msgstr "Bestellnummer"

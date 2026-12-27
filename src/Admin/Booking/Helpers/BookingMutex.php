@@ -46,9 +46,23 @@ final class BookingMutex {
 	 * @throws BookingMutexBusy When the lock could not be had.
 	 */
 	public static function run( int $booking_id, callable $callback, int $timeout = self::WAIT_SECONDS ): mixed {
+		return self::run_named( 'booking', $booking_id, $callback, $timeout );
+	}
+
+	/**
+	 * The same lock for something other than a booking: 'order' and its number.
+	 *
+	 * @param string   $scope    What the number counts.
+	 * @param int      $id       The number.
+	 * @param callable $callback What to run under the lock.
+	 * @param int      $timeout  Seconds to wait for a lock somebody else holds; 0 does not wait.
+	 * @return mixed The callback's result.
+	 * @throws BookingMutexBusy When the lock could not be had.
+	 */
+	public static function run_named( string $scope, int $id, callable $callback, int $timeout = self::WAIT_SECONDS ): mixed {
 		global $wpdb;
 
-		$name = self::name( $booking_id );
+		$name = self::name( $id, $scope );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A named lock, not data.
 		$taken = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $name, max( 0, $timeout ) ) );
@@ -101,12 +115,12 @@ final class BookingMutex {
 	 * database and the table prefix (which names the network's site too) keeps
 	 * the name under MySQL's 64 characters.
 	 */
-	public static function name( int $booking_id ): string {
+	public static function name( int $booking_id, string $scope = 'booking' ): string {
 		global $wpdb;
 
 		// constant(), guarded: DB_NAME is defined by wp-config.php, which static analysis never loads.
 		$db_name = defined( 'DB_NAME' ) ? (string) constant( 'DB_NAME' ) : '';
 
-		return 'mhmrentiva_booking_' . substr( md5( $db_name . '|' . $wpdb->get_blog_prefix() ), 0, 12 ) . '_' . $booking_id;
+		return 'mhmrentiva_' . $scope . '_' . substr( md5( $db_name . '|' . $wpdb->get_blog_prefix() ), 0, 12 ) . '_' . $booking_id;
 	}
 }

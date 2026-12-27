@@ -257,6 +257,7 @@ src/Admin/Payment/WooCommerce/CheckoutJourney.php
 src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php
 src/Admin/Payment/WooCommerce/RentalCheckoutLook.php
 src/Admin/Payment/WooCommerce/RentalMoneyLabels.php
+src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php
 src/Admin/Payment/WooCommerce/WooCommerceBridge.php
 src/Admin/Payment/WooCommerce/CancelledOrderRefundReview.php
 src/Admin/Payment/WooCommerce/OrderItemAdminMeta.php

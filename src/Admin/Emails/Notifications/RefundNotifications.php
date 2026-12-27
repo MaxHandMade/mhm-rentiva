@@ -303,7 +303,7 @@ final class RefundNotifications {
 				: __( 'The payment gateway processed this refund automatically; no manual transfer is required.', 'mhm-rentiva' );
 		}
 
-		$wc_order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id( (int) $booking_id );
+		$wc_order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::reference_order_id( (int) $booking_id );
 
 		$context = array(
 			'booking'         => array(

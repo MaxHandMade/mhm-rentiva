@@ -6,6 +6,7 @@ namespace MHMRentiva\Tests\Admin\Payment\WooCommerce;
 
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use WP_UnitTestCase;
@@ -167,10 +168,16 @@ final class RepaymentClaimTest extends WP_UnitTestCase
 		foreach ($booking_ids as $booking_id) {
 			$this->assertSame(Status::PENDING, get_post_meta($booking_id, '_mhmrentiva_status', true), 'A declined card keeps the booking waiting for payment.');
 		}
-		foreach ($booking_ids as $booking_id) {
-			Status::update_status($booking_id, Status::CANCELLED, 0);
-			wp_cache_delete($booking_id, 'post_meta');
-		}
+		// As the sweep does it once every booking's time is up: the lines stay.
+		SharedUnpaidOrder::cancelling_whole(
+			$order->get_id(),
+			static function () use ($booking_ids): void {
+				foreach ($booking_ids as $booking_id) {
+					Status::update_status($booking_id, Status::CANCELLED, 0);
+					wp_cache_delete($booking_id, 'post_meta');
+				}
+			}
+		);
 	}
 
 	private function failed_order(): array

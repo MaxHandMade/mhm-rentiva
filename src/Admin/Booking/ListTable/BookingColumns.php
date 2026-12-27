@@ -628,7 +628,7 @@ final class BookingColumns {
 				}
 
 				$gw = $gateway !== '' ? $gateway : ( $receiptId ? 'offline' : '' );
-				if ( \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id( (int) $post_id ) > 0 ) {
+				if ( \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::reference_order_id( (int) $post_id ) > 0 ) {
 					// Same words as the payment box: the order's own method.
 					$gateway_label = \MHMRentiva\Admin\Payment\Core\PaymentMethodLabel::for_booking( (int) $post_id )['label'];
 					if ( '' !== $gateway_label ) {
@@ -2012,7 +2012,7 @@ final class BookingColumns {
 		// If still no customer name, try WooCommerce order
 		if ( ! $customer_name && function_exists( 'wc_get_order' ) ) {
 			// Try multiple order ID meta keys
-			$order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id( (int) $post_id );
+			$order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::reference_order_id( (int) $post_id );
 
 			if ( $order_id ) {
 				$order = wc_get_order( $order_id );

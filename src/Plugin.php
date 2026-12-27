@@ -184,6 +184,9 @@ final class Plugin {
 		if ($this->is_class_available('\MHMRentiva\Admin\PostTypes\Maintenance\AutoCancel')) {
 			\MHMRentiva\Admin\PostTypes\Maintenance\AutoCancel::register();
 		}
+		if ($this->is_class_available('\MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder')) {
+			\MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder::register();
+		}
 
 		if ($this->is_class_available('\MHMRentiva\Admin\PostTypes\Maintenance\AutoComplete')) {
 			\MHMRentiva\Admin\PostTypes\Maintenance\AutoComplete::register();
