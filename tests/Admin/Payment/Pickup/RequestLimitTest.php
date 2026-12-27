@@ -175,7 +175,7 @@ final class RequestLimitTest extends WP_UnitTestCase
 			$_SERVER['HTTP_FORWARDED'] = $value;
 			$this->assertSame('', RequestLimit::visitor_hash(), $value);
 		}
-		foreach (array( 'by=203.0.113.7;for=162.158.1.10', 'proto=https;For="162.158.1.10:4711"', 'for=unknown, for=162.158.1.10', 'for="[::ffff:162.158.1.10]"' ) as $value) {
+		foreach (array( 'by=203.0.113.7;for=162.158.1.10', 'proto=https;For="162.158.1.10:4711"', 'for="162.158.1.10:_abc"', 'for=unknown, for=162.158.1.10', 'for="[::ffff:162.158.1.10]"' ) as $value) {
 			$_SERVER['HTTP_FORWARDED'] = $value;
 			$this->assertSame(RequestLimit::ip_hash('162.158.1.10'), RequestLimit::visitor_hash(), $value);
 		}

@@ -146,8 +146,8 @@ final class RequestLimit {
 			$parts = explode(',', $value);
 		}
 		foreach ($parts as $part) {
-			// 192.0.2.1:4711 and [2001:db8::1]:4711 carry a port.
-			$part = self::ip_hash( (string) preg_replace('/^(?:\[([^\]]+)\]|([0-9.]+))(?::\d+)?$/', '$1$2', trim($part, " \t\"")));
+			// 192.0.2.1:4711 and [2001:db8::1]:4711 carry a port, 192.0.2.1:_abc a hidden one.
+			$part = self::ip_hash( (string) preg_replace('/^(?:\[([^\]]+)\]|([0-9.]+))(?::[\w.-]+)?$/', '$1$2', trim($part, " \t\"")));
 			if ('' !== $part) {
 				return $part === $hash;
 			}

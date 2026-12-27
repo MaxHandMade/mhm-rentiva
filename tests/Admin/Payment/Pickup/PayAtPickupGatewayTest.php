@@ -106,7 +106,7 @@ final class PayAtPickupGatewayTest extends WP_UnitTestCase
 		$this->assertNotSame('on-hold', wc_get_order($order->get_id())->get_status());
 	}
 
-	/** Before 11.3 WooCommerce says yes although the order could not be saved. */
+	/** Before 11.2.2 WooCommerce says yes although the order could not be saved. */
 	public function test_a_status_that_was_not_stored_is_a_failure_whatever_the_store_says(): void
 	{
 		$order = $this->order_of_the_cart();
@@ -146,6 +146,27 @@ final class PayAtPickupGatewayTest extends WP_UnitTestCase
 		$this->assertSame('processing', wc_get_order($order->get_id())->get_status());
 		$this->assertSame('success', $result['result']);
 		$this->assertCount(0, WC()->cart->get_cart());
+	}
+
+	/** A hook that ends the order at once leaves no request behind: the customer must not be told it was sent. */
+	public function test_a_request_the_site_ended_at_once_is_a_failure(): void
+	{
+		foreach (array( 'cancelled', 'failed', 'trash' ) as $end) {
+			$order = $this->order_of_the_cart();
+			$move  = static function ($order_id, $moved) use ($end): void {
+				'trash' === $end ? $moved->delete(false) : $moved->update_status($end);
+			};
+			add_action('woocommerce_order_status_on-hold', $move, 10, 2);
+
+			$result = ( new PayAtPickupGateway() )->process_payment($order->get_id());
+			remove_action('woocommerce_order_status_on-hold', $move);
+
+			$this->assertSame($end, wc_get_order($order->get_id())->get_status(), 'Fixture: the site ended it.');
+			$this->assertSame('failure', $result['result'], $end);
+			$this->assertCount(1, WC()->cart->get_cart(), $end);
+			WC()->cart->empty_cart();
+			wc_clear_notices();
+		}
 	}
 
 	/** Sent twice, the second one finds the order already waiting. */
