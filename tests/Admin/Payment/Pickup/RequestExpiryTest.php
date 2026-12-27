@@ -10,6 +10,7 @@ use MHMRentiva\Admin\Emails\Notifications\BookingNotifications;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\RequestExpiry;
 use MHMRentiva\Admin\Payment\Pickup\RequestGate;
+use MHMRentiva\Admin\Payment\Pickup\RequestOrder;
 use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use MHMRentiva\Admin\PostTypes\Maintenance\AutoCancel;
 use MHMRentiva\Tests\Support\RequestFixtures;
@@ -467,6 +468,74 @@ final class RequestExpiryTest extends WP_UnitTestCase
 
 		$this->assert_lapsed($a);
 		$this->assertSame('cancelled', $this->stored_order($order->get_id())->get_status());
+	}
+
+	/** Reading this order breaks in somebody else's code, with an error nobody expects. */
+	private function break_reading(int $order_id): void
+	{
+		add_filter('woocommerce_order_class', static function ($class_name, $type, $id) use ($order_id) {
+			if ($order_id === (int) $id) {
+				throw new \LogicException('Broken add-on');
+			}
+
+			return $class_name;
+		}, 10, 3);
+	}
+
+	public function test_an_order_that_cannot_be_read_does_not_stop_the_other_requests(): void
+	{
+		list( $broken ) = $this->request();
+		list( $fine )   = $this->request($this->rental_data($this->pickup_vehicle('Second')));
+		$this->let_lapse($broken, $fine);
+		$this->break_reading($this->order_of($broken)->get_id());
+
+		$this->assertSame(1, RequestExpiry::sweep());
+
+		$this->assertSame('pending', $this->meta($broken, '_mhmrentiva_status'));
+		$this->assert_lapsed($fine);
+	}
+
+	/** Neither the requests nor the orders that wait to be recorded may hold up the sweeps of every other booking. */
+	public function test_a_request_that_breaks_does_not_stop_the_ordinary_sweeps(): void
+	{
+		$this->auto_cancel(true);
+		list( $broken ) = $this->request();
+		list( $late )   = $this->transfer($this->rental_data($this->pickup_vehicle('Second')));
+		$this->let_lapse($broken, $late);
+		$order_id = $this->order_of($broken)->get_id();
+		$this->put($broken, array( RequestOrder::CATCH_UP_META => $order_id . '|0' ));
+		$this->break_reading($order_id);
+
+		AutoCancel::run();
+
+		$this->assertSame('pending', $this->meta($broken, '_mhmrentiva_status'));
+		$this->assertSame('cancelled', $this->meta($late, '_mhmrentiva_status'));
+	}
+
+	/**
+	 * A "not equal" clause of WP_Meta_Query joins every meta row of a booking;
+	 * the sweeps run every five minutes on every site.
+	 */
+	public function test_leaving_requests_out_adds_no_join_to_the_sweeps(): void
+	{
+		$this->auto_cancel(true);
+		$sweeps = array();
+		add_filter('posts_request', static function ($sql) use (&$sweeps) {
+			if (str_contains( (string) $sql, "'admin_manual'")) {
+				$sweeps[] = (string) $sql;
+			}
+
+			return $sql;
+		});
+
+		AutoCancel::run();
+
+		$this->assertCount(3, $sweeps);
+		foreach ($sweeps as $sql) {
+			list( $joins, $where ) = explode('WHERE', $sql, 2);
+			$this->assertStringNotContainsString(PayAtPickup::META, $joins);
+			$this->assertStringContainsString('NOT ' . PayAtPickup::marked_sql($GLOBALS['wpdb']->posts . '.ID'), $where);
+		}
 	}
 
 	public function test_nothing_lapses_inside_somebody_elses_transaction(): void

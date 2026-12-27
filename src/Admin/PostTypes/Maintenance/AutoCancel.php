@@ -290,7 +290,7 @@ final class AutoCancel {
 		// not one: a NOT EXISTS clause turns every join of its query into a
 		// LEFT JOIN (see not_parked_for_review()), and the deadline clauses
 		// must keep rows without a deadline out of the first one.
-		$by_deadline = new WP_Query(
+		$by_deadline = self::select(
 			array(
 				'post_type'      => 'mhmrentiva_booking',
 				'post_status'    => 'any',
@@ -318,13 +318,12 @@ final class AutoCancel {
 					),
 					self::not_parked_for_review(),
 					self::not_a_hand_entered_offline_booking(),
-					self::not_a_request(),
 				),
 			)
 		);
 
 		// Bookings without a stored deadline keep the creation rule.
-		$by_creation = new WP_Query(
+		$by_creation = self::select(
 			array(
 				'post_type'      => 'mhmrentiva_booking',
 				'post_status'    => 'any',
@@ -358,7 +357,6 @@ final class AutoCancel {
 					),
 					self::not_parked_for_review(),
 					self::not_a_hand_entered_offline_booking(),
-					self::not_a_request(),
 				),
 			)
 		);
@@ -401,7 +399,7 @@ final class AutoCancel {
 	 */
 	private static function sweep_past_pickup_unpaid( int $limit = 50 ): int {
 		$today = wp_date( 'Y-m-d' );
-		$q     = new WP_Query(array(
+		$q     = self::select(array(
 			'post_type'      => 'mhmrentiva_booking',
 			'post_status'    => 'any',
 			'fields'         => 'ids',
@@ -432,7 +430,6 @@ final class AutoCancel {
 				),
 				self::not_parked_for_review(),
 				self::not_a_hand_entered_offline_booking(),
-				self::not_a_request(),
 			),
 		));
 
@@ -661,25 +658,31 @@ final class AutoCancel {
 	}
 
 	/**
-	 * A rental request (pay at pickup) is not late with a payment. The one that
-	 * was not answered in time is RequestExpiry's; an approved one is paid when
-	 * the vehicle is handed over, or later. An empty mark is no mark.
+	 * The bookings a sweep selects, without the rental requests (pay at pickup):
+	 * they are not late with a payment. The one that was not answered in time is
+	 * RequestExpiry's; an approved one is paid when the vehicle is handed over,
+	 * or later. An empty mark is no mark.
 	 *
-	 * @return array<int|string, string|array<string, string>>
+	 * Not a meta query clause: "not equal" would join every meta row of every
+	 * booking once more, on each of these runs.
+	 *
+	 * @param array<string, mixed> $args
 	 */
-	private static function not_a_request(): array {
-		return array(
-			'relation' => 'OR',
-			array(
-				'key'     => PayAtPickup::META,
-				'compare' => 'NOT EXISTS',
-			),
-			array(
-				'key'     => PayAtPickup::META,
-				'value'   => PayAtPickup::VALUE,
-				'compare' => '!=',
-			),
-		);
+	private static function select(array $args): WP_Query {
+		global $wpdb;
+
+		$query   = new WP_Query();
+		$exclude = static fn($where, $asked = null) => $asked === $query
+			? $where . ' AND NOT ' . PayAtPickup::marked_sql($wpdb->posts . '.ID')
+			: $where;
+		add_filter('posts_where', $exclude, 10, 2);
+		try {
+			$query->query($args);
+		} finally {
+			remove_filter('posts_where', $exclude, 10);
+		}
+
+		return $query;
 	}
 
 	private static function not_a_hand_entered_offline_booking(): array {

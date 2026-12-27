@@ -243,36 +243,46 @@ final class RequestOrder {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A to-do list that has to be read as it is now.
 		$rows = $wpdb->get_results($wpdb->prepare("SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s ORDER BY post_id LIMIT %d", self::CATCH_UP_META, max(1, $limit)));
 		foreach ( (array) $rows as $row) {
-			$booking_id = (int) $row->post_id;
-			$mark       = array_map('intval', explode('|', $row->meta_value . '|0'));
-			$tries      = $mark[1] + 1;
-			$order      = SharedUnpaidOrder::stored($mark[0], array(), $booking_id);
-			if (null === $order || ! $order->has_status(self::PAID)) {
-				self::forget($booking_id, $mark[0]);
-				continue;
-			}
-
-			// Counted before the attempt: one that ends the request counts too.
-			self::trace($booking_id, $mark[0], $tries);
 			try {
-				$done = self::left($booking_id, $mark[0]) || self::settle_paid($booking_id, $order, false, false);
-			} catch (\RuntimeException $e) {
-				$done = false;
+				self::catch_up_one( (int) $row->post_id, (string) $row->meta_value);
+			} catch (\Throwable $e) {
+				// One that breaks holds up neither the others nor the sweeps after this one.
+				self::log( (int) $row->post_id, (int) $row->meta_value, 'An order that was paid could not be recorded on its booking. It will be tried again.', $e->getMessage());
 			}
-			if ($done || $tries >= self::TRIES) {
-				self::forget($booking_id, $mark[0]);
-			}
-			if (! $done && $tries >= self::TRIES) {
-				self::tell(
-					$booking_id,
-					$order,
-					sprintf(
-						/* translators: %d: the booking number. */
-						__('The order was marked as paid, but after several tries this could not be recorded on booking #%d. Open the booking, approve it if needed and mark it as paid there.', 'mhm-rentiva'),
-						$booking_id
-					)
-				);
-			}
+		}
+	}
+
+	/** @param string $stored The mark: the order's number and the tries so far. */
+	private static function catch_up_one(int $booking_id, string $stored): void
+	{
+		$mark  = array_map('intval', explode('|', $stored . '|0'));
+		$tries = $mark[1] + 1;
+		$order = SharedUnpaidOrder::stored($mark[0], array(), $booking_id);
+		if (null === $order || ! $order->has_status(self::PAID)) {
+			self::forget($booking_id, $mark[0]);
+			return;
+		}
+
+		// Counted before the attempt: one that ends the request counts too.
+		self::trace($booking_id, $mark[0], $tries);
+		try {
+			$done = self::left($booking_id, $mark[0]) || self::settle_paid($booking_id, $order, false, false);
+		} catch (\Throwable $e) {
+			$done = false;
+		}
+		if ($done || $tries >= self::TRIES) {
+			self::forget($booking_id, $mark[0]);
+		}
+		if (! $done && $tries >= self::TRIES) {
+			self::tell(
+				$booking_id,
+				$order,
+				sprintf(
+					/* translators: %d: the booking number. */
+					__('The order was marked as paid, but after several tries this could not be recorded on booking #%d. Open the booking, approve it if needed and mark it as paid there.', 'mhm-rentiva'),
+					$booking_id
+				)
+			);
 		}
 	}
 

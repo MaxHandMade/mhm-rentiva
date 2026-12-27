@@ -1352,9 +1352,10 @@ final class BookingMeta extends AbstractMetaBox {
 		}
 	}
 
-	private static function tell_price_kept(int $booking_id): void
+	/** @param string $first What has to happen before saving it again can help. */
+	private static function tell_price_kept(int $booking_id, string $first = ''): void
 	{
-		BookingEditNotice::queue($booking_id, __('The booking could not be updated, so its total was not recalculated. Check the booking price and save it again.', 'mhm-rentiva'));
+		BookingEditNotice::queue($booking_id, ltrim($first . ' ' . __('The booking could not be updated, so its total was not recalculated. Check the booking price and save it again.', 'mhm-rentiva')));
 	}
 
 	/**
@@ -1363,8 +1364,11 @@ final class BookingMeta extends AbstractMetaBox {
 	 */
 	private static function may_reprice_request(int $booking_id): bool
 	{
-		$why = 'it is marked as paid';
-		if (! PayAtPickup::is_collected($booking_id)) {
+		$why   = 'it is marked as paid';
+		$first = '';
+		if (PayAtPickup::is_collected($booking_id)) {
+			$first = 'paid' === (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true) ? RequestGate::received_message() : RequestGate::refunded_message();
+		} else {
 			try {
 				PickupPayment::keep_price_base($booking_id);
 
@@ -1373,7 +1377,7 @@ final class BookingMeta extends AbstractMetaBox {
 				$why = 'what its order line was worth could not be kept';
 			}
 		}
-		self::tell_price_kept($booking_id);
+		self::tell_price_kept($booking_id, $first);
 		\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::warning(
 			'A booking paid at pickup was not re-priced: ' . $why . '.',
 			array( 'booking_id' => $booking_id ),

@@ -146,28 +146,53 @@ final class RequestExpiry {
 			if ($count >= $limit) {
 				break;
 			}
-			if (isset($seen[ $booking_id ]) || ! self::is_due($booking_id)) {
+			if (isset($seen[ $booking_id ])) {
 				continue;
 			}
-
-			$order_id = self::order_of($booking_id);
-			$closed   = array();
-			foreach (self::due_together($booking_id, $order_id) as $id) {
-				$seen[ $id ] = true;
-				if (RequestGate::lapse($id, 'The request was not answered in time')) {
-					$closed[] = $id;
-				}
-			}
-			$count += count($closed);
-			// One that was busy just now is closed by the next run, and the order then goes whole.
-			if ($order_id > 0 && array() !== $closed && self::KEPT === self::settle($order_id) && ! self::will_close_whole($order_id)) {
-				foreach ($closed as $id) {
-					SharedUnpaidOrder::finish($id, $order_id);
-				}
+			try {
+				$count += self::close_due($booking_id, $seen);
+			} catch (\Throwable $e) {
+				// One that breaks holds up neither the others nor the sweeps after this one.
+				AdvancedLogger::error_linked(
+					'A rental request that was not answered in time could not be closed. It will be tried again.',
+					$booking_id,
+					array( 'error' => $e->getMessage() ),
+					AdvancedLogger::CATEGORY_SYSTEM
+				);
 			}
 		}
 
 		return $count;
+	}
+
+	/**
+	 * Close this request, if it is due, with the others on its order that are.
+	 *
+	 * @param array<int, true> $seen The bookings that need not be asked about again.
+	 * @return int How many were closed.
+	 */
+	private static function close_due(int $booking_id, array &$seen): int
+	{
+		if (! self::is_due($booking_id)) {
+			return 0;
+		}
+
+		$order_id = self::order_of($booking_id);
+		$closed   = array();
+		foreach (self::due_together($booking_id, $order_id) as $id) {
+			$seen[ $id ] = true;
+			if (RequestGate::lapse($id, 'The request was not answered in time')) {
+				$closed[] = $id;
+			}
+		}
+		// One that was busy just now is closed by the next run, and the order then goes whole.
+		if ($order_id > 0 && array() !== $closed && self::KEPT === self::settle($order_id) && ! self::will_close_whole($order_id)) {
+			foreach ($closed as $id) {
+				SharedUnpaidOrder::finish($id, $order_id);
+			}
+		}
+
+		return count($closed);
 	}
 
 	/** Are this order's rentals being closed right now? What happens to the order is decided after them. */

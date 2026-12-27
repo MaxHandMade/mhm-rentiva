@@ -213,6 +213,11 @@ final class RequestGate {
 		return __('Approve the request first.', 'mhm-rentiva');
 	}
 
+	public static function received_message(): string
+	{
+		return __('The payment of this booking was received. Take the payment mark back first.', 'mhm-rentiva');
+	}
+
 	public static function refunded_message(): string
 	{
 		return __('This booking was refunded. Create a new booking instead.', 'mhm-rentiva');
@@ -326,7 +331,7 @@ final class RequestGate {
 			return self::refunded_message();
 		}
 		if ('paid' === $payment && Status::PENDING === $to) {
-			return __('The payment of this booking was received. Take the payment mark back first.', 'mhm-rentiva');
+			return self::received_message();
 		}
 
 		if (Status::CANCELLED === $from || ( Status::PENDING === $from && self::deadline_passed($booking_id) )) {

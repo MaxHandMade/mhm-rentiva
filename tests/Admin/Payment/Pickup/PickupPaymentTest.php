@@ -635,6 +635,7 @@ final class PickupPaymentTest extends \WP_Ajax_UnitTestCase
 		BookingMeta::recalculate_booking_costs($id, $this->meta($id, '_mhmrentiva_pickup_date'), $this->meta($id, '_mhmrentiva_dropoff_date'));
 
 		$this->assertSame(200.0, (float) $this->meta($id, '_mhmrentiva_total_price'));
+		$this->assertStringStartsWith('The payment of this booking was received. Take the payment mark back first.', BookingEditNotice::peek($id), 'Saving again changes nothing before that.');
 		$this->assertStringContainsString('its total was not recalculated', BookingEditNotice::peek($id));
 	}
 
