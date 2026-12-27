@@ -1200,7 +1200,13 @@ final class BookingMeta extends AbstractMetaBox {
 		update_post_meta($booking_id, '_mhmrentiva_total_price', $total_price);
 
 		$stored_deposit = (float) get_post_meta($booking_id, '_mhmrentiva_deposit_amount', true);
-		if ($unknown) {
+		if (\MHMRentiva\Admin\Payment\Pickup\PayAtPickup::is_marked($booking_id)) {
+			// A rental request is paid whole at pickup, whatever it costs now and
+			// whatever its order says: no deposit, no remainder to collect.
+			update_post_meta($booking_id, '_mhmrentiva_payment_type', 'full');
+			update_post_meta($booking_id, '_mhmrentiva_deposit_amount', 0);
+			update_post_meta($booking_id, '_mhmrentiva_remaining_amount', 0);
+		} elseif ($unknown) {
 			if (\MHMRentiva\Admin\Payment\Core\Money::toMinor($total_price) !== \MHMRentiva\Admin\Payment\Core\Money::toMinor($stored_total)) {
 				// Only a path that skipped BookingEditPriceFloor gets here.
 				\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::warning(

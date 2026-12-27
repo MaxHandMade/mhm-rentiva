@@ -4567,6 +4567,16 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$deadline_order  = ( $order_id > 0 && function_exists('wc_get_order') ) ? wc_get_order($order_id) : false;
 		$deadline_method = $deadline_order instanceof \WC_Order ? (string) $deadline_order->get_payment_method() : '';
 
+		// A rental request (pay at pickup). The order says so, not the setting:
+		// a paid order can be booked after the setting changed. It is paid whole
+		// at pickup, so it has no deposit and leaves no remainder to collect.
+		$is_request = PayAtPickup::GATEWAY_ID === $deadline_method;
+		if ($is_request) {
+			$booking_data                     = self::as_full_payment($booking_data);
+			$booking_data['deposit_amount']   = 0;
+			$booking_data['remaining_amount'] = 0;
+		}
+
 		// Create booking post
 		$post_data = array(
 			'post_type'   => 'mhmrentiva_booking',
@@ -4619,7 +4629,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				// which is older by however long the checkout took.
 				'_mhmrentiva_payment_deadline'     => \MHMRentiva\Admin\Payment\Core\PaymentDeadline::for_method($created_at, $deadline_method),
 				\MHMRentiva\Admin\Payment\Core\PaymentDeadline::WINDOW_META => (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($deadline_method),
-			) + self::agreement_meta($booking_data),
+			) + ( $is_request ? array( PayAtPickup::META => PayAtPickup::VALUE ) : array() ) + self::agreement_meta($booking_data),
 		);
 
 		// Neutral extension point: fires immediately before the booking record
@@ -4666,7 +4676,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			'order_id'        => $order_id,
 		));
 
-		$create = static function () use ($post_data, $booking_data, $order_id, $start_ts, $end_ts, $created_at, $deadline_method, $replaces, $carries_terms, $may_deposit, &$was) {
+		$create = static function () use ($post_data, $booking_data, $order_id, $start_ts, $end_ts, $created_at, $deadline_method, $replaces, $carries_terms, $may_deposit, $is_request, &$was) {
 			// Asked again under the lock: a payment that landed meanwhile
 			// made that booking one like any other, and its dates refuse.
 			$unpaid = $replaces > 0 ? self::unpaid_status($replaces, true) : '';
@@ -4737,7 +4747,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				// transaction as the booking itself.
 				if ('' !== $unpaid && $carries_terms) {
 					\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::carry_over($replaces, $booking_id);
-				} else {
+				} elseif (! $is_request) {
 					\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::apply($booking_id, (int) $booking_data['vehicle_id']);
 				}
 
