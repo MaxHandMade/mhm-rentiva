@@ -72,6 +72,9 @@ final class BookingAnonymizer {
 		'_mhmrentiva_receipt_note',
 	);
 
+	/** The hashed address a pay at pickup request was sent from. */
+	private const ADDRESS_KEYS = array( \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::IP_META );
+
 	/**
 	 * The booking's sealed documents and their delivery rows. They name the
 	 * renter, so an erasure removes them before the booking stops matching
@@ -165,7 +168,7 @@ final class BookingAnonymizer {
 		foreach ( self::NAME_KEYS as $key ) {
 			self::set_every_row( $booking_id, $key, $text );
 		}
-		foreach ( array_merge( self::PHONE_KEYS, self::FREE_TEXT_KEYS, self::LEGAL_KEYS ) as $key ) {
+		foreach ( array_merge( self::PHONE_KEYS, self::FREE_TEXT_KEYS, self::ADDRESS_KEYS, self::LEGAL_KEYS ) as $key ) {
 			delete_post_meta( $booking_id, $key );
 		}
 		self::write_post_fields( $booking_id, $customer_id, $subject_user_id );
@@ -733,6 +736,13 @@ final class BookingAnonymizer {
 		foreach ( self::PHONE_KEYS as $key ) {
 			if ( metadata_exists( 'post', $booking_id, $key ) ) {
 				$left[] = 'customer_phone';
+				break;
+			}
+		}
+
+		foreach ( self::ADDRESS_KEYS as $key ) {
+			if ( metadata_exists( 'post', $booking_id, $key ) ) {
+				$left[] = 'request_address';
 				break;
 			}
 		}

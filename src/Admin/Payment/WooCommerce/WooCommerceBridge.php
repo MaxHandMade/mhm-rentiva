@@ -2672,6 +2672,41 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		return array_values(array_unique($ids));
 	}
 
+	/**
+	 * Which booking each rental line of an order belongs to, before anything is
+	 * written: the one the line names, or -- on a resumed order, whose lines are
+	 * new -- the one this order made for it on an earlier attempt. 0 when the
+	 * line has no booking yet. A line that is no rental is left out. An order
+	 * without rental lines that pays for a booking (a remaining payment) names
+	 * it under key 0.
+	 *
+	 * @internal
+	 * @return array<int, int> Order item id => booking id.
+	 */
+	public static function bookings_of_order(\WC_Order $order): array
+	{
+		$snapshots = self::pending_booking_snapshots($order);
+		$bookings  = array();
+		foreach ($order->get_items() as $item_id => $item) {
+			$linked = (int) $item->get_meta('_mhmrentiva_booking_id', true);
+			if ($linked > 0 || isset($snapshots[ (int) $item_id ])) {
+				$bookings[ (int) $item_id ] = $linked;
+			}
+		}
+		foreach ($bookings as $item_id => $booking_id) {
+			if (0 === $booking_id) {
+				$bookings[ $item_id ] = self::order_booking_for($order->get_id(), $snapshots[ $item_id ], array_values(array_filter($bookings)));
+			}
+		}
+		if (array() === $bookings) {
+			$own = (int) $order->get_meta('_mhmrentiva_booking_id', true);
+
+			return $own > 0 ? array( $own ) : array();
+		}
+
+		return $bookings;
+	}
+
 	private static function is_remaining_order(\WC_Order $order): bool
 	{
 		return '1' === (string) $order->get_meta('_mhmrentiva_is_remaining_payment', true);
