@@ -4644,9 +4644,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// A rental request (pay at pickup). The order says so, not the setting:
 		// a paid order can be booked after the setting changed. It is paid whole
 		// at pickup, so it has no deposit and leaves no remainder to collect.
-		// Only the site's own rentals: the thank-you fallback books an order that
-		// nobody stopped, whatever its lines are.
-		$is_request = PayAtPickup::GATEWAY_ID === $deadline_method && PayAtPickup::can_be_request($booking_data);
+		// Only the site's own rentals, and none that charges a deposit: the
+		// thank-you fallback books an order that nobody stopped, whatever its
+		// lines are.
+		$is_request = PayAtPickup::GATEWAY_ID === $deadline_method
+			&& 'deposit' !== $booking_data['payment_type']
+			&& PayAtPickup::can_be_request($booking_data);
 		if ($is_request) {
 			$booking_data                     = self::as_full_payment($booking_data);
 			$booking_data['deposit_amount']   = 0;

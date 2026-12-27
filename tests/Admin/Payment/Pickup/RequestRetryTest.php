@@ -254,6 +254,24 @@ final class RequestRetryTest extends WP_UnitTestCase
 		$this->assertStringContainsString('#' . $order->get_id() . ' does not fit', (string) wp_json_encode(wp_list_pluck($logs, 'post_title')));
 	}
 
+	/** Booked late, a line that charges a deposit stays a deposit booking: the order's method does not wipe what is owed. */
+	public function test_the_fallback_keeps_a_deposit_line_a_deposit(): void
+	{
+		$this->turn_on();
+		$order = $this->rental_order(array( $this->deposit_data($this->site_vehicle) ));
+		remove_action('woocommerce_order_status_changed', array( WooCommerceBridge::class, 'handle_order_status_change' ), 10);
+		$order->set_status('processing');
+		$order->save();
+
+		WooCommerceBridge::create_booking_from_order_fallback($order->get_id());
+
+		list( $booking_id ) = $this->all_bookings();
+		$this->assertFalse(PayAtPickup::is_marked($booking_id));
+		$this->assertSame(array( 20.0, 180.0 ), array( (float) get_post_meta($booking_id, '_mhmrentiva_deposit_amount', true), (float) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true) ));
+		$logs = get_posts(array( 'post_type' => 'mhmrentiva_app_log', 'post_status' => 'any', 'numberposts' => -1 ));
+		$this->assertStringContainsString('#' . $order->get_id() . ' does not fit', (string) wp_json_encode(wp_list_pluck($logs, 'post_title')));
+	}
+
 	private function refusal(string $method): string
 	{
 		try {

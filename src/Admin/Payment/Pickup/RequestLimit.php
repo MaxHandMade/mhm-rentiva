@@ -105,10 +105,11 @@ final class RequestLimit {
 	}
 
 	/**
-	 * The hashed address of whoever sends this request; '' when a proxy the site was not
-	 * told about stands in front of it. The proxy's address is then all there
-	 * is, and every customer would count as one. A script can send such a header
-	 * to be counted by contact only; turning real customers away costs more.
+	 * The hashed address of whoever sends this request; '' when a proxy the
+	 * site was not told about stands in front of it. The proxy's address is then
+	 * all there is, and every customer would count as one. A script can send
+	 * such a header to be counted by contact only; turning real customers away
+	 * costs more.
 	 *
 	 * A header that names the address the server sees is no such sign: the
 	 * server already put the visitor's own address in its place.
@@ -119,13 +120,27 @@ final class RequestLimit {
 		if (array() === array_filter( (array) apply_filters('mhmrentiva_trusted_proxy_ip_headers', array()))) {
 			foreach (self::PROXY_HEADERS as $header) {
 				$value = isset($_SERVER[ $header ]) ? sanitize_text_field(wp_unslash( (string) $_SERVER[ $header ])) : '';
-				if ('' !== $value && ! str_contains($value, $ip)) {
+				if ('' !== $value && ! self::names($value, $ip)) {
 					return '';
 				}
 			}
 		}
 
 		return self::ip_hash($ip);
+	}
+
+	/** Whether a forwarding header names this very address, with or without a port. */
+	private static function names(string $header, string $ip): bool
+	{
+		$address = filter_var($ip, FILTER_VALIDATE_IP) ? inet_pton($ip) : false;
+		foreach (preg_split('/[^0-9a-f.:]+/i', $header) ?: array() as $part) {
+			$part = (string) preg_replace('/^([0-9.]+):\d+$/', '$1', $part);
+			if (false !== $address && filter_var($part, FILTER_VALIDATE_IP) && inet_pton($part) === $address) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

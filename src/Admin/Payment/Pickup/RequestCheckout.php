@@ -290,6 +290,9 @@ final class RequestCheckout {
 		if (PayAtPickup::GATEWAY_ID !== $order->get_payment_method()) {
 			return self::is_paid_at_pickup($order);
 		}
+		if (self::has_deposit_line($order)) {
+			return true;
+		}
 		$bookings = WooCommerceBridge::bookings_of_order($order);
 		foreach ($order->get_items() as $item_id => $item) {
 			$booking_id   = $bookings[ (int) $item_id ] ?? 0;
