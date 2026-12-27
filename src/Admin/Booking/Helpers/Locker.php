@@ -172,13 +172,11 @@ final class Locker {
 
 		global $wpdb;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A question about the connection, not data.
 		$suppress = $wpdb->suppress_errors( true );
 		$open     = false === $wpdb->query( 'SAVEPOINT mhmrentiva_probe' )
 			|| false !== $wpdb->query( 'RELEASE SAVEPOINT mhmrentiva_probe' )
 			|| ( $wpdb->dbh instanceof \mysqli && self::NO_SUCH_SAVEPOINT !== $wpdb->dbh->errno );
 		$wpdb->suppress_errors( $suppress );
-		// phpcs:enable
 
 		return $open;
 	}
