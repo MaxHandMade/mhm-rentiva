@@ -55,7 +55,7 @@ final class PickupPayment {
 
 	private const TXN_META = '_mhmrentiva_refund_txn_id';
 
-	/** One row for each refund entered on the order: "refund id|minor units". */
+	/** One row for each refund, as it was given back: "refund id on the order, 0 by hand|minor units". */
 	public const ORDER_REFUND_META = '_mhmrentiva_order_refund_share';
 
 	private const SAVEPOINT = 'mhmrentiva_pickup_refund';
@@ -280,10 +280,12 @@ final class PickupPayment {
 				if ('' !== BookingMetaReader::one($booking_id, RefundStatus::META_KEY, true)) {
 					return self::answer(self::ALREADY, __('A refund of this booking is being handled, so its payment mark cannot be taken back.', 'mhm-rentiva'));
 				}
-				$order = self::VIA_ORDER === $only_via ? self::order_of($booking_id) : null;
-				if (null !== $order && RequestOrder::is_paid_status($order)) {
-					// The order was to go back and could not be saved.
-					return self::answer(self::ALREADY);
+				if (self::VIA_ORDER === $only_via) {
+					// The order was to go back: could that be saved?
+					$order = self::order_of($booking_id);
+					if (null === $order || RequestOrder::is_paid_status($order)) {
+						return self::answer(null === $order ? self::FAILED : self::ALREADY);
+					}
 				}
 
 				RequestGate::store(
@@ -339,9 +341,13 @@ final class PickupPayment {
 			}
 
 			$collected = max(0, (int) BookingMetaReader::one($booking_id, self::COLLECTED_META, true));
+			$minor     = max(0, $minor);
 			$deleted   = self::deleted_order_refunds($booking_id);
-			$before    = max(0, (int) BookingMetaReader::one($booking_id, '_mhmrentiva_refunded_amount', true) - array_sum($deleted));
-			$refunded  = min($collected, $before + max(0, $minor));
+			$rows      = array_sum(array_column(self::refund_rows($booking_id), 1));
+			$recorded  = max(0, (int) BookingMetaReader::one($booking_id, '_mhmrentiva_refunded_amount', true));
+			// The rows are what was given back, the recorded sum stops at what
+			// was collected: they are added up anew, with what has no row.
+			$refunded = min($collected, $rows - array_sum($deleted) + max(0, $recorded - $rows) + $minor);
 			RequestGate::store(
 				$booking_id,
 				array(
@@ -356,13 +362,11 @@ final class PickupPayment {
 			foreach ($new as $id) {
 				add_post_meta($booking_id, self::TXN_META, $id);
 			}
-			$share = $refund_id . '|' . max(0, $refunded - $before);
-			if ($refund_id > 0) {
-				add_post_meta($booking_id, self::ORDER_REFUND_META, $share);
-			}
+			$share = $refund_id . '|' . $minor;
+			add_post_meta($booking_id, self::ORDER_REFUND_META, $share);
 			if (array() !== array_diff($new, BookingMetaReader::rows($booking_id, self::TXN_META, true))
 				|| array() !== self::deleted_order_refunds($booking_id)
-				|| ( $refund_id > 0 && ! in_array($share, BookingMetaReader::rows($booking_id, self::ORDER_REFUND_META, true), true) )) {
+				|| ! in_array($share, BookingMetaReader::rows($booking_id, self::ORDER_REFUND_META, true), true)) {
 				throw new \RuntimeException('mhmrentiva_booking_write_failed');
 			}
 
@@ -400,17 +404,29 @@ final class PickupPayment {
 		}
 	}
 
+	/** @return list<array{0: int, 1: int}> The refund's id on the order (0: by hand) and its minor units. */
+	private static function refund_rows(int $booking_id): array
+	{
+		return array_map(
+			static function (string $row): array {
+				list( $id, $minor ) = explode('|', $row . '|0');
+
+				return array( (int) $id, (int) $minor );
+			},
+			array_values(BookingMetaReader::rows($booking_id, self::ORDER_REFUND_META, true))
+		);
+	}
+
 	/**
 	 * Refunds entered on the order and deleted from it since.
 	 *
-	 * @return array<int, int> Refund id => what was recorded for this booking.
+	 * @return array<int, int> Refund id => what it had given back for this booking.
 	 */
 	private static function deleted_order_refunds(int $booking_id): array
 	{
 		$deleted = array();
-		foreach (BookingMetaReader::rows($booking_id, self::ORDER_REFUND_META, true) as $row) {
-			list( $id, $amount ) = array_map('intval', explode('|', $row . '|0'));
-			if (function_exists('wc_get_order') && ! wc_get_order($id) instanceof \WC_Order_Refund) {
+		foreach (self::refund_rows($booking_id) as list( $id, $amount )) {
+			if ($id > 0 && function_exists('wc_get_order') && ! wc_get_order($id) instanceof \WC_Order_Refund) {
 				$deleted[ $id ] = $amount;
 			}
 		}

@@ -316,6 +316,20 @@ final class PickupRefundTest extends \WP_UnitTestCase
 		}
 	}
 
+	public function test_a_refund_keeps_its_own_amount_when_all_of_them_came_to_more_than_was_collected(): void
+	{
+		list( $id ) = $this->paid('100');
+		$this->by_hand($id, 3000);
+		$first = $this->on_the_order($id, '40');
+		$this->on_the_order($id, '50');
+		$this->assertSame(array( '10000', 'refunded' ), $this->record($id), 'Fixture: 120 were given back of 100.');
+		$first->delete(true);
+
+		$this->on_the_order($id, '10');
+
+		$this->assertSame(array( '9000', 'partially_refunded' ), $this->record($id));
+	}
+
 	/** An exception here would make WooCommerce delete a refund the payment method already sent. */
 	public function test_a_refund_survives_when_it_cannot_be_read_whether_a_booking_left_the_order(): void
 	{

@@ -571,6 +571,18 @@ final class RequestOrderStatusTest extends WP_UnitTestCase
 		$this->assertSame('processing', $this->stored_order($order->get_id())->get_status());
 	}
 
+	public function test_a_payment_stays_when_the_order_cannot_be_read(): void
+	{
+		$id = $this->request()[0];
+		$this->move($id, 'processing');
+		add_filter('woocommerce_order_class', '__return_false');
+
+		$this->assertFalse(PickupPayment::withdraw($id, PickupPayment::VIA_ORDER)['ok']);
+
+		remove_filter('woocommerce_order_class', '__return_false');
+		$this->assert_booking($id, 'confirmed', 'paid');
+	}
+
 	public function test_an_unmarked_order_is_not_asked_whether_its_rentals_are_done(): void
 	{
 		list( $a )  = $this->transfer($this->rental_data($this->site_vehicle), $this->rental_data($this->pickup_vehicle('Second')));
