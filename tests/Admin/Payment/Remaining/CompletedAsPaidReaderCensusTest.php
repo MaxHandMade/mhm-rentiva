@@ -96,6 +96,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Booking/Meta/BookingDepositMetaBox::render_deposit_management'          => array( self::DISPLAY, 1 ), // Closed booking: no deadline lines.
 		'Admin/Booking/Meta/BookingEditMetaBox::render'                                => array( self::DISPLAY, 2 ),
 		'Admin/Booking/Meta/BookingMeta::auto_add_status_change_note'                  => array( self::DISPLAY, 1 ),
+		'Admin/Booking/Meta/BookingMeta::edit_availability_verdict'                    => array( self::LIFECYCLE, 1 ), // A "completed" the gate will refuse: the dates are checked for the status that stays.
 		'Admin/Core/AssetManager::enqueue_admin_global_scripts'                        => array( self::DISPLAY, 1 ),
 		'Admin/Core/AssetManager::legacy_icon_cards'                                   => array( self::DISPLAY, 2 ), // IconConcepts::LEGACY_SUFFIX: icon names.
 		'Admin/Core/IconConcepts::(file scope)'                                        => array( self::DISPLAY, 2 ),
@@ -149,6 +150,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/Pickup/RequestOrder::complete_if_done'                          => array( self::ORDER, 4 ), // The order completes once every rental on it is over and paid.
 		'Admin/Payment/Pickup/RequestOrder::follow'                                    => array( self::ORDER, 4 ), // Same; a cancelled order leaves a completed rental as it is.
 		'Admin/Payment/Pickup/RequestOrder::following'                                 => array( self::ORDER, 1 ), // PAID: its requests get a trace before they are gone through.
+		'Admin/Payment/Pickup/RequestOrder::is_paid_status'                            => array( self::ORDER, 1 ), // PAID: does the stored order still say the money was taken?
 		'Admin/Payment/Pickup/RequestOrder::match_paid_date'                           => array( self::ORDER, 2 ), // A paid order goes back to on hold while a rental on it owes; its completed date goes too.
 		'Admin/Payment/Pickup/RequestOrder::on_status_changed'                         => array( self::LIFECYCLE, 1 ), // A rental that ended may be the last on its order.
 		'Admin/Payment/Refunds/Service::finish'                                        => array( self::LIFECYCLE, 1 ), // A refund's own status (RefundStatus::COMPLETED).
