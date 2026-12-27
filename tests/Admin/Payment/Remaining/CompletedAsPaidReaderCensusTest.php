@@ -134,6 +134,8 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/Core/RefundStatus::(file scope)'                                => array( self::LIFECYCLE, 1 ), // A refund's status.
 		'Admin/Payment/Core/RefundStatus::labels'                                      => array( self::LIFECYCLE, 1 ),
 		'Admin/Payment/Core/RefundStatus::matrix'                                      => array( self::LIFECYCLE, 1 ),
+		'Admin/Payment/Pickup/RequestGate::covers'                                     => array( self::LIFECYCLE, 1 ), // A change to completed is decided there.
+		'Admin/Payment/Pickup/RequestGate::decide_locked'                              => array( self::LIFECYCLE, 1 ), // Same: approval is not skipped.
 		'Admin/Payment/Refunds/Service::finish'                                        => array( self::LIFECYCLE, 1 ), // A refund's own status (RefundStatus::COMPLETED).
 		'Admin/Payment/Remaining/RemainingAdminNotices::(file scope)'                  => array( self::ORDER, 1 ), // HANDED_OVER: completed and owing is a debt.
 		'Admin/Payment/Remaining/RemainingAdminNotices::classify'                      => array( self::ORDER, 1 ), // HANDED_OVER: owed through online_due_minor().

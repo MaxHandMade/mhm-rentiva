@@ -110,6 +110,12 @@ final class PayAtPickup {
 		return $booking_id > 0 && self::VALUE === (string) get_post_meta($booking_id, self::META, true);
 	}
 
+	/** Whether the money of the booking was received, and possibly given back since. */
+	public static function is_collected(int $booking_id): bool
+	{
+		return in_array( (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true), array( 'paid', 'partially_refunded', 'refunded' ), true);
+	}
+
 	/**
 	 * The same question as is_marked(), as a SQL condition.
 	 *

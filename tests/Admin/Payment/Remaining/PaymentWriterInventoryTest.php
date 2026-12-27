@@ -81,6 +81,9 @@ final class PaymentWriterInventoryTest extends TestCase
 		'DepositManagementAjax::settle_under_lock'             => array( self::ORDER_LESS, self::ONLINE_REFUSED ),
 		// Manual booking: pending, remainder from the deposit rule.
 		'ManualBookingMetaBox::ajax_create_booking'            => array( self::START, self::ONLINE_AS_IS ),
+		// A rental request paid at pickup is opened again: a payment the expiry
+		// closed waits again. RequestGate::store() writes it, under the locks.
+		'RequestGate::reopened_values'                         => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),
 		// Offline refund channel: refunded / partially refunded.
 		'Service::finish'                                      => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),
 		// WooCommerce refund on the order: refunded / partially refunded.
@@ -116,6 +119,7 @@ final class PaymentWriterInventoryTest extends TestCase
 		'QueueManager::process_bulk_booking_update'      => 'no caller in either tree',
 		'QueueManager::process_bulk_vehicle_update'      => 'vehicles, not bookings',
 		'RemainingFreeze::carry_over'                    => 'the remainder policy, window and date keys only',
+		'RequestGate::store'                             => 'the helper; its callers that name a payment key are counted by name above',
 		'SampleVehicles::create'                         => 'a vehicle it has just made, and the vehicle keys of meta_of() only',
 		'VehicleMeta::save_meta'                         => 'vehicles, not bookings',
 		'VehicleMeta::save_vehicle_meta'                 => 'vehicles, not bookings',

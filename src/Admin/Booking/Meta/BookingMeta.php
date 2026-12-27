@@ -10,6 +10,8 @@ if (! defined('ABSPATH')) {
 
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Rules\RuleOverride;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 use MHMRentiva\Admin\Settings\Settings;
 use MHMRentiva\Admin\Core\MetaBoxes\AbstractMetaBox;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
@@ -562,9 +564,11 @@ final class BookingMeta extends AbstractMetaBox {
 	private static function save_booking_fields(int $post_id, VerifiedRequest $req, string $new_status): void
 	{
 		// Status update - Handle both field names from different meta boxes
-		if ($new_status) {
-			$actor_user_id = get_current_user_id();
-
+		$actor_user_id = get_current_user_id();
+		// A request paid at pickup is approved after its new times are stored
+		// below: whether the vehicle is free is asked about those.
+		$is_request = PayAtPickup::is_marked($post_id);
+		if ($new_status && ! $is_request) {
 			Status::update_status($post_id, $new_status, $actor_user_id);
 		}
 
@@ -629,6 +633,9 @@ final class BookingMeta extends AbstractMetaBox {
 		}
 
 		self::sync_booking_timestamps($post_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time);
+		if ($new_status && $is_request && ! Status::update_status($post_id, $new_status, $actor_user_id)) {
+			RequestGate::tell_editor($post_id);
+		}
 		self::invalidate_edit_caches( (int) get_post_meta($post_id, '_mhmrentiva_vehicle_id', true));
 		self::blocked_day_notice_after_write($post_id);
 	}

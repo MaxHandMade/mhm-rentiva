@@ -8,6 +8,7 @@ if (!defined('ABSPATH')) {
 }
 
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 
 /**
  * "Approve" row action on the Bookings list. Admin-only
@@ -79,9 +80,10 @@ final class BookingApproveAjax {
 
 		$updated = Status::update_status( $booking_id, Status::CONFIRMED );
 		if ( ! $updated ) {
+			$refusal = RequestGate::refusal( $booking_id );
 			wp_send_json_error(
 				array(
-					'message' => __( 'This booking could not be approved. It may have changed — reload the list.', 'mhm-rentiva' ),
+					'message' => '' !== $refusal ? $refusal : __( 'This booking could not be approved. It may have changed — reload the list.', 'mhm-rentiva' ),
 				),
 				409
 			);

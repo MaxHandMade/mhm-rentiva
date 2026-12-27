@@ -15,6 +15,8 @@ use MHMRentiva\Admin\Booking\Rules\RuleOverride;
 use MHMRentiva\Admin\Addons\AddonManager;
 use MHMRentiva\Admin\Addons\AddonSelection;
 use MHMRentiva\Admin\Core\MetaKeys;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -751,7 +753,11 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		// mhmrentiva_booking_status_changed hook update_status() fires
 		// (BookingMeta::auto_add_status_change_note); calling it here as well
 		// wrote every change twice.
-		if ( $status_posted ) {
+		//
+		// A request paid at pickup is approved after its new times are stored
+		// below: whether the vehicle is free is asked about those.
+		$is_request = PayAtPickup::is_marked( $post_id );
+		if ( $status_posted && ! $is_request ) {
 			Status::update_status( $post_id, $status, get_current_user_id() );
 		}
 
@@ -765,6 +771,9 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		}
 
 		BookingMeta::sync_booking_timestamps( $post_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time );
+		if ( $status_posted && $is_request && ! Status::update_status( $post_id, $status, get_current_user_id() ) ) {
+			RequestGate::tell_editor( $post_id );
+		}
 		BookingMeta::invalidate_edit_caches( (int) $old_vehicle_id, (int) get_post_meta( $post_id, '_mhmrentiva_vehicle_id', true ) );
 		BookingMeta::blocked_day_notice_after_write( $post_id );
 

@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\RequestLimit;
 use MHMRentiva\Tests\Support\PickupCheckouts;
+use MHMRentiva\Tests\Support\SharedUnpaidOrderFixtures;
 use WP_UnitTestCase;
 
 /**
@@ -19,6 +20,7 @@ use WP_UnitTestCase;
 final class RequestLimitTest extends WP_UnitTestCase
 {
 	use PickupCheckouts;
+	use SharedUnpaidOrderFixtures;
 
 	private const WAIT = 'Please wait until your pending requests are answered before sending another one.';
 
@@ -28,6 +30,7 @@ final class RequestLimitTest extends WP_UnitTestCase
 	{
 		parent::setUp();
 		$this->set_up_checkouts();
+		$this->nest_transactions();
 		RequestLimit::register();
 		delete_option('mhmrentiva_pickup_request_refusals');
 	}
@@ -36,6 +39,7 @@ final class RequestLimitTest extends WP_UnitTestCase
 	{
 		$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
 		remove_all_filters('mhmrentiva_pickup_request_limits');
+		$this->unnest_transactions();
 		$this->tear_down_checkouts();
 		parent::tearDown();
 	}
