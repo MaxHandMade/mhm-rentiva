@@ -128,6 +128,29 @@ final class RequestLimitTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('8.8.8.8', RequestLimit::ip_hash('8.8.8.8'));
 	}
 
+	/** Behind a proxy the site was not told about, every customer has the proxy's address. */
+	public function test_an_undeclared_proxy_stops_nobody(): void
+	{
+		$_SERVER['REMOTE_ADDR'] = '162.158.1.10';
+		foreach (array( 'HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_FORWARDED', 'HTTP_TRUE_CLIENT_IP' ) as $header) {
+			$_SERVER[ $header ] = 'HTTP_FORWARDED' === $header ? 'for=8.8.8.8;proto=https' : '8.8.8.8';
+			$this->assertSame('', RequestLimit::visitor_hash(), $header);
+			unset($_SERVER[ $header ]);
+		}
+		$this->assertSame(RequestLimit::ip_hash('162.158.1.10'), RequestLimit::visitor_hash(), 'No proxy in sight.');
+
+		// The server put the visitor's own address back, and left the header.
+		$_SERVER['HTTP_X_FORWARDED_FOR'] = '6.6.6.6, 162.158.1.10';
+		$this->assertSame(RequestLimit::ip_hash('162.158.1.10'), RequestLimit::visitor_hash());
+
+		// The owner named the header to trust.
+		$_SERVER['HTTP_CF_CONNECTING_IP'] = '8.8.8.8';
+		$_SERVER['HTTP_X_FORWARDED_FOR']  = '8.8.8.8';
+		add_filter('mhmrentiva_trusted_proxy_ip_headers', static fn (): array => array( 'HTTP_CF_CONNECTING_IP' ));
+		$this->assertSame(RequestLimit::ip_hash('8.8.8.8'), RequestLimit::visitor_hash());
+		unset($_SERVER['HTTP_CF_CONNECTING_IP'], $_SERVER['HTTP_X_FORWARDED_FOR']);
+	}
+
 	public function test_a_request_keeps_the_hash_of_its_address_until_it_is_answered(): void
 	{
 		$_SERVER['REMOTE_ADDR'] = '8.8.8.8';

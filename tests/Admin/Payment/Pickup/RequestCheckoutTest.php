@@ -365,7 +365,7 @@ final class RequestCheckoutTest extends WP_UnitTestCase
 		$order = wc_create_order();
 		$order->add_product(wc_get_product($this->shop_product()), 1);
 		$order->calculate_totals();
-		$order = $this->guest_order($order);
+		$order = $this->guest_order($order, 'bacs');
 
 		$response = $this->store_api(self::OURS, $order);
 
@@ -373,6 +373,7 @@ final class RequestCheckoutTest extends WP_UnitTestCase
 		$this->assertSame(400, $response->get_status(), (string) wp_json_encode($data));
 		$this->assertSame('mhmrentiva_booking_refused', $data['code']);
 		$this->assertSame('pending', wc_get_order($order->get_id())->get_status());
+		$this->assertSame('bacs', wc_get_order($order->get_id())->get_payment_method(), 'Refused before WooCommerce saved the order.');
 	}
 
 	/**
@@ -537,6 +538,7 @@ final class RequestCheckoutTest extends WP_UnitTestCase
 				array( 'woocommerce_after_checkout_validation', 'refuse_at_checkout', 21 ),
 				array( 'woocommerce_before_pay_action', 'refuse_on_pay', 5 ),
 				array( 'woocommerce_after_pay_action', 'restore_refused_method', 10 ),
+				array( 'woocommerce_store_api_checkout_update_order_from_request', 'refuse_on_store_pay', 10 ),
 				array( 'woocommerce_cart_hash', 'cart_hash', 10 ),
 				array( 'woocommerce_cart_needs_payment', 'cart_needs_payment', 10 ),
 				array( 'woocommerce_order_needs_payment', 'order_needs_payment', 10 ),

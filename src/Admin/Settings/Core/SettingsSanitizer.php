@@ -295,7 +295,14 @@ final class SettingsSanitizer {
 
 		if ( ! PayAtPickup::released() ) {
 			if ( PayAtPickup::VALUE === ( $out[ PayAtPickup::TYPE_OPTION_KEY ] ?? null ) ) {
-				$out[ PayAtPickup::TYPE_OPTION_KEY ] = 'percentage';
+				// Refused, and what the site charges stays what it was. A row from
+				// a site in the mode brings the type that site had before it.
+				$normal = array( 'full_payment', 'percentage' );
+				$stored = self::validate_enum( is_scalar( $current[ PayAtPickup::TYPE_OPTION_KEY ] ?? null ) ? (string) $current[ PayAtPickup::TYPE_OPTION_KEY ] : '', $normal, 'percentage' );
+				$base   = (string) ( $out[ PayAtPickup::BASE_OPTION_KEY ] ?? '' );
+				$known  = (string) ( is_scalar( $current[ PayAtPickup::BASE_OPTION_KEY ] ?? null ) ? $current[ PayAtPickup::BASE_OPTION_KEY ] : 'percentage' );
+
+				$out[ PayAtPickup::TYPE_OPTION_KEY ] = $base !== $known ? self::validate_enum( $base, $normal, $stored ) : $stored;
 			}
 
 			return $out;

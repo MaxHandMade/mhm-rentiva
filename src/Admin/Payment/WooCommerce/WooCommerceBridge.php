@@ -17,7 +17,6 @@ use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentGatewayInterface;
-use MHMRentiva\Admin\Core\SecurityHelper;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\RequestCartRule;
@@ -2159,7 +2158,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// Asked for all lines at once, before the first of them is booked.
 		if ($halt) {
 			RequestCheckout::guard_order($order, self::is_placing_order());
-		} elseif ('' !== RequestCheckout::refusal_for_order($order, true)) {
+		} elseif (RequestCheckout::is_mixed_up($order)) {
 			// Money may have moved: the lines are booked and linked as always,
 			// and the business reads what does not fit.
 			AdvancedLogger::error_linked(
@@ -4645,7 +4644,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// A rental request (pay at pickup). The order says so, not the setting:
 		// a paid order can be booked after the setting changed. It is paid whole
 		// at pickup, so it has no deposit and leaves no remainder to collect.
-		$is_request = PayAtPickup::GATEWAY_ID === $deadline_method;
+		// Only the site's own rentals: the thank-you fallback books an order that
+		// nobody stopped, whatever its lines are.
+		$is_request = PayAtPickup::GATEWAY_ID === $deadline_method && PayAtPickup::can_be_request($booking_data);
 		if ($is_request) {
 			$booking_data                     = self::as_full_payment($booking_data);
 			$booking_data['deposit_amount']   = 0;
@@ -4653,7 +4654,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 		// Only the customer's own request knows the customer's address: without
 		// $halt somebody else may be the one opening the page.
-		$ip_hash = $is_request && $halt ? RequestLimit::ip_hash(SecurityHelper::get_client_ip()) : '';
+		$ip_hash = $is_request && $halt ? RequestLimit::visitor_hash() : '';
 
 		// Create booking post
 		$post_data = array(
@@ -4808,6 +4809,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// cache keeps serving a post that no longer exists in the database --
 			// so drop it on the way out.
 			try {
+				// Its deposit and remainder are 0: without the mark the booking
+				// would read as paid in full. wp_insert_post() does not say
+				// whether a meta was written.
+				if ($is_request && PayAtPickup::VALUE !== self::read_booking_meta($booking_id, PayAtPickup::META)) {
+					throw new \RuntimeException('mhmrentiva_booking_write_failed');
+				}
+
 				// ⭐ Ensure payment_deadline is set (meta_input may not always work)
 				// Double-check and set payment_deadline if missing
 				$payment_deadline = get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);

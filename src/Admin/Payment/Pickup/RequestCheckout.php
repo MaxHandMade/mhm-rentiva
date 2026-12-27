@@ -14,7 +14,6 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
-use MHMRentiva\Admin\Core\SecurityHelper;
 use MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 
@@ -46,6 +45,7 @@ final class RequestCheckout {
 		add_action('woocommerce_after_checkout_validation', array( self::class, 'refuse_at_checkout' ), 21, 2);
 		add_action('woocommerce_before_pay_action', array( self::class, 'refuse_on_pay' ), 5, 1);
 		add_action('woocommerce_after_pay_action', array( self::class, 'restore_refused_method' ), 10, 1);
+		add_action('woocommerce_store_api_checkout_update_order_from_request', array( self::class, 'refuse_on_store_pay' ), 10, 2);
 		add_filter('woocommerce_cart_hash', array( self::class, 'cart_hash' ), 10, 1);
 		add_filter('woocommerce_cart_needs_payment', array( self::class, 'cart_needs_payment' ), 10, 2);
 		add_filter('woocommerce_order_needs_payment', array( self::class, 'order_needs_payment' ), 10, 3);
@@ -177,6 +177,27 @@ final class RequestCheckout {
 	}
 
 	/**
+	 * The same for POST /checkout/{id}: WooCommerce has put the method on the
+	 * order and not saved it yet, so a refused order stays as it was.
+	 * guard_order() asks again before the payment.
+	 *
+	 * @param mixed $order   The order being paid.
+	 * @param mixed $request The Store API request.
+	 * @throws \Exception When the method is refused.
+	 */
+	public static function refuse_on_store_pay($order, $request = null): void
+	{
+		if (! $order instanceof \WC_Order || ! $request instanceof \WP_REST_Request
+			|| 'POST' !== $request->get_method() || WooCommerceBridge::is_placing_store_order()) {
+			return;
+		}
+		$refusal = self::refusal_for_order($order, false);
+		if ('' !== $refusal) {
+			WooCommerceBridge::halt_checkout($refusal);
+		}
+	}
+
+	/**
 	 * WooCommerce resumes an unpaid order only while the cart's hash is the
 	 * same, on the classic checkout and through the Store API. A request has a
 	 * hash of its own, so an order started for a card is never resumed as one,
@@ -256,6 +277,31 @@ final class RequestCheckout {
 		return self::refusal($order, (string) $order->get_payment_method(), $placing);
 	}
 
+	/**
+	 * Whether an order nobody can stop any more mixes requests with rentals
+	 * that are paid for. What the method means is judged by the lines, not by
+	 * the setting: it may have been turned off since the order was placed.
+	 */
+	public static function is_mixed_up(\WC_Order $order): bool
+	{
+		if (! PayAtPickup::released()) {
+			return false;
+		}
+		if (PayAtPickup::GATEWAY_ID !== $order->get_payment_method()) {
+			return self::is_paid_at_pickup($order);
+		}
+		$bookings = WooCommerceBridge::bookings_of_order($order);
+		foreach ($order->get_items() as $item_id => $item) {
+			$booking_id   = $bookings[ (int) $item_id ] ?? 0;
+			$booking_data = $item->get_meta('_mhmrentiva_booking_data', true);
+			if ($booking_id > 0 ? ! PayAtPickup::is_marked($booking_id) : ! is_array($booking_data) || ! PayAtPickup::can_be_request($booking_data)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	private static function refusal(\WC_Order $order, string $method, bool $placing): string
 	{
 		if (! PayAtPickup::released()) {
@@ -293,7 +339,7 @@ final class RequestCheckout {
 		return RequestLimit::refusal(
 			array( $email, ...array_values($emails) ),
 			$user_id > 0 ? $user_id : (int) reset($accounts),
-			RequestLimit::ip_hash(SecurityHelper::get_client_ip()),
+			RequestLimit::visitor_hash(),
 			count($snapshots),
 			array( ...array_values($own), ...WooCommerceBridge::bookings_of_this_checkout() )
 		);

@@ -218,6 +218,42 @@ final class RequestRetryTest extends WP_UnitTestCase
 		$this->assertStringContainsString('does not fit its payment method', (string) wp_json_encode(array( wp_list_pluck($logs, 'post_title'), wp_list_pluck($logs, 'post_content'), $logged )));
 	}
 
+	/** A clean request booked late, after the mode was turned off: nothing is mixed up. */
+	public function test_the_fallback_logs_nothing_for_a_clean_request_after_the_mode_is_off(): void
+	{
+		$this->turn_on();
+		$order = $this->rental_order(array( $this->rental_data($this->site_vehicle) ));
+		remove_action('woocommerce_order_status_changed', array( WooCommerceBridge::class, 'handle_order_status_change' ), 10);
+		$order->set_status('processing');
+		$order->save();
+		$this->turn_off();
+
+		WooCommerceBridge::create_booking_from_order_fallback($order->get_id());
+
+		$bookings = $this->all_bookings();
+		$this->assertCount(1, $bookings);
+		$this->assertTrue(PayAtPickup::is_marked($bookings[0]));
+		$logs = get_posts(array( 'post_type' => 'mhmrentiva_app_log', 'post_status' => 'any', 'numberposts' => -1 ));
+		$this->assertStringNotContainsString('#' . $order->get_id() . ' does not fit', (string) wp_json_encode(wp_list_pluck($logs, 'post_title')));
+	}
+
+	/** Booked late, a vendor's rental is not taken for a request because of the order's method. */
+	public function test_the_fallback_marks_only_the_sites_own_rentals(): void
+	{
+		$this->turn_on();
+		$order = $this->rental_order(array( $this->rental_data($this->site_vehicle), $this->rental_data($this->vendor_vehicle) ));
+		remove_action('woocommerce_order_status_changed', array( WooCommerceBridge::class, 'handle_order_status_change' ), 10);
+		$order->set_status('processing');
+		$order->save();
+
+		WooCommerceBridge::create_booking_from_order_fallback($order->get_id());
+
+		$bookings = $this->all_bookings();
+		$this->assertSame(array( true, false ), array_map(array( PayAtPickup::class, 'is_marked' ), $bookings));
+		$logs = get_posts(array( 'post_type' => 'mhmrentiva_app_log', 'post_status' => 'any', 'numberposts' => -1 ));
+		$this->assertStringContainsString('#' . $order->get_id() . ' does not fit', (string) wp_json_encode(wp_list_pluck($logs, 'post_title')));
+	}
+
 	private function refusal(string $method): string
 	{
 		try {

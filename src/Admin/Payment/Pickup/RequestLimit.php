@@ -14,6 +14,7 @@ if (! defined('ABSPATH')) {
 }
 
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Core\SecurityHelper;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 
 /**
@@ -35,6 +36,9 @@ final class RequestLimit {
 		'ip'       => 10,
 		'vehicles' => 10,
 	);
+
+	/** Headers a proxy names the visitor in. */
+	private const PROXY_HEADERS = array( 'HTTP_CF_CONNECTING_IP', 'HTTP_TRUE_CLIENT_IP', 'HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_FORWARDED' );
 
 	public static function register(): void
 	{
@@ -97,7 +101,31 @@ final class RequestLimit {
 			return self::ip_hash( (string) inet_ntop(substr($packed, 12)));
 		}
 
-		return wp_hash('mhmrentiva-request|' . bin2hex(16 === strlen($packed) ? substr($packed, 0, 8) : $packed));
+		return wp_hash('mhmrentiva_request|' . bin2hex(16 === strlen($packed) ? substr($packed, 0, 8) : $packed));
+	}
+
+	/**
+	 * ip_hash() of whoever sends this request; '' when a proxy the site was not
+	 * told about stands in front of it. The proxy's address is then all there
+	 * is, and every customer would count as one. A script can send such a header
+	 * to be counted by contact only; turning real customers away costs more.
+	 *
+	 * A header that names the address the server sees is no such sign: the
+	 * server already put the visitor's own address in its place.
+	 */
+	public static function visitor_hash(): string
+	{
+		$ip = SecurityHelper::get_client_ip();
+		if (array() === array_filter( (array) apply_filters('mhmrentiva_trusted_proxy_ip_headers', array()))) {
+			foreach (self::PROXY_HEADERS as $header) {
+				$value = isset($_SERVER[ $header ]) ? sanitize_text_field(wp_unslash( (string) $_SERVER[ $header ])) : '';
+				if ('' !== $value && ! str_contains($value, $ip)) {
+					return '';
+				}
+			}
+		}
+
+		return self::ip_hash($ip);
 	}
 
 	/**

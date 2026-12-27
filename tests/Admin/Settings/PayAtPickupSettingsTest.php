@@ -75,7 +75,15 @@ final class PayAtPickupSettingsTest extends WP_UnitTestCase
 
 		$this->stored('full_payment', 'percentage', 10, 24);
 		update_option('mhmrentiva_settings', array( self::TYPE => PayAtPickup::VALUE ) + (array) get_option('mhmrentiva_settings'));
-		$this->assertSame('percentage', $this->four()[0], 'A write from code is refused the same way.');
+		$this->assertSame('full_payment', $this->four()[0], 'A write from code: the site keeps what it charges today.');
+
+		$this->stored('full_payment', 'percentage', 10, 24);
+		update_option('mhmrentiva_settings', array( self::TYPE => PayAtPickup::VALUE, self::BASE => 'percentage' ) + (array) get_option('mhmrentiva_settings'));
+		$this->assertSame('full_payment', $this->four()[0], 'Its own stored row, sent back.');
+
+		$this->stored('percentage', 'percentage', 10, 24);
+		update_option('mhmrentiva_settings', array( self::TYPE => PayAtPickup::VALUE, self::BASE => 'full_payment' ) + (array) get_option('mhmrentiva_settings'));
+		$this->assertSame('full_payment', $this->four()[0], 'Settings brought from a site in the mode: what that site had before it.');
 	}
 
 	public function test_switch_off_saves_as_before(): void

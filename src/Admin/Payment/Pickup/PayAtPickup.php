@@ -142,8 +142,22 @@ final class PayAtPickup {
 	 */
 	public static function is_request(array $booking_data): bool
 	{
-		return ! WooCommerceBridge::is_transfer_booking($booking_data)
-			&& self::applies_to_vehicle( (int) ( $booking_data['vehicle_id'] ?? 0 ));
+		return self::active() && self::can_be_request($booking_data);
+	}
+
+	/**
+	 * Whether a rental is of the kind the mode is about, whatever the setting
+	 * says now: a rental of the site's own vehicle, no transfer.
+	 *
+	 * @param array<string, mixed> $booking_data The rental's snapshot.
+	 */
+	public static function can_be_request(array $booking_data): bool
+	{
+		$vehicle_id = (int) ( $booking_data['vehicle_id'] ?? 0 );
+
+		return $vehicle_id > 0
+			&& ! WooCommerceBridge::is_transfer_booking($booking_data)
+			&& RemainingPolicy::SIDE_SITE === RemainingPolicy::owner_side($vehicle_id);
 	}
 
 	/**

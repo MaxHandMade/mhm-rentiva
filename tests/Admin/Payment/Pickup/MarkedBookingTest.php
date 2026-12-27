@@ -134,6 +134,30 @@ final class MarkedBookingTest extends WP_UnitTestCase
 	}
 
 	/** The setting was turned off, and its vehicle now asks for a deposit: not from this booking. */
+	/** Its deposit and remainder are 0: without the mark it would read as paid in full. */
+	public function test_a_mark_that_was_not_written_books_nothing(): void
+	{
+		$this->mode_on();
+		add_filter('add_post_metadata', static fn ($check, $id, $key) => PayAtPickup::META === $key ? false : $check, 10, 3);
+		$order  = $this->rental_order(array( $this->rental_data($this->pickup_vehicle()) ));
+		$before = $this->booking_count();
+
+		$message = '';
+		try {
+			$this->place($order);
+		} catch (\Exception $e) {
+			$message = $e->getMessage();
+		}
+
+		$this->assertStringContainsString('no payment was taken', $message);
+		$this->assertSame($before, $this->booking_count());
+	}
+
+	private function booking_count(): int
+	{
+		return (int) $GLOBALS['wpdb']->get_var("SELECT COUNT(*) FROM {$GLOBALS['wpdb']->posts} WHERE post_type = 'mhmrentiva_booking'");
+	}
+
 	public function test_repricing_reads_the_mark_not_the_setting(): void
 	{
 		$booking_id = $this->marked_booking();
