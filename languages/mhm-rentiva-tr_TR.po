@@ -22829,3 +22829,155 @@ msgstr "Kiralama taleplerini ödeme almadan kabul eder. Eklentinin ödeme ayarla
 #, php-format
 msgid "Order #%d does not fit its payment method: a rental request and a paid booking are mixed up. Please check the order and its bookings."
 msgstr "#%d numaralı sipariş ödeme yöntemiyle uyuşmuyor: kiralama talebi ile ödemeli rezervasyon karışmış. Lütfen siparişi ve rezervasyonlarını kontrol edin."
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:648
+msgid "The payment mark was taken back. The booking is waiting for payment again."
+msgstr "Ödendi işareti geri alındı. Rezervasyon yeniden ödeme bekliyor."
+
+#: src/Admin/Booking/Meta/BookingEditPriceFloor.php:380
+msgid "This booking is marked as paid. Take the payment mark back before a change that alters the price. The vehicle, dates and add-ons were not changed."
+msgstr "Bu rezervasyon ödendi olarak işaretli. Fiyatı değiştiren bir değişiklikten önce ödendi işaretini geri alın. Araç, tarihler ve ek hizmetler değiştirilmedi."
+
+#: src/Admin/Booking/Meta/BookingEditVehicleMove.php:53
+msgid "A booking that is paid at pickup can only move to one of the site's own vehicles."
+msgstr "Teslimde ödenen bir rezervasyon yalnız sitenin kendi araçlarından birine taşınabilir."
+
+#: src/Admin/Booking/Meta/BookingMeta.php:1338
+msgid "The booking could not be updated, so its total was not recalculated. Check the booking price and save it again."
+msgstr "Rezervasyon güncellenemedi, bu yüzden toplamı yeniden hesaplanmadı. Rezervasyonun fiyatını kontrol edip yeniden kaydedin."
+
+#: src/Admin/Booking/Meta/ManualBookingMetaBox.php:979
+msgid "Payments are collected at pickup on this site. Choose offline payment."
+msgstr "Bu sitede ödemeler araç teslim alınırken tahsil edilir. Çevrimdışı ödemeyi seçin."
+
+#. translators: 1: the booking number, 2: amount with currency.
+#: src/Admin/Payment/Pickup/PickupPayment.php:160
+#, php-format
+msgid "The price of booking #%1$d changed. Due at pickup for it now: %2$s."
+msgstr "#%1$d numaralı rezervasyonun fiyatı değişti. Araç teslim alınırken ödenecek yeni tutar: %2$s."
+
+#: src/Admin/Payment/Pickup/PickupPayment.php:265
+msgid "This booking is not marked as paid."
+msgstr "Bu rezervasyon ödendi olarak işaretli değil."
+
+#: src/Admin/Payment/Pickup/PickupPayment.php:268
+msgid "A refund of this booking is being handled, so its payment mark cannot be taken back."
+msgstr "Bu rezervasyonun iadesi işleniyor, bu yüzden ödendi işareti geri alınamaz."
+
+#. translators: 1: amount with currency, 2: the booking number.
+#: src/Admin/Payment/Pickup/PickupPayment.php:380
+#, php-format
+msgid "A refund of %1$s was entered on the order, but booking #%2$d is not marked as paid, so nothing was changed on the booking."
+msgstr "Siparişe %1$s tutarında bir iade girildi, ama #%2$d numaralı rezervasyon ödendi olarak işaretli olmadığı için rezervasyonda hiçbir şey değiştirilmedi."
+
+#. translators: 1: amount with currency, 2: the booking number.
+#: src/Admin/Payment/Pickup/PickupPayment.php:408
+#, php-format
+msgid "A refund of %1$s was entered on the order, but it could not be recorded on booking #%2$d. Delete the refund on the order and enter it again with the manual refund button."
+msgstr "Siparişe %1$s tutarında bir iade girildi, ama #%2$d numaralı rezervasyona işlenemedi. Siparişteki iadeyi silin ve elle iade düğmesiyle yeniden girin."
+
+#: src/Admin/Payment/Pickup/RequestExpiry.php:273
+msgid "The time to answer its rental requests ran out, but this order has a payment date, so it was not cancelled. Refund the payment, or create new bookings for the customer."
+msgstr "Kiralama taleplerini yanıtlama süresi doldu, ama bu siparişin bir ödeme tarihi olduğu için sipariş iptal edilmedi. Ödemeyi iade edin veya müşteri için yeni rezervasyonlar oluşturun."
+
+#: src/Admin/Payment/Pickup/RequestExpiry.php:276
+msgid "The time to answer its rental requests ran out, but the customer of another booking on this order did not show up, so the order was not cancelled. Decide what happens to it."
+msgstr "Kiralama taleplerini yanıtlama süresi doldu, ama bu siparişteki başka bir rezervasyonun müşterisi gelmediği için sipariş iptal edilmedi. Siparişin ne olacağına siz karar verin."
+
+#: src/Admin/Payment/Pickup/RequestExpiry.php:287
+msgid "This order was paid at the moment it was cancelled, because the time to answer its rental requests ran out. Check the payment."
+msgstr "Bu sipariş, kiralama taleplerini yanıtlama süresi dolduğu için iptal edildiği anda ödendi. Ödemeyi kontrol edin."
+
+#: src/Admin/Payment/Pickup/RequestGate.php:213
+msgid "Approve the request first."
+msgstr "Önce talebi onaylayın."
+
+#: src/Admin/Payment/Pickup/RequestGate.php:218
+msgid "This booking was refunded. Create a new booking instead."
+msgstr "Bu rezervasyonun parası iade edildi. Bunun yerine yeni bir rezervasyon oluşturun."
+
+#: src/Admin/Payment/Pickup/RequestGate.php:317
+msgid "This booking is paid at pickup, so it does not wait for an online payment."
+msgstr "Bu rezervasyon teslimde ödeniyor, bu yüzden çevrimiçi ödeme beklemiyor."
+
+#: src/Admin/Payment/Pickup/RequestGate.php:329
+msgid "The payment of this booking was received. Take the payment mark back first."
+msgstr "Bu rezervasyonun ödemesi alındı. Önce ödendi işaretini geri alın."
+
+#: src/Admin/Payment/Pickup/RequestGate.php:335
+msgid "This booking has no vehicle or dates that can be checked. Complete its vehicle and dates first."
+msgstr "Bu rezervasyonun kontrol edilebilecek bir aracı veya tarihleri yok. Önce aracını ve tarihlerini tamamlayın."
+
+#: src/Admin/Payment/Pickup/RequestGate.php:342
+msgid "The vehicle is booked or closed for these dates now, so the request was not approved. Move the booking to other dates or another vehicle first."
+msgstr "Araç bu tarihlerde artık dolu veya kapalı, bu yüzden talep onaylanmadı. Önce rezervasyonu başka tarihlere veya başka bir araca taşıyın."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/Pickup/RequestOrder.php:152
+#, php-format
+msgid "The order was cancelled, but booking #%d stays completed: the rental took place."
+msgstr "Sipariş iptal edildi, ama #%d numaralı rezervasyon tamamlanmış olarak kaldı: kiralama gerçekleşti."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/Pickup/RequestOrder.php:264
+#, php-format
+msgid "The order was marked as paid, but after several tries this could not be recorded on booking #%d. Open the booking, approve it if needed and mark it as paid there."
+msgstr "Sipariş ödendi olarak işaretlendi, ama birkaç denemeye rağmen bu #%d numaralı rezervasyona işlenemedi. Rezervasyonu açın, gerekiyorsa onaylayın ve orada ödendi olarak işaretleyin."
+
+#: src/Admin/Payment/Pickup/RequestOrder.php:297
+msgid "A booking on this order is waiting for its payment again."
+msgstr "Bu siparişteki bir rezervasyon yeniden ödeme bekliyor."
+
+#: src/Admin/Payment/Pickup/RequestOrder.php:365
+msgid "Every rental on this order was completed and paid."
+msgstr "Bu siparişteki bütün kiralamalar tamamlandı ve ödendi."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/Pickup/RequestOrder.php:460
+#, php-format
+msgid "The payment could not be recorded on booking #%d, so the booking was not changed. It will be tried again automatically."
+msgstr "Ödeme #%d numaralı rezervasyona işlenemedi, bu yüzden rezervasyon değiştirilmedi. Otomatik olarak yeniden denenecek."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/Pickup/RequestOrder.php:476
+#, php-format
+msgid "The order was marked as paid, but booking #%d is closed, so nothing was recorded on it."
+msgstr "Sipariş ödendi olarak işaretlendi, ama #%d numaralı rezervasyon kapalı olduğu için ona hiçbir şey işlenmedi."
+
+#. translators: 1: the booking number, 2: why it was refused.
+#: src/Admin/Payment/Pickup/RequestOrder.php:507
+#, php-format
+msgid "The payment was recorded, but booking #%1$d is not approved yet: %2$s A paid booking can move only at the same price. If that is not possible, cancel it and give the money back yourself."
+msgstr "Ödeme kaydedildi, ama #%1$d numaralı rezervasyon henüz onaylanmadı: %2$s Ödenmiş bir rezervasyon yalnız aynı fiyatla taşınabilir. Bu mümkün değilse rezervasyonu iptal edin ve parayı kendiniz geri verin."
+
+#. translators: 1: the booking number, 2: its status.
+#: src/Admin/Payment/Pickup/RequestOrder.php:528
+#, php-format
+msgid "The payment this order had recorded on booking #%1$d was taken back. The booking keeps its status (%2$s)."
+msgstr "Bu siparişin #%1$d numaralı rezervasyona işlediği ödeme geri alındı. Rezervasyonun durumu değişmedi (%2$s)."
+
+#. translators: 1: the booking number, 2: its status.
+#: src/Admin/Payment/Pickup/RequestOrder.php:530
+#, php-format
+msgid "The status and the payment of booking #%1$d were not changed (%2$s)."
+msgstr "#%1$d numaralı rezervasyonun durumu ve ödemesi değiştirilmedi (%2$s)."
+
+#: src/Admin/Payment/Refunds/Service.php:770
+msgid "The refund could not be saved, so nothing was recorded. Please try again in a moment."
+msgstr "İade kaydedilemedi, bu yüzden hiçbir şey işlenmedi. Lütfen birazdan yeniden deneyin."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:589
+#, php-format
+msgid "A booking of this closed order goes on without it: booking #%d was opened again. This order no longer changes it."
+msgstr "Bu kapalı siparişteki bir rezervasyon artık siparişten bağımsız sürüyor: #%d numaralı rezervasyon yeniden açıldı. Bu sipariş artık onu değiştirmez."
+
+#. translators: %d: the WooCommerce order number.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:611
+#, php-format
+msgid "This booking was opened again. Its order #%d is closed and stays as it is; the booking goes on without it."
+msgstr "Bu rezervasyon yeniden açıldı. #%d numaralı siparişi kapalı ve olduğu gibi kalıyor; rezervasyon ondan bağımsız sürüyor."
+
+#: src/Admin/Privacy/BookingExporter.php:127
+msgid "Amount collected"
+msgstr "Tahsil edilen tutar"
