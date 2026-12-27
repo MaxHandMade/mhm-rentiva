@@ -19,9 +19,13 @@ trait PickupFixtures
 	/** @var array<string, mixed> */
 	protected array $pickup_settings = array();
 
+	/** The customer of this test: requests outlive a test (the booking lock commits) and are counted by contact. */
+	protected string $customer_email = 'jane@example.com';
+
 	protected function use_pickup_settings(): void
 	{
 		$this->pickup_settings = array();
+		$this->customer_email  = 'jane-' . strtolower(wp_generate_password(10, false)) . '@example.com';
 		// The fixture rentals are years ahead (rental_data()): no advance limit.
 		add_filter('pre_option_mhmrentiva_settings', fn () => $this->pickup_settings + array( 'mhmrentiva_vehicle_advance_booking_days' => 0 ));
 	}
@@ -88,7 +92,7 @@ trait PickupFixtures
 				'customer_name'       => 'Jane Customer',
 				'customer_first_name' => 'Jane',
 				'customer_last_name'  => 'Customer',
-				'customer_email'      => 'jane@example.com',
+				'customer_email'      => $this->customer_email,
 				'customer_phone'      => '5551234567',
 				'payment_type'        => 'full',
 				'deposit_amount'      => 0.0,

@@ -124,7 +124,7 @@ trait PickupCheckouts
 			'postcode'   => '34000',
 			'country'    => 'TR',
 			'state'      => 'TR34',
-			'email'      => 'jane@example.com',
+			'email'      => $this->customer_email,
 			'phone'      => '5551234567',
 		);
 	}
@@ -184,7 +184,7 @@ trait PickupCheckouts
 			$body['payment_method'] = $method;
 		}
 		if (null !== $order) {
-			$body += array( 'key' => $order->get_order_key(), 'billing_email' => 'jane@example.com' );
+			$body += array( 'key' => $order->get_order_key(), 'billing_email' => $this->customer_email );
 		}
 		$request = new \WP_REST_Request('POST', '/wc/store/v1/checkout' . ( null !== $order ? '/' . $order->get_id() : '' ));
 		$request->set_header('Content-Type', 'application/json');
@@ -220,7 +220,7 @@ trait PickupCheckouts
 	/** An order that exists, for a guest who can pay it. */
 	protected function guest_order(\WC_Order $order, string $method = ''): \WC_Order
 	{
-		$order->set_billing_email('jane@example.com');
+		$order->set_billing_email($this->customer_email);
 		$order->set_payment_method($method);
 		$order->set_status('pending');
 		$order->save();

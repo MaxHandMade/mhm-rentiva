@@ -17,10 +17,12 @@ use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentGatewayInterface;
+use MHMRentiva\Admin\Core\SecurityHelper;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\RequestCartRule;
 use MHMRentiva\Admin\Payment\Pickup\RequestCheckout;
+use MHMRentiva\Admin\Payment\Pickup\RequestLimit;
 use MHMRentiva\Admin\Payment\Remaining\RemainingCartRule;
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
@@ -2956,6 +2958,27 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
+	 * The bookings an earlier attempt of this same checkout made for the lines
+	 * in the cart. A customer sending the same request again is not told to
+	 * wait for its own first attempt.
+	 *
+	 * @internal Read by RequestCheckout.
+	 * @return list<int>
+	 */
+	public static function bookings_of_this_checkout(): array
+	{
+		$cart = function_exists('WC') && WC()->cart instanceof \WC_Cart ? WC()->cart : null;
+		$own  = array();
+		foreach (null !== $cart ? $cart->get_cart() : array() as $line) {
+			if (is_array($line['mhmrentiva_booking_data'] ?? null)) {
+				$own[] = self::own_booking_of_cart_line($line['mhmrentiva_booking_data']);
+			}
+		}
+
+		return array_values(array_filter($own));
+	}
+
+	/**
 	 * The orders of this checkout, the last one placed first, starting from
 	 * those the session names.
 	 *
@@ -4628,6 +4651,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			$booking_data['deposit_amount']   = 0;
 			$booking_data['remaining_amount'] = 0;
 		}
+		// Only the customer's own request knows the customer's address: without
+		// $halt somebody else may be the one opening the page.
+		$ip_hash = $is_request && $halt ? RequestLimit::ip_hash(SecurityHelper::get_client_ip()) : '';
 
 		// Create booking post
 		$post_data = array(
@@ -4681,7 +4707,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				// which is older by however long the checkout took.
 				'_mhmrentiva_payment_deadline'     => \MHMRentiva\Admin\Payment\Core\PaymentDeadline::for_method($created_at, $deadline_method),
 				\MHMRentiva\Admin\Payment\Core\PaymentDeadline::WINDOW_META => (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($deadline_method),
-			) + ( $is_request ? array( PayAtPickup::META => PayAtPickup::VALUE ) : array() ) + self::agreement_meta($booking_data),
+			) + ( $is_request ? array( PayAtPickup::META => PayAtPickup::VALUE ) : array() )
+				+ ( '' !== $ip_hash ? array( PayAtPickup::IP_META => $ip_hash ) : array() )
+				+ self::agreement_meta($booking_data),
 		);
 
 		// Neutral extension point: fires immediately before the booking record

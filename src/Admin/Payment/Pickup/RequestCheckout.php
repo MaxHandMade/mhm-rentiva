@@ -14,6 +14,7 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
+use MHMRentiva\Admin\Core\SecurityHelper;
 use MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 
@@ -101,7 +102,8 @@ final class RequestCheckout {
 
 	/**
 	 * Classic checkout: the page was opened before the setting changed, or the
-	 * method was forced.
+	 * method was forced. A request that fits is asked about the brake here,
+	 * before WooCommerce writes an order.
 	 *
 	 * @param mixed $data   The posted checkout data.
 	 * @param mixed $errors The validation errors.
@@ -113,6 +115,14 @@ final class RequestCheckout {
 		}
 		$is_ours = PayAtPickup::GATEWAY_ID === (string) ( $data['payment_method'] ?? '' );
 		$covers  = PayAtPickup::covers_cart();
+		if ($is_ours && $covers) {
+			$lines = array_column(WC()->cart->get_cart_contents(), 'mhmrentiva_booking_data');
+			$wait  = self::brake($lines, (string) ( $data['billing_email'] ?? '' ), get_current_user_id(), array());
+			if ('' !== $wait) {
+				$errors->add('mhmrentiva_request_limit', $wait);
+			}
+			return;
+		}
 		if ($is_ours === $covers) {
 			return;
 		}
@@ -213,8 +223,9 @@ final class RequestCheckout {
 	}
 
 	/**
-	 * Stop an order whose method and lines disagree, before anything is booked
-	 * or charged.
+	 * Stop an order whose method and lines disagree, or a request that has to
+	 * wait for the answer to earlier ones, before anything is booked or charged.
+	 * The Store API knows the customer's e-mail address here and not sooner.
 	 *
 	 * @param bool $placing Whether this request places the order, not pays for one that exists.
 	 * @throws \Exception When the order is refused.
@@ -222,6 +233,14 @@ final class RequestCheckout {
 	public static function guard_order(\WC_Order $order, bool $placing): void
 	{
 		$refusal = self::refusal_for_order($order, $placing);
+		if ('' === $refusal && PayAtPickup::released() && PayAtPickup::GATEWAY_ID === $order->get_payment_method()) {
+			$refusal = self::brake(
+				array_map(static fn (\WC_Order_Item $item) => $item->get_meta('_mhmrentiva_booking_data', true), $order->get_items()),
+				(string) $order->get_billing_email(),
+				(int) $order->get_customer_id(),
+				WooCommerceBridge::bookings_of_order($order)
+			);
+		}
 		if ('' === $refusal) {
 			return;
 		}
@@ -255,6 +274,29 @@ final class RequestCheckout {
 		}
 
 		return $fits ? '' : self::not_for_this_order_notice();
+	}
+
+	/**
+	 * Ask the brake for the vehicles of one request. The booking keeps the
+	 * contact its snapshot names, which can differ from the checkout form's
+	 * (WooCommerceBridge::with_order_contact()): both are asked about.
+	 *
+	 * @param array<int|string, mixed> $snapshots The rentals' snapshots.
+	 * @param array<int, int>          $own       Bookings this request already has.
+	 */
+	private static function brake(array $snapshots, string $email, int $user_id, array $own): string
+	{
+		$snapshots = array_filter($snapshots, 'is_array');
+		$emails    = array_map('strval', array_column($snapshots, 'customer_email'));
+		$accounts  = array_filter(array_map('intval', array_column($snapshots, 'customer_user_id')));
+
+		return RequestLimit::refusal(
+			array( $email, ...array_values($emails) ),
+			$user_id > 0 ? $user_id : (int) reset($accounts),
+			RequestLimit::ip_hash(SecurityHelper::get_client_ip()),
+			count($snapshots),
+			array( ...array_values($own), ...WooCommerceBridge::bookings_of_this_checkout() )
+		);
 	}
 
 	/**
