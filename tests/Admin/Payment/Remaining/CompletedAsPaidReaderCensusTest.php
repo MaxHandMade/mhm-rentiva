@@ -146,7 +146,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/Pickup/RequestGate::decide_locked'                              => array( self::LIFECYCLE, 1 ), // Same: approval is not skipped.
 		'Admin/Payment/Pickup/RequestOrder::(file scope)'                              => array( self::ORDER, 1 ), // PAID: staff moved the order there, which says the money was taken at pickup.
 		'Admin/Payment/Pickup/RequestOrder::all_done'                                  => array( self::LIFECYCLE, 1 ), // The rental is over; whether it was paid is asked beside it.
-		'Admin/Payment/Pickup/RequestOrder::catch_up'                                  => array( self::ORDER, 1 ), // Same, for one that broke off.
+		'Admin/Payment/Pickup/RequestOrder::catch_up_one'                              => array( self::ORDER, 1 ), // Same, for one that broke off.
 		'Admin/Payment/Pickup/RequestOrder::complete_if_done'                          => array( self::ORDER, 4 ), // The order completes once every rental on it is over and paid.
 		'Admin/Payment/Pickup/RequestOrder::follow'                                    => array( self::ORDER, 4 ), // Same; a cancelled order leaves a completed rental as it is.
 		'Admin/Payment/Pickup/RequestOrder::following'                                 => array( self::ORDER, 1 ), // PAID: its requests get a trace before they are gone through.
