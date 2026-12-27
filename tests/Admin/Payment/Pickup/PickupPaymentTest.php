@@ -154,7 +154,7 @@ final class PickupPaymentTest extends \WP_Ajax_UnitTestCase
 			$this->assertSame('8000', $this->meta($id, PickupPayment::COLLECTED_META));
 			$this->assertSame('hand', $this->meta($id, PickupPayment::VIA_META));
 			$this->assertSame('100', $this->meta($id, '_mhmrentiva_total_price'));
-			$this->assertSame('on-hold', $this->order_of($id)->get_status(), 'The order is not touched.');
+			$this->assertSame('completed' === $status ? 'completed' : 'on-hold', $this->order_of($id)->get_status(), 'Only a rental that is over takes its order with it.');
 			$this->assertTrue(PayAtPickup::is_collected($id));
 			$rows = array_filter( (array) get_post_meta($id, '_mhmrentiva_booking_history', true), static fn ($row): bool => 'paid' === ( $row['payment_to'] ?? '' ));
 			$this->assertCount(1, $rows, 'The payment history says it once.');

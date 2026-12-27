@@ -281,12 +281,12 @@ final class RequestOrderStatusTest extends WP_UnitTestCase
 	{
 		list( $a, $b ) = $this->pair();
 		$order         = $this->move($a, 'processing');
-		$this->assertTrue(PickupPayment::withdraw($a)['ok']);
-		$own = array();
+		$own           = array();
 		add_action('woocommerce_order_status_changed', static function ($order_id) use (&$own): void {
 			$own[] = RequestOrder::is_own_move( (int) $order_id);
 		}, 1);
 
+		$this->assertTrue(PickupPayment::withdraw($a)['ok']);
 		RequestOrder::match_paid_date($order->get_id());
 
 		$after = $this->stored_order($order->get_id());

@@ -4978,25 +4978,23 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				CancelledOrderRefundReview::forget_marks($order);
 			}
 
-			if ($order instanceof \WC_Order && in_array($new_status, array( 'processing', 'completed' ), true)) {
-				RequestOrder::expect($order);
-			}
+			$apply = static function () use ($items, $order_id, $old_status, $new_status, $order): void {
+				foreach ($items as $item) {
+					$booking_id = (int) $item->get_meta('_mhmrentiva_booking_id');
 
-			foreach ($items as $item) {
-				$booking_id = (int) $item->get_meta('_mhmrentiva_booking_id');
-
-				if ($booking_id) {
-					self::apply_order_status_to_booking($booking_id, $order_id, $old_status, $new_status, $order);
+					if ($booking_id) {
+						self::apply_order_status_to_booking($booking_id, $order_id, $old_status, $new_status, $order);
+					}
 				}
+			};
+			if ($order instanceof \WC_Order) {
+				RequestOrder::following($order, (string) $new_status, $apply);
+			} else {
+				$apply();
 			}
 
 			if ('cancelled' === $new_status && array() !== $scopes && $order instanceof \WC_Order) {
 				CancelledOrderRefundReview::mark_if_settled($order);
-			}
-
-			if ($order instanceof \WC_Order && in_array($new_status, array( 'on-hold', 'failed', 'pending' ), true)
-				&& ! RequestOrder::is_own_move( (int) $order_id) && RequestOrder::names_a_request($order)) {
-				RequestOrder::match_paid_date( (int) $order_id);
 			}
 		} finally {
 			foreach ($scopes as $scope) {
@@ -6079,6 +6077,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				return;
 			}
 
+			// Paid at pickup: the order completes with the last rental on it that
+			// is over and paid (RequestOrder::complete_if_done()).
+			if (PayAtPickup::is_marked($booking_id)) {
+				if (! PayAtPickup::is_collected($booking_id)) {
+					self::note_order_still_waits($booking_id);
+				}
+				return;
+			}
+
 			// WooCommerce stamps an order moved to completed as paid, and the
 			// order handler then writes the booking paid. Where the remainder
 			// is collected online only money that arrived through an order is
@@ -6091,11 +6098,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// payment writes the booking paid.
 			if (\MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking( (int) $booking_id)
 				&& null === $order->get_date_paid()) {
-				\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
-					(int) $booking_id,
-					__('The booking was completed, but its order is still waiting for payment, so the order was not marked completed.', 'mhm-rentiva'),
-					'payment_update'
-				);
+				self::note_order_still_waits($booking_id);
 				return;
 			}
 
@@ -6118,6 +6121,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			if ( in_array( $order_id, PaymentState::forBooking( $booking_id )->orders(), true ) ) {
 				return;
 			}
+			// A booking paid at pickup never counts its order's money, so the
+			// order is asked directly.
+			if ( PayAtPickup::is_marked( $booking_id ) && null !== $order->get_date_paid() ) {
+				return;
+			}
 
 			// Cancel WC order if not already cancelled/refunded
 			if ($order->has_status(array( 'cancelled', 'refunded' ))) {
@@ -6131,6 +6139,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				__('The booking was cancelled, so its order is cancelled too.', 'mhm-rentiva')
 			);
 		}
+	}
+
+	private static function note_order_still_waits(int $booking_id): void
+	{
+		\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
+			$booking_id,
+			__('The booking was completed, but its order is still waiting for payment, so the order was not marked completed.', 'mhm-rentiva'),
+			'payment_update'
+		);
 	}
 
 	/**
@@ -7300,6 +7317,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		foreach ($targets as $target_id => $share) {
+			// It was opened again without this order.
+			if (SharedUnpaidOrder::has_left($target_id, (int) $order_id)) {
+				continue;
+			}
 			// Payment-history scope (PaymentView): the refund's meta writes below
 			// run inside it; the body is its own method so every early return
 			// still closes the scope.
@@ -7348,6 +7369,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$shares = PaymentState::refundByBooking($order, $refund);
 		unset($shares[0]);
 		$shares = array_filter($shares);
+
+		// One that was opened again without this order has nothing to do with it.
+		$stays    = static fn(int $id): bool => ! SharedUnpaidOrder::has_left($id, $order->get_id());
+		$bookings = array_values(array_filter($bookings, $stays));
+		$shares   = array_filter($shares, $stays, ARRAY_FILTER_USE_KEY);
 
 		$emptied = Money::toMinor($order->get_remaining_refund_amount()) <= 0;
 		foreach ($emptied ? $bookings : array_keys($shares) as $id) {

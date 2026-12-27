@@ -14,6 +14,7 @@ if (!defined('ABSPATH')) {
 
 
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Payment\Pickup\RequestOrder;
 use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 
@@ -171,6 +172,7 @@ final class CancellationHandler {
 		// The order the booking shared: it could not be touched inside the
 		// transaction above.
 		SharedUnpaidOrder::run_deferred();
+		RequestOrder::run_deferred();
 
 		return self::after_commit( $booking_id, $user_id, $reason, $surface );
 	}

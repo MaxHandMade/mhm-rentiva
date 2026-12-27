@@ -125,6 +125,32 @@ final class PickupPayment {
 		);
 	}
 
+	/**
+	 * The same when the booking leaves an order that is over. One that was
+	 * deleted, or does not say which line is whose, leaves the booking's own
+	 * total as the price.
+	 *
+	 * @internal
+	 * @throws \RuntimeException When it could not be stored.
+	 */
+	public static function keep_price_base_after(int $booking_id, ?\WC_Order $order): void
+	{
+		if (null !== $order && PaymentState::shareOf($order, $booking_id)['known'] && null !== PaymentState::lineOf($order, $booking_id)) {
+			self::keep_price_base($booking_id, $order);
+
+			return;
+		}
+
+		$total = self::total($booking_id);
+		RequestGate::store(
+			$booking_id,
+			array(
+				self::PRICED_META      => $total,
+				self::PRICED_LINE_META => $total,
+			)
+		);
+	}
+
 	/** The booking was priced anew: its order still shows the old amount, so say what is due. */
 	public static function tell_new_debt(int $booking_id): void
 	{

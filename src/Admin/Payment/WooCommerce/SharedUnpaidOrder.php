@@ -16,6 +16,7 @@ use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 use MHMRentiva\Admin\Payment\Pickup\RequestExpiry;
+use MHMRentiva\Admin\Payment\Pickup\RequestOrder;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 use MHMRentiva\Admin\PostTypes\Maintenance\AutoCancel;
 
@@ -174,7 +175,7 @@ final class SharedUnpaidOrder {
 	public static function finish(int $booking_id, int $order_id): string
 	{
 		try {
-			return BookingMutex::run_named(
+			$answer = BookingMutex::run_named(
 				'order',
 				$order_id,
 				static function () use ($booking_id, $order_id): string {
@@ -204,6 +205,12 @@ final class SharedUnpaidOrder {
 
 			return self::FAILED;
 		}
+		if (in_array($answer, array( self::DETACHED, self::LEFT ), true)) {
+			// The others on it may be over and paid already.
+			RequestOrder::complete_if_done($order_id);
+		}
+
+		return $answer;
 	}
 
 	/**
@@ -493,7 +500,119 @@ final class SharedUnpaidOrder {
 			$ids[] = (int) $item->get_meta('_mhmrentiva_booking_id', true);
 		}
 
-		return array_values(array_unique(array_filter($ids)));
+		return array_values(
+			array_filter(
+				array_unique(array_filter($ids)),
+				static fn(int $id): bool => ! self::has_left($id, $order->get_id())
+			)
+		);
+	}
+
+	/**
+	 * Was this booking taken off this order for good? Its own side says so and
+	 * is enough: a line that still names it (its order could not be saved) does
+	 * not bring it back.
+	 *
+	 * @throws \RuntimeException When the booking could not be read.
+	 */
+	public static function has_left(int $booking_id, int $order_id): bool
+	{
+		if (! in_array( (string) $order_id, BookingMetaReader::rows($booking_id, self::DETACHED_ORDER_META), true)) {
+			return false;
+		}
+		foreach (BookingQueryHelper::wc_order_id_keys() as $key) {
+			if (in_array( (string) $order_id, BookingMetaReader::rows($booking_id, $key), true)) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * A cancelled request is about to be opened again: what it owed on an order
+	 * that is over, in minor units.
+	 *
+	 * @return int|null Null when there is nothing to cut: no order, or one that goes on.
+	 */
+	public static function share_left_on_closed_order(int $booking_id): ?int
+	{
+		$order_id = BookingQueryHelper::resolve_wc_order_id($booking_id);
+		if ($order_id <= 0 || ! function_exists('wc_get_order')) {
+			return null;
+		}
+		$order = self::stored($order_id, array(), $booking_id);
+		if (null !== $order && ! $order->has_status(array( 'cancelled', 'refunded', 'trash' ))) {
+			return null;
+		}
+
+		$share = null === $order ? null : PaymentState::shareOf($order, $booking_id);
+		return null !== $share && $share['known']
+			? max(0, $share['paid'])
+			: Money::toMinor( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true));
+	}
+
+	/**
+	 * The order's side of a booking that was opened again without it, after the
+	 * booking's own side was committed. Its line stays as history and no longer
+	 * names the booking. When this fails, has_left() still answers.
+	 */
+	public static function clean_closed_order(int $booking_id, int $order_id): void
+	{
+		try {
+			BookingMutex::run_named(
+				'order',
+				$order_id,
+				static function () use ($booking_id, $order_id): void {
+					$order = self::stored($order_id, array(), $booking_id);
+					if (null === $order) {
+						return;
+					}
+					foreach ($order->get_items() as $item) {
+						if ($booking_id === (int) $item->get_meta('_mhmrentiva_booking_id', true)) {
+							$item->delete_meta_data('_mhmrentiva_booking_id');
+							$item->save();
+						}
+					}
+					if ($booking_id === (int) $order->get_meta('_mhmrentiva_booking_id', true)) {
+						$heir = self::last_booking_on($order);
+						if ($heir > 0) {
+							$order->update_meta_data('_mhmrentiva_booking_id', (string) $heir);
+						} else {
+							$order->delete_meta_data('_mhmrentiva_booking_id');
+						}
+						$order->save();
+					}
+					$order->add_order_note(
+						sprintf(
+							/* translators: %d: the booking number. */
+							__('A booking of this closed order goes on without it: booking #%d was opened again. This order no longer changes it.', 'mhm-rentiva'),
+							$booking_id
+						)
+					);
+				},
+				BookingMutex::waitSeconds(0)
+			);
+		} catch (\Throwable $e) {
+			AdvancedLogger::error_linked(
+				'A booking was opened again without its closed order, but the order could not be updated: its line still names the booking. The booking does not follow it any more.',
+				$booking_id,
+				array(
+					'order_id' => $order_id,
+					'error'    => $e->getMessage(),
+				),
+				AdvancedLogger::CATEGORY_PAYMENT
+			);
+		}
+		BookingMeta::add_history_note(
+			$booking_id,
+			sprintf(
+				/* translators: %d: the WooCommerce order number. */
+				__('This booking was opened again. Its order #%d is closed and stays as it is; the booking goes on without it.', 'mhm-rentiva'),
+				$order_id
+			),
+			'system'
+		);
 	}
 
 	/** @internal */

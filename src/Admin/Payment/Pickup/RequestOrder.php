@@ -18,6 +18,7 @@ use MHMRentiva\Admin\Booking\Helpers\BookingMetaReader;
 use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
 use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
+use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
 use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 
@@ -45,10 +46,20 @@ final class RequestOrder {
 	/** @var array<int, true> Orders the plugin itself is moving right now. */
 	private static array $own_moves = array();
 
+	/** @var array<int, true> Orders whose bookings are being gone through right now. */
+	private static array $following = array();
+
+	/** @var array<int, array<string, true>> Order id => what is to be asked once nothing is locked. */
+	private static array $deferred = array();
+
 	public static function register(): void
 	{
 		add_filter('woocommerce_valid_order_statuses_for_cancel', array( self::class, 'refuse_customer_cancel' ), 1000, 2);
 		add_filter('woocommerce_cancel_unpaid_order', array( self::class, 'refuse_stock_cancel' ), 1000, 2);
+		// After the order was settled for a closed booking (sync_completed_to_wc()).
+		add_action('mhmrentiva_booking_status_changed', array( self::class, 'on_status_changed' ), 20, 3);
+		add_action('mhmrentiva_pickup_payment_changed', array( self::class, 'on_payment_changed' ), 10, 2);
+		add_action('shutdown', array( self::class, 'run_deferred' ), 6);
 	}
 
 	/**
@@ -107,7 +118,7 @@ final class RequestOrder {
 		}
 
 		try {
-			if (SharedUnpaidOrder::has_moved($booking_id, $order_id)) {
+			if (self::left($booking_id, $order_id)) {
 				self::forget($booking_id, $order_id);
 
 				return true;
@@ -145,6 +156,45 @@ final class RequestOrder {
 		}
 
 		return false;
+	}
+
+	/** @throws \RuntimeException When the booking could not be read. */
+	private static function left(int $booking_id, int $order_id): bool
+	{
+		return SharedUnpaidOrder::has_moved($booking_id, $order_id) || SharedUnpaidOrder::has_left($booking_id, $order_id);
+	}
+
+	/**
+	 * Go through the bookings of an order whose status changed. What they ask
+	 * of the order itself waits until all of them were asked.
+	 *
+	 * @param callable $run Applies the status to each booking.
+	 */
+	public static function following(\WC_Order $order, string $new, callable $run): void
+	{
+		$order_id = $order->get_id();
+		if (self::is_own_move($order_id) || isset(self::$following[ $order_id ]) || ! self::names_a_request($order)) {
+			$run();
+
+			return;
+		}
+		if (in_array($new, self::PAID, true)) {
+			self::expect($order);
+		}
+		self::$following[ $order_id ] = true;
+		try {
+			$run();
+		} finally {
+			unset(self::$following[ $order_id ]);
+		}
+		if (in_array($new, self::OPEN, true)) {
+			// Staff's own move: completing the order now would undo it.
+			unset(self::$deferred[ $order_id ]);
+			self::match_paid_date($order_id);
+		} elseif (isset(self::$deferred[ $order_id ]['complete'])) {
+			unset(self::$deferred[ $order_id ]);
+			self::complete_if_done($order_id);
+		}
 	}
 
 	/**
@@ -198,7 +248,7 @@ final class RequestOrder {
 			// Counted before the attempt: one that ends the request counts too.
 			self::trace($booking_id, $mark[0], $tries);
 			try {
-				$done = SharedUnpaidOrder::has_moved($booking_id, $mark[0]) || self::settle_paid($booking_id, $order, false, false);
+				$done = self::left($booking_id, $mark[0]) || self::settle_paid($booking_id, $order, false, false);
 			} catch (\RuntimeException $e) {
 				$done = false;
 			}
@@ -226,6 +276,10 @@ final class RequestOrder {
 	public static function match_paid_date(int $order_id): void
 	{
 		try {
+			$order = SharedUnpaidOrder::stored($order_id, array(), 0);
+			if (null === $order || self::put_off($order, 'date')) {
+				return;
+			}
 			BookingMutex::run_named(
 				'order',
 				$order_id,
@@ -254,6 +308,126 @@ final class RequestOrder {
 		} catch (\Throwable $e) {
 			self::log(0, $order_id, 'An order still says that it was paid, although a booking on it is waiting for payment. Check the status of the order.', $e->getMessage());
 		}
+	}
+
+	/** A booking's status changed: a rental that is over, one way or the other, may be the last on its order. */
+	public static function on_status_changed(int $booking_id, string $old, string $new): void
+	{
+		if (! PayAtPickup::is_marked($booking_id) || ( Status::COMPLETED !== $new && ! in_array($new, SharedUnpaidOrder::CLOSED, true) )) {
+			return;
+		}
+		$order_id = BookingQueryHelper::resolve_wc_order_id($booking_id);
+		// Requests that lapse together: their order is settled after all of them.
+		if (! RequestExpiry::is_closing($order_id)) {
+			self::complete_if_done($order_id);
+		}
+	}
+
+	/** A booking was marked as paid, or its mark was taken back. */
+	public static function on_payment_changed(int $booking_id, bool $collected): void
+	{
+		$order_id = BookingQueryHelper::resolve_wc_order_id($booking_id);
+		if ($collected) {
+			self::complete_if_done($order_id);
+		} elseif ($order_id > 0) {
+			self::match_paid_date($order_id);
+		}
+	}
+
+	/**
+	 * Every rental still on this order took place and was paid: so is the
+	 * order. Asked after everything that can make it true, except staff moving
+	 * the order back, which would be undone at once. Repeating it is harmless.
+	 *
+	 * @return bool Whether the order is completed now.
+	 */
+	public static function complete_if_done(int $order_id): bool
+	{
+		if ($order_id <= 0 || ! function_exists('wc_get_order')) {
+			return false;
+		}
+
+		try {
+			$order = SharedUnpaidOrder::stored($order_id, array(), 0);
+			if (null === $order || self::put_off($order, 'complete')) {
+				return false;
+			}
+
+			return BookingMutex::run_named(
+				'order',
+				$order_id,
+				static function () use ($order_id): bool {
+					$order = SharedUnpaidOrder::stored($order_id, array(), 0);
+					if (null === $order || $order->has_status('completed') || $order->has_status(array( 'cancelled', 'refunded', 'trash' )) || ! self::all_done($order)) {
+						return null !== $order && $order->has_status('completed');
+					}
+
+					self::own_move($order_id, static fn() => $order->update_status('completed', __('Every rental on this order was completed and paid.', 'mhm-rentiva')));
+					$after = SharedUnpaidOrder::stored($order_id, array(), 0);
+					if (null === $after || ! $after->has_status('completed')) {
+						throw new \RuntimeException('mhmrentiva_order_write_failed');
+					}
+
+					return true;
+				},
+				BookingMutex::waitSeconds(0)
+			);
+		} catch (\Throwable $e) {
+			self::log(0, $order_id, 'Every rental on an order was completed and paid, but the order could not be completed. Complete it by hand.', $e->getMessage());
+
+			return false;
+		}
+	}
+
+	/** What was asked while a booking on the order was locked, or somebody's transaction was open. */
+	public static function run_deferred(): void
+	{
+		$waiting        = self::$deferred;
+		self::$deferred = array();
+		foreach ($waiting as $order_id => $what) {
+			if (isset($what['date'])) {
+				self::match_paid_date($order_id);
+			}
+			if (isset($what['complete'])) {
+				self::complete_if_done($order_id);
+			}
+		}
+	}
+
+	/**
+	 * An order's hooks run other people's code, so nothing of ours is held then.
+	 *
+	 * @param string $what 'complete' or 'date'.
+	 * @return bool Whether it has to wait for run_deferred().
+	 * @throws \RuntimeException When the order's bookings could not be read.
+	 */
+	private static function put_off(\WC_Order $order, string $what): bool
+	{
+		$busy = Locker::isTransactionOpen() || isset(self::$following[ $order->get_id() ]);
+		foreach ($busy ? array() : SharedUnpaidOrder::bookings_on($order) as $booking_id) {
+			$busy = $busy || BookingMutex::isHeld($booking_id);
+		}
+		if ($busy) {
+			self::$deferred[ $order->get_id() ][ $what ] = true;
+		}
+
+		return $busy;
+	}
+
+	/** @throws \RuntimeException When the order's bookings could not be read. */
+	private static function all_done(\WC_Order $order): bool
+	{
+		$living = SharedUnpaidOrder::living_beside($order, 0);
+		$marked = false;
+		foreach ($living as $booking_id) {
+			if (Status::COMPLETED !== BookingMetaReader::one($booking_id, '_mhmrentiva_status')
+				|| ! in_array(BookingMetaReader::one($booking_id, '_mhmrentiva_payment_status'), array( 'paid', 'partially_refunded' ), true)) {
+				return false;
+			}
+			$marked = $marked || PayAtPickup::is_marked($booking_id);
+		}
+
+		return $marked;
 	}
 
 	/** Change the order without its bookings following it: they are the reason for the change. */

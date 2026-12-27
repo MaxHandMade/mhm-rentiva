@@ -68,12 +68,16 @@ final class RequestGate {
 			return self::refuse($booking_id, self::busy_message());
 		}
 
-		$from  = Status::get($booking_id);
-		$scope = PaymentView::begin($booking_id);
+		$from     = Status::get($booking_id);
+		$left     = false;
+		$order_id = BookingQueryHelper::resolve_wc_order_id($booking_id);
+		$scope    = PaymentView::begin($booking_id);
 		try {
 			$refusal = BookingMutex::run(
 				$booking_id,
-				static fn(): string => self::decide($booking_id, $from, $to),
+				static function () use ($booking_id, $from, $to, &$left): string {
+					return self::decide($booking_id, $from, $to, $left);
+				},
 				BookingMutex::waitSeconds($booking_id)
 			);
 		} catch (BookingMutexBusy $e) {
@@ -90,6 +94,9 @@ final class RequestGate {
 			return self::refuse($booking_id, $refusal);
 		}
 
+		if ($left) {
+			SharedUnpaidOrder::clean_closed_order($booking_id, $order_id);
+		}
 		Cache::invalidateVehicle( (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true));
 		do_action('mhmrentiva_booking_status_changed', $booking_id, $from, $to);
 
@@ -262,8 +269,11 @@ final class RequestGate {
 		}
 	}
 
-	/** @return string '' when the change was written, else the refusal. */
-	private static function decide(int $booking_id, string $from, string $to): string
+	/**
+	 * @param bool $left Set when the booking was opened again without its closed order.
+	 * @return string '' when the change was written, else the refusal.
+	 */
+	private static function decide(int $booking_id, string $from, string $to, bool &$left): string
 	{
 		clean_post_cache($booking_id);
 		wp_cache_delete($booking_id, 'post_meta');
@@ -273,7 +283,11 @@ final class RequestGate {
 			$vehicle_id = 0;
 		}
 
-		$decide = static fn(): string => self::decide_locked($booking_id, $vehicle_id, $from, $to);
+		// The order is read before the transaction; only the booking is written in it.
+		$share  = Status::CANCELLED === $from ? SharedUnpaidOrder::share_left_on_closed_order($booking_id) : null;
+		$order  = null === $share ? null : SharedUnpaidOrder::stored(BookingQueryHelper::resolve_wc_order_id($booking_id), array(), $booking_id);
+		$left   = null !== $share;
+		$decide = static fn(): string => self::decide_locked($booking_id, $vehicle_id, $from, $to, $share, $order);
 		if ($vehicle_id > 0) {
 			$locked  = false;
 			$refusal = Locker::withLock($vehicle_id, $decide, $locked);
@@ -287,7 +301,8 @@ final class RequestGate {
 		return is_string($refusal) ? $refusal : self::unknown_message();
 	}
 
-	private static function decide_locked(int $booking_id, int $vehicle_id, string $from, string $to): string
+	/** @param int|null $share What it owed on the closed order it is to leave; null when it leaves none. */
+	private static function decide_locked(int $booking_id, int $vehicle_id, string $from, string $to, ?int $share, ?\WC_Order $order): string
 	{
 		BookingMetaReader::lockBookingRow($booking_id);
 		$stored = BookingMetaReader::one($booking_id, '_mhmrentiva_status', true);
@@ -334,6 +349,13 @@ final class RequestGate {
 				'_mhmrentiva_payment_deadline' => null,
 				PaymentDeadline::WINDOW_META   => null,
 			);
+		}
+		if (null !== $share) {
+			PickupPayment::keep_price_base_after($booking_id, $order);
+			$values += array(
+				SharedUnpaidOrder::DETACHED_ORDER_META => BookingQueryHelper::resolve_wc_order_id($booking_id),
+				SharedUnpaidOrder::DETACHED_SHARE_META => $share,
+			) + array_fill_keys(BookingQueryHelper::wc_order_id_keys(), null);
 		}
 		self::store($booking_id, $values + array( '_mhmrentiva_status' => $to ));
 		if (Status::PENDING === $to) {
