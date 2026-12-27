@@ -20,6 +20,7 @@ if (!defined('ABSPATH')) {
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Core\CurrencyHelper;
 use MHMRentiva\Admin\Core\Utilities\CacheManager;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -59,7 +60,7 @@ final class CustomersOptimizer {
 	 * the token in three places is how get_customer_details_optimized()'s cache
 	 * key and clear_cache()'s copy of it drift apart.
 	 */
-	private const CACHE_SHAPE = 'v5';
+	private const CACHE_SHAPE = 'v6';
 
 	/**
 	 * Fingerprint of everything that changes how money RENDERS.
@@ -379,7 +380,8 @@ final class CustomersOptimizer {
 	 * the dashboard revenue cards and the customer report sum
 	 * (Status::revenue_statuses()), so "Total Spent" here and revenue there
 	 * cannot disagree about a cancelled, refunded, unpaid or status-less
-	 * booking -- the screen used to count all of them.
+	 * booking -- the screen used to count all of them. A rental request counts
+	 * once it was paid.
 	 *
 	 * Like the `price_meta` join beside it, the `status_meta` join assumes one
 	 * row per booking; every writer uses update_post_meta(). A hand-duplicated
@@ -389,13 +391,7 @@ final class CustomersOptimizer {
 	 * @return string
 	 */
 	private static function sql_is_revenue(): string {
-		global $wpdb;
-
-		$statuses     = Status::revenue_statuses();
-		$placeholders = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
-
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $placeholders is a run of literal %s tokens, one per bound status.
-		return (string) $wpdb->prepare( "status_meta.meta_value IN ({$placeholders})", $statuses );
+		return PayAtPickup::revenue_sql( 'p.ID', 'status_meta.meta_value', Status::revenue_statuses() );
 	}
 
 	/**
@@ -719,7 +715,7 @@ final class CustomersOptimizer {
 				// one.
 				'status'       => (string) $row->booking_status,
 				'status_label' => '' === (string) $row->booking_status ? '' : Status::get_label( (string) $row->booking_status ),
-				'counted'      => in_array( (string) $row->booking_status, Status::revenue_statuses(), true ),
+				'counted'      => PayAtPickup::counts_as_revenue( $booking_id, (string) $row->booking_status, Status::revenue_statuses() ),
 			);
 		}
 

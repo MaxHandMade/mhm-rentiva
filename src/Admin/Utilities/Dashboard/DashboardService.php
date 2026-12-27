@@ -5,6 +5,7 @@ namespace MHMRentiva\Admin\Utilities\Dashboard;
 
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Helpers\SiteTime;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Core\Services\TrendMath;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -182,11 +183,11 @@ final class DashboardService {
 	}
 
 	/**
-	 * The value of booked rentals -- confirmed, in progress or completed --
-	 * created in the window; both ends null is all time. The price booked,
-	 * not cash collected: what is still owed is get_payments_summary()'s
-	 * `pending_total`. The dashboard, the bookings list and the vehicles list
-	 * all read this one figure.
+	 * The value of booked rentals -- confirmed, in progress or completed, a
+	 * rental request once it was paid -- created in the window; both ends null
+	 * is all time. The price booked, not cash collected: what is still owed is
+	 * get_payments_summary()'s `pending_total`. The dashboard, the bookings list
+	 * and the vehicles list all read this one figure.
 	 *
 	 * @param string|null $start `Y-m-d H:i:s`, inclusive.
 	 * @param string|null $end   `Y-m-d H:i:s`, inclusive.
@@ -195,8 +196,11 @@ final class DashboardService {
 		global $wpdb;
 		list( $all_time, $from, $to ) = self::window( $start, $end );
 
+		$revenue = PayAtPickup::revenue_sql( 'p.ID', 's.meta_value', array( 'confirmed', 'in_progress', 'completed' ) );
+
 		// The price is read once per booking (the first stored row, as
 		// get_post_meta() reads it), whatever else is stored twice.
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $revenue is PayAtPickup::revenue_sql(), prepared.
 		return (float) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT SUM( (
@@ -209,7 +213,7 @@ final class DashboardService {
                  AND p.post_status IN ('publish','private','pending')
                  AND EXISTS (
                      SELECT 1 FROM {$wpdb->postmeta} s
-                     WHERE s.post_id = p.ID AND s.meta_key = '_mhmrentiva_status' AND s.meta_value IN ('confirmed','in_progress','completed')
+                     WHERE s.post_id = p.ID AND s.meta_key = '_mhmrentiva_status' AND {$revenue}
                  )
                  AND ( %d = 1 OR ( p.post_date >= %s AND p.post_date <= %s ) )",
 				$all_time,
@@ -217,6 +221,7 @@ final class DashboardService {
 				$to
 			)
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**
@@ -766,7 +771,9 @@ final class DashboardService {
 	public static function get_revenue_data( ?int $now = null ): array {
 		global $wpdb;
 
+		$counts       = PayAtPickup::revenue_sql( 'p.ID', 'pm_status.meta_value', Status::revenue_statuses() );
 		$revenue_data = array();
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $counts is PayAtPickup::revenue_sql(), prepared.
 		for ( $i = 6; $i >= 0; $i-- ) {
 			// The site's calendar day, so DATE(post_date) (local) compares like with like
 			$date    = SiteTime::days_ago( $i, $now );
@@ -780,7 +787,7 @@ final class DashboardService {
                  AND DATE(p.post_date) = %s
                  AND pm.meta_key = %s
                  AND pm_status.meta_key = %s
-                 AND pm_status.meta_value IN (%s, %s)",
+                 AND {$counts}",
 					'mhmrentiva_booking',
 					'publish',
 					'private',
@@ -788,9 +795,7 @@ final class DashboardService {
 					'trash',
 					$date,
 					'_mhmrentiva_total_price',
-					'_mhmrentiva_status',
-					'completed',
-					'confirmed'
+					'_mhmrentiva_status'
 				)
 			);
 
@@ -815,7 +820,7 @@ final class DashboardService {
              AND p.post_date >= %s AND p.post_date <= %s
              AND pm.meta_key = %s
              AND pm_status.meta_key = %s
-             AND pm_status.meta_value IN (%s, %s)",
+             AND {$counts}",
 				'mhmrentiva_booking',
 				'publish',
 				'private',
@@ -824,9 +829,7 @@ final class DashboardService {
 				$this_week_start,
 				$this_week_end . ' 23:59:59',
 				'_mhmrentiva_total_price',
-				'_mhmrentiva_status',
-				'completed',
-				'confirmed'
+				'_mhmrentiva_status'
 			)
 		);
 
@@ -843,7 +846,7 @@ final class DashboardService {
              AND p.post_date >= %s AND p.post_date <= %s
              AND pm.meta_key = %s
              AND pm_status.meta_key = %s
-             AND pm_status.meta_value IN (%s, %s)",
+             AND {$counts}",
 				'mhmrentiva_booking',
 				'publish',
 				'private',
@@ -852,11 +855,11 @@ final class DashboardService {
 				$last_week_start,
 				$last_week_end . ' 23:59:59',
 				'_mhmrentiva_total_price',
-				'_mhmrentiva_status',
-				'completed',
-				'confirmed'
+				'_mhmrentiva_status'
 			)
 		);
+
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		return array(
 			'daily_data'        => $revenue_data,

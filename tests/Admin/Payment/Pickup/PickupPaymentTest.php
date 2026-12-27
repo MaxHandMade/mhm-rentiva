@@ -514,12 +514,13 @@ final class PickupPaymentTest extends \WP_Ajax_UnitTestCase
 			}
 			return '';
 		};
-		$this->assertStringContainsString('200', $spent(), 'Fixture: cached.');
-		$GLOBALS['wpdb']->update($GLOBALS['wpdb']->postmeta, array( 'meta_value' => '350' ), array( 'post_id' => $id, 'meta_key' => '_mhmrentiva_total_price' ));
-		wp_cache_delete($id, 'post_meta');
+		$this->assertStringNotContainsString('200', $spent(), 'Owed, not spent; and cached now.');
 
 		PickupPayment::mark_by_hand($id);
-		$this->assertStringContainsString('350', $spent(), 'Read anew.');
+		$this->assertStringContainsString('200', $spent(), 'Paid, and read anew.');
+
+		PickupPayment::withdraw($id);
+		$this->assertStringNotContainsString('200', $spent(), 'Taken back.');
 	}
 
 	public function test_the_request_address_is_forgotten_when_paid_or_trashed(): void

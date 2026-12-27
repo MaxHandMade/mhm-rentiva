@@ -32,13 +32,22 @@ class ReportRepository {
 	}
 
 	/**
+	 * Which bookings are revenue, for a query that joins the status as `pm_status`.
+	 */
+	private static function sql_is_revenue(): string {
+		return \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::revenue_sql( 'p.ID', 'pm_status.meta_value', \MHMRentiva\Admin\Booking\Core\Status::revenue_statuses() );
+	}
+
+	/**
 	 * Get monthly revenue amount (completed and confirmed only)
 	 */
 	public static function get_monthly_revenue_amount( string $start_date, string $end_date ): float {
 		global $wpdb;
 		$meta_price  = \MHMRentiva\Admin\Core\MetaKeys::BOOKING_TOTAL_PRICE;
 		$meta_status = \MHMRentiva\Admin\Core\MetaKeys::BOOKING_STATUS;
+		$revenue     = self::sql_is_revenue();
 
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $revenue is sql_is_revenue(), prepared.
 		return (float) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT SUM(CAST(pm_price.meta_value AS DECIMAL(10,2)))
@@ -47,7 +56,7 @@ class ReportRepository {
              INNER JOIN {$wpdb->postmeta} pm_status ON p.ID = pm_status.post_id AND pm_status.meta_key = %s
              WHERE p.post_type = %s
              AND p.post_status IN ('publish', 'private', 'pending') AND p.post_status != 'trash'
-             AND pm_status.meta_value IN ('completed', 'confirmed')
+             AND {$revenue}
              AND p.post_date >= %s
              AND p.post_date < %s",
 				$meta_price,
@@ -57,6 +66,7 @@ class ReportRepository {
 				$end_date
 			)
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**
@@ -100,7 +110,9 @@ class ReportRepository {
 		global $wpdb;
 		$meta_price  = \MHMRentiva\Admin\Core\MetaKeys::BOOKING_TOTAL_PRICE;
 		$meta_status = \MHMRentiva\Admin\Core\MetaKeys::BOOKING_STATUS;
+		$revenue     = self::sql_is_revenue();
 
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $revenue is sql_is_revenue(), prepared.
 		return $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT DATE(p.post_date) as date, SUM(CAST(pm_price.meta_value AS DECIMAL(10,2))) as revenue
@@ -109,7 +121,7 @@ class ReportRepository {
              INNER JOIN {$wpdb->postmeta} pm_status ON p.ID = pm_status.post_id AND pm_status.meta_key = %s
              WHERE p.post_type = %s
              AND p.post_status IN ('publish', 'private', 'pending') AND p.post_status != 'trash'
-             AND pm_status.meta_value IN ('completed', 'confirmed')
+             AND {$revenue}
              AND p.post_date >= %s AND p.post_date <= %s
              GROUP BY DATE(p.post_date)
              ORDER BY date",
@@ -120,6 +132,7 @@ class ReportRepository {
 				$end_date . ' 23:59:59'
 			)
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**
@@ -162,11 +175,10 @@ class ReportRepository {
 		// Revenue bookings only, like every other figure in this class: a
 		// cancelled order is not money its gateway took.
 		$meta_status = \MHMRentiva\Admin\Core\MetaKeys::BOOKING_STATUS;
-		$revenue     = \MHMRentiva\Admin\Booking\Core\Status::revenue_statuses();
-		$revenue_in  = implode( ', ', array_fill( 0, count( $revenue ), '%s' ) );
+		$revenue     = self::sql_is_revenue();
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $revenue_in is a run of %s tokens, one per status in $revenue, all bound below; the sniff cannot count an array_merge() argument.
-		$rows = $wpdb->get_results(
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $revenue is sql_is_revenue(), prepared.
+		return $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT 
                 COALESCE(pm_gw.meta_value, 'unknown') as method, 
@@ -178,20 +190,19 @@ class ReportRepository {
              INNER JOIN {$wpdb->postmeta} pm_status ON p.ID = pm_status.post_id AND pm_status.meta_key = %s
              WHERE p.post_type = %s
              AND p.post_status IN ('publish', 'private', 'pending') AND p.post_status != 'trash'
-             AND pm_status.meta_value IN ({$revenue_in})
+             AND {$revenue}
              AND p.post_date >= %s AND p.post_date <= %s
              GROUP BY pm_gw.meta_value
              ORDER BY revenue DESC",
-				array_merge(
-					array( $meta_price, $meta_gateway, $meta_status, 'mhmrentiva_booking' ),
-					$revenue,
-					array( $start_date . ' 00:00:00', $end_date . ' 23:59:59' )
-				)
+				$meta_price,
+				$meta_gateway,
+				$meta_status,
+				'mhmrentiva_booking',
+				$start_date . ' 00:00:00',
+				$end_date . ' 23:59:59'
 			)
 		);
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
-
-		return $rows;
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**
@@ -201,7 +212,9 @@ class ReportRepository {
 		global $wpdb;
 		$meta_price  = \MHMRentiva\Admin\Core\MetaKeys::BOOKING_TOTAL_PRICE;
 		$meta_status = \MHMRentiva\Admin\Core\MetaKeys::BOOKING_STATUS;
+		$revenue     = self::sql_is_revenue();
 
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $revenue is sql_is_revenue(), prepared.
 		return $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT DATE_FORMAT(p.post_date, '%%Y-%%m') as month,
@@ -212,7 +225,7 @@ class ReportRepository {
              INNER JOIN {$wpdb->postmeta} pm_status ON p.ID = pm_status.post_id AND pm_status.meta_key = %s
              WHERE p.post_type = %s
              AND p.post_status IN ('publish', 'private', 'pending') AND p.post_status != 'trash'
-             AND pm_status.meta_value IN ('completed', 'confirmed')
+             AND {$revenue}
              AND p.post_date >= %s AND p.post_date <= %s
              GROUP BY DATE_FORMAT(p.post_date, '%%Y-%%m')
              ORDER BY month",
@@ -223,6 +236,7 @@ class ReportRepository {
 				$end_date . ' 23:59:59'
 			)
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**
@@ -239,7 +253,9 @@ class ReportRepository {
 			'yearly' => '%Y',
 			default => '%Y-%m-%d'
 		};
+		$revenue = self::sql_is_revenue();
 
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $revenue is sql_is_revenue(), prepared.
 		return $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT DATE_FORMAT(p.post_date, %s) as period,
@@ -250,7 +266,7 @@ class ReportRepository {
              INNER JOIN {$wpdb->postmeta} pm_status ON p.ID = pm_status.post_id AND pm_status.meta_key = %s
              WHERE p.post_type = %s
              AND p.post_status IN ('publish', 'private', 'pending') AND p.post_status != 'trash'
-             AND pm_status.meta_value IN ('completed', 'confirmed')
+             AND {$revenue}
              AND p.post_date >= %s AND p.post_date <= %s
              GROUP BY period
              ORDER BY period",
@@ -262,6 +278,7 @@ class ReportRepository {
 				$end_date . ' 23:59:59'
 			)
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**
@@ -272,7 +289,9 @@ class ReportRepository {
 		$meta_vid    = \MHMRentiva\Admin\Core\MetaKeys::BOOKING_VEHICLE_ID;
 		$meta_price  = \MHMRentiva\Admin\Core\MetaKeys::BOOKING_TOTAL_PRICE;
 		$meta_status = \MHMRentiva\Admin\Core\MetaKeys::BOOKING_STATUS;
+		$revenue     = self::sql_is_revenue();
 
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $revenue is sql_is_revenue(), prepared.
 		return $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT pm_vid.meta_value as vehicle_id,
@@ -284,7 +303,7 @@ class ReportRepository {
              INNER JOIN {$wpdb->postmeta} pm_status ON p.ID = pm_status.post_id AND pm_status.meta_key = %s
              WHERE p.post_type = %s
              AND p.post_status IN ('publish', 'private', 'pending') AND p.post_status != 'trash'
-             AND pm_status.meta_value IN ('completed', 'confirmed')
+             AND {$revenue}
              AND p.post_date >= %s AND p.post_date <= %s
              GROUP BY pm_vid.meta_value
              ORDER BY revenue DESC
@@ -298,6 +317,7 @@ class ReportRepository {
 				$limit
 			)
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**
@@ -346,7 +366,9 @@ class ReportRepository {
 		$meta_name   = \MHMRentiva\Admin\Core\MetaKeys::BOOKING_CUSTOMER_FIRST_NAME;
 		$meta_price  = \MHMRentiva\Admin\Core\MetaKeys::BOOKING_TOTAL_PRICE;
 		$meta_status = \MHMRentiva\Admin\Core\MetaKeys::BOOKING_STATUS;
+		$revenue     = self::sql_is_revenue();
 
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $revenue is sql_is_revenue(), prepared.
 		return $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT 
@@ -362,7 +384,7 @@ class ReportRepository {
             INNER JOIN {$wpdb->postmeta} pm_status ON p.ID = pm_status.post_id AND pm_status.meta_key = %s
             WHERE p.post_type = %s
             AND p.post_status IN ('publish', 'private', 'pending') AND p.post_status != 'trash'
-            AND pm_status.meta_value IN ('completed', 'confirmed')
+            AND {$revenue}
             AND pm_email.meta_value IS NOT NULL AND pm_email.meta_value != ''
             AND p.post_date >= %s AND p.post_date <= %s
             GROUP BY pm_email.meta_value, pm_name.meta_value
@@ -376,6 +398,7 @@ class ReportRepository {
 				$end_date . ' 23:59:59'
 			)
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 	/**
 	 * Get upcoming operations (Rentals + Transfers)

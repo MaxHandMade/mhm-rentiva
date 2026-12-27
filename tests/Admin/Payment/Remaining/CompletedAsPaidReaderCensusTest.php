@@ -135,6 +135,9 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/Core/RefundStatus::(file scope)'                                => array( self::LIFECYCLE, 1 ), // A refund's status.
 		'Admin/Payment/Core/RefundStatus::labels'                                      => array( self::LIFECYCLE, 1 ),
 		'Admin/Payment/Core/RefundStatus::matrix'                                      => array( self::LIFECYCLE, 1 ),
+		'Admin/Payment/Pickup/PayAtPickup::(file scope)'                               => array( self::BOOKED, 1 ), // REVENUE_STATUSES: asked together with the payment.
+		'Admin/Payment/Pickup/PayAtPickup::counts_as_revenue'                          => array( self::BOOKED, 1 ), // Same.
+		'Admin/Payment/Pickup/PayAtPickup::revenue_sql'                                => array( self::BOOKED, 1 ), // Same.
 		'Admin/Payment/Pickup/PickupPayment::(file scope)'                             => array( self::LIFECYCLE, 1 ), // PAYABLE: approved and not closed without a rental; the money is its own record.
 		'Admin/Payment/Pickup/PickupPayment::mark_by_hand'                             => array( self::LIFECYCLE, 1 ), // Same.
 		'Admin/Payment/Pickup/PickupPayment::record_from_order'                        => array( self::LIFECYCLE, 1 ), // Same.
@@ -179,13 +182,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/PostTypes/Maintenance/AutoComplete::run'                                => array( self::LIFECYCLE, 1 ), // Writes the booking status only.
 		'Admin/Privacy/BookingState::(file scope)'                                     => array( self::LIFECYCLE, 1 ), // Personal-data erasure.
 		'Admin/Privacy/BookingState::sql_closed'                                       => array( self::LIFECYCLE, 2 ), // CLOSED: personal-data erasure.
-		'Admin/Reports/Repository/ReportRepository::get_customer_spending_data'        => array( self::BOOKED, 1 ),
-		'Admin/Reports/Repository/ReportRepository::get_daily_revenue_data'            => array( self::BOOKED, 1 ),
-		'Admin/Reports/Repository/ReportRepository::get_monthly_revenue_amount'        => array( self::BOOKED, 1 ),
-		'Admin/Reports/Repository/ReportRepository::get_monthly_revenue_comparison'    => array( self::BOOKED, 1 ),
-		'Admin/Reports/Repository/ReportRepository::get_payment_method_distribution'   => array( self::BOOKED, 1 ),
-		'Admin/Reports/Repository/ReportRepository::get_revenue_by_period'             => array( self::BOOKED, 1 ),
-		'Admin/Reports/Repository/ReportRepository::get_top_revenue_sources'           => array( self::BOOKED, 1 ),
+		'Admin/Reports/Repository/ReportRepository::sql_is_revenue'                    => array( self::BOOKED, 1 ),
 		'Admin/Setup/SetupWizard::render_step_navigation'                              => array( self::DISPLAY, 1 ), // A wizard step.
 		'Admin/Utilities/Dashboard/DashboardService::booking_value_between'            => array( self::BOOKED, 1 ),
 		// Pending payments widget: leaves completed bookings out.
@@ -193,7 +190,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Utilities/Dashboard/DashboardService::get_booking_stats'                => array( self::LIFECYCLE, 2 ),
 		// Pending deposits leave completed bookings out; "completed deposits" count them.
 		'Admin/Utilities/Dashboard/DashboardService::get_deposit_stats'                => array( self::SETTLED, 2 ),
-		'Admin/Utilities/Dashboard/DashboardService::get_revenue_data'                 => array( self::BOOKED, 3 ),
+		'Admin/Utilities/Dashboard/DashboardService::get_revenue_data'                 => array( self::BOOKED, 1 ),
 		'Admin/Utilities/Dashboard/DashboardService::get_status_breakdown'             => array( self::DISPLAY, 1 ),
 		'Admin/Utilities/Dashboard/DashboardService::outstanding_total'                => array( self::META, 1 ),
 		'Admin/Vehicle/Helpers/VerifiedReviewHelper::(file scope)'                     => array( self::LIFECYCLE, 1 ), // Who may review.
