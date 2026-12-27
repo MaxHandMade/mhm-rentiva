@@ -11,6 +11,7 @@ if (! defined('ABSPATH')) {
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Rules\RuleOverride;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 use MHMRentiva\Admin\Settings\Settings;
 use MHMRentiva\Admin\Core\MetaBoxes\AbstractMetaBox;
@@ -1177,6 +1178,15 @@ final class BookingMeta extends AbstractMetaBox {
 			return;
 		}
 
+		// Asked before anything is written: a rental paid at pickup keeps the
+		// price it was paid at, and one that is owed keeps what its order line
+		// was worth at the old price.
+		$is_request   = PayAtPickup::is_marked($booking_id);
+		$debt_changes = $is_request && \MHMRentiva\Admin\Payment\Core\Money::toMinor($quote['total']) !== \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true));
+		if ($debt_changes && ! self::may_reprice_request($booking_id)) {
+			return;
+		}
+
 		$days      = $quote['days'];
 		$selection = $quote['selection'];
 		$result    = $quote['result'];
@@ -1207,7 +1217,7 @@ final class BookingMeta extends AbstractMetaBox {
 		update_post_meta($booking_id, '_mhmrentiva_total_price', $total_price);
 
 		$stored_deposit = (float) get_post_meta($booking_id, '_mhmrentiva_deposit_amount', true);
-		if (\MHMRentiva\Admin\Payment\Pickup\PayAtPickup::is_marked($booking_id)) {
+		if ($is_request) {
 			// A rental request is paid whole at pickup, whatever it costs now and
 			// whatever its order says: no deposit, no remainder to collect.
 			update_post_meta($booking_id, '_mhmrentiva_payment_type', 'full');
@@ -1306,6 +1316,35 @@ final class BookingMeta extends AbstractMetaBox {
 		// Update old meta keys for compatibility
 		update_post_meta($booking_id, '_mhmrentiva_booking_rental_days', $days);
 		update_post_meta($booking_id, '_mhmrentiva_booking_total_price', $total_price);
+		if ($debt_changes) {
+			PickupPayment::tell_new_debt($booking_id);
+		}
+	}
+
+	/**
+	 * May the total of a rental paid at pickup change now? Only a path that
+	 * skipped BookingEditPriceFloor asks about one that is paid already.
+	 */
+	private static function may_reprice_request(int $booking_id): bool
+	{
+		$why = 'it is marked as paid';
+		if (! PayAtPickup::is_collected($booking_id)) {
+			try {
+				PickupPayment::keep_price_base($booking_id);
+
+				return true;
+			} catch (\RuntimeException $e) {
+				$why = 'what its order line was worth could not be kept';
+				BookingEditNotice::queue($booking_id, __('The booking could not be updated, so its total was not recalculated. Check the booking price and save it again.', 'mhm-rentiva'));
+			}
+		}
+		\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::warning(
+			'A booking paid at pickup was not re-priced: ' . $why . '.',
+			array( 'booking_id' => $booking_id ),
+			\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::CATEGORY_PAYMENT
+		);
+
+		return false;
 	}
 
 	/**

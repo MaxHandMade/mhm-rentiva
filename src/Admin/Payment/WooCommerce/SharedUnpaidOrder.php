@@ -13,6 +13,8 @@ use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 use MHMRentiva\Admin\Payment\Pickup\RequestExpiry;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 use MHMRentiva\Admin\PostTypes\Maintenance\AutoCancel;
@@ -651,9 +653,13 @@ final class SharedUnpaidOrder {
 	private static function detach(\WC_Order $order, int $booking_id, array $item_ids): void
 	{
 		$order_id = $order->get_id();
-		$share    = PaymentState::shareOf($order, $booking_id)['paid'];
-		$target   = max(0, Money::toMinor($order->get_total()) - $share);
-		$number   = $order->get_order_number();
+		if (PayAtPickup::is_marked($booking_id)) {
+			// Its line is about to go: what it owes is still worked out from it.
+			PickupPayment::keep_price_base($booking_id, $order);
+		}
+		$share  = PaymentState::shareOf($order, $booking_id)['paid'];
+		$target = max(0, Money::toMinor($order->get_total()) - $share);
+		$number = $order->get_order_number();
 
 		$saves = self::watch_saves($order_id);
 		try {

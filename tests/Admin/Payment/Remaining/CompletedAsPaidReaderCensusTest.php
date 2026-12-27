@@ -60,6 +60,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 	/** @var array<string, array{0: string, 1: int}> */
 	private const LITE = array(
 		'Admin/Booking/Actions/DepositManagementAjax::(file scope)'                    => array( self::LIFECYCLE, 1 ), // REMAINING_FROM: the booking statuses whose balance may be settled by hand.
+		'Admin/Booking/Actions/DepositManagementAjax::may_approve_payment'              => array( self::LIFECYCLE, 1 ), // PAYABLE: the statuses in which a booking paid at pickup may be marked paid.
 		'Admin/Booking/Actions/DepositManagementAjax::may_settle_remaining'            => array( self::LIFECYCLE, 1 ), // REMAINING_FROM for the screen: may the balance be settled by hand.
 		'Admin/Booking/Actions/DepositManagementAjax::settle_under_lock'               => array( self::META, 4 ), // Money by hand, refused on an online booking: a legacy 'completed' payment status reads as paid (as PaymentView); the booking status three times (REMAINING_FROM, a handed-over or returned booking keeps it, an ended rental completes).
 		'Admin/Booking/Addons/AddonBooking::get_addon_revenue_report'                  => array( self::BOOKED, 1 ),
@@ -134,6 +135,9 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/Core/RefundStatus::(file scope)'                                => array( self::LIFECYCLE, 1 ), // A refund's status.
 		'Admin/Payment/Core/RefundStatus::labels'                                      => array( self::LIFECYCLE, 1 ),
 		'Admin/Payment/Core/RefundStatus::matrix'                                      => array( self::LIFECYCLE, 1 ),
+		'Admin/Payment/Pickup/PickupPayment::(file scope)'                             => array( self::LIFECYCLE, 1 ), // PAYABLE: approved and not closed without a rental; the money is its own record.
+		'Admin/Payment/Pickup/PickupPayment::mark_by_hand'                             => array( self::LIFECYCLE, 1 ), // Same.
+		'Admin/Payment/Pickup/PickupPayment::record_from_order'                        => array( self::LIFECYCLE, 1 ), // Same.
 		'Admin/Payment/Pickup/RequestGate::covers'                                     => array( self::LIFECYCLE, 1 ), // A change to completed is decided there.
 		'Admin/Payment/Pickup/RequestGate::decide_locked'                              => array( self::LIFECYCLE, 1 ), // Same: approval is not skipped.
 		'Admin/Payment/Refunds/Service::finish'                                        => array( self::LIFECYCLE, 1 ), // A refund's own status (RefundStatus::COMPLETED).

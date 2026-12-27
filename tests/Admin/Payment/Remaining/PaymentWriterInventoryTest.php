@@ -50,6 +50,9 @@ final class PaymentWriterInventoryTest extends TestCase
 	/** Settles money already moved: a refund, a cancellation. */
 	private const SETTLEMENT = 'settlement';
 
+	/** Money taken by the business itself on a booking marked as paid at pickup; such a booking has no remainder to collect online. */
+	private const AT_PICKUP = 'at pickup';
+
 	/** On an online booking: runs as it does on any other (an order paid). */
 	private const ONLINE_AS_IS = 'as is';
 
@@ -81,6 +84,11 @@ final class PaymentWriterInventoryTest extends TestCase
 		'DepositManagementAjax::settle_under_lock'             => array( self::ORDER_LESS, self::ONLINE_REFUSED ),
 		// Manual booking: pending, remainder from the deposit rule.
 		'ManualBookingMetaBox::ajax_create_booking'            => array( self::START, self::ONLINE_AS_IS ),
+		// A booking paid at pickup only (no remainder, no online policy): a refund,
+		// the money received, the mark taken back. Each is under the booking lock.
+		'PickupPayment::add_refund'                            => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),
+		'PickupPayment::collect'                               => array( self::AT_PICKUP, self::ONLINE_AS_IS ),
+		'PickupPayment::withdraw'                              => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),
 		// A rental request nobody answered in time: payment status `cancelled`.
 		'RequestGate::lapse'                                   => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),
 		// A rental request paid at pickup is opened again: a payment the expiry
@@ -175,6 +183,9 @@ final class PaymentWriterInventoryTest extends TestCase
 	 * @var array<string, array<string, string>>
 	 */
 	private const NEVER_PAID_EXPRESSIONS = array(
+		'PickupPayment::add_refund' => array(
+			"\$refunded >= \$collected ? 'refunded' : 'partially_refunded'" => 'refunded or partially refunded',
+		),
 		'Service::finish' => array(
 			"\$state->isFullyRefunded() ? 'refunded' : 'partially_refunded'" => 'refunded or partially refunded',
 		),

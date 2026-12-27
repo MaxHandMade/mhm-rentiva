@@ -16,6 +16,8 @@ use MHMRentiva\Admin\Payment\Core\MoneyAuthorization;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 use MHMRentiva\Admin\Payment\Remaining\LatePayment;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 
@@ -756,6 +758,19 @@ final class Service {
 	 * @param array{ok: bool, refunded: int, auto_refunded: int, manual_refunded: int, mode: string, txn_ids: array<int, string>, channel: string, message: string, order_refunds: array<int, string>} $operation
 	 */
 	private static function finish( int $bookingId, array $operation, string $reason, string $surface = '' ): array {
+		$atPickup = RefundValidator::CHANNEL_OFFLINE === $operation['channel'] && PayAtPickup::is_marked( $bookingId );
+		// Written before anything is said about it: a refund the booking could
+		// not record has not happened, and staff can enter it again.
+		if ( $atPickup && $operation['ok'] && ! PickupPayment::add_refund( $bookingId, (int) $operation['refunded'], $operation['txn_ids'] ) ) {
+			$operation = array(
+				'ok'              => false,
+				'refunded'        => 0,
+				'manual_refunded' => 0,
+				'txn_ids'         => array(),
+				'message'         => __( 'The refund could not be saved, so nothing was recorded. Please try again in a moment.', 'mhm-rentiva' ),
+			) + $operation;
+		}
+
 		Logger::add(
 			array(
 				'gateway'      => $operation['channel'],
@@ -864,7 +879,7 @@ final class Service {
 
 		$state = PaymentState::forBooking( $bookingId );
 
-		if ( RefundValidator::CHANNEL_OFFLINE === $operation['channel'] ) {
+		if ( RefundValidator::CHANNEL_OFFLINE === $operation['channel'] && ! $atPickup ) {
 			// The one place in the plugin that adds rather than sets. Offline
 			// money has no WC_Order_Refund behind it, so no hook fired and this
 			// meta is the entire record of what has been given back. Every

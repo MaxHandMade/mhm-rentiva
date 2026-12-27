@@ -19,6 +19,7 @@ use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentGatewayInterface;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 use MHMRentiva\Admin\Payment\Pickup\RequestCartRule;
 use MHMRentiva\Admin\Payment\Pickup\RequestCheckout;
 use MHMRentiva\Admin\Payment\Pickup\RequestExpiry;
@@ -7287,7 +7288,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// still closes the scope.
 			$scope = PaymentView::begin($target_id);
 			try {
-				self::apply_order_refund_to_booking($refund_id, $args, $order, $order_id, $target_id, $share);
+				if (PayAtPickup::is_marked($target_id)) {
+					self::apply_order_refund_to_request($refund_id, $args, $order, $order_id, $target_id, $share);
+				} else {
+					self::apply_order_refund_to_booking($refund_id, $args, $order, $order_id, $target_id, $share);
+				}
 			} finally {
 				PaymentView::end($scope);
 			}
@@ -7498,11 +7503,6 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	{
 		$currency = $order->get_currency();
 
-		// Kept only for the activity-log entry below, which records what THIS
-		// WooCommerce order's own refund total is -- not the booking-wide figure
-		// PaymentState now owns.
-		$refund_amount = $order->get_total_refunded();
-
 		// The refund figures come from PaymentState, not from this one order.
 		// A deposit booking has two paid orders; writing $order's own
 		// get_total_refunded() here overwrote the booking's record with half of
@@ -7615,6 +7615,54 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			add_post_meta($booking_id, '_mhmrentiva_refund_txn_id', (string) $refund_id);
 			update_post_meta($booking_id, '_mhmrentiva_refund_reason', wp_slash($refund_reason));
 		}
+
+		self::announce_order_refund($refund_id, $args, $order, $order_id, $booking_id, $share, $fully_refunded, $refund);
+	}
+
+	/**
+	 * A refund on the order of a rental that is paid at pickup. The order is not
+	 * the record of its money, so what this refund gave back is added to the
+	 * booking's own record (PickupPayment).
+	 *
+	 * @param array<string, mixed>                $args
+	 * @param array{amount: int, auto: int}|null $share
+	 */
+	private static function apply_order_refund_to_request(int $refund_id, array $args, \WC_Order $order, int $order_id, int $booking_id, ?array $share): void
+	{
+		$refund = wc_get_order($refund_id);
+		if (! $refund instanceof \WC_Order_Refund) {
+			return;
+		}
+
+		$fully_refunded = PickupPayment::refund_from_order($booking_id, $order, $refund_id, $share['amount'] ?? Money::toMinor( (float) $refund->get_amount()));
+		if (null === $fully_refunded) {
+			return;
+		}
+
+		update_post_meta($booking_id, '_mhmrentiva_payment_currency', $order->get_currency());
+		update_post_meta($booking_id, '_mhmrentiva_refund_reason', wp_slash( (string) $refund->get_reason()));
+		if ($fully_refunded) {
+			self::settle_fully_refunded_rental($booking_id);
+		}
+
+		self::announce_order_refund($refund_id, $args, $order, $order_id, $booking_id, $share, $fully_refunded, $refund);
+	}
+
+	/**
+	 * Tell the customer about a refund entered on the order, and log it.
+	 *
+	 * @param array<string, mixed>                $args
+	 * @param array{amount: int, auto: int}|null $share
+	 * @param \WC_Order_Refund|mixed             $refund
+	 */
+	private static function announce_order_refund(int $refund_id, array $args, $order, $order_id, int $booking_id, ?array $share, bool $fully_refunded, $refund): void
+	{
+		$currency = $order->get_currency();
+
+		// Kept only for the activity-log entry below, which records what THIS
+		// WooCommerce order's own refund total is -- not the booking-wide figure
+		// PaymentState now owns.
+		$refund_amount = $order->get_total_refunded();
 
 		// One e-mail per refund OPERATION, not per WooCommerce refund object.
 		// While Service is walking a booking's orders it owns the message and

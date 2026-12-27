@@ -16,7 +16,9 @@ use MHMRentiva\Admin\Booking\Legal\LegalDocRenderer;
 use MHMRentiva\Admin\Booking\Legal\LegalLock;
 use MHMRentiva\Admin\Booking\Legal\LegalRecord;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
+use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -122,6 +124,7 @@ final class BookingExporter {
 			__( 'Order number', 'mhm-rentiva' )         => $meta( '_mhmrentiva_detached_order_id' ),
 			__( 'Payment status', 'mhm-rentiva' )       => '' !== $payment ? PaymentView::label( $payment ) : '',
 			__( 'Payment collection', 'mhm-rentiva' )   => PayAtPickup::is_marked( $id ) ? __( 'Pay at pickup', 'mhm-rentiva' ) : '',
+			__( 'Amount collected', 'mhm-rentiva' )     => '' !== $meta( PickupPayment::COLLECTED_META ) ? (string) Money::toMajor( (int) $meta( PickupPayment::COLLECTED_META ) ) : '',
 			__( 'Cancellation reason', 'mhm-rentiva' )  => is_scalar( $cancellation['cancellation_reason'] ?? null ) ? (string) $cancellation['cancellation_reason'] : '',
 			__( 'Cancelled via', 'mhm-rentiva' )        => is_scalar( $cancellation['cancelled_via'] ?? null ) ? (string) $cancellation['cancelled_via'] : '',
 			__( 'Refund reason', 'mhm-rentiva' )        => $meta( '_mhmrentiva_refund_reason' ),

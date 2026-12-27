@@ -85,6 +85,28 @@ trait RequestFixtures
 		return $booking_id;
 	}
 
+	/**
+	 * unpaid_order() for bookings that are already past "pending": the order
+	 * going on hold may move them, which is not what these tests are about.
+	 *
+	 * @param array<int, array{0: int, 1: string, 2?: string}> $lines
+	 * @param array<string, mixed>                              $with
+	 */
+	protected function pickup_order(array $lines, array $with = array()): \WC_Order
+	{
+		$statuses = array();
+		foreach (array_filter(array_column($lines, 0)) as $id) {
+			$statuses[ $id ] = $this->meta($id, '_mhmrentiva_status');
+		}
+		$order = $this->unpaid_order($lines, $with);
+		foreach ($statuses as $id => $status) {
+			$this->put($id, array( '_mhmrentiva_status' => $status ));
+			delete_post_meta($id, '_mhmrentiva_payment_deadline');
+		}
+
+		return $order;
+	}
+
 	protected function order_of(int $booking_id): \WC_Order
 	{
 		return $this->stored_order( (int) $this->meta($booking_id, '_mhmrentiva_woocommerce_order_id'));

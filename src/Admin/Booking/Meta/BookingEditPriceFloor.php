@@ -13,6 +13,8 @@ use MHMRentiva\Admin\Addons\AddonSelection;
 use MHMRentiva\Admin\Booking\Core\BookingPricingInputs;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -369,6 +371,14 @@ final class BookingEditPriceFloor {
 		$stored = Money::toMinor( (float) get_post_meta( $post_id, '_mhmrentiva_total_price', true ) );
 		if ( $new === $stored ) {
 			return '';
+		}
+
+		// Paid at pickup: the amount collected is written down, not worked out
+		// from the price. A mark cannot be taken back after a refund.
+		if ( PayAtPickup::is_marked( $post_id ) && PayAtPickup::is_collected( $post_id ) ) {
+			return 'paid' === (string) get_post_meta( $post_id, '_mhmrentiva_payment_status', true )
+				? __( 'This booking is marked as paid. Take the payment mark back before a change that alters the price. The vehicle, dates and add-ons were not changed.', 'mhm-rentiva' )
+				: RequestGate::refunded_message();
 		}
 
 		if ( $mixed ) {

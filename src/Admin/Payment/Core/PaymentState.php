@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace MHMRentiva\Admin\Payment\Core;
 
 use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 
 if (! defined('ABSPATH')) {
@@ -170,6 +172,11 @@ final class PaymentState {
 			}
 		}
 
+		if ($currency === '' && function_exists('wc_get_order') && PayAtPickup::is_marked($booking_id)) {
+			// Paid at pickup: what was collected is in the currency its order was priced in.
+			$order    = wc_get_order(BookingQueryHelper::resolve_wc_order_id($booking_id));
+			$currency = $order instanceof \WC_Order ? (string) $order->get_currency() : '';
+		}
 		if ($currency === '') {
 			$currency = function_exists('get_woocommerce_currency') ? (string) get_woocommerce_currency() : '';
 		}
@@ -292,6 +299,7 @@ final class PaymentState {
 		if (false === strpos($key, 'payment')
 			&& false === strpos($key, 'order_id')
 			&& false === strpos($key, 'refund')
+			&& false === strpos($key, 'collected')
 			&& RemainingPolicy::BOOKING_META !== $key
 		) {
 			return;
@@ -367,10 +375,18 @@ final class PaymentState {
 	 * The orders that may hold this booking's money, paid or not: its two
 	 * pointers first, then the orders found for it -- see foundOrders().
 	 *
+	 * None for a booking paid at pickup: the business takes the money itself,
+	 * and the booking holds the one record of it (PickupPayment). Its order may
+	 * be moved to a paid status as well; that is the same money.
+	 *
 	 * @return int[]
 	 */
 	private static function candidateOrders(int $booking_id, bool $online): array
 	{
+		if (PayAtPickup::is_marked($booking_id)) {
+			return array();
+		}
+
 		return array_merge(self::pointerOrders($booking_id), self::foundOrders($booking_id, $online));
 	}
 
@@ -798,6 +814,23 @@ final class PaymentState {
 	}
 
 	/**
+	 * What the booking's own lines on this order were charged, in minor units
+	 * with tax, before a discount written beside them; null when no line names
+	 * the booking.
+	 */
+	public static function lineOf(\WC_Order $order, int $booking_id): ?int
+	{
+		$charged = null;
+		foreach ($order->get_items() as $item) {
+			if ($item instanceof \WC_Order_Item_Product && $booking_id === (int) $item->get_meta('_mhmrentiva_booking_id', true)) {
+				$charged = (int) $charged + self::chargedOnLine($item);
+			}
+		}
+
+		return $charged;
+	}
+
+	/**
 	 * The taxes charged on an order line, zero ones left out.
 	 *
 	 * @return float[]
@@ -1050,9 +1083,15 @@ final class PaymentState {
 			return array( 0, 0 );
 		}
 
+		$refunded = max(0, (int) get_post_meta($booking_id, '_mhmrentiva_refunded_amount', true));
+		if (PayAtPickup::is_marked($booking_id)) {
+			// The amount written down when it was paid: the booking's total does
+			// not know the discounts and taxes of its order.
+			return array( max(0, (int) get_post_meta($booking_id, PickupPayment::COLLECTED_META, true)), $refunded );
+		}
+
 		$total     = Money::toMinor( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true));
 		$remaining = Money::toMinor( (float) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true));
-		$refunded  = max(0, (int) get_post_meta($booking_id, '_mhmrentiva_refunded_amount', true));
 
 		return array( max(0, $total - $remaining), $refunded );
 	}

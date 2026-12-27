@@ -435,7 +435,7 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		$online_remainder = \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking( $post_id );
 
 		// EFT/Havale: Mark deposit payment as received
-		if ( ! $online_remainder && DepositManagementAjax::may_approve_payment( $booking_status, $payment_status ) ) {
+		if ( ! $online_remainder && DepositManagementAjax::may_approve_payment( $booking_status, $payment_status, $post_id ) ) {
 			echo '<button type="button" class="deposit-action-btn success" id="approve-payment" data-booking-id="' . esc_attr( (string) $post_id ) . '">';
 			echo '<span class="dashicons dashicons-yes-alt"></span>';
 			echo esc_html__( 'Mark Payment Received', 'mhm-rentiva' );

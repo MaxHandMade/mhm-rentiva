@@ -11,6 +11,9 @@ writer WooCommerceBridge::mark_paid_unlocked
 writer WooCommerceBridge::reopen_payment
 writer WooCommerceBridge::settle_remaining_under_lock
 create ManualBookingMetaBox::ajax_create_booking
+create PickupPayment::add_refund
+create PickupPayment::collect
+create PickupPayment::withdraw
 create RequestGate::lapse
 create WooCommerceBridge::create_booking_from_data
 generic AbstractMetaBox::save_field

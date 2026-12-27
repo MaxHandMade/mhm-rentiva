@@ -43,6 +43,7 @@ final class RequestLimit {
 	public static function register(): void
 	{
 		add_action('mhmrentiva_booking_status_changed', array( self::class, 'forget_address' ), 10, 3);
+		add_action('wp_trash_post', array( self::class, 'forget_address' ), 10, 1);
 	}
 
 	/**
