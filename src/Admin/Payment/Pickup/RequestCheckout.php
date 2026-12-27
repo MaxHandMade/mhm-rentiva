@@ -368,7 +368,7 @@ final class RequestCheckout {
 	{
 		foreach ($order->get_items() as $item) {
 			$booking_data = $item->get_meta('_mhmrentiva_booking_data', true);
-			if (is_array($booking_data) && 'deposit' === ( $booking_data['payment_type'] ?? '' )) {
+			if (is_array($booking_data) && 'deposit' === WooCommerceBridge::snapshot_payment_type($booking_data)) {
 				return true;
 			}
 		}

@@ -70,6 +70,7 @@ final class PrepaymentNoticePayAtPickupTest extends WP_UnitTestCase
 		return array(
 			'the mode is off'               => array( 'off' ),
 			'the switch is off, raw value'  => array( 'raw' ),
+			'the switch is off, our method' => array( 'named' ),
 			'a vendor vehicle in the mode'  => array( 'vendor' ),
 		);
 	}
@@ -77,14 +78,14 @@ final class PrepaymentNoticePayAtPickupTest extends WP_UnitTestCase
 	/** @dataProvider card_rentals */
 	public function test_a_card_rental_still_is(string $case): void
 	{
-		if ('raw' === $case) {
+		if (in_array($case, array( 'raw', 'named' ), true)) {
 			$this->store_pickup_mode();
 		} elseif ('vendor' === $case) {
 			$this->mode_on();
 			$this->vendor_vehicles($this->vehicle_id);
 		}
 		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->rental_data($this->vehicle_id), 200.0));
-		$order = $this->rental_order(array( $this->rental_data($this->vehicle_id) ), 'bacs');
+		$order = $this->rental_order(array( $this->rental_data($this->vehicle_id) ), 'named' === $case ? PayAtPickup::GATEWAY_ID : 'bacs');
 
 		$this->assertStringContainsString('name="mhmrentiva_prepayment_accepted"', $this->html());
 		$this->submit_unticked();

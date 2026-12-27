@@ -71,6 +71,16 @@ final class PayAtPickup {
 		self::$released = $on;
 	}
 
+	/**
+	 * Whether an order says it is a request. WooCommerce checks the method only
+	 * when the cart needs payment and writes what was sent: until the mode is
+	 * released the name means nothing.
+	 */
+	public static function is_request_method(string $method): bool
+	{
+		return self::released() && self::GATEWAY_ID === $method;
+	}
+
 	/** Whether the site takes new rentals of its own vehicles as requests. */
 	public static function active(): bool
 	{

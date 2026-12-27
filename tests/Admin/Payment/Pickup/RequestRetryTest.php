@@ -257,15 +257,28 @@ final class RequestRetryTest extends WP_UnitTestCase
 	/** Booked late, a line that charges a deposit stays a deposit booking: the order's method does not wipe what is owed. */
 	public function test_the_fallback_keeps_a_deposit_line_a_deposit(): void
 	{
+		foreach (array( 'deposit', '' ) as $type) {
+			$this->book_a_deposit_line_late($type);
+		}
+	}
+
+	/** @param string $type '' for a snapshot from before the type was written: its amounts say it. */
+	private function book_a_deposit_line_late(string $type): void
+	{
 		$this->turn_on();
-		$order = $this->rental_order(array( $this->deposit_data($this->site_vehicle) ));
+		$before = $this->all_bookings();
+		$order  = $this->rental_order(array( $this->deposit_data($this->site_vehicle, '' === $type ? array( 'pickup_date' => '2031-07-12', 'dropoff_date' => '2031-07-14' ) : array()) ));
+		foreach ($order->get_items() as $item) {
+			$item->update_meta_data('_mhmrentiva_booking_data', array( 'payment_type' => $type ) + (array) $item->get_meta('_mhmrentiva_booking_data'));
+			$item->save();
+		}
 		remove_action('woocommerce_order_status_changed', array( WooCommerceBridge::class, 'handle_order_status_change' ), 10);
 		$order->set_status('processing');
 		$order->save();
 
 		WooCommerceBridge::create_booking_from_order_fallback($order->get_id());
 
-		list( $booking_id ) = $this->all_bookings();
+		list( $booking_id ) = array_values(array_diff($this->all_bookings(), $before));
 		$this->assertFalse(PayAtPickup::is_marked($booking_id));
 		$this->assertSame(array( 20.0, 180.0 ), array( (float) get_post_meta($booking_id, '_mhmrentiva_deposit_amount', true), (float) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true) ));
 		$logs = get_posts(array( 'post_type' => 'mhmrentiva_app_log', 'post_status' => 'any', 'numberposts' => -1 ));

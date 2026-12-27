@@ -139,26 +139,43 @@ final class RequestLimitTest extends WP_UnitTestCase
 		}
 		$this->assertSame(RequestLimit::ip_hash('162.158.1.10'), RequestLimit::visitor_hash(), 'No proxy in sight.');
 
-		// The server put the visitor's own address back, and left the header.
+		// The server put the visitor's own address back, and left the header. The first public address is the visitor.
+		foreach (array( '162.158.1.10', '162.158.1.10, 9.9.9.9', '10.0.0.5, 162.158.1.10' ) as $value) {
+			$_SERVER['HTTP_X_FORWARDED_FOR'] = $value;
+			$this->assertSame(RequestLimit::ip_hash('162.158.1.10'), RequestLimit::visitor_hash(), $value);
+		}
+		// Another one before it: the server took the address of an outer proxy.
 		$_SERVER['HTTP_X_FORWARDED_FOR'] = '6.6.6.6, 162.158.1.10';
-		$this->assertSame(RequestLimit::ip_hash('162.158.1.10'), RequestLimit::visitor_hash());
+		$this->assertSame('', RequestLimit::visitor_hash());
 
 		// An address that only starts like the server's own is another visitor's.
-		foreach (array( '162.158.1.100', '162.158.1.101, 9.9.9.9', 'for=162.158.1.10a' ) as $value) {
+		foreach (array( '162.158.1.100', '162.158.1.101, 9.9.9.9', '162.158.1.10a', '162.158.1.10z' ) as $value) {
 			$_SERVER['HTTP_X_FORWARDED_FOR'] = $value;
 			$this->assertSame('', RequestLimit::visitor_hash(), $value);
 		}
 		// The same address, written the other ways a proxy may write it.
-		foreach (array( '162.158.1.10:4711', 'for="162.158.1.10:4711";proto=https' ) as $value) {
+		foreach (array( '162.158.1.10:4711', '::ffff:162.158.1.10' ) as $value) {
 			$_SERVER['HTTP_X_FORWARDED_FOR'] = $value;
 			$this->assertSame(RequestLimit::ip_hash('162.158.1.10'), RequestLimit::visitor_hash(), $value);
 		}
 		$_SERVER['REMOTE_ADDR']          = '2606:4700::1';
-		$_SERVER['HTTP_X_FORWARDED_FOR'] = 'for="[2606:4700:0:0::0001]:4711"';
+		$_SERVER['HTTP_X_FORWARDED_FOR'] = '[2606:4700:0:0::0001]:4711';
 		$this->assertSame(RequestLimit::ip_hash('2606:4700::1'), RequestLimit::visitor_hash());
-		$_SERVER['HTTP_X_FORWARDED_FOR'] = '2606:4700::10';
+		$_SERVER['HTTP_X_FORWARDED_FOR'] = '2606:4700:0:1::1';
 		$this->assertSame('', RequestLimit::visitor_hash());
 		$_SERVER['REMOTE_ADDR'] = '162.158.1.10';
+
+		// "by" and "host" name the proxy, not the visitor.
+		unset($_SERVER['HTTP_X_FORWARDED_FOR']);
+		foreach (array( 'for=8.8.8.8;by=162.158.1.10', 'for=8.8.8.8;host="162.158.1.10"', 'by=162.158.1.10;for="[2606:4700::9]"', 'for=6.6.6.6, for=162.158.1.10' ) as $value) {
+			$_SERVER['HTTP_FORWARDED'] = $value;
+			$this->assertSame('', RequestLimit::visitor_hash(), $value);
+		}
+		foreach (array( 'by=203.0.113.7;for=162.158.1.10', 'proto=https;For="162.158.1.10:4711"', 'for=unknown, for=162.158.1.10', 'for="[::ffff:162.158.1.10]"' ) as $value) {
+			$_SERVER['HTTP_FORWARDED'] = $value;
+			$this->assertSame(RequestLimit::ip_hash('162.158.1.10'), RequestLimit::visitor_hash(), $value);
+		}
+		unset($_SERVER['HTTP_FORWARDED']);
 
 		// The owner named the header to trust.
 		$_SERVER['HTTP_CF_CONNECTING_IP'] = '8.8.8.8';

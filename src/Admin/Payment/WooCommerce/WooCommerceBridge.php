@@ -2681,9 +2681,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * The snapshot's payment type; without one, what its amounts charge: a
 	 * deposit leaves something to pay, a full payment does not.
 	 *
+	 * @internal Read by RequestCheckout.
+	 *
 	 * @param array<string, mixed> $snapshot
 	 */
-	private static function snapshot_payment_type(array $snapshot): string
+	public static function snapshot_payment_type(array $snapshot): string
 	{
 		$type = (string) ( $snapshot['payment_type'] ?? '' );
 		if ('' !== $type) {
@@ -4647,7 +4649,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// Only the site's own rentals, and none that charges a deposit: the
 		// thank-you fallback books an order that nobody stopped, whatever its
 		// lines are.
-		$is_request = PayAtPickup::GATEWAY_ID === $deadline_method
+		$is_request = PayAtPickup::is_request_method($deadline_method)
 			&& 'deposit' !== $booking_data['payment_type']
 			&& PayAtPickup::can_be_request($booking_data);
 		if ($is_request) {

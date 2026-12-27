@@ -92,13 +92,15 @@ final class RequestLimit {
 	 */
 	public static function ip_hash(string $ip): string
 	{
-		$packed = false !== filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) ? inet_pton($ip) : false;
-		if (false === $packed) {
-			return '';
+		$packed = false !== filter_var($ip, FILTER_VALIDATE_IP) ? inet_pton($ip) : false;
+		// An IPv4 address written as IPv6 (::ffff:a.b.c.d) is asked as what it is:
+		// PHP calls the whole range reserved.
+		if (is_string($packed) && 16 === strlen($packed) && str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff")) {
+			$packed = substr($packed, 12);
+			$ip     = (string) inet_ntop($packed);
 		}
-		// An IPv4 address written as IPv6 (::ffff:a.b.c.d): asked again as what it is.
-		if (16 === strlen($packed) && str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff")) {
-			return self::ip_hash( (string) inet_ntop(substr($packed, 12)));
+		if (! is_string($packed) || false === filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+			return '';
 		}
 
 		return wp_hash('mhmrentiva_request|' . bin2hex(16 === strlen($packed) ? substr($packed, 0, 8) : $packed));
@@ -116,27 +118,37 @@ final class RequestLimit {
 	 */
 	public static function visitor_hash(): string
 	{
-		$ip = SecurityHelper::get_client_ip();
+		$hash = self::ip_hash(SecurityHelper::get_client_ip());
 		if (array() === array_filter( (array) apply_filters('mhmrentiva_trusted_proxy_ip_headers', array()))) {
 			foreach (self::PROXY_HEADERS as $header) {
 				$value = isset($_SERVER[ $header ]) ? sanitize_text_field(wp_unslash( (string) $_SERVER[ $header ])) : '';
-				if ('' !== $value && ! self::names($value, $ip)) {
+				if ('' !== $value && ! self::names($header, $value, $hash)) {
 					return '';
 				}
 			}
 		}
 
-		return self::ip_hash($ip);
+		return $hash;
 	}
 
-	/** Whether a forwarding header names this very address, with or without a port. */
-	private static function names(string $header, string $ip): bool
+	/**
+	 * Whether the visitor a forwarding header names counts as this one: its
+	 * first public address, the ones after it are proxies. In "Forwarded" only
+	 * "for" is asked, "by" and "host" name the proxy.
+	 */
+	private static function names(string $header, string $value, string $hash): bool
 	{
-		$address = filter_var($ip, FILTER_VALIDATE_IP) ? inet_pton($ip) : false;
-		foreach (preg_split('/[^0-9a-f.:]+/i', $header) ?: array() as $part) {
-			$part = (string) preg_replace('/^([0-9.]+):\d+$/', '$1', $part);
-			if (false !== $address && filter_var($part, FILTER_VALIDATE_IP) && inet_pton($part) === $address) {
-				return true;
+		if ('HTTP_FORWARDED' === $header) {
+			preg_match_all('/(?:^|[;,\s])for=("[^"]*"|[^;,\s]+)/i', $value, $found);
+			$parts = $found[1];
+		} else {
+			$parts = explode(',', $value);
+		}
+		foreach ($parts as $part) {
+			// 192.0.2.1:4711 and [2001:db8::1]:4711 carry a port.
+			$part = self::ip_hash( (string) preg_replace('/^(?:\[([^\]]+)\]|([0-9.]+))(?::\d+)?$/', '$1$2', trim($part, " \t\"")));
+			if ('' !== $part) {
+				return $part === $hash;
 			}
 		}
 

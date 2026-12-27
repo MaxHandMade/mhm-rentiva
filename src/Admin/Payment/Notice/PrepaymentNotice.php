@@ -632,7 +632,7 @@ final class PrepaymentNotice {
 	 * that pays a booking's remaining amount and not a request, which pays none.
 	 */
 	private static function applies_to_order( \WC_Order $order ): bool {
-		if ( '1' === (string) $order->get_meta( '_mhmrentiva_is_remaining_payment', true ) || PayAtPickup::GATEWAY_ID === $order->get_payment_method() ) {
+		if ( '1' === (string) $order->get_meta( '_mhmrentiva_is_remaining_payment', true ) || PayAtPickup::is_request_method( (string) $order->get_payment_method() ) ) {
 			return false;
 		}
 		foreach ( $order->get_items() as $item ) {
