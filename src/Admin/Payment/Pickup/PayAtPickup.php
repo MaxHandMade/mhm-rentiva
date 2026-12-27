@@ -83,6 +83,17 @@ final class PayAtPickup {
 		return $vehicle_id > 0 && self::active() && RemainingPolicy::SIDE_SITE === RemainingPolicy::owner_side($vehicle_id);
 	}
 
+	/**
+	 * Whether the page a request is sent from can be opened by a customer.
+	 * WooCommerce answers its address with the front page when it is missing.
+	 */
+	public static function checkout_page_ready(): bool
+	{
+		$page_id = function_exists('wc_get_page_id') ? (int) wc_get_page_id('checkout') : 0;
+
+		return $page_id > 0 && 'publish' === get_post_status($page_id);
+	}
+
 	/** Whether a booking was made as a request. The booking's mark, never the setting. */
 	public static function is_marked(int $booking_id): bool
 	{
@@ -90,7 +101,7 @@ final class PayAtPickup {
 	}
 
 	/**
-	 * is_marked() as a SQL condition.
+	 * The same question as is_marked(), as a SQL condition.
 	 *
 	 * @param string $post_id_expression A column of the caller's query, e.g. `p.ID`.
 	 * @throws \InvalidArgumentException When it is anything but a column name.
@@ -146,7 +157,7 @@ final class PayAtPickup {
 			return false;
 		}
 		$cart ??= function_exists('WC') && WC()->cart instanceof \WC_Cart ? WC()->cart : null;
-		$lines  = null !== $cart ? $cart->get_cart_contents() : array();
+		$lines = null !== $cart ? $cart->get_cart_contents() : array();
 		foreach ($lines as $line) {
 			if (! is_array($line) || ! self::is_request_line($line)) {
 				return false;

@@ -18,6 +18,8 @@ use MHMRentiva\Admin\Core\Security\VerifiedRequest;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentGatewayInterface;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\RequestCartRule;
 use MHMRentiva\Admin\Payment\Remaining\RemainingCartRule;
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
@@ -526,6 +528,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// lines go only once the new one is in: a failed add keeps them.
 		$old_keys = self::overlapping_rental_keys($booking_data);
 
+		// A rental request (pay at pickup) shares a cart with requests only.
+		if (! RequestCartRule::admits_booking($booking_data, $old_keys)) {
+			return false;
+		}
+
 		// A booking whose remainder is paid online is paid on its own: it does
 		// not join other lines, and nothing joins it. The cart is never emptied
 		// for it -- other lines may belong to another plugin.
@@ -910,6 +917,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return;
 		}
 
+		self::request_lines_have_no_deposit($cart);
 		self::reprice_rental_lines_to_current_price($cart);
 		self::reprice_late_deposit_lines($cart);
 
@@ -991,6 +999,43 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		self::$cod_was_the_only_gateway  = false;
 		self::$cod_refused_pay_order     = 0;
 		self::$request_started           = null;
+	}
+
+	/**
+	 * A line that became a request (pay at pickup) after it was filled says the
+	 * whole amount: its deposit, and the one kept for switching back, go.
+	 *
+	 * Nothing is announced. The marks that make a checkout refuse once ask the
+	 * customer to look at what they are about to be charged, and a request
+	 * charges nothing; one left from a deposit lost earlier goes too. A price
+	 * that itself changed is still found, and said, by the repricing after this.
+	 *
+	 * @param mixed $cart The cart being totalled.
+	 */
+	private static function request_lines_have_no_deposit($cart): void
+	{
+		if (! $cart instanceof \WC_Cart || ! PayAtPickup::active() || self::is_order_pay_request()) {
+			return;
+		}
+
+		foreach ($cart->get_cart() as $key => $cart_item) {
+			if (! is_array($cart_item) || ! PayAtPickup::is_request_line($cart_item)) {
+				continue;
+			}
+
+			$booking_data = $cart_item['mhmrentiva_booking_data'];
+			$total        = (float) ( $booking_data['total_price'] ?? 0 );
+			if ('full' !== self::snapshot_payment_type($booking_data) || self::full_was_chosen_over_deposit($booking_data)) {
+				$cart->cart_contents[ $key ]['mhmrentiva_booking_data'] = self::as_full_payment($booking_data);
+			}
+			$cart->cart_contents[ $key ]['mhmrentiva_booking_price'] = $total;
+
+			foreach (array( self::PRICE_UNCONFIRMED, self::PRICE_UNCONFIRMED_CLASSIC ) as $mark) {
+				if (self::UNCONFIRMED_DEPOSIT === ( $cart_item[ $mark ] ?? null )) {
+					unset($cart->cart_contents[ $key ][ $mark ]);
+				}
+			}
+		}
 	}
 
 	/**
@@ -6014,7 +6059,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	public static function display_payment_type_field()
 	{
-		if (! self::cart_has_booking()) {
+		// A request (pay at pickup) has nothing to choose: all of it is paid then.
+		if (! self::cart_has_booking() || PayAtPickup::covers_cart()) {
 			return;
 		}
 
@@ -6288,7 +6334,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	/**
 	 * How a rental line of the cart may be paid: its booking (0 while it is
 	 * still to be booked), what it is charged as now, its amounts, whether it
-	 * has a deposit to choose at all (deposit < total), and whether it is
+	 * has a deposit to choose at all (deposit < total, and not a request, which
+	 * is paid whole at pickup), and whether it is
 	 * settled: a booking that already holds money keeps its payment type, its
 	 * remaining amount and its price. Null for any other line.
 	 *
@@ -6318,7 +6365,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			'type'       => $type,
 			'total'      => $total,
 			'deposit'    => $deposit,
-			'splits'     => $deposit > 0 && $deposit < $total,
+			'splits'     => $deposit > 0 && $deposit < $total && ! PayAtPickup::is_request_line($cart_item),
 			'settled'    => $booking_id > 0 && ! self::may_retype_booking($booking_id),
 		);
 	}

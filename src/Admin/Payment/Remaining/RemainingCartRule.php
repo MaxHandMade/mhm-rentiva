@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Payment\Remaining;
 
+use MHMRentiva\Admin\Payment\Pickup\RequestCartRule;
+
 if (! defined('ABSPATH')) {
 	exit;
 }
@@ -217,7 +219,8 @@ final class RemainingCartRule {
 	/** Classic cart and checkout. */
 	public static function check_cart_items(): void
 	{
-		if (self::is_mixed()) {
+		// One reason per cart: a request beside anything else is refused first.
+		if (self::is_mixed() && ! RequestCartRule::is_mixed()) {
 			self::error(self::mixed_cart_notice());
 		}
 	}
@@ -230,7 +233,7 @@ final class RemainingCartRule {
 	 */
 	public static function store_api_cart_errors($errors, $cart): void
 	{
-		if ($errors instanceof \WP_Error && self::is_mixed($cart)) {
+		if ($errors instanceof \WP_Error && self::is_mixed($cart) && ! RequestCartRule::is_mixed($cart)) {
 			$errors->add(self::ERROR_CODE, self::mixed_cart_notice());
 		}
 	}

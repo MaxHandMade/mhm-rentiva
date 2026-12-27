@@ -654,6 +654,7 @@ final class Plugin {
 		// ⭐ CRITICAL: WooCommerce Bridge - Handles ALL payment transactions (Single Cash Register)
 		if (class_exists(Admin\Payment\WooCommerce\WooCommerceBridge::class)) {
 			Admin\Payment\WooCommerce\WooCommerceBridge::register();
+			Admin\Payment\Pickup\RequestCartRule::register();
 			Admin\Payment\Remaining\RemainingCartRule::register();
 			Admin\Payment\Remaining\RemainingSchedule::register();
 			Admin\Payment\Remaining\RemainingHold::register();

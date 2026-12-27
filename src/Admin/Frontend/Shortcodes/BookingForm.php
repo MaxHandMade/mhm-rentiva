@@ -1528,6 +1528,14 @@ final class BookingForm extends AbstractShortcode {
 			$payment_gateway = self::get_active_payment_gateway();
 
 			if ($payment_gateway && $payment_gateway->is_available()) {
+				// A request (pay at pickup) is sent from the checkout page. Said here,
+				// before the cart holds a rental the customer has nowhere to send.
+				if ($payment_gateway instanceof \MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge
+					&& \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::applies_to_vehicle($vehicle_id)
+					&& ! \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::checkout_page_ready()) {
+					return self::failed(__('Requests cannot be sent right now because the checkout page is not ready. Please contact us.', 'mhm-rentiva'));
+				}
+
 				// Prepare booking data to store in payment system
 				// ⭐ Customer information is optional - Payment gateway checkout will collect it
 				$booking_data_for_payment = array(

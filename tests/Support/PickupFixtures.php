@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Support;
 
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 
 /**
  * A site that takes rental requests without payment (pay at pickup), its
@@ -21,7 +22,8 @@ trait PickupFixtures
 	protected function use_pickup_settings(): void
 	{
 		$this->pickup_settings = array();
-		add_filter('pre_option_mhmrentiva_settings', fn () => $this->pickup_settings);
+		// The fixture rentals are years ahead (rental_data()): no advance limit.
+		add_filter('pre_option_mhmrentiva_settings', fn () => $this->pickup_settings + array( 'mhmrentiva_vehicle_advance_booking_days' => 0 ));
 	}
 
 	/** The raw setting only; the code switch stays where it is. */
@@ -131,6 +133,52 @@ trait PickupFixtures
 			'mhmrentiva_booking_data'    => $data,
 			'mhmrentiva_booking_pending' => true,
 			'mhmrentiva_booking_price'   => $data['total_price'],
+		);
+	}
+
+	/**
+	 * The order the checkout writes for these rentals, not booked yet.
+	 *
+	 * @param list<array<string, mixed>> $rentals rental_data() or deposit_data().
+	 */
+	protected function rental_order(array $rentals, string $method = PayAtPickup::GATEWAY_ID): \WC_Order
+	{
+		$order = wc_create_order();
+		foreach ($rentals as $data) {
+			$price = 'deposit' === $data['payment_type'] ? $data['deposit_amount'] : $data['total_price'];
+			$item  = new \WC_Order_Item_Product();
+			$item->set_product(wc_get_product(WooCommerceBridge::get_booking_product_id()));
+			$item->set_quantity(1);
+			$item->set_subtotal( (float) $price);
+			$item->set_total( (float) $price);
+			$item->add_meta_data('_mhmrentiva_booking_data', $data);
+			$item->add_meta_data('_mhmrentiva_booking_pending', true);
+			$item->add_meta_data('_mhmrentiva_booking_price', $price);
+			$order->add_item($item);
+		}
+		$order->set_payment_method($method);
+		$order->calculate_totals();
+		$order->save();
+
+		return $order;
+	}
+
+	/**
+	 * What the classic checkout does with an order it just wrote.
+	 *
+	 * @return list<int> The bookings on its lines.
+	 */
+	protected function place(\WC_Order $order): array
+	{
+		add_action('woocommerce_checkout_order_processed', array( WooCommerceBridge::class, 'create_booking_from_order' ), 10, 3);
+		add_action('woocommerce_order_status_changed', array( WooCommerceBridge::class, 'handle_order_status_change' ), 10, 4);
+		do_action('woocommerce_checkout_order_processed', $order->get_id(), array(), $order);
+
+		return array_values(
+			array_map(
+				static fn (\WC_Order_Item $item): int => (int) $item->get_meta('_mhmrentiva_booking_id'),
+				wc_get_order($order->get_id())->get_items()
+			)
 		);
 	}
 
