@@ -538,6 +538,42 @@ final class RequestExpiryTest extends WP_UnitTestCase
 		}
 	}
 
+	/** What a sweep selects can be changed by another plugin; what it cancels must not follow. */
+	public function test_a_request_is_not_swept_when_another_plugin_switches_the_query_filters_off(): void
+	{
+		$this->auto_cancel(true);
+		list( $approved ) = $this->request();
+		$this->assertTrue(Status::update_status($approved, Status::CONFIRMED, 0));
+		$this->put($approved, array( '_mhmrentiva_pickup_date' => gmdate('Y-m-d', time() - 3 * DAY_IN_SECONDS) ));
+		add_action('pre_get_posts', static function (\WP_Query $query): void {
+			$query->set('suppress_filters', true);
+		});
+
+		AutoCancel::run();
+
+		$this->assertSame('confirmed', $this->meta($approved, '_mhmrentiva_status'));
+		$this->assertSame('pending', $this->meta($approved, '_mhmrentiva_payment_status'));
+	}
+
+	public function test_a_vehicle_that_breaks_does_not_keep_the_others_of_its_order(): void
+	{
+		list( $a, $b ) = $this->pair();
+		$this->let_lapse($a, $b);
+		$lock = BookingMutex::name($a, 'booking');
+		add_filter('query', static function ($query) use ($lock) {
+			if (str_contains( (string) $query, "GET_LOCK('" . $lock . "'")) {
+				throw new \LogicException('Broken add-on');
+			}
+
+			return $query;
+		});
+
+		$this->assertSame(1, RequestExpiry::sweep());
+
+		$this->assertSame('pending', $this->meta($a, '_mhmrentiva_status'));
+		$this->assertSame('cancelled', $this->meta($b, '_mhmrentiva_status'));
+	}
+
 	public function test_nothing_lapses_inside_somebody_elses_transaction(): void
 	{
 		list( $id ) = $this->request();

@@ -247,7 +247,7 @@ final class RequestOrder {
 				self::catch_up_one( (int) $row->post_id, (string) $row->meta_value);
 			} catch (\Throwable $e) {
 				// One that breaks holds up neither the others nor the sweeps after this one.
-				self::log( (int) $row->post_id, (int) $row->meta_value, 'An order that was paid could not be recorded on its booking. It will be tried again.', $e->getMessage());
+				self::log( (int) $row->post_id, (int) $row->meta_value, 'An order that was paid could not be recorded on its booking.', $e->getMessage());
 			}
 		}
 	}
@@ -257,18 +257,17 @@ final class RequestOrder {
 	{
 		$mark  = array_map('intval', explode('|', $stored . '|0'));
 		$tries = $mark[1] + 1;
-		$order = SharedUnpaidOrder::stored($mark[0], array(), $booking_id);
-		if (null === $order || ! $order->has_status(self::PAID)) {
-			self::forget($booking_id, $mark[0]);
-			return;
-		}
+		$order = null;
 
 		// Counted before the attempt: one that ends the request counts too.
 		self::trace($booking_id, $mark[0], $tries);
 		try {
-			$done = self::left($booking_id, $mark[0]) || self::settle_paid($booking_id, $order, false, false);
+			$order = SharedUnpaidOrder::stored($mark[0], array(), $booking_id);
+			$done  = null === $order || ! $order->has_status(self::PAID)
+				|| self::left($booking_id, $mark[0]) || self::settle_paid($booking_id, $order, false, false);
 		} catch (\Throwable $e) {
 			$done = false;
+			self::log($booking_id, $mark[0], 'An order that was paid could not be recorded on its booking.', $e->getMessage());
 		}
 		if ($done || $tries >= self::TRIES) {
 			self::forget($booking_id, $mark[0]);
@@ -276,7 +275,7 @@ final class RequestOrder {
 		if (! $done && $tries >= self::TRIES) {
 			self::tell(
 				$booking_id,
-				$order,
+				$order ?? $mark[0],
 				sprintf(
 					/* translators: %d: the booking number. */
 					__('The order was marked as paid, but after several tries this could not be recorded on booking #%d. Open the booking, approve it if needed and mark it as paid there.', 'mhm-rentiva'),
@@ -616,11 +615,14 @@ final class RequestOrder {
 		}
 	}
 
-	private static function tell(int $booking_id, \WC_Order $order, string $note): void
+	/** @param \WC_Order|int $order Its number when it cannot be read. */
+	private static function tell(int $booking_id, \WC_Order|int $order, string $note): void
 	{
-		$order->add_order_note($note);
+		if ($order instanceof \WC_Order) {
+			$order->add_order_note($note);
+		}
 		BookingMeta::add_history_note($booking_id, $note, 'payment_update');
-		self::log($booking_id, $order->get_id(), $note);
+		self::log($booking_id, $order instanceof \WC_Order ? $order->get_id() : $order, $note);
 	}
 
 	private static function log(int $booking_id, int $order_id, string $message, string $error = ''): void

@@ -740,6 +740,11 @@ final class AutoCancel {
 	 * @param string $reason Human-readable reason persisted on the booking.
 	 */
 	private static function cancel_booking_with_orders( int $bid, string $reason ): void {
+		// Never a rental request, whatever another plugin made of the query (select()).
+		if (PayAtPickup::is_marked($bid)) {
+			return;
+		}
+
 		// Payment-history scope (PaymentView): a cron run has no user, so the
 		// row reads "System".
 		$scope = \MHMRentiva\Admin\Booking\Core\PaymentView::begin( $bid );

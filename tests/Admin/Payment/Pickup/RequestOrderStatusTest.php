@@ -345,6 +345,32 @@ final class RequestOrderStatusTest extends WP_UnitTestCase
 		$this->assert_booking($id, 'confirmed', 'paid');
 	}
 
+	/** An order nobody can read must not be tried for ever, and staff has to hear of it. */
+	public function test_catching_up_ends_when_the_order_cannot_be_read(): void
+	{
+		$id = $this->request()[0];
+		$this->while_the_payment_fails($id, fn () => $this->move($id, 'processing'));
+		$order_id = $this->order_of($id)->get_id();
+		add_filter('woocommerce_order_class', static function ($class_name, $type, $asked) use ($order_id) {
+			if ($order_id === (int) $asked) {
+				throw new \LogicException('Broken add-on');
+			}
+
+			return $class_name;
+		}, 10, 3);
+
+		for ($try = 1; $try <= 4; ++$try) {
+			RequestOrder::catch_up();
+			$this->assertNotSame('', $this->meta($id, self::TRACE), 'Try ' . $try);
+		}
+		$this->assertStringNotContainsString('after several tries', $this->history($id));
+		RequestOrder::catch_up();
+
+		$this->assertSame('', $this->meta($id, self::TRACE));
+		$this->assertStringContainsString('after several tries', $this->history($id));
+		$this->assertStringContainsString('Broken add-on', $this->logged(), 'What broke is in the log.');
+	}
+
 	public function test_catching_up_ends_after_five_tries_or_when_the_order_was_moved_back(): void
 	{
 		$id = $this->request()[0];

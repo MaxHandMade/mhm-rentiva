@@ -639,6 +639,21 @@ final class PickupPaymentTest extends \WP_Ajax_UnitTestCase
 		$this->assertStringContainsString('its total was not recalculated', BookingEditNotice::peek($id));
 	}
 
+	public function test_a_refund_a_moment_earlier_says_to_create_a_new_booking_and_nothing_else(): void
+	{
+		$this->as_administrator();
+		$id = $this->hand_made('confirmed', '200');
+		$this->put($id, array( '_mhmrentiva_start_time' => '10:00', '_mhmrentiva_end_time' => '10:00' ));
+		update_post_meta( (int) $this->meta($id, '_mhmrentiva_vehicle_id'), '_mhmrentiva_price_per_day', '450');
+		$this->before_lock($id, fn () => $this->written_elsewhere($id, '_mhmrentiva_payment_status', 'refunded'));
+		BookingEditNotice::take($id);
+
+		BookingMeta::recalculate_booking_costs($id, $this->meta($id, '_mhmrentiva_pickup_date'), $this->meta($id, '_mhmrentiva_dropoff_date'));
+
+		$this->assertSame(200.0, (float) $this->meta($id, '_mhmrentiva_total_price'));
+		$this->assertSame('This booking was refunded. Create a new booking instead.', BookingEditNotice::peek($id));
+	}
+
 	public function test_a_price_is_not_changed_while_somebody_else_holds_the_booking(): void
 	{
 		$this->as_administrator();

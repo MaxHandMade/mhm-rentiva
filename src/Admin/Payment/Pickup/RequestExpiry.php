@@ -153,12 +153,7 @@ final class RequestExpiry {
 				$count += self::close_due($booking_id, $seen);
 			} catch (\Throwable $e) {
 				// One that breaks holds up neither the others nor the sweeps after this one.
-				AdvancedLogger::error_linked(
-					'A rental request that was not answered in time could not be closed. It will be tried again.',
-					$booking_id,
-					array( 'error' => $e->getMessage() ),
-					AdvancedLogger::CATEGORY_SYSTEM
-				);
+				self::log_broken($booking_id, $e);
 			}
 		}
 
@@ -181,8 +176,12 @@ final class RequestExpiry {
 		$closed   = array();
 		foreach (self::due_together($booking_id, $order_id) as $id) {
 			$seen[ $id ] = true;
-			if (RequestGate::lapse($id, 'The request was not answered in time')) {
-				$closed[] = $id;
+			try {
+				if (RequestGate::lapse($id, 'The request was not answered in time')) {
+					$closed[] = $id;
+				}
+			} catch (\Throwable $e) {
+				self::log_broken($id, $e);
 			}
 		}
 		// One that was busy just now is closed by the next run, and the order then goes whole.
@@ -193,6 +192,16 @@ final class RequestExpiry {
 		}
 
 		return count($closed);
+	}
+
+	private static function log_broken(int $booking_id, \Throwable $e): void
+	{
+		AdvancedLogger::error_linked(
+			'A rental request that was not answered in time could not be closed. It will be tried again.',
+			$booking_id,
+			array( 'error' => $e->getMessage() ),
+			AdvancedLogger::CATEGORY_SYSTEM
+		);
 	}
 
 	/** Are this order's rentals being closed right now? What happens to the order is decided after them. */
