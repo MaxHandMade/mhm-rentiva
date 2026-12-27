@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\RequestLimit;
 use MHMRentiva\Tests\Support\PickupCheckouts;
+use MHMRentiva\Tests\Support\SharedUnpaidOrderFixtures;
 use WP_UnitTestCase;
 
 /**
@@ -19,6 +20,7 @@ use WP_UnitTestCase;
 final class RequestLimitTest extends WP_UnitTestCase
 {
 	use PickupCheckouts;
+	use SharedUnpaidOrderFixtures;
 
 	private const WAIT = 'Please wait until your pending requests are answered before sending another one.';
 
@@ -28,6 +30,7 @@ final class RequestLimitTest extends WP_UnitTestCase
 	{
 		parent::setUp();
 		$this->set_up_checkouts();
+		$this->nest_transactions();
 		RequestLimit::register();
 		delete_option('mhmrentiva_pickup_request_refusals');
 	}
@@ -36,6 +39,7 @@ final class RequestLimitTest extends WP_UnitTestCase
 	{
 		$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
 		remove_all_filters('mhmrentiva_pickup_request_limits');
+		$this->unnest_transactions();
 		$this->tear_down_checkouts();
 		parent::tearDown();
 	}
@@ -171,7 +175,7 @@ final class RequestLimitTest extends WP_UnitTestCase
 			$_SERVER['HTTP_FORWARDED'] = $value;
 			$this->assertSame('', RequestLimit::visitor_hash(), $value);
 		}
-		foreach (array( 'by=203.0.113.7;for=162.158.1.10', 'proto=https;For="162.158.1.10:4711"', 'for=unknown, for=162.158.1.10', 'for="[::ffff:162.158.1.10]"' ) as $value) {
+		foreach (array( 'by=203.0.113.7;for=162.158.1.10', 'proto=https;For="162.158.1.10:4711"', 'for="162.158.1.10:_abc"', 'for=unknown, for=162.158.1.10', 'for="[::ffff:162.158.1.10]"' ) as $value) {
 			$_SERVER['HTTP_FORWARDED'] = $value;
 			$this->assertSame(RequestLimit::ip_hash('162.158.1.10'), RequestLimit::visitor_hash(), $value);
 		}

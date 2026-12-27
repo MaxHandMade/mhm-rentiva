@@ -7,6 +7,7 @@ namespace MHMRentiva\Tests\Support;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendar;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
+use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use PHPUnit\Framework\Test;
 use PHPUnit\Framework\TestListener;
@@ -27,6 +28,9 @@ use PHPUnit\Framework\TestListenerDefaultImplementation;
  * - The request copies are dropped: the resolved calendar, the migration's
  *   once-per-request attempt, and WooCommerceBridge's cart and checkout
  *   flags. Production keeps those for one request; the suite is one process.
+ * - PaymentState::forBookingCached() hooks its flush once per request. The test
+ *   case takes the hooks away after the test that asked first, so the next one
+ *   to ask has to hook them again.
  */
 final class ResetsPricingRequestStateListener implements TestListener
 {
@@ -42,6 +46,10 @@ final class ResetsPricingRequestStateListener implements TestListener
 		}
 		if (class_exists(WooCommerceBridge::class)) {
 			WooCommerceBridge::reset_request_state();
+		}
+		if (class_exists(PaymentState::class)) {
+			PaymentState::flushCache();
+			( new \ReflectionProperty(PaymentState::class, 'cache_hooks') )->setValue(null, false);
 		}
 	}
 

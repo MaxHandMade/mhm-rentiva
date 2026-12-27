@@ -20,6 +20,8 @@ use MHMRentiva\Admin\Booking\Legal\LiveBooking;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Core\Helpers\Sanitizer;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -417,6 +419,11 @@ final class HandoverAjax {
 			);
 		}
 
+		// Before the agreement copy goes out; asked again under the lock.
+		if ( self::awaits_approval( $booking_id ) ) {
+			return self::awaits_approval_error();
+		}
+
 		// The renter's agreement copy goes before the record, once the
 		// record's own details are known to be complete. A correction runs it
 		// too: when the renter has the copy it does nothing.
@@ -445,6 +452,9 @@ final class HandoverAjax {
 					$status = Status::get( $booking_id );
 					if ( self::closed( $status ) ) {
 						return self::closed_error();
+					}
+					if ( self::awaits_approval( $booking_id ) ) {
+						return self::awaits_approval_error();
 					}
 
 					// The checks made before the lock, again on what is there
@@ -808,6 +818,15 @@ final class HandoverAjax {
 
 	private static function closed( string $status ): bool {
 		return in_array( $status, array( Status::CANCELLED, Status::REFUNDED ), true );
+	}
+
+	/** A request paid at pickup that nobody approved yet hands no vehicle over and takes none back. */
+	private static function awaits_approval( int $booking_id ): bool {
+		return Status::PENDING === Status::get( $booking_id ) && PayAtPickup::is_marked( $booking_id );
+	}
+
+	private static function awaits_approval_error(): WP_Error {
+		return new WP_Error( 'mhmrentiva_request_not_approved', RequestGate::approve_first_message(), array( 'status' => 409 ) );
 	}
 
 	private static function closed_error(): WP_Error {

@@ -7,12 +7,7 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
-
-
-
-
-
-
+use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 
 final class Status {
 
@@ -102,6 +97,12 @@ final class Status {
 		// Transition check
 		if (! self::can_transition($old_status, $new_status)) {
 			return false;
+		}
+
+		// A request paid at pickup: approving it or opening it again is decided under
+		// the booking's and the vehicle's locks.
+		if (RequestGate::covers($booking_id, $old_status, $new_status)) {
+			return RequestGate::change($booking_id, $new_status);
 		}
 
 		// Update meta

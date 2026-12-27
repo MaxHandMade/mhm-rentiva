@@ -11,6 +11,10 @@ writer WooCommerceBridge::mark_paid_unlocked
 writer WooCommerceBridge::reopen_payment
 writer WooCommerceBridge::settle_remaining_under_lock
 create ManualBookingMetaBox::ajax_create_booking
+create PickupPayment::add_refund
+create PickupPayment::collect
+create PickupPayment::withdraw
+create RequestGate::lapse
 create WooCommerceBridge::create_booking_from_data
 generic AbstractMetaBox::save_field
 generic AbstractMetaBox::save_meta_values
@@ -21,6 +25,7 @@ generic LayoutRollbackService::restore_snapshot
 generic QueueManager::process_bulk_booking_update
 generic QueueManager::process_bulk_vehicle_update
 generic RemainingFreeze::carry_over
+generic RequestGate::store
 generic SampleVehicles::create
 generic VehicleMeta::save_meta
 generic VehicleMeta::save_vehicle_meta

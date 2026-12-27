@@ -127,6 +127,12 @@ final class MetaKeys {
 	public const BOOKING_PAYMENT_METHOD      = '_mhmrentiva_payment_method';
 	public const BOOKING_COLLECTION          = '_mhmrentiva_collection';
 	public const BOOKING_REQUEST_IP_HASH     = '_mhmrentiva_request_ip_hash';
+	public const BOOKING_COLLECTED_AMOUNT    = '_mhmrentiva_collected_amount'; // Paid at pickup, in minor units
+	public const BOOKING_COLLECTED_VIA       = '_mhmrentiva_collected_via';
+	public const BOOKING_ORDER_PRICED_TOTAL  = '_mhmrentiva_order_priced_total'; // Its total when its order line was the price, in minor units
+	public const BOOKING_ORDER_PRICED_LINE   = '_mhmrentiva_order_priced_line';
+	public const BOOKING_ORDER_CATCH_UP      = '_mhmrentiva_order_catch_up'; // Its order was paid and that is still to be written: "order|tries"
+	public const BOOKING_ORDER_REFUND_SHARE  = '_mhmrentiva_order_refund_share'; // One row for each refund: "refund id on the order, 0 by hand|minor units"
 	public const BOOKING_PAYMENT_STATUS      = '_mhmrentiva_payment_status';
 	public const BOOKING_PAYMENT_GATEWAY     = '_mhmrentiva_payment_gateway';
 	public const BOOKING_SELECTED_ADDONS     = '_mhmrentiva_selected_addons';

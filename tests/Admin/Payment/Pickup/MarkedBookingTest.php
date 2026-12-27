@@ -12,7 +12,7 @@ use MHMRentiva\Admin\Payment\Pickup\PayAtPickupGateway;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\PickupFixtures;
-use MHMRentiva\Tests\Support\WooCommerceFixtures;
+use MHMRentiva\Tests\Support\SharedUnpaidOrderFixtures;
 use WP_UnitTestCase;
 
 /**
@@ -25,7 +25,7 @@ use WP_UnitTestCase;
 final class MarkedBookingTest extends WP_UnitTestCase
 {
 	use PickupFixtures;
-	use WooCommerceFixtures;
+	use SharedUnpaidOrderFixtures;
 
 	private int $vehicle_id;
 
@@ -40,10 +40,12 @@ final class MarkedBookingTest extends WP_UnitTestCase
 		wc_clear_notices();
 		WooCommerceBridge::reset_request_state();
 		$this->vehicle_id = $this->pickup_vehicle();
+		$this->nest_transactions();
 	}
 
 	public function tearDown(): void
 	{
+		$this->unnest_transactions();
 		PayAtPickup::release_for_tests(null);
 		WC()->cart->empty_cart();
 		wc_clear_notices();
@@ -168,26 +170,22 @@ final class MarkedBookingTest extends WP_UnitTestCase
 		$this->assert_full_zero_zero($booking_id, 300.0);
 	}
 
-	public function test_a_marked_booking_with_unknown_or_order_money_keeps_full_zero_zero(): void
+	/** Its money is on the booking; an order staff marked paid is that same money, alone or shared. */
+	public function test_a_marked_booking_on_a_paid_order_keeps_its_price_and_its_own_record(): void
 	{
-		// An order the staff marked paid holds money for it.
-		$paid = $this->marked_booking();
-		wc_get_order( (int) get_post_meta($paid, '_mhmrentiva_woocommerce_order_id', true))->payment_complete();
-		$this->assertGreaterThan(0, PaymentState::forBooking($paid)->paidOnPriceBasis(), 'Fixture: money is recorded.');
-		BookingMeta::recalculate_booking_costs($paid, '2031-05-12', '2031-05-15');
-		$this->assert_full_zero_zero($paid, 300.0);
+		$alone  = $this->marked_booking();
+		$order  = $this->rental_order(array( $this->rental_data($this->pickup_vehicle('Third Egea')), $this->rental_data($this->pickup_vehicle('Second Egea')) ));
+		$shared = $this->place($order)[1];
 
-		// One order, two bookings: this booking's own share is unknown.
-		$second  = $this->pickup_vehicle('Second Egea');
-		$order   = $this->rental_order(array( $this->rental_data($this->pickup_vehicle('Third Egea')), $this->rental_data($second) ));
-		$ids     = $this->place($order);
-		$order   = wc_get_order($order->get_id());
-		$order->payment_complete();
-		$unknown = $ids[1];
-		$this->assertTrue(BookingEditPriceFloor::collected_is_unknown($unknown, PaymentState::forBooking($unknown)), 'Fixture: the share is unknown.');
-		update_post_meta($unknown, '_mhmrentiva_payment_type', 'deposit');
-		BookingMeta::recalculate_booking_costs($unknown, '2031-05-12', '2031-05-15');
-		$this->assert_full_zero_zero($unknown, 300.0);
+		foreach (array( $alone, $shared ) as $id) {
+			wc_get_order( (int) get_post_meta($id, '_mhmrentiva_woocommerce_order_id', true))->payment_complete();
+			$state = PaymentState::forBooking($id);
+			$this->assertSame(array(), $state->orders());
+			$this->assertFalse(BookingEditPriceFloor::collected_is_unknown($id, $state));
+
+			BookingMeta::recalculate_booking_costs($id, '2031-05-12', '2031-05-15');
+			$this->assert_full_zero_zero($id, 200.0);
+		}
 	}
 
 	public function test_an_unmarked_full_booking_is_repriced_as_before(): void

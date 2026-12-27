@@ -66,9 +66,9 @@ final class PayAtPickupGateway extends \WC_Payment_Gateway {
 
 	/**
 	 * Whether the order now waits. WooCommerce catches the error of a failed
-	 * save, and before 11.3 update_status() says yes all the same: the stored
-	 * order is asked. A hook may already have moved it on; only one that stayed
-	 * where it was has failed.
+	 * save, and before 11.2.2 update_status() says yes all the same: the stored
+	 * order is asked. A hook may already have moved it on; one that stayed where
+	 * it was has failed, and one that was ended at once is no request.
 	 */
 	private static function put_on_hold(\WC_Order $order): bool
 	{
@@ -78,6 +78,8 @@ final class PayAtPickupGateway extends \WC_Payment_Gateway {
 		}
 		$stored = wc_get_order($order->get_id());
 
-		return $stored instanceof \WC_Order && ( 'on-hold' === $before || $before !== $stored->get_status() );
+		return $stored instanceof \WC_Order
+			&& ! in_array($stored->get_status(), array( 'cancelled', 'failed', 'trash' ), true)
+			&& ( 'on-hold' === $before || $before !== $stored->get_status() );
 	}
 }

@@ -657,6 +657,7 @@ final class Plugin {
 			Admin\Payment\Pickup\RequestCartRule::register();
 			Admin\Payment\Pickup\RequestCheckout::register();
 			Admin\Payment\Pickup\RequestLimit::register();
+			Admin\Payment\Pickup\RequestOrder::register();
 			Admin\Payment\Remaining\RemainingCartRule::register();
 			Admin\Payment\Remaining\RemainingSchedule::register();
 			Admin\Payment\Remaining\RemainingHold::register();

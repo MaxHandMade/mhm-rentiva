@@ -19,9 +19,13 @@ use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentGatewayInterface;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 use MHMRentiva\Admin\Payment\Pickup\RequestCartRule;
 use MHMRentiva\Admin\Payment\Pickup\RequestCheckout;
+use MHMRentiva\Admin\Payment\Pickup\RequestExpiry;
+use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 use MHMRentiva\Admin\Payment\Pickup\RequestLimit;
+use MHMRentiva\Admin\Payment\Pickup\RequestOrder;
 use MHMRentiva\Admin\Payment\Remaining\RemainingCartRule;
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
@@ -2616,7 +2620,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * An order with a booking stays payable here: whether that booking still
 	 * holds its dates is asked where the payment starts (claim_before_pay(),
 	 * create_booking_from_order() on the Store API) and where it lands
-	 * (handle_order_status_change()), under the vehicle's lock.
+	 * (handle_order_status_change()), under the vehicle's lock. One that is paid
+	 * at pickup is not paid online at all; the two exceptions stand for it too,
+	 * since a request that broke off is sent again through them.
 	 *
 	 * WC_Order::status_transition() applies the same filter to ask "was this
 	 * a payment?" once the order already sits in a paid status (an operator
@@ -2629,13 +2635,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	public static function refuse_payment_without_booking($statuses, $order)
 	{
-		if (! $order instanceof \WC_Order || ! is_array($statuses) || $order->get_meta('_mhmrentiva_booking_id', true)) {
+		if (! $order instanceof \WC_Order || ! is_array($statuses) || $order->has_status(wc_get_is_paid_statuses())) {
 			return $statuses;
 		}
-		if ($order->has_status(wc_get_is_paid_statuses())) {
-			return $statuses;
-		}
-		if (array() === self::pending_booking_snapshots($order) || \WC()->is_store_api_request() || self::classic_checkout_is_running()) {
+		$refused = RequestOrder::names_a_request($order)
+			|| ( ! $order->get_meta('_mhmrentiva_booking_id', true) && array() !== self::pending_booking_snapshots($order) );
+		if (! $refused || \WC()->is_store_api_request() || self::classic_checkout_is_running()) {
 			return $statuses;
 		}
 
@@ -3406,7 +3411,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * revival somebody else made and announced. Nothing written at all is no
 	 * revival and no extension.
 	 *
-	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int}> $revived
+	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int, closed?: array<string, string>}> $revived
 	 * @return string '' when it holds its dates; else the customer's message.
 	 */
 	private static function claim_booking(int $booking_id, bool $remaining, array &$revived, ?\WC_Order $order = null): string
@@ -3454,12 +3459,24 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					return array( 'taken' );
 				}
 
-				$from           = self::read_booking_meta($booking_id, '_mhmrentiva_status');
-				$deadline       = self::read_booking_meta($booking_id, '_mhmrentiva_payment_deadline');
-				$window         = self::read_booking_meta($booking_id, '_mhmrentiva_payment_window_minutes');
-				$to             = Status::CANCELLED === $from ? Status::PENDING : $from;
-				$fresh          = self::get_payment_deadline($method);
-				$minutes        = (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($method);
+				$from     = self::read_booking_meta($booking_id, '_mhmrentiva_status');
+				$deadline = self::read_booking_meta($booking_id, '_mhmrentiva_payment_deadline');
+				$window   = self::read_booking_meta($booking_id, '_mhmrentiva_payment_window_minutes');
+				$to       = Status::CANCELLED === $from ? Status::PENDING : $from;
+				$fresh    = self::get_payment_deadline($method);
+				$minutes  = (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($method);
+				$closed   = array();
+				if (PayAtPickup::is_marked($booking_id)) {
+					// A request waits for an answer, not for its payment method.
+					list($fresh, $minutes) = array_values(RequestExpiry::values(time(), $start_ts));
+					if (Status::CANCELLED === $from) {
+						$reopened = RequestGate::reopened_values($booking_id);
+						foreach (array_keys($reopened) as $key) {
+							$closed[ $key ] = self::read_booking_meta($booking_id, $key);
+						}
+						RequestGate::store($booking_id, $reopened);
+					}
+				}
 				$wrote_status   = self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_status', $to, $from);
 				$wrote_deadline = self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_deadline', $fresh, $deadline);
 				if (self::META_WRITTEN !== $wrote_status && self::META_WRITTEN !== $wrote_deadline) {
@@ -3469,7 +3486,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				}
 				self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_window_minutes', $minutes, $window);
 
-				return array( 'revived', array( $from, $deadline, $window ), array( $to, $fresh, $minutes ), array( self::META_WRITTEN === $wrote_status, self::META_WRITTEN === $wrote_deadline ) );
+				return array( 'revived', array( $from, $deadline, $window ), array( $to, $fresh, $minutes ), array( self::META_WRITTEN === $wrote_status, self::META_WRITTEN === $wrote_deadline ), $closed );
 			}
 		);
 
@@ -3496,6 +3513,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					'deadline_written' => true === ( $ours[1] ?? false ),
 					'extension'        => false,
 					'vehicle'          => $vehicle_id,
+					'closed'           => (array) ( $claimed[4] ?? array() ),
 				);
 				return '';
 		}
@@ -3512,7 +3530,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * Never a refusal: when the lock, the read or the write does not work
 	 * out, the deadline stays and a line is logged.
 	 *
-	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int}> $revived
+	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int, closed?: array<string, string>}> $revived
 	 */
 	private static function extend_transfer_deadline(int $booking_id, string $method, array &$revived): void
 	{
@@ -3597,7 +3615,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * Tell everyone about the revivals that stand. Outside the transaction, like
 	 * every hook of the booking path.
 	 *
-	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int}> $revived
+	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int, closed?: array<string, string>}> $revived
 	 */
 	private static function announce_revivals(array $revived): void
 	{
@@ -3634,7 +3652,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * pending until its fresh deadline, which holds nothing longer than any
 	 * unpaid booking does.
 	 *
-	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int}> $revived
+	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int, closed?: array<string, string>}> $revived
 	 */
 	private static function undo_revivals(array $revived): void
 	{
@@ -3662,6 +3680,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 						self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_deadline', $revival['deadline'], $revival['wrote_deadline']);
 						self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_window_minutes', $revival['window'] ?? '', $revival['wrote_window'] ?? '');
 					}
+					RequestGate::store($booking_id, array_map(static fn(string $value): ?string => '' === $value ? null : $value, $revival['closed'] ?? array()));
 
 					return array( 'undone' );
 				}
@@ -4660,6 +4679,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// Only the customer's own request knows the customer's address: without
 		// $halt somebody else may be the one opening the page.
 		$ip_hash = $is_request && $halt ? RequestLimit::visitor_hash() : '';
+		// A request waits for the business to answer, not for a payment.
+		$deadline_values = $is_request
+			? RequestExpiry::values($created_at, $start_ts)
+			: array(
+				'_mhmrentiva_payment_deadline' => \MHMRentiva\Admin\Payment\Core\PaymentDeadline::for_method($created_at, $deadline_method),
+				\MHMRentiva\Admin\Payment\Core\PaymentDeadline::WINDOW_META => (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($deadline_method),
+			);
 
 		// Create booking post
 		$post_data = array(
@@ -4711,9 +4737,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				// Counted from now, the moment the booking is made, by the
 				// order's payment method -- not from the form's cart value,
 				// which is older by however long the checkout took.
-				'_mhmrentiva_payment_deadline'     => \MHMRentiva\Admin\Payment\Core\PaymentDeadline::for_method($created_at, $deadline_method),
-				\MHMRentiva\Admin\Payment\Core\PaymentDeadline::WINDOW_META => (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($deadline_method),
-			) + ( $is_request ? array( PayAtPickup::META => PayAtPickup::VALUE ) : array() )
+			) + $deadline_values
+				+ ( $is_request ? array( PayAtPickup::META => PayAtPickup::VALUE ) : array() )
 				+ ( '' !== $ip_hash ? array( PayAtPickup::IP_META => $ip_hash ) : array() )
 				+ self::agreement_meta($booking_data),
 		);
@@ -4762,7 +4787,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			'order_id'        => $order_id,
 		));
 
-		$create = static function () use ($post_data, $booking_data, $order_id, $start_ts, $end_ts, $created_at, $deadline_method, $replaces, $carries_terms, $may_deposit, $is_request, &$was) {
+		$create = static function () use ($post_data, $booking_data, $order_id, $start_ts, $end_ts, $created_at, $deadline_method, $deadline_values, $replaces, $carries_terms, $may_deposit, $is_request, &$was) {
 			// Asked again under the lock: a payment that landed meanwhile
 			// made that booking one like any other, and its dates refuse.
 			$unpaid = $replaces > 0 ? self::unpaid_status($replaces, true) : '';
@@ -4825,7 +4850,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				// Double-check and set payment_deadline if missing
 				$payment_deadline = get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
 				if (empty($payment_deadline)) {
-					$deadline = \MHMRentiva\Admin\Payment\Core\PaymentDeadline::write($booking_id, $created_at, $deadline_method);
+					if ($is_request) {
+						RequestExpiry::write($booking_id, $created_at);
+						$deadline = $deadline_values['_mhmrentiva_payment_deadline'];
+					} else {
+						$deadline = \MHMRentiva\Admin\Payment\Core\PaymentDeadline::write($booking_id, $created_at, $deadline_method);
+					}
 					AdvancedLogger::info(
 						'Payment deadline was missing for booking, set automatically',
 						array(
@@ -4955,12 +4985,19 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				CancelledOrderRefundReview::forget_marks($order);
 			}
 
-			foreach ($items as $item) {
-				$booking_id = (int) $item->get_meta('_mhmrentiva_booking_id');
+			$apply = static function () use ($items, $order_id, $old_status, $new_status, $order): void {
+				foreach ($items as $item) {
+					$booking_id = (int) $item->get_meta('_mhmrentiva_booking_id');
 
-				if ($booking_id) {
-					self::apply_order_status_to_booking($booking_id, $order_id, $old_status, $new_status, $order);
+					if ($booking_id) {
+						self::apply_order_status_to_booking($booking_id, $order_id, $old_status, $new_status, $order);
+					}
 				}
+			};
+			if ($order instanceof \WC_Order) {
+				RequestOrder::following($order, (string) $new_status, $apply);
+			} else {
+				$apply();
 			}
 
 			if ('cancelled' === $new_status && array() !== $scopes && $order instanceof \WC_Order) {
@@ -5068,6 +5105,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	private static function apply_order_status_to_booking(int $booking_id, $order_id, $old_status, $new_status, $order): void
 	{
+		// Paid at pickup: the order says little about the rental.
+		if ($order instanceof \WC_Order && PayAtPickup::is_marked($booking_id)
+			&& RequestOrder::follow($booking_id, $order, (string) $old_status, (string) $new_status)) {
+			return;
+		}
+
 		// Money landed (a gateway's late callback, an operator marking the
 		// order paid): a booking that lost its dates is not revived over
 		// someone else's. Paid: confirm_paid_booking() decides and writes
@@ -6012,7 +6055,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		$order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id( (int) $booking_id);
-		if (! function_exists('wc_get_order')) {
+		// Requests nobody answered in time: their order is settled after all of them.
+		if (! function_exists('wc_get_order') || RequestExpiry::is_closing($order_id)) {
 			return;
 		}
 		if ($order_id <= 0) {
@@ -6040,6 +6084,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				return;
 			}
 
+			// Paid at pickup: the order completes with the last rental on it that
+			// is over and paid (RequestOrder::complete_if_done()).
+			if (PayAtPickup::is_marked($booking_id)) {
+				if (! PayAtPickup::is_collected($booking_id)) {
+					self::note_order_still_waits($booking_id);
+				}
+				return;
+			}
+
 			// WooCommerce stamps an order moved to completed as paid, and the
 			// order handler then writes the booking paid. Where the remainder
 			// is collected online only money that arrived through an order is
@@ -6052,11 +6105,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// payment writes the booking paid.
 			if (\MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking( (int) $booking_id)
 				&& null === $order->get_date_paid()) {
-				\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
-					(int) $booking_id,
-					__('The booking was completed, but its order is still waiting for payment, so the order was not marked completed.', 'mhm-rentiva'),
-					'payment_update'
-				);
+				self::note_order_still_waits($booking_id);
 				return;
 			}
 
@@ -6079,6 +6128,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			if ( in_array( $order_id, PaymentState::forBooking( $booking_id )->orders(), true ) ) {
 				return;
 			}
+			// A booking paid at pickup never counts its order's money, so the
+			// order is asked directly.
+			if ( PayAtPickup::is_marked( $booking_id ) && null !== $order->get_date_paid() ) {
+				return;
+			}
 
 			// Cancel WC order if not already cancelled/refunded
 			if ($order->has_status(array( 'cancelled', 'refunded' ))) {
@@ -6092,6 +6146,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				__('The booking was cancelled, so its order is cancelled too.', 'mhm-rentiva')
 			);
 		}
+	}
+
+	private static function note_order_still_waits(int $booking_id): void
+	{
+		\MHMRentiva\Admin\Booking\Meta\BookingMeta::add_history_note(
+			$booking_id,
+			__('The booking was completed, but its order is still waiting for payment, so the order was not marked completed.', 'mhm-rentiva'),
+			'payment_update'
+		);
 	}
 
 	/**
@@ -7261,15 +7324,36 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		foreach ($targets as $target_id => $share) {
+			// It was opened again without this order.
+			if (self::has_left_order($target_id, (int) $order_id)) {
+				continue;
+			}
 			// Payment-history scope (PaymentView): the refund's meta writes below
 			// run inside it; the body is its own method so every early return
 			// still closes the scope.
 			$scope = PaymentView::begin($target_id);
 			try {
-				self::apply_order_refund_to_booking($refund_id, $args, $order, $order_id, $target_id, $share);
+				if (PayAtPickup::is_marked($target_id)) {
+					self::apply_order_refund_to_request($refund_id, $args, $order, $order_id, $target_id, $share);
+				} else {
+					self::apply_order_refund_to_booking($refund_id, $args, $order, $order_id, $target_id, $share);
+				}
 			} finally {
 				PaymentView::end($scope);
 			}
+		}
+	}
+
+	/**
+	 * Not known counts as "still on it": WooCommerce deletes a refund whose hook
+	 * throws, also one the payment method has sent already.
+	 */
+	private static function has_left_order(int $booking_id, int $order_id): bool
+	{
+		try {
+			return SharedUnpaidOrder::has_left($booking_id, $order_id);
+		} catch (\RuntimeException $e) {
+			return false;
 		}
 	}
 
@@ -7306,6 +7390,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		unset($shares[0]);
 		$shares = array_filter($shares);
 
+		// One that was opened again without this order has nothing to do with it.
+		$stays    = static fn(int $id): bool => ! self::has_left_order($id, $order->get_id());
+		$bookings = array_values(array_filter($bookings, $stays));
+		$shares   = array_filter($shares, $stays, ARRAY_FILTER_USE_KEY);
+
 		$emptied = Money::toMinor($order->get_remaining_refund_amount()) <= 0;
 		foreach ($emptied ? $bookings : array_keys($shares) as $id) {
 			$state    = PaymentState::forBooking($id);
@@ -7315,7 +7404,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// Only a refund deleted since can have been announced already. The
 			// recorded total is not asked otherwise: up to 6.7.1 it was that of
 			// the whole order. A booking paid in two currencies has no total.
-			if (! $state->isMixedCurrency() && self::has_deleted_refund($id)) {
+			// One paid at pickup leaves a deleted refund out itself (PickupPayment).
+			if (! $state->isMixedCurrency() && ! PayAtPickup::is_marked($id) && self::has_deleted_refund($id)) {
 				$new = min($new, max(0, $state->ownRefunded() - $recorded));
 			}
 			if ($emptied && 0 === $new && ( 'refunded' === (string) get_post_meta($id, '_mhmrentiva_payment_status', true) || ( ! $state->isMixedCurrency() && $state->ownPaid() <= 0 ) )) {
@@ -7477,11 +7567,6 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	{
 		$currency = $order->get_currency();
 
-		// Kept only for the activity-log entry below, which records what THIS
-		// WooCommerce order's own refund total is -- not the booking-wide figure
-		// PaymentState now owns.
-		$refund_amount = $order->get_total_refunded();
-
 		// The refund figures come from PaymentState, not from this one order.
 		// A deposit booking has two paid orders; writing $order's own
 		// get_total_refunded() here overwrote the booking's record with half of
@@ -7594,6 +7679,54 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			add_post_meta($booking_id, '_mhmrentiva_refund_txn_id', (string) $refund_id);
 			update_post_meta($booking_id, '_mhmrentiva_refund_reason', wp_slash($refund_reason));
 		}
+
+		self::announce_order_refund($refund_id, $args, $order, $order_id, $booking_id, $share, $fully_refunded, $refund);
+	}
+
+	/**
+	 * A refund on the order of a rental that is paid at pickup. The order is not
+	 * the record of its money, so what this refund gave back is added to the
+	 * booking's own record (PickupPayment).
+	 *
+	 * @param array<string, mixed>                $args
+	 * @param array{amount: int, auto: int}|null $share
+	 */
+	private static function apply_order_refund_to_request(int $refund_id, array $args, \WC_Order $order, int $order_id, int $booking_id, ?array $share): void
+	{
+		$refund = wc_get_order($refund_id);
+		if (! $refund instanceof \WC_Order_Refund) {
+			return;
+		}
+
+		$fully_refunded = PickupPayment::refund_from_order($booking_id, $order, $refund_id, $share['amount'] ?? Money::toMinor( (float) $refund->get_amount()));
+		if (null === $fully_refunded) {
+			return;
+		}
+
+		update_post_meta($booking_id, '_mhmrentiva_payment_currency', $order->get_currency());
+		update_post_meta($booking_id, '_mhmrentiva_refund_reason', wp_slash( (string) $refund->get_reason()));
+		if ($fully_refunded) {
+			self::settle_fully_refunded_rental($booking_id);
+		}
+
+		self::announce_order_refund($refund_id, $args, $order, $order_id, $booking_id, $share, $fully_refunded, $refund);
+	}
+
+	/**
+	 * Tell the customer about a refund entered on the order, and log it.
+	 *
+	 * @param array<string, mixed>                $args
+	 * @param array{amount: int, auto: int}|null $share
+	 * @param \WC_Order_Refund|mixed             $refund
+	 */
+	private static function announce_order_refund(int $refund_id, array $args, $order, $order_id, int $booking_id, ?array $share, bool $fully_refunded, $refund): void
+	{
+		$currency = $order->get_currency();
+
+		// Kept only for the activity-log entry below, which records what THIS
+		// WooCommerce order's own refund total is -- not the booking-wide figure
+		// PaymentState now owns.
+		$refund_amount = $order->get_total_refunded();
 
 		// One e-mail per refund OPERATION, not per WooCommerce refund object.
 		// While Service is walking a booking's orders it owns the message and

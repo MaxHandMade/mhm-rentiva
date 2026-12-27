@@ -53,6 +53,8 @@ final class CancelListenerCensusTest extends TestCase
 		'mhmrentiva_booking_status_changed > WooCommerceBridge::sync_completed_to_wc'   => array( false, true ),
 		// Pay at pickup: deletes the hashed address of an answered request (no lock).
 		'mhmrentiva_booking_status_changed > RequestLimit::forget_address'              => array( false, true ),
+		// Pay at pickup: completes the order whose last rental this was, waiting until no lock or transaction is open.
+		'mhmrentiva_booking_status_changed > RequestOrder::on_status_changed'           => array( false, false ),
 		'mhmrentiva_booking_status_changed > DashboardPage::clear_dashboard_cache'      => array( false, false ),
 		'mhmrentiva_booking_status_changed > MetricCacheManager::on_booking_status_changed' => array( false, false ),
 		'mhmrentiva_booking_status_changed > VerifiedReviewHelper::on_booking_status_changed' => array( false, false ),

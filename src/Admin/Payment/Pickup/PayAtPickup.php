@@ -13,6 +13,7 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
+use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Payment\Remaining\RemainingCartRule;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
@@ -53,6 +54,12 @@ final class PayAtPickup {
 	 * of them the setting is refused and a stored value does nothing.
 	 */
 	private const RELEASED = false;
+
+	/** A request whose rental stands is revenue in all of these, on every screen. */
+	private const REVENUE_STATUSES = array( Status::CONFIRMED, Status::IN_PROGRESS, Status::COMPLETED );
+
+	/** What a refund took back is not deducted, as for every other booking. */
+	private const REVENUE_PAYMENTS = array( 'paid', 'partially_refunded' );
 
 	private static ?bool $released = null;
 
@@ -104,10 +111,33 @@ final class PayAtPickup {
 		return $page_id > 0 && 'publish' === get_post_status($page_id);
 	}
 
+	/**
+	 * Whether the booking's price is revenue. A request is once its money was
+	 * received; any other booking is by its status alone, as it always was.
+	 *
+	 * @param string       $status   The booking's status, as the caller read it.
+	 * @param list<string> $statuses The statuses that make any other booking revenue on that screen.
+	 */
+	public static function counts_as_revenue(int $booking_id, string $status, array $statuses): bool
+	{
+		if (! self::is_marked($booking_id)) {
+			return in_array($status, $statuses, true);
+		}
+
+		return in_array($status, self::REVENUE_STATUSES, true)
+			&& in_array( (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true), self::REVENUE_PAYMENTS, true);
+	}
+
 	/** Whether a booking was made as a request. The booking's mark, never the setting. */
 	public static function is_marked(int $booking_id): bool
 	{
 		return $booking_id > 0 && self::VALUE === (string) get_post_meta($booking_id, self::META, true);
+	}
+
+	/** Whether the money of the booking was received, and possibly given back since. */
+	public static function is_collected(int $booking_id): bool
+	{
+		return in_array( (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true), array( 'paid', 'partially_refunded', 'refunded' ), true);
 	}
 
 	/**
@@ -120,9 +150,7 @@ final class PayAtPickup {
 	{
 		global $wpdb;
 
-		if (1 !== preg_match('/^[A-Za-z0-9_.]+$/D', $post_id_expression)) {
-			throw new \InvalidArgumentException('A column name is expected.');
-		}
+		self::check_column($post_id_expression);
 
 		return (string) $wpdb->prepare(
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The column name was checked above: letters, digits, "_" and ".".
@@ -130,6 +158,40 @@ final class PayAtPickup {
 			self::META,
 			self::VALUE
 		);
+	}
+
+	/**
+	 * The same question as counts_as_revenue(), as a SQL condition. The status is
+	 * the column the caller's query joined, for both kinds of booking: a query
+	 * that joins two status rows of one booking must not count it twice.
+	 *
+	 * @param string       $post_id_expression A column of the caller's query, e.g. `p.ID`.
+	 * @param string       $status_expression  Its status column, e.g. `pm_status.meta_value`.
+	 * @param list<string> $statuses           See counts_as_revenue().
+	 * @throws \InvalidArgumentException When a column is anything but a column name.
+	 */
+	public static function revenue_sql(string $post_id_expression, string $status_expression, array $statuses): string
+	{
+		global $wpdb;
+
+		self::check_column($status_expression);
+		$marked = self::marked_sql($post_id_expression);
+		$in     = static fn (array $values): string => array() === $values
+			? 'NULL'
+			: implode(', ', array_map(static fn (string $value): string => (string) $wpdb->prepare('%s', $value), array_values($values)));
+
+		return (string) $wpdb->prepare(
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- Both column names were checked, $marked is prepared and $in() prepares every value.
+			"( ( {$status_expression} IN ( {$in($statuses)} ) AND NOT {$marked} ) OR ( {$status_expression} IN ( {$in(self::REVENUE_STATUSES)} ) AND {$marked} AND EXISTS ( SELECT 1 FROM {$wpdb->postmeta} pickup_paid WHERE pickup_paid.post_id = {$post_id_expression} AND pickup_paid.meta_key = %s AND pickup_paid.meta_value IN ( {$in(self::REVENUE_PAYMENTS)} ) ) ) )",
+			'_mhmrentiva_payment_status'
+		);
+	}
+
+	private static function check_column(string $expression): void
+	{
+		if (1 !== preg_match('/^[A-Za-z0-9_.]+$/D', $expression)) {
+			throw new \InvalidArgumentException('A column name is expected.');
+		}
 	}
 
 	/**

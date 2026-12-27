@@ -18814,3 +18814,155 @@ msgstr "Accepte les demandes de location sans paiement. S’active et se désact
 #, php-format
 msgid "Order #%d does not fit its payment method: a rental request and a paid booking are mixed up. Please check the order and its bookings."
 msgstr "La commande nº %d ne correspond pas à son moyen de paiement : une demande de location et une réservation payée sont mélangées. Veuillez vérifier la commande et ses réservations."
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:648
+msgid "The payment mark was taken back. The booking is waiting for payment again."
+msgstr "La marque de paiement a été retirée. La réservation est de nouveau en attente de paiement."
+
+#: src/Admin/Booking/Meta/BookingEditPriceFloor.php:380
+msgid "This booking is marked as paid. Take the payment mark back before a change that alters the price. The vehicle, dates and add-ons were not changed."
+msgstr "Cette réservation est marquée comme payée. Retirez la marque de paiement avant une modification qui change le prix. Le véhicule, les dates et les options n’ont pas été modifiés."
+
+#: src/Admin/Booking/Meta/BookingEditVehicleMove.php:53
+msgid "A booking that is paid at pickup can only move to one of the site's own vehicles."
+msgstr "Une réservation payée à la prise en charge ne peut passer que sur l’un des véhicules propres au site."
+
+#: src/Admin/Booking/Meta/BookingMeta.php:1338
+msgid "The booking could not be updated, so its total was not recalculated. Check the booking price and save it again."
+msgstr "La réservation n’a pas pu être mise à jour, son total n’a donc pas été recalculé. Vérifiez le prix de la réservation et enregistrez-la de nouveau."
+
+#: src/Admin/Booking/Meta/ManualBookingMetaBox.php:979
+msgid "Payments are collected at pickup on this site. Choose offline payment."
+msgstr "Sur ce site, les paiements sont encaissés à la prise en charge. Choisissez le paiement hors ligne."
+
+#. translators: 1: the booking number, 2: amount with currency.
+#: src/Admin/Payment/Pickup/PickupPayment.php:160
+#, php-format
+msgid "The price of booking #%1$d changed. Due at pickup for it now: %2$s."
+msgstr "Le prix de la réservation nº %1$d a changé. Montant désormais dû à la prise en charge : %2$s."
+
+#: src/Admin/Payment/Pickup/PickupPayment.php:265
+msgid "This booking is not marked as paid."
+msgstr "Cette réservation n’est pas marquée comme payée."
+
+#: src/Admin/Payment/Pickup/PickupPayment.php:268
+msgid "A refund of this booking is being handled, so its payment mark cannot be taken back."
+msgstr "Un remboursement de cette réservation est en cours de traitement, sa marque de paiement ne peut donc pas être retirée."
+
+#. translators: 1: amount with currency, 2: the booking number.
+#: src/Admin/Payment/Pickup/PickupPayment.php:380
+#, php-format
+msgid "A refund of %1$s was entered on the order, but booking #%2$d is not marked as paid, so nothing was changed on the booking."
+msgstr "Un remboursement de %1$s a été saisi sur la commande, mais la réservation nº %2$d n’est pas marquée comme payée ; rien n’a donc été modifié sur la réservation."
+
+#. translators: 1: amount with currency, 2: the booking number.
+#: src/Admin/Payment/Pickup/PickupPayment.php:408
+#, php-format
+msgid "A refund of %1$s was entered on the order, but it could not be recorded on booking #%2$d. Delete the refund on the order and enter it again with the manual refund button."
+msgstr "Un remboursement de %1$s a été saisi sur la commande, mais il n’a pas pu être enregistré sur la réservation nº %2$d. Supprimez le remboursement de la commande et saisissez-le de nouveau avec le bouton de remboursement manuel."
+
+#: src/Admin/Payment/Pickup/RequestExpiry.php:273
+msgid "The time to answer its rental requests ran out, but this order has a payment date, so it was not cancelled. Refund the payment, or create new bookings for the customer."
+msgstr "Le délai de réponse à ses demandes de location est écoulé, mais cette commande a une date de paiement ; elle n’a donc pas été annulée. Remboursez le paiement ou créez de nouvelles réservations pour le client."
+
+#: src/Admin/Payment/Pickup/RequestExpiry.php:276
+msgid "The time to answer its rental requests ran out, but the customer of another booking on this order did not show up, so the order was not cancelled. Decide what happens to it."
+msgstr "Le délai de réponse à ses demandes de location est écoulé, mais le client d’une autre réservation de cette commande ne s’est pas présenté ; la commande n’a donc pas été annulée. Décidez de la suite à lui donner."
+
+#: src/Admin/Payment/Pickup/RequestExpiry.php:287
+msgid "This order was paid at the moment it was cancelled, because the time to answer its rental requests ran out. Check the payment."
+msgstr "Cette commande a été payée au moment même où elle était annulée, car le délai de réponse à ses demandes de location était écoulé. Vérifiez le paiement."
+
+#: src/Admin/Payment/Pickup/RequestGate.php:213
+msgid "Approve the request first."
+msgstr "Approuvez d’abord la demande."
+
+#: src/Admin/Payment/Pickup/RequestGate.php:218
+msgid "This booking was refunded. Create a new booking instead."
+msgstr "Cette réservation a été remboursée. Créez plutôt une nouvelle réservation."
+
+#: src/Admin/Payment/Pickup/RequestGate.php:317
+msgid "This booking is paid at pickup, so it does not wait for an online payment."
+msgstr "Cette réservation est payée à la prise en charge, elle n’attend donc pas de paiement en ligne."
+
+#: src/Admin/Payment/Pickup/RequestGate.php:329
+msgid "The payment of this booking was received. Take the payment mark back first."
+msgstr "Le paiement de cette réservation a été reçu. Retirez d’abord la marque de paiement."
+
+#: src/Admin/Payment/Pickup/RequestGate.php:335
+msgid "This booking has no vehicle or dates that can be checked. Complete its vehicle and dates first."
+msgstr "Cette réservation n’a pas de véhicule ou de dates pouvant être vérifiés. Complétez d’abord le véhicule et les dates."
+
+#: src/Admin/Payment/Pickup/RequestGate.php:342
+msgid "The vehicle is booked or closed for these dates now, so the request was not approved. Move the booking to other dates or another vehicle first."
+msgstr "Le véhicule est désormais réservé ou fermé à ces dates, la demande n’a donc pas été approuvée. Déplacez d’abord la réservation à d’autres dates ou sur un autre véhicule."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/Pickup/RequestOrder.php:152
+#, php-format
+msgid "The order was cancelled, but booking #%d stays completed: the rental took place."
+msgstr "La commande a été annulée, mais la réservation nº %d reste terminée : la location a eu lieu."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/Pickup/RequestOrder.php:264
+#, php-format
+msgid "The order was marked as paid, but after several tries this could not be recorded on booking #%d. Open the booking, approve it if needed and mark it as paid there."
+msgstr "La commande a été marquée comme payée, mais après plusieurs tentatives cela n’a pas pu être enregistré sur la réservation nº %d. Ouvrez la réservation, approuvez-la si nécessaire et marquez-la comme payée à cet endroit."
+
+#: src/Admin/Payment/Pickup/RequestOrder.php:297
+msgid "A booking on this order is waiting for its payment again."
+msgstr "Une réservation de cette commande est de nouveau en attente de paiement."
+
+#: src/Admin/Payment/Pickup/RequestOrder.php:365
+msgid "Every rental on this order was completed and paid."
+msgstr "Toutes les locations de cette commande sont terminées et payées."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/Pickup/RequestOrder.php:460
+#, php-format
+msgid "The payment could not be recorded on booking #%d, so the booking was not changed. It will be tried again automatically."
+msgstr "Le paiement n’a pas pu être enregistré sur la réservation nº %d, la réservation n’a donc pas été modifiée. Une nouvelle tentative aura lieu automatiquement."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/Pickup/RequestOrder.php:476
+#, php-format
+msgid "The order was marked as paid, but booking #%d is closed, so nothing was recorded on it."
+msgstr "La commande a été marquée comme payée, mais la réservation nº %d est close ; rien n’y a donc été enregistré."
+
+#. translators: 1: the booking number, 2: why it was refused.
+#: src/Admin/Payment/Pickup/RequestOrder.php:507
+#, php-format
+msgid "The payment was recorded, but booking #%1$d is not approved yet: %2$s A paid booking can move only at the same price. If that is not possible, cancel it and give the money back yourself."
+msgstr "Le paiement a été enregistré, mais la réservation nº %1$d n’est pas encore approuvée : %2$s Une réservation payée ne peut être déplacée qu’au même prix. Si ce n’est pas possible, annulez-la et rendez l’argent vous-même."
+
+#. translators: 1: the booking number, 2: its status.
+#: src/Admin/Payment/Pickup/RequestOrder.php:528
+#, php-format
+msgid "The payment this order had recorded on booking #%1$d was taken back. The booking keeps its status (%2$s)."
+msgstr "Le paiement que cette commande avait enregistré sur la réservation nº %1$d a été retiré. La réservation conserve son état (%2$s)."
+
+#. translators: 1: the booking number, 2: its status.
+#: src/Admin/Payment/Pickup/RequestOrder.php:530
+#, php-format
+msgid "The status and the payment of booking #%1$d were not changed (%2$s)."
+msgstr "L’état et le paiement de la réservation nº %1$d n’ont pas été modifiés (%2$s)."
+
+#: src/Admin/Payment/Refunds/Service.php:770
+msgid "The refund could not be saved, so nothing was recorded. Please try again in a moment."
+msgstr "Le remboursement n’a pas pu être enregistré, rien n’a donc été modifié. Veuillez réessayer dans un instant."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:589
+#, php-format
+msgid "A booking of this closed order goes on without it: booking #%d was opened again. This order no longer changes it."
+msgstr "Une réservation de cette commande close continue sans elle : la réservation nº %d a été rouverte. Cette commande ne la modifie plus."
+
+#. translators: %d: the WooCommerce order number.
+#: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:611
+#, php-format
+msgid "This booking was opened again. Its order #%d is closed and stays as it is; the booking goes on without it."
+msgstr "Cette réservation a été rouverte. Sa commande nº %d est close et reste telle quelle ; la réservation continue sans elle."
+
+#: src/Admin/Privacy/BookingExporter.php:127
+msgid "Amount collected"
+msgstr "Montant encaissé"

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Admin\Booking\Legal;
 
 use MHMRentiva\Admin\Core\LocationContext;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Helpers\AgreementText;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
@@ -178,6 +179,11 @@ final class AgreementSeal {
 		$start_ts   = (int) get_post_meta( $booking_id, '_mhmrentiva_start_ts', true );
 		$end_ts     = (int) get_post_meta( $booking_id, '_mhmrentiva_end_ts', true );
 		$place      = self::place( $vehicle_id );
+		$total      = self::meta( $booking_id, '_mhmrentiva_total_price' );
+		// A request is paid whole at pickup; its deposit and remainder are 0 on
+		// the booking. A full payment may still carry the deposit it was offered.
+		$at_pickup  = PayAtPickup::is_marked( $booking_id );
+		$prepayment = 'full' === self::meta( $booking_id, '_mhmrentiva_payment_type' ) ? $total : self::meta( $booking_id, '_mhmrentiva_deposit_amount' );
 
 		return array(
 			'acceptance'            => array(
@@ -205,10 +211,9 @@ final class AgreementSeal {
 				'dropoff_place' => $place,
 			),
 			'services'              => self::services( $booking_id ),
-			'total'                 => self::meta( $booking_id, '_mhmrentiva_total_price' ),
-			// A full payment may still carry the deposit it was offered.
-			'prepayment'            => self::meta( $booking_id, 'full' === self::meta( $booking_id, '_mhmrentiva_payment_type' ) ? '_mhmrentiva_total_price' : '_mhmrentiva_deposit_amount' ),
-			'remaining'             => self::meta( $booking_id, '_mhmrentiva_remaining_amount' ),
+			'total'                 => $total,
+			'prepayment'            => $at_pickup ? '0' : $prepayment,
+			'remaining'             => $at_pickup ? $total : self::meta( $booking_id, '_mhmrentiva_remaining_amount' ),
 			'currency'              => function_exists( 'get_woocommerce_currency' ) ? (string) get_woocommerce_currency() : '',
 			'security_deposit_note' => trim( (string) SettingsCore::get( 'mhmrentiva_booking_security_deposit_note', '' ) ),
 			'cancellation'          => self::cancellation( $booking_id ),

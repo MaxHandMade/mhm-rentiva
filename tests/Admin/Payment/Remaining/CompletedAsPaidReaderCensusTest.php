@@ -60,6 +60,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 	/** @var array<string, array{0: string, 1: int}> */
 	private const LITE = array(
 		'Admin/Booking/Actions/DepositManagementAjax::(file scope)'                    => array( self::LIFECYCLE, 1 ), // REMAINING_FROM: the booking statuses whose balance may be settled by hand.
+		'Admin/Booking/Actions/DepositManagementAjax::may_approve_payment'              => array( self::LIFECYCLE, 1 ), // PAYABLE: the statuses in which a booking paid at pickup may be marked paid.
 		'Admin/Booking/Actions/DepositManagementAjax::may_settle_remaining'            => array( self::LIFECYCLE, 1 ), // REMAINING_FROM for the screen: may the balance be settled by hand.
 		'Admin/Booking/Actions/DepositManagementAjax::settle_under_lock'               => array( self::META, 4 ), // Money by hand, refused on an online booking: a legacy 'completed' payment status reads as paid (as PaymentView); the booking status three times (REMAINING_FROM, a handed-over or returned booking keeps it, an ended rental completes).
 		'Admin/Booking/Addons/AddonBooking::get_addon_revenue_report'                  => array( self::BOOKED, 1 ),
@@ -95,6 +96,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Booking/Meta/BookingDepositMetaBox::render_deposit_management'          => array( self::DISPLAY, 1 ), // Closed booking: no deadline lines.
 		'Admin/Booking/Meta/BookingEditMetaBox::render'                                => array( self::DISPLAY, 2 ),
 		'Admin/Booking/Meta/BookingMeta::auto_add_status_change_note'                  => array( self::DISPLAY, 1 ),
+		'Admin/Booking/Meta/BookingMeta::edit_availability_verdict'                    => array( self::LIFECYCLE, 1 ), // A "completed" the gate will refuse: the dates are checked for the status that stays.
 		'Admin/Core/AssetManager::enqueue_admin_global_scripts'                        => array( self::DISPLAY, 1 ),
 		'Admin/Core/AssetManager::legacy_icon_cards'                                   => array( self::DISPLAY, 2 ), // IconConcepts::LEGACY_SUFFIX: icon names.
 		'Admin/Core/IconConcepts::(file scope)'                                        => array( self::DISPLAY, 2 ),
@@ -134,6 +136,23 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/Core/RefundStatus::(file scope)'                                => array( self::LIFECYCLE, 1 ), // A refund's status.
 		'Admin/Payment/Core/RefundStatus::labels'                                      => array( self::LIFECYCLE, 1 ),
 		'Admin/Payment/Core/RefundStatus::matrix'                                      => array( self::LIFECYCLE, 1 ),
+		'Admin/Payment/Pickup/PayAtPickup::(file scope)'                               => array( self::BOOKED, 1 ), // REVENUE_STATUSES: asked together with the payment.
+		'Admin/Payment/Pickup/PayAtPickup::counts_as_revenue'                          => array( self::BOOKED, 1 ), // Same.
+		'Admin/Payment/Pickup/PayAtPickup::revenue_sql'                                => array( self::BOOKED, 1 ), // Same.
+		'Admin/Payment/Pickup/PickupPayment::(file scope)'                             => array( self::LIFECYCLE, 1 ), // PAYABLE: approved and not closed without a rental; the money is its own record.
+		'Admin/Payment/Pickup/PickupPayment::mark_by_hand'                             => array( self::LIFECYCLE, 1 ), // Same.
+		'Admin/Payment/Pickup/PickupPayment::record_from_order'                        => array( self::LIFECYCLE, 1 ), // Same.
+		'Admin/Payment/Pickup/RequestGate::covers'                                     => array( self::LIFECYCLE, 1 ), // A change to completed is decided there.
+		'Admin/Payment/Pickup/RequestGate::decide_locked'                              => array( self::LIFECYCLE, 1 ), // Same: approval is not skipped.
+		'Admin/Payment/Pickup/RequestOrder::(file scope)'                              => array( self::ORDER, 1 ), // PAID: staff moved the order there, which says the money was taken at pickup.
+		'Admin/Payment/Pickup/RequestOrder::all_done'                                  => array( self::LIFECYCLE, 1 ), // The rental is over; whether it was paid is asked beside it.
+		'Admin/Payment/Pickup/RequestOrder::catch_up_one'                              => array( self::ORDER, 1 ), // Same, for one that broke off.
+		'Admin/Payment/Pickup/RequestOrder::complete_if_done'                          => array( self::ORDER, 4 ), // The order completes once every rental on it is over and paid.
+		'Admin/Payment/Pickup/RequestOrder::follow'                                    => array( self::ORDER, 4 ), // Same; a cancelled order leaves a completed rental as it is.
+		'Admin/Payment/Pickup/RequestOrder::following'                                 => array( self::ORDER, 1 ), // PAID: its requests get a trace before they are gone through.
+		'Admin/Payment/Pickup/RequestOrder::is_paid_status'                            => array( self::ORDER, 1 ), // PAID: does the stored order still say the money was taken?
+		'Admin/Payment/Pickup/RequestOrder::match_paid_date'                           => array( self::ORDER, 2 ), // A paid order goes back to on hold while a rental on it owes; its completed date goes too.
+		'Admin/Payment/Pickup/RequestOrder::on_status_changed'                         => array( self::LIFECYCLE, 1 ), // A rental that ended may be the last on its order.
 		'Admin/Payment/Refunds/Service::finish'                                        => array( self::LIFECYCLE, 1 ), // A refund's own status (RefundStatus::COMPLETED).
 		'Admin/Payment/Remaining/RemainingAdminNotices::(file scope)'                  => array( self::ORDER, 1 ), // HANDED_OVER: completed and owing is a debt.
 		'Admin/Payment/Remaining/RemainingAdminNotices::classify'                      => array( self::ORDER, 1 ), // HANDED_OVER: owed through online_due_minor().
@@ -165,13 +184,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/PostTypes/Maintenance/AutoComplete::run'                                => array( self::LIFECYCLE, 1 ), // Writes the booking status only.
 		'Admin/Privacy/BookingState::(file scope)'                                     => array( self::LIFECYCLE, 1 ), // Personal-data erasure.
 		'Admin/Privacy/BookingState::sql_closed'                                       => array( self::LIFECYCLE, 2 ), // CLOSED: personal-data erasure.
-		'Admin/Reports/Repository/ReportRepository::get_customer_spending_data'        => array( self::BOOKED, 1 ),
-		'Admin/Reports/Repository/ReportRepository::get_daily_revenue_data'            => array( self::BOOKED, 1 ),
-		'Admin/Reports/Repository/ReportRepository::get_monthly_revenue_amount'        => array( self::BOOKED, 1 ),
-		'Admin/Reports/Repository/ReportRepository::get_monthly_revenue_comparison'    => array( self::BOOKED, 1 ),
-		'Admin/Reports/Repository/ReportRepository::get_payment_method_distribution'   => array( self::BOOKED, 1 ),
-		'Admin/Reports/Repository/ReportRepository::get_revenue_by_period'             => array( self::BOOKED, 1 ),
-		'Admin/Reports/Repository/ReportRepository::get_top_revenue_sources'           => array( self::BOOKED, 1 ),
+		'Admin/Reports/Repository/ReportRepository::sql_is_revenue'                    => array( self::BOOKED, 1 ),
 		'Admin/Setup/SetupWizard::render_step_navigation'                              => array( self::DISPLAY, 1 ), // A wizard step.
 		'Admin/Utilities/Dashboard/DashboardService::booking_value_between'            => array( self::BOOKED, 1 ),
 		// Pending payments widget: leaves completed bookings out.
@@ -179,7 +192,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Utilities/Dashboard/DashboardService::get_booking_stats'                => array( self::LIFECYCLE, 2 ),
 		// Pending deposits leave completed bookings out; "completed deposits" count them.
 		'Admin/Utilities/Dashboard/DashboardService::get_deposit_stats'                => array( self::SETTLED, 2 ),
-		'Admin/Utilities/Dashboard/DashboardService::get_revenue_data'                 => array( self::BOOKED, 3 ),
+		'Admin/Utilities/Dashboard/DashboardService::get_revenue_data'                 => array( self::BOOKED, 1 ),
 		'Admin/Utilities/Dashboard/DashboardService::get_status_breakdown'             => array( self::DISPLAY, 1 ),
 		'Admin/Utilities/Dashboard/DashboardService::outstanding_total'                => array( self::META, 1 ),
 		'Admin/Vehicle/Helpers/VerifiedReviewHelper::(file scope)'                     => array( self::LIFECYCLE, 1 ), // Who may review.

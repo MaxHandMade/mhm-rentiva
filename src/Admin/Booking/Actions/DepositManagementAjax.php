@@ -24,6 +24,8 @@ use MHMRentiva\Admin\Payment\Core\MoneyAuthorization;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
@@ -128,6 +130,7 @@ final class DepositManagementAjax {
 		add_action( 'wp_ajax_mhmrentiva_process_remaining_payment', array( self::class, 'process_remaining_payment' ) );
 		add_action( 'wp_ajax_mhmrentiva_send_remaining_payment_link', array( self::class, 'send_remaining_payment_link' ) );
 		add_action( 'wp_ajax_mhmrentiva_approve_payment', array( self::class, 'approve_payment' ) );
+		add_action( 'wp_ajax_mhmrentiva_withdraw_pickup_payment', array( self::class, 'withdraw_pickup_payment' ) );
 		add_action( 'wp_ajax_mhmrentiva_deposit_cancel_booking', array( self::class, 'cancel_booking' ) );
 		add_action( 'wp_ajax_mhmrentiva_deposit_process_refund', array( self::class, 'process_refund' ) );
 		add_action( 'wp_ajax_mhmrentiva_close_manual_refund', array( self::class, 'close_manual_refund' ) );
@@ -214,8 +217,10 @@ final class DepositManagementAjax {
 	 * Whether a transfer may be approved on this booking ("Mark Payment
 	 * Received"); the screen asks the handler's own rule.
 	 */
-	public static function may_approve_payment( string $booking_status, string $payment_status ): bool {
-		return in_array( $booking_status, self::APPROVAL_FROM, true )
+	public static function may_approve_payment( string $booking_status, string $payment_status, int $booking_id = 0 ): bool {
+		$from = $booking_id > 0 && PayAtPickup::is_marked( $booking_id ) ? PickupPayment::PAYABLE : self::APPROVAL_FROM;
+
+		return in_array( $booking_status, $from, true )
 			&& in_array( $payment_status, self::AWAITING_PAYMENT, true );
 	}
 
@@ -605,7 +610,10 @@ final class DepositManagementAjax {
 
 		$scope = PaymentView::begin( $booking_id );
 		try {
-			$result = self::settle_by_hand( $booking_id, self::SETTLE_APPROVAL, get_current_user_id() );
+			// Paid at pickup: the money is recorded, the booking keeps its status.
+			$result = PayAtPickup::is_marked( $booking_id )
+				? PickupPayment::mark_by_hand( $booking_id )
+				: self::settle_by_hand( $booking_id, self::SETTLE_APPROVAL, get_current_user_id() );
 		} finally {
 			PaymentView::end( $scope );
 		}
@@ -619,6 +627,25 @@ final class DepositManagementAjax {
 				'message' => __( 'Payment confirmed successfully.', 'mhm-rentiva' ),
 			)
 		);
+	}
+
+	/** Take back the mark that a booking paid at pickup was paid. */
+	public static function withdraw_pickup_payment(): void {
+		// Line-local nonce check, redundant by design -- see the class
+		// docblock. authorize_booking_action() below is authoritative.
+		check_ajax_referer( 'mhmrentiva_deposit_management_action', 'nonce', false );
+
+		$booking_id = self::authorize_booking_action();
+		if ( ! $booking_id ) {
+			return;
+		}
+
+		$result = PickupPayment::withdraw( $booking_id );
+		if ( ! $result['ok'] ) {
+			wp_send_json_error( array( 'message' => $result['message'] ) );
+		}
+
+		wp_send_json_success( array( 'message' => __( 'The payment mark was taken back. The booking is waiting for payment again.', 'mhm-rentiva' ) ) );
 	}
 
 	public static function cancel_booking(): void {
