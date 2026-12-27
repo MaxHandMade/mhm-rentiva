@@ -105,7 +105,7 @@ final class RequestLimit {
 	}
 
 	/**
-	 * ip_hash() of whoever sends this request; '' when a proxy the site was not
+	 * The hashed address of whoever sends this request; '' when a proxy the site was not
 	 * told about stands in front of it. The proxy's address is then all there
 	 * is, and every customer would count as one. A script can send such a header
 	 * to be counted by contact only; turning real customers away costs more.
