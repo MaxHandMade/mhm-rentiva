@@ -18,6 +18,10 @@ use MHMRentiva\Admin\Core\Security\VerifiedRequest;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentGatewayInterface;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\RequestCartRule;
+use MHMRentiva\Admin\Payment\Pickup\RequestCheckout;
+use MHMRentiva\Admin\Payment\Pickup\RequestLimit;
 use MHMRentiva\Admin\Payment\Remaining\RemainingCartRule;
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
@@ -526,6 +530,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// lines go only once the new one is in: a failed add keeps them.
 		$old_keys = self::overlapping_rental_keys($booking_data);
 
+		// A rental request (pay at pickup) shares a cart with requests only.
+		if (! RequestCartRule::admits_booking($booking_data, $old_keys)) {
+			return false;
+		}
+
 		// A booking whose remainder is paid online is paid on its own: it does
 		// not join other lines, and nothing joins it. The cart is never emptied
 		// for it -- other lines may belong to another plugin.
@@ -910,6 +919,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return;
 		}
 
+		self::request_lines_have_no_deposit($cart);
 		self::reprice_rental_lines_to_current_price($cart);
 		self::reprice_late_deposit_lines($cart);
 
@@ -974,6 +984,23 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	private static ?\WP_REST_Request $store_checkout = null;
 
 	/**
+	 * Whether a Store API request is placing an order (POST /checkout), not
+	 * paying one that exists (POST /checkout/{id}).
+	 *
+	 * @internal Read by RequestCheckout.
+	 */
+	public static function is_placing_store_order(): bool
+	{
+		return null !== self::$store_checkout;
+	}
+
+	/** Whether this request places the order, on either checkout. */
+	private static function is_placing_order(): bool
+	{
+		return doing_action('woocommerce_checkout_order_processed') || self::is_placing_store_order();
+	}
+
+	/**
 	 * Forget everything this class remembers for one request: the cart and
 	 * checkout flags, the unlocked-write outcome, the pay-page and cash on
 	 * delivery refusals and the request start.
@@ -991,6 +1018,43 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		self::$cod_was_the_only_gateway  = false;
 		self::$cod_refused_pay_order     = 0;
 		self::$request_started           = null;
+	}
+
+	/**
+	 * A line that became a request (pay at pickup) after it was filled says the
+	 * whole amount: its deposit, and the one kept for switching back, go.
+	 *
+	 * Nothing is announced. The marks that make a checkout refuse once ask the
+	 * customer to look at what they are about to be charged, and a request
+	 * charges nothing; one left from a deposit lost earlier goes too. A price
+	 * that itself changed is still found, and said, by the repricing after this.
+	 *
+	 * @param mixed $cart The cart being totalled.
+	 */
+	private static function request_lines_have_no_deposit($cart): void
+	{
+		if (! $cart instanceof \WC_Cart || ! PayAtPickup::active() || self::is_order_pay_request()) {
+			return;
+		}
+
+		foreach ($cart->get_cart() as $key => $cart_item) {
+			if (! is_array($cart_item) || ! PayAtPickup::is_request_line($cart_item)) {
+				continue;
+			}
+
+			$booking_data = $cart_item['mhmrentiva_booking_data'];
+			$total        = (float) ( $booking_data['total_price'] ?? 0 );
+			if ('full' !== self::snapshot_payment_type($booking_data) || self::full_was_chosen_over_deposit($booking_data)) {
+				$cart->cart_contents[ $key ]['mhmrentiva_booking_data'] = self::as_full_payment($booking_data);
+			}
+			$cart->cart_contents[ $key ]['mhmrentiva_booking_price'] = $total;
+
+			foreach (array( self::PRICE_UNCONFIRMED, self::PRICE_UNCONFIRMED_CLASSIC ) as $mark) {
+				if (self::UNCONFIRMED_DEPOSIT === ( $cart_item[ $mark ] ?? null )) {
+					unset($cart->cart_contents[ $key ][ $mark ]);
+				}
+			}
+		}
 	}
 
 	/**
@@ -2091,6 +2155,24 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// and cannot stop anything: it cancels instead.
 		$halt = doing_action('woocommerce_checkout_order_processed') || doing_action('woocommerce_store_api_checkout_order_processed');
 
+		// Asked for all lines at once, before the first of them is booked.
+		if ($halt) {
+			RequestCheckout::guard_order($order, self::is_placing_order());
+		} elseif (RequestCheckout::is_mixed_up($order)) {
+			// Money may have moved: the lines are booked and linked as always,
+			// and the business reads what does not fit.
+			AdvancedLogger::error_linked(
+				sprintf(
+					/* translators: %d: the WooCommerce order id. */
+					__('Order #%d does not fit its payment method: a rental request and a paid booking are mixed up. Please check the order and its bookings.', 'mhm-rentiva'),
+					(int) $order_id
+				),
+				0,
+				array( 'order_id' => (int) $order_id ),
+				AdvancedLogger::CATEGORY_PAYMENT
+			);
+		}
+
 		$items = $order->get_items();
 
 		if (empty($items)) {
@@ -2483,9 +2565,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 *
 	 * @param string $note The order note when the reason is not the booking
 	 *                     (the payment method, for one); '' for the booking refusal note.
+	 * @internal Also called by RequestCheckout::guard_order().
 	 * @throws \Exception Always.
 	 */
-	private static function halt_checkout(string $message, int $order_id = 0, string $note = ''): void
+	public static function halt_checkout(string $message, int $order_id = 0, string $note = ''): void
 	{
 		// Plain text, not HTML: JSON on the Store API, and wc_add_notice() runs
 		// wp_kses_post() when it prints on the classic checkout. get_the_title()
@@ -2598,9 +2681,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * The snapshot's payment type; without one, what its amounts charge: a
 	 * deposit leaves something to pay, a full payment does not.
 	 *
+	 * @internal Read by RequestCheckout.
+	 *
 	 * @param array<string, mixed> $snapshot
 	 */
-	private static function snapshot_payment_type(array $snapshot): string
+	public static function snapshot_payment_type(array $snapshot): string
 	{
 		$type = (string) ( $snapshot['payment_type'] ?? '' );
 		if ('' !== $type) {
@@ -2670,6 +2755,41 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		return array_values(array_unique($ids));
+	}
+
+	/**
+	 * Which booking each rental line of an order belongs to, before anything is
+	 * written: the one the line names, or -- on a resumed order, whose lines are
+	 * new -- the one this order made for it on an earlier attempt. 0 when the
+	 * line has no booking yet. A line that is no rental is left out. An order
+	 * without rental lines that pays for a booking (a remaining payment) names
+	 * it under key 0.
+	 *
+	 * @internal
+	 * @return array<int, int> Order item id => booking id.
+	 */
+	public static function bookings_of_order(\WC_Order $order): array
+	{
+		$snapshots = self::pending_booking_snapshots($order);
+		$bookings  = array();
+		foreach ($order->get_items() as $item_id => $item) {
+			$linked = (int) $item->get_meta('_mhmrentiva_booking_id', true);
+			if ($linked > 0 || isset($snapshots[ (int) $item_id ])) {
+				$bookings[ (int) $item_id ] = $linked;
+			}
+		}
+		foreach ($bookings as $item_id => $booking_id) {
+			if (0 === $booking_id) {
+				$bookings[ $item_id ] = self::order_booking_for($order->get_id(), $snapshots[ $item_id ], array_values(array_filter($bookings)));
+			}
+		}
+		if (array() === $bookings) {
+			$own = (int) $order->get_meta('_mhmrentiva_booking_id', true);
+
+			return $own > 0 ? array( $own ) : array();
+		}
+
+		return $bookings;
 	}
 
 	private static function is_remaining_order(\WC_Order $order): bool
@@ -2836,6 +2956,27 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		return 0;
+	}
+
+	/**
+	 * The bookings an earlier attempt of this same checkout made for the lines
+	 * in the cart. A customer sending the same request again is not told to
+	 * wait for its own first attempt.
+	 *
+	 * @internal Read by RequestCheckout.
+	 * @return list<int>
+	 */
+	public static function bookings_of_this_checkout(): array
+	{
+		$cart = function_exists('WC') && WC()->cart instanceof \WC_Cart ? WC()->cart : null;
+		$own  = array();
+		foreach (null !== $cart ? $cart->get_cart() : array() as $line) {
+			if (is_array($line['mhmrentiva_booking_data'] ?? null)) {
+				$own[] = self::own_booking_of_cart_line($line['mhmrentiva_booking_data']);
+			}
+		}
+
+		return array_values(array_filter($own));
 	}
 
 	/**
@@ -4022,6 +4163,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// them and someone else may hold the dates now.
 			if (array() !== self::linked_booking_ids($order)) {
 				self::create_booking_from_order($order->get_id(), null, $order);
+			} else {
+				// No booking in it, so nothing else asks: the request method
+				// pays for nothing but a request.
+				RequestCheckout::guard_order($order, self::is_placing_order());
 			}
 			return;
 		}
@@ -4135,20 +4280,31 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	public static function refuse_cash_on_delivery_on_pay($order): void
 	{
 		self::$cod_refused_pay_order = 0;
-		// The same nonce WC_Form_Handler::pay_action() checked before this action.
+		if ('cod' !== self::posted_pay_method() || ! $order instanceof \WC_Order || ! self::order_has_booking($order)) {
+			return;
+		}
+		wc_add_notice(__('Cash on delivery is not available for a booking. Please choose another payment method.', 'mhm-rentiva'), 'error');
+		self::$cod_refused_pay_order = (int) $order->get_id();
+	}
+
+	/**
+	 * The payment method the classic order-pay form posted; '' when it posted
+	 * none, null when the form's nonce does not hold.
+	 *
+	 * @internal Also read by RequestCheckout::refuse_on_pay().
+	 */
+	public static function posted_pay_method(): ?string
+	{
+		// The same nonce WC_Form_Handler::pay_action() checked before its action.
 		$nonce = isset($_REQUEST['woocommerce-pay-nonce']) ? sanitize_text_field(wp_unslash( (string) $_REQUEST['woocommerce-pay-nonce'])) : '';
 		if ('' === $nonce && isset($_REQUEST['_wpnonce'])) {
 			$nonce = sanitize_text_field(wp_unslash( (string) $_REQUEST['_wpnonce']));
 		}
 		if (! wp_verify_nonce($nonce, 'woocommerce-pay')) {
-			return;
+			return null;
 		}
-		$method = isset($_POST['payment_method']) ? sanitize_text_field(wp_unslash( (string) $_POST['payment_method'])) : '';
-		if ('cod' !== $method || ! $order instanceof \WC_Order || ! self::order_has_booking($order)) {
-			return;
-		}
-		wc_add_notice(__('Cash on delivery is not available for a booking. Please choose another payment method.', 'mhm-rentiva'), 'error');
-		self::$cod_refused_pay_order = (int) $order->get_id();
+
+		return isset($_POST['payment_method']) ? sanitize_text_field(wp_unslash( (string) $_POST['payment_method'])) : '';
 	}
 
 	/**
@@ -4487,6 +4643,24 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$deadline_order  = ( $order_id > 0 && function_exists('wc_get_order') ) ? wc_get_order($order_id) : false;
 		$deadline_method = $deadline_order instanceof \WC_Order ? (string) $deadline_order->get_payment_method() : '';
 
+		// A rental request (pay at pickup). The order says so, not the setting:
+		// a paid order can be booked after the setting changed. It is paid whole
+		// at pickup, so it has no deposit and leaves no remainder to collect.
+		// Only the site's own rentals, and none that charges a deposit: the
+		// thank-you fallback books an order that nobody stopped, whatever its
+		// lines are.
+		$is_request = PayAtPickup::is_request_method($deadline_method)
+			&& 'deposit' !== $booking_data['payment_type']
+			&& PayAtPickup::can_be_request($booking_data);
+		if ($is_request) {
+			$booking_data                     = self::as_full_payment($booking_data);
+			$booking_data['deposit_amount']   = 0;
+			$booking_data['remaining_amount'] = 0;
+		}
+		// Only the customer's own request knows the customer's address: without
+		// $halt somebody else may be the one opening the page.
+		$ip_hash = $is_request && $halt ? RequestLimit::visitor_hash() : '';
+
 		// Create booking post
 		$post_data = array(
 			'post_type'   => 'mhmrentiva_booking',
@@ -4539,7 +4713,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				// which is older by however long the checkout took.
 				'_mhmrentiva_payment_deadline'     => \MHMRentiva\Admin\Payment\Core\PaymentDeadline::for_method($created_at, $deadline_method),
 				\MHMRentiva\Admin\Payment\Core\PaymentDeadline::WINDOW_META => (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($deadline_method),
-			) + self::agreement_meta($booking_data),
+			) + ( $is_request ? array( PayAtPickup::META => PayAtPickup::VALUE ) : array() )
+				+ ( '' !== $ip_hash ? array( PayAtPickup::IP_META => $ip_hash ) : array() )
+				+ self::agreement_meta($booking_data),
 		);
 
 		// Neutral extension point: fires immediately before the booking record
@@ -4586,7 +4762,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			'order_id'        => $order_id,
 		));
 
-		$create = static function () use ($post_data, $booking_data, $order_id, $start_ts, $end_ts, $created_at, $deadline_method, $replaces, $carries_terms, $may_deposit, &$was) {
+		$create = static function () use ($post_data, $booking_data, $order_id, $start_ts, $end_ts, $created_at, $deadline_method, $replaces, $carries_terms, $may_deposit, $is_request, &$was) {
 			// Asked again under the lock: a payment that landed meanwhile
 			// made that booking one like any other, and its dates refuse.
 			$unpaid = $replaces > 0 ? self::unpaid_status($replaces, true) : '';
@@ -4638,6 +4814,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// cache keeps serving a post that no longer exists in the database --
 			// so drop it on the way out.
 			try {
+				// Its deposit and remainder are 0: without the mark the booking
+				// would read as paid in full. wp_insert_post() does not say
+				// whether a meta was written.
+				if ($is_request && PayAtPickup::VALUE !== self::read_booking_meta($booking_id, PayAtPickup::META)) {
+					throw new \RuntimeException('mhmrentiva_booking_write_failed');
+				}
+
 				// ⭐ Ensure payment_deadline is set (meta_input may not always work)
 				// Double-check and set payment_deadline if missing
 				$payment_deadline = get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
@@ -4657,7 +4840,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				// transaction as the booking itself.
 				if ('' !== $unpaid && $carries_terms) {
 					\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::carry_over($replaces, $booking_id);
-				} else {
+				} elseif (! $is_request) {
 					\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::apply($booking_id, (int) $booking_data['vehicle_id']);
 				}
 
@@ -5979,7 +6162,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	public static function display_payment_type_field()
 	{
-		if (! self::cart_has_booking()) {
+		// A request (pay at pickup) has nothing to choose: all of it is paid then.
+		if (! self::cart_has_booking() || PayAtPickup::covers_cart()) {
 			return;
 		}
 
@@ -6253,7 +6437,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	/**
 	 * How a rental line of the cart may be paid: its booking (0 while it is
 	 * still to be booked), what it is charged as now, its amounts, whether it
-	 * has a deposit to choose at all (deposit < total), and whether it is
+	 * has a deposit to choose at all (deposit < total, and not a request, which
+	 * is paid whole at pickup), and whether it is
 	 * settled: a booking that already holds money keeps its payment type, its
 	 * remaining amount and its price. Null for any other line.
 	 *
@@ -6283,7 +6468,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			'type'       => $type,
 			'total'      => $total,
 			'deposit'    => $deposit,
-			'splits'     => $deposit > 0 && $deposit < $total,
+			'splits'     => $deposit > 0 && $deposit < $total && ! PayAtPickup::is_request_line($cart_item),
 			'settled'    => $booking_id > 0 && ! self::may_retype_booking($booking_id),
 		);
 	}

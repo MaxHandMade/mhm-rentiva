@@ -84,6 +84,18 @@ final class BookingExporterTest extends WP_UnitTestCase
 		$this->assertSame('4711', $fields['Order number'] ?? null);
 	}
 
+	public function test_a_request_says_how_it_is_paid(): void
+	{
+		$id = $this->full_booking();
+		update_post_meta($id, '_mhmrentiva_collection', 'pay_at_pickup');
+		update_post_meta($id, '_mhmrentiva_request_ip_hash', 'abc123');
+
+		$item = BookingExporter::export('guest@example.test', 1)['data'][0];
+
+		$this->assertSame('Pay at pickup', $this->fields($item)['Payment collection'] ?? null);
+		$this->assertStringNotContainsString('abc123', (string) wp_json_encode($item), 'A keyed hash tells the person nothing.');
+	}
+
 	public function test_item_shape_is_core_contract(): void
 	{
 		$id     = $this->full_booking();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Admin\Vehicle\Deposit;
 
 use MHMRentiva\Admin\Payment\Core\Money;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -414,6 +415,10 @@ final class DepositCalculator {
 	 * "Full payment" setting -- and any flow this method does not know --
 	 * resolves to 0, which means no deposit: the whole total is charged.
 	 *
+	 * On a site that takes pay at pickup requests a rental of its own vehicle
+	 * owes no deposit, whatever the vehicle says; a vendor's vehicle keeps the
+	 * rate it had.
+	 *
 	 * @param int    $vehicle_id Vehicle ID.
 	 * @param string $context    'rental' or 'transfer'.
 	 * @return float Percentage in [0, 100]; 0 = full payment required.
@@ -421,6 +426,10 @@ final class DepositCalculator {
 	public static function resolve_rate(int $vehicle_id, string $context = self::CONTEXT_RENTAL): float
 	{
 		if (! isset(self::GLOBAL_SETTINGS[ $context ])) {
+			return 0.0;
+		}
+
+		if (self::CONTEXT_RENTAL === $context && PayAtPickup::applies_to_vehicle($vehicle_id)) {
 			return 0.0;
 		}
 
@@ -446,6 +455,10 @@ final class DepositCalculator {
 
 		$keys = self::GLOBAL_SETTINGS[ $context ];
 		$type = (string) \MHMRentiva\Admin\Settings\Core\SettingsCore::get($keys['type'], $keys['default_type']);
+		if (self::CONTEXT_RENTAL === $context && PayAtPickup::active()) {
+			// What the site had before the mode: vendor vehicles go on with it.
+			$type = (string) \MHMRentiva\Admin\Settings\Core\SettingsCore::get(PayAtPickup::BASE_OPTION_KEY, $keys['default_type']);
+		}
 		if (self::TYPE_PERCENTAGE !== $type) {
 			return 0.0;
 		}

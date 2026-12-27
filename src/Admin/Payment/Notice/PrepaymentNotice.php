@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Admin\Payment\Notice;
 
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
@@ -25,7 +26,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * hook, an old page, a cart changed in another tab, a request built by hand.
  *
  * The remaining-amount order pays the balance of a booking already
- * confirmed: it gets no notice and no record.
+ * confirmed: it gets no notice and no record. Neither does a rental request
+ * (pay at pickup), which prepays nothing.
  *
  * @since 6.6.0
  */
@@ -194,7 +196,7 @@ final class PrepaymentNotice {
 	 * Above the Place order button of the checkout, for a cart with a booking.
 	 */
 	public static function render_checkout(): void {
-		if ( ! self::enabled() || ! function_exists( 'WC' ) || ! WC()->cart || ! WooCommerceBridge::cart_has_booking() ) {
+		if ( ! self::enabled() || ! function_exists( 'WC' ) || ! WC()->cart || ! WooCommerceBridge::cart_has_booking() || PayAtPickup::covers_cart() ) {
 			return;
 		}
 
@@ -395,7 +397,7 @@ final class PrepaymentNotice {
 	 * With the tick box, a booking cart is not placed unticked.
 	 */
 	public static function validate_checkout(): void {
-		if ( ! self::enabled() || 'checkbox' !== self::mode() || ! WooCommerceBridge::cart_has_booking() ) {
+		if ( ! self::enabled() || 'checkbox' !== self::mode() || ! WooCommerceBridge::cart_has_booking() || PayAtPickup::covers_cart() ) {
 			return;
 		}
 		if ( ! self::ticked( self::current_checkout() ) ) {
@@ -627,10 +629,10 @@ final class PrepaymentNotice {
 
 	/**
 	 * A booking order (a line with booking data or a booking), not the order
-	 * that pays a booking's remaining amount.
+	 * that pays a booking's remaining amount and not a request, which pays none.
 	 */
 	private static function applies_to_order( \WC_Order $order ): bool {
-		if ( '1' === (string) $order->get_meta( '_mhmrentiva_is_remaining_payment', true ) ) {
+		if ( '1' === (string) $order->get_meta( '_mhmrentiva_is_remaining_payment', true ) || PayAtPickup::is_request_method( (string) $order->get_payment_method() ) ) {
 			return false;
 		}
 		foreach ( $order->get_items() as $item ) {

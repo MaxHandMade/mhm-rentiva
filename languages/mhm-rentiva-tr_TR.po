@@ -22772,3 +22772,60 @@ msgstr "#%d numaralı rezervasyon kapalı ama satırı birkaç denemeye rağmen 
 #: src/Admin/Privacy/BookingExporter.php:121
 msgid "Order number"
 msgstr "Sipariş numarası"
+
+#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:29
+#: src/Admin/Privacy/BookingExporter.php:124
+msgid "Pay at pickup"
+msgstr "Teslimde ödeme"
+
+#: src/Admin/Privacy/BookingExporter.php:124
+msgid "Payment collection"
+msgstr "Tahsilat şekli"
+
+#: src/Admin/Payment/Pickup/RequestCartRule.php:120
+msgid "A rental request is sent on its own. Complete or remove the other items in your cart first, then send your request."
+msgstr "Kiralama talebi tek başına gönderilir. Önce sepetinizdeki diğer ürünleri tamamlayın veya kaldırın, sonra talebinizi gönderin."
+
+#: src/Admin/Payment/Pickup/RequestCartRule.php:114
+msgid "Rental requests are sent on their own. Send the request in your cart or remove it, then continue."
+msgstr "Kiralama talepleri tek başına gönderilir. Sepetinizdeki talebi gönderin veya kaldırın, sonra devam edin."
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1536
+msgid "Requests cannot be sent right now because the checkout page is not ready. Please contact us."
+msgstr "Ödeme sayfası hazır olmadığı için şu anda talep gönderilemiyor. Lütfen bizimle iletişime geçin."
+
+#: src/Admin/Payment/Pickup/RequestCheckout.php:332
+msgid "This site takes rental requests without payment. Please refresh the page and send your request again."
+msgstr "Bu site kiralama taleplerini ödeme almadan kabul ediyor. Lütfen sayfayı yenileyip talebinizi yeniden gönderin."
+
+#: src/Admin/Payment/Pickup/RequestCheckout.php:337
+msgid "Pay at pickup is not available for this order. Please refresh the page and choose another payment method."
+msgstr "Teslimde ödeme bu sipariş için kullanılamıyor. Lütfen sayfayı yenileyip başka bir ödeme yöntemi seçin."
+
+#: src/Admin/Payment/Pickup/RequestLimit.php:76
+msgid "Please wait until your pending requests are answered before sending another one."
+msgstr "Yeni bir talep göndermeden önce lütfen bekleyen taleplerinizin yanıtlanmasını bekleyin."
+
+#. translators: %d: the largest number of vehicles in one rental request.
+#: src/Admin/Payment/Pickup/RequestLimit.php:63
+#, php-format
+msgid "You can request up to %d vehicles at once."
+msgstr "Tek talepte en çok %d araç isteyebilirsiniz."
+
+#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:50
+msgid "Your request could not be sent. Please try again, or contact us."
+msgstr "Talebiniz gönderilemedi. Lütfen yeniden deneyin veya bizimle iletişime geçin."
+
+#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:76
+msgid "Rental request received. The whole amount is paid at pickup."
+msgstr "Kiralama talebi alındı. Tutarın tamamı araç teslim alınırken ödenecek."
+
+#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:31
+msgid "Takes rental requests without payment. It is turned on and off in the payment settings of the plugin."
+msgstr "Kiralama taleplerini ödeme almadan kabul eder. Eklentinin ödeme ayarlarından açılıp kapatılır."
+
+#. translators: %d: the WooCommerce order id.
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2168
+#, php-format
+msgid "Order #%d does not fit its payment method: a rental request and a paid booking are mixed up. Please check the order and its bookings."
+msgstr "#%d numaralı sipariş ödeme yöntemiyle uyuşmuyor: kiralama talebi ile ödemeli rezervasyon karışmış. Lütfen siparişi ve rezervasyonlarını kontrol edin."

@@ -80,6 +80,15 @@ final class BookingAnonymizerTest extends WP_UnitTestCase
 		$this->assertSame('', get_post_field('post_content', $id));
 	}
 
+	/** The hashed address a pay at pickup request was sent from (RequestLimit). */
+	public function test_the_request_address_hash_is_gone(): void
+	{
+		$id = $this->closed_guest(array( '_mhmrentiva_request_ip_hash' => 'abc123' ));
+
+		$this->assertSame(array(), BookingAnonymizer::anonymize($id, 0));
+		$this->assertFalse(metadata_exists('post', $id, '_mhmrentiva_request_ip_hash'));
+	}
+
 	public function test_cancellation_keeps_only_cancelled_via(): void
 	{
 		$id = $this->closed_guest(array('_mhmrentiva_cancellation_data' => array(

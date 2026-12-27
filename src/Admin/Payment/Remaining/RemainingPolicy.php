@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Payment\Remaining;
 
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 
 if (! defined('ABSPATH')) {
@@ -66,6 +67,11 @@ final class RemainingPolicy {
 		 * @param int    $vehicle_id Vehicle post ID.
 		 */
 		$policy = apply_filters('mhmrentiva_vehicle_remaining_policy', $policy, $vehicle_id);
+
+		// Nothing of a pay at pickup request is collected through the site.
+		if (PayAtPickup::applies_to_vehicle($vehicle_id)) {
+			return self::PICKUP;
+		}
 
 		return self::normalize(is_string($policy) ? $policy : '');
 	}

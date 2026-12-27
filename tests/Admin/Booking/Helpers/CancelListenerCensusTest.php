@@ -51,6 +51,8 @@ final class CancelListenerCensusTest extends TestCase
 		// status handler may clear _mhmrentiva_remaining_order_id. Its
 		// lock-taking branches run on paid and on-hold orders only.
 		'mhmrentiva_booking_status_changed > WooCommerceBridge::sync_completed_to_wc'   => array( false, true ),
+		// Pay at pickup: deletes the hashed address of an answered request (no lock).
+		'mhmrentiva_booking_status_changed > RequestLimit::forget_address'              => array( false, true ),
 		'mhmrentiva_booking_status_changed > DashboardPage::clear_dashboard_cache'      => array( false, false ),
 		'mhmrentiva_booking_status_changed > MetricCacheManager::on_booking_status_changed' => array( false, false ),
 		'mhmrentiva_booking_status_changed > VerifiedReviewHelper::on_booking_status_changed' => array( false, false ),

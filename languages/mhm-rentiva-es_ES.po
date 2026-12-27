@@ -18756,3 +18756,60 @@ msgstr "La reserva n.º %d está cerrada, pero su línea no se pudo quitar de es
 #: src/Admin/Privacy/BookingExporter.php:121
 msgid "Order number"
 msgstr "Número de pedido"
+
+#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:29
+#: src/Admin/Privacy/BookingExporter.php:124
+msgid "Pay at pickup"
+msgstr "Pago en la recogida"
+
+#: src/Admin/Privacy/BookingExporter.php:124
+msgid "Payment collection"
+msgstr "Forma de cobro"
+
+#: src/Admin/Payment/Pickup/RequestCartRule.php:120
+msgid "A rental request is sent on its own. Complete or remove the other items in your cart first, then send your request."
+msgstr "Una solicitud de alquiler se envía por separado. Primero completa o elimina los demás artículos de tu carrito y luego envía tu solicitud."
+
+#: src/Admin/Payment/Pickup/RequestCartRule.php:114
+msgid "Rental requests are sent on their own. Send the request in your cart or remove it, then continue."
+msgstr "Las solicitudes de alquiler se envían por separado. Envía la solicitud de tu carrito o elimínala y luego continúa."
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1536
+msgid "Requests cannot be sent right now because the checkout page is not ready. Please contact us."
+msgstr "Ahora mismo no se pueden enviar solicitudes porque la página de pago no está lista. Por favor, contáctanos."
+
+#: src/Admin/Payment/Pickup/RequestCheckout.php:332
+msgid "This site takes rental requests without payment. Please refresh the page and send your request again."
+msgstr "Este sitio acepta solicitudes de alquiler sin pago. Por favor, actualiza la página y envía tu solicitud de nuevo."
+
+#: src/Admin/Payment/Pickup/RequestCheckout.php:337
+msgid "Pay at pickup is not available for this order. Please refresh the page and choose another payment method."
+msgstr "El pago en la recogida no está disponible para este pedido. Por favor, actualiza la página y elige otro método de pago."
+
+#: src/Admin/Payment/Pickup/RequestLimit.php:76
+msgid "Please wait until your pending requests are answered before sending another one."
+msgstr "Por favor, espera a que se respondan tus solicitudes pendientes antes de enviar otra."
+
+#. translators: %d: the largest number of vehicles in one rental request.
+#: src/Admin/Payment/Pickup/RequestLimit.php:63
+#, php-format
+msgid "You can request up to %d vehicles at once."
+msgstr "Puedes solicitar hasta %d vehículos a la vez."
+
+#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:50
+msgid "Your request could not be sent. Please try again, or contact us."
+msgstr "No se ha podido enviar tu solicitud. Por favor, inténtalo de nuevo o contáctanos."
+
+#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:76
+msgid "Rental request received. The whole amount is paid at pickup."
+msgstr "Solicitud de alquiler recibida. El importe total se paga en la recogida."
+
+#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:31
+msgid "Takes rental requests without payment. It is turned on and off in the payment settings of the plugin."
+msgstr "Acepta solicitudes de alquiler sin pago. Se activa y desactiva en los ajustes de pago del plugin."
+
+#. translators: %d: the WooCommerce order id.
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2168
+#, php-format
+msgid "Order #%d does not fit its payment method: a rental request and a paid booking are mixed up. Please check the order and its bookings."
+msgstr "El pedido #%d no coincide con su método de pago: se han mezclado una solicitud de alquiler y una reserva con pago. Por favor, revisa el pedido y sus reservas."

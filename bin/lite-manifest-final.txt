@@ -242,6 +242,11 @@ src/Admin/Payment/Core/RefundStatus.php
 src/Admin/Payment/Core/PaymentDeadline.php
 src/Admin/Payment/Core/RefundReview.php
 src/Admin/Payment/Notice/PrepaymentNotice.php
+src/Admin/Payment/Pickup/PayAtPickup.php
+src/Admin/Payment/Pickup/PayAtPickupGateway.php
+src/Admin/Payment/Pickup/RequestCartRule.php
+src/Admin/Payment/Pickup/RequestCheckout.php
+src/Admin/Payment/Pickup/RequestLimit.php
 src/Admin/Payment/Refunds/RefundValidator.php
 src/Admin/Payment/Remaining/RemainingCartRule.php
 src/Admin/Payment/Remaining/RemainingCopy.php
