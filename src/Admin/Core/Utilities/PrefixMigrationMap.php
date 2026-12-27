@@ -963,5 +963,8 @@ final class PrefixMigrationMap {
         'mhmrentiva_pricing_calendar_missing_notice',
         'mhmrentiva_pricing_welcome',
         'mhmrentiva_pricing_tz_notice',
+        // Pay at pickup: how many requests the brake refused each day
+        // (RequestLimit). No legacy spelling; swept by the `mhmrentiva%` LIKE.
+        'mhmrentiva_pickup_request_refusals',
     ];
 }

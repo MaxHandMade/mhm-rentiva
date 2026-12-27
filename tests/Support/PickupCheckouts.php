@@ -31,9 +31,15 @@ trait PickupCheckouts
 		$this->use_pickup_settings();
 		$this->pickup_settings['mhmrentiva_rental_deposit_type'] = 'percentage';
 		$this->pickup_settings['mhmrentiva_rental_deposit_rate'] = 10;
-		update_option('woocommerce_bacs_settings', array( 'enabled' => 'yes', 'title' => 'Bank transfer' ));
-		update_option('woocommerce_cod_settings', array( 'enabled' => 'yes', 'title' => 'Cash on delivery', 'enable_for_virtual' => 'yes' ));
-		update_option('woocommerce_calc_taxes', 'no');
+		// Read, not saved: the booking lock commits, and a saved option would stay for later classes.
+		$options = array(
+			'woocommerce_bacs_settings' => array( 'enabled' => 'yes', 'title' => 'Bank transfer' ),
+			'woocommerce_cod_settings'  => array( 'enabled' => 'yes', 'title' => 'Cash on delivery', 'enable_for_virtual' => 'yes' ),
+			'woocommerce_calc_taxes'    => 'no',
+		);
+		foreach ($options as $name => $value) {
+			add_filter('pre_option_' . $name, static fn () => $value);
+		}
 		WooCommerceBridge::register();
 		RequestCartRule::register();
 		RequestCheckout::register();

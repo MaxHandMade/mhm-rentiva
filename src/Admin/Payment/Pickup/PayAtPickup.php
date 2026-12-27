@@ -116,7 +116,7 @@ final class PayAtPickup {
 
 		return (string) $wpdb->prepare(
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The column name was checked above: letters, digits, "_" and ".".
-			"EXISTS ( SELECT 1 FROM {$wpdb->postmeta} mhm_pickup WHERE mhm_pickup.post_id = {$post_id_expression} AND mhm_pickup.meta_key = %s AND mhm_pickup.meta_value = %s )",
+			"EXISTS ( SELECT 1 FROM {$wpdb->postmeta} pickup_mark WHERE pickup_mark.post_id = {$post_id_expression} AND pickup_mark.meta_key = %s AND pickup_mark.meta_value = %s )",
 			self::META,
 			self::VALUE
 		);
