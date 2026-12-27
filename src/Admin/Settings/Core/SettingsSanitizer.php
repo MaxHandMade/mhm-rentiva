@@ -10,6 +10,7 @@ if (!defined('ABSPATH')) {
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
 use MHMRentiva\Admin\Frontend\Shortcodes\Contact\RenderStamp;
 use MHMRentiva\Admin\Frontend\Shortcodes\Contact\SpamCheck;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleFeatureHelper;
 use MHMRentiva\Admin\Vehicle\Settings\VehiclePricingSettings;
 
@@ -92,7 +93,7 @@ final class SettingsSanitizer {
 			),
 			// The tab has no offline-payment fields any more; sanitizing the two
 			// old offline keys here wrote '' over whatever a site still had.
-			'payment'     => self::sanitize_rental_deposit_settings( $input ),
+			'payment'     => self::sanitize_rental_deposit_settings( $input, $current_values ),
 			'system'      => self::sanitize_system_settings( $input, $defaults ),
 			'frontend'    => self::sanitize_frontend_settings( $input, $defaults ),
 			'transfer'    => self::sanitize_transfer_settings( $input, $defaults ),
@@ -292,7 +293,18 @@ final class SettingsSanitizer {
 				: \MHMRentiva\Admin\Core\Helpers\Sanitizer::line( $value );
 		}
 
-		return $out;
+		if ( ! PayAtPickup::released() ) {
+			if ( PayAtPickup::VALUE === ( $out[ PayAtPickup::TYPE_OPTION_KEY ] ?? null ) ) {
+				$out[ PayAtPickup::TYPE_OPTION_KEY ] = 'percentage';
+			}
+
+			return $out;
+		}
+
+		// The same rules as on the Payment tab.
+		unset( $out[ PayAtPickup::TYPE_OPTION_KEY ], $out[ PayAtPickup::BASE_OPTION_KEY ], $out['mhmrentiva_rental_deposit_rate'], $out[ PayAtPickup::HOURS_OPTION_KEY ] );
+
+		return array_merge( $out, self::pay_at_pickup_values( $input, $current, false ) );
 	}
 
 	/**
@@ -773,14 +785,69 @@ final class SettingsSanitizer {
 	 * The site-wide rental deposit (Payment tab). Same shape as the transfer
 	 * deposit: an enum and a 1-100 integer rate.
 	 *
-	 * @param array<string, mixed> $input Input data.
+	 * @param array<string, mixed> $input   Input data.
+	 * @param array<string, mixed> $current Stored settings.
 	 * @return array<string, mixed>
 	 */
-	private static function sanitize_rental_deposit_settings( array $input ): array {
+	private static function sanitize_rental_deposit_settings( array $input, array $current ): array {
+		if ( PayAtPickup::released() ) {
+			return self::pay_at_pickup_values( $input, $current, true ) + array(
+				'mhmrentiva_classic_cart' => '1' === (string) ( $input['mhmrentiva_classic_cart'] ?? '' ) ? '1' : '0',
+			);
+		}
+
 		return array(
 			'mhmrentiva_rental_deposit_type' => self::validate_enum( (string) ( $input['mhmrentiva_rental_deposit_type'] ?? '' ), array( 'full_payment', 'percentage' ), 'percentage' ),
 			'mhmrentiva_rental_deposit_rate' => self::get_int( $input, 'mhmrentiva_rental_deposit_rate', 10, 1, 100 ),
 			'mhmrentiva_classic_cart'        => '1' === (string) ( $input['mhmrentiva_classic_cart'] ?? '' ) ? '1' : '0',
+		);
+	}
+
+	/**
+	 * The rental deposit once "pay at pickup" can be chosen: the type, the type
+	 * the site had before it, the rate and the hours to answer a request.
+	 *
+	 * The four stand together. A save that does not send the type changes none of
+	 * them, and one that sends the type keeps whichever of the others it leaves
+	 * out. The earlier type is written on the way in only, from what is stored:
+	 * vendor vehicles go on with it, and leaving the mode finds it again. Running
+	 * twice over its own answer changes nothing (WordPress does that on the first
+	 * save of an option).
+	 *
+	 * @param array<string, mixed> $input   Input data.
+	 * @param array<string, mixed> $current Stored settings.
+	 * @param bool                 $form    The Payment tab was posted; false for a
+	 *                                      write from code, which may carry the
+	 *                                      earlier type of the site it comes from.
+	 * @return array<string, mixed> Empty when the type was not sent.
+	 */
+	private static function pay_at_pickup_values( array $input, array $current, bool $form ): array {
+		if ( ! isset( $input[ PayAtPickup::TYPE_OPTION_KEY ] ) ) {
+			return array();
+		}
+
+		$normal   = array( 'full_payment', 'percentage' );
+		$scalar   = static fn ( array $from, string $key ): string => is_scalar( $from[ $key ] ?? null ) ? (string) $from[ $key ] : '';
+		$type     = self::validate_enum( $scalar( $input, PayAtPickup::TYPE_OPTION_KEY ), array( ...$normal, PayAtPickup::VALUE ), 'percentage' );
+		$old_type = $scalar( $current, PayAtPickup::TYPE_OPTION_KEY );
+		$old_base = self::validate_enum( $scalar( $current, PayAtPickup::BASE_OPTION_KEY ), $normal, 'percentage' );
+		$sent     = $scalar( $input, PayAtPickup::BASE_OPTION_KEY );
+
+		$base = $old_base;
+		if ( ! $form && $sent !== $old_base && in_array( $sent, $normal, true ) ) {
+			$base = $sent;
+		} elseif ( PayAtPickup::VALUE === $type && PayAtPickup::VALUE !== $old_type ) {
+			$base = self::validate_enum( $old_type, $normal, 'percentage' );
+		}
+
+		$old_rate  = self::get_int( $current, 'mhmrentiva_rental_deposit_rate', 10, 1, 100 );
+		$old_hours = self::numeric_or_default( $current, PayAtPickup::HOURS_OPTION_KEY, 24, 1, 720 );
+
+		return array(
+			PayAtPickup::TYPE_OPTION_KEY     => $type,
+			PayAtPickup::BASE_OPTION_KEY     => $base,
+			'mhmrentiva_rental_deposit_rate' => self::get_int( $input, 'mhmrentiva_rental_deposit_rate', $old_rate, 1, 100 ),
+			PayAtPickup::HOURS_OPTION_KEY    => self::numeric_or_default( $input, PayAtPickup::HOURS_OPTION_KEY, $old_hours, 1, 720 ),
 		);
 	}
 

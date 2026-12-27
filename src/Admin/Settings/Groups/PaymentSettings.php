@@ -40,6 +40,10 @@ final class PaymentSettings {
 		return array(
 			'mhmrentiva_rental_deposit_type' => 'percentage',
 			'mhmrentiva_rental_deposit_rate' => 10,
+			// Pay at pickup (PayAtPickup): the deposit type the site had before it,
+			// and the hours it has to answer a rental request.
+			'mhmrentiva_rental_deposit_type_base' => 'percentage',
+			'mhmrentiva_booking_approval_hours' => 24,
 			// Draw the classic cart in place of the Cart block (CheckoutJourney).
 			'mhmrentiva_classic_cart'        => '1',
 		);
