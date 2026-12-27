@@ -13,6 +13,7 @@ use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Pickup\RequestExpiry;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 use MHMRentiva\Admin\PostTypes\Maintenance\AutoCancel;
 
@@ -260,7 +261,7 @@ final class SharedUnpaidOrder {
 	 */
 	public static function outlives_its_order(int $booking_id, \WC_Order $order): bool
 	{
-		if (isset(self::$closing[ $order->get_id() ])) {
+		if (isset(self::$closing[ $order->get_id() ]) || RequestExpiry::is_closing($order->get_id())) {
 			return true;
 		}
 		if (null !== $order->get_date_paid()) {
@@ -352,6 +353,11 @@ final class SharedUnpaidOrder {
 			++$tries;
 			// Counted before the attempt: one that ends the request counts too.
 			self::mark($booking_id, $order_id, $tries, time());
+			// A request that lapsed with everything else on its order goes with
+			// all of it. Waiting for that is an attempt too, so it ends.
+			if ($tries < self::PATIENCE && RequestExpiry::goes_with_its_order($booking_id, $order_id)) {
+				continue;
+			}
 			if (self::FAILED === self::finish($booking_id, $order_id) && self::PATIENCE === $tries) {
 				self::tell_staff($booking_id, $order_id);
 			}
@@ -377,15 +383,17 @@ final class SharedUnpaidOrder {
 	 */
 	public static function mark(int $booking_id, int $order_id, int $tries = 0, int $tried_at = 0): void
 	{
-		update_post_meta(
-			$booking_id,
-			self::PENDING_META,
-			(string) wp_json_encode(
-				array(
-					'order'    => $order_id,
-					'tries'    => $tries,
-					'tried_at' => $tried_at,
-				)
+		update_post_meta($booking_id, self::PENDING_META, self::mark_value($order_id, $tries, $tried_at));
+	}
+
+	/** The mark as it is stored, for a caller that writes it with the closing itself. */
+	public static function mark_value(int $order_id, int $tries = 0, int $tried_at = 0): string
+	{
+		return (string) wp_json_encode(
+			array(
+				'order'    => $order_id,
+				'tries'    => $tries,
+				'tried_at' => $tried_at,
 			)
 		);
 	}
@@ -471,10 +479,12 @@ final class SharedUnpaidOrder {
 	/**
 	 * The bookings its lines name, and those that point at it.
 	 *
+	 * @internal
+	 *
 	 * @return int[]
 	 * @throws \RuntimeException When they could not be read.
 	 */
-	private static function bookings_on(\WC_Order $order): array
+	public static function bookings_on(\WC_Order $order): array
 	{
 		$ids = self::bookings_pointing_at($order->get_id());
 		foreach ($order->get_items() as $item) {
@@ -484,7 +494,8 @@ final class SharedUnpaidOrder {
 		return array_values(array_unique(array_filter($ids)));
 	}
 
-	private static function waits_for_money(\WC_Order $order): bool
+	/** @internal */
+	public static function waits_for_money(\WC_Order $order): bool
 	{
 		return null === $order->get_date_paid() && ! $order->has_status(self::OVER);
 	}
@@ -959,7 +970,8 @@ final class SharedUnpaidOrder {
 		);
 	}
 
-	private static function unmark(int $booking_id): void
+	/** @internal */
+	public static function unmark(int $booking_id): void
 	{
 		if (metadata_exists('post', $booking_id, self::PENDING_META)) {
 			delete_post_meta($booking_id, self::PENDING_META);
@@ -981,9 +993,11 @@ final class SharedUnpaidOrder {
 	/**
 	 * The order as the database has it.
 	 *
+	 * @internal
+	 *
 	 * @param int[] $item_ids
 	 */
-	private static function stored(int $order_id, array $item_ids, int $booking_id): ?\WC_Order
+	public static function stored(int $order_id, array $item_ids, int $booking_id): ?\WC_Order
 	{
 		self::forget($order_id, $item_ids, $booking_id);
 		$order = wc_get_order($order_id);

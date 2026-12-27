@@ -13,15 +13,43 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
+use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Helpers\BookingMetaReader;
+use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
+use MHMRentiva\Admin\Booking\Helpers\Locker;
+use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
 use MHMRentiva\Admin\Payment\Core\PaymentDeadline;
+use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
+use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 
 /**
  * The deadline of a request is kept where every booking keeps its payment
  * deadline: availability lets go of the vehicle by that same field.
+ *
+ * Every booking of an order whose time is up is closed by itself first; what
+ * happens to the order is decided once, afterwards. An order nobody is left on
+ * goes as a whole, its other products included. Otherwise the closed rentals'
+ * lines come off (SharedUnpaidOrder). A run that breaks off in between is
+ * finished by the scheduled task from the mark each closed booking carries.
  */
 final class RequestExpiry {
+
+	/** A payment that has not come yet. */
+	private const AWAITING_PAYMENT = array( 'pending', 'unpaid', 'pending_verification', '' );
+
+	/** The order needs nothing more: cancelled, over already, or paid meanwhile. */
+	private const SETTLED = 'settled';
+
+	/** Somebody is still on the order: only the closed rentals leave it. */
+	private const KEPT = 'kept';
+
+	/** Nothing was changed; the scheduled task tries again. */
+	private const FAILED = 'failed';
+
+	/** @var array<int, true> Orders whose rentals this class is closing right now. */
+	private static array $closing = array();
 
 	/** Hours the business has to answer: 24 unless the site says otherwise, 1 to 720. */
 	private static function hours(): int
@@ -64,5 +92,275 @@ final class RequestExpiry {
 			return;
 		}
 		RequestGate::store($booking_id, self::values($now, WooCommerceBridge::booking_window($booking_id)[1]));
+	}
+
+	/**
+	 * Did the time to answer this request run out, unanswered and unpaid? Read
+	 * from the database; what cannot be read is not due.
+	 *
+	 * @param bool $lock Inside the caller's transaction, with locking reads.
+	 */
+	public static function is_due(int $booking_id, bool $lock = false): bool
+	{
+		try {
+			$deadline = BookingMetaReader::one($booking_id, '_mhmrentiva_payment_deadline', $lock);
+			if ('' === $deadline || $deadline > gmdate('Y-m-d H:i:s')
+				|| PayAtPickup::VALUE !== BookingMetaReader::one($booking_id, PayAtPickup::META, $lock)
+				|| Status::PENDING !== BookingMetaReader::one($booking_id, '_mhmrentiva_status', $lock)
+				|| ! in_array(BookingMetaReader::one($booking_id, '_mhmrentiva_payment_status', $lock), self::AWAITING_PAYMENT, true)) {
+				return false;
+			}
+		} catch (\RuntimeException $e) {
+			return false;
+		}
+
+		$order_id = self::order_of($booking_id);
+		if ($order_id <= 0) {
+			return true;
+		}
+		if (! function_exists('wc_get_order')) {
+			return false;
+		}
+		$order = SharedUnpaidOrder::stored($order_id, array(), $booking_id);
+
+		return null === $order || null === $order->get_date_paid();
+	}
+
+	/**
+	 * Close the requests whose time is up, order by order.
+	 *
+	 * @param int $limit Bookings after which no other order is started.
+	 * @return int How many bookings were closed.
+	 */
+	public static function sweep(int $limit = 50): int
+	{
+		if (Locker::isTransactionOpen()) {
+			return 0;
+		}
+
+		$count = 0;
+		$seen  = array();
+		foreach (self::candidates() as $booking_id) {
+			if ($count >= $limit) {
+				break;
+			}
+			if (isset($seen[ $booking_id ]) || ! self::is_due($booking_id)) {
+				continue;
+			}
+
+			$order_id = self::order_of($booking_id);
+			$closed   = array();
+			foreach (self::due_together($booking_id, $order_id) as $id) {
+				$seen[ $id ] = true;
+				if (RequestGate::lapse($id, 'The request was not answered in time')) {
+					$closed[] = $id;
+				}
+			}
+			$count += count($closed);
+			if ($order_id > 0 && array() !== $closed && self::KEPT === self::settle($order_id)) {
+				foreach ($closed as $id) {
+					SharedUnpaidOrder::finish($id, $order_id);
+				}
+			}
+		}
+
+		return $count;
+	}
+
+	/** Are this order's rentals being closed right now? What happens to the order is decided after them. */
+	public static function is_closing(int $order_id): bool
+	{
+		return isset(self::$closing[ $order_id ]);
+	}
+
+	/**
+	 * Run something that closes a rental of this order without the order
+	 * following it.
+	 *
+	 * @return mixed What the callback returned.
+	 */
+	public static function closing(int $order_id, callable $run): mixed
+	{
+		if ($order_id <= 0 || self::is_closing($order_id)) {
+			return $run();
+		}
+
+		self::$closing[ $order_id ] = true;
+		try {
+			return $run();
+		} finally {
+			unset(self::$closing[ $order_id ]);
+		}
+	}
+
+	/** Will the next sweep close everything that is still on this unpaid order? */
+	public static function will_close_whole(int $order_id): bool
+	{
+		try {
+			$order  = SharedUnpaidOrder::stored($order_id, array(), 0);
+			$living = null === $order || null !== $order->get_date_paid() ? array() : SharedUnpaidOrder::living_beside($order, 0);
+		} catch (\RuntimeException $e) {
+			return false;
+		}
+		foreach ($living as $id) {
+			if (! self::is_due($id)) {
+				return false;
+			}
+		}
+
+		return array() !== $living;
+	}
+
+	/** Cancel an unpaid order whose rentals are all closed, as a whole. True when it needs nothing more. */
+	public static function close_order(int $order_id): bool
+	{
+		return self::SETTLED === self::settle($order_id);
+	}
+
+	/**
+	 * For the scheduled task: does this closed booking wait for its order to go
+	 * as a whole, or has it just gone? False: its line is to come off.
+	 */
+	public static function goes_with_its_order(int $booking_id, int $order_id): bool
+	{
+		try {
+			if (! PayAtPickup::is_marked($booking_id) || '' === BookingMetaReader::one($booking_id, '_mhmrentiva_auto_cancelled')) {
+				return false;
+			}
+		} catch (\RuntimeException $e) {
+			return true;
+		}
+
+		return self::KEPT !== self::settle($order_id) || self::will_close_whole($order_id);
+	}
+
+	/** @return string SETTLED, KEPT or FAILED. */
+	private static function settle(int $order_id): string
+	{
+		try {
+			return BookingMutex::run_named(
+				'order',
+				$order_id,
+				static fn(): string => self::closing($order_id, static fn(): string => self::settle_locked($order_id)),
+				BookingMutex::waitSeconds(0)
+			);
+		} catch (\Throwable $e) {
+			AdvancedLogger::error_linked(
+				'The order of rental requests that were not answered in time could not be cancelled. It will be tried again.',
+				0,
+				array(
+					'order_id' => $order_id,
+					'error'    => $e->getMessage(),
+				),
+				AdvancedLogger::CATEGORY_PAYMENT
+			);
+
+			return self::FAILED;
+		}
+	}
+
+	/** @throws \RuntimeException When the order's bookings could not be read. */
+	private static function settle_locked(int $order_id): string
+	{
+		$order = SharedUnpaidOrder::stored($order_id, array(), 0);
+		if (null === $order || array() !== SharedUnpaidOrder::living_beside($order, 0)) {
+			return self::KEPT;
+		}
+
+		if (null !== $order->get_date_paid()) {
+			$order->add_order_note(__('The time to answer its rental requests ran out, but this order has a payment date, so it was not cancelled. Refund the payment, or create new bookings for the customer.', 'mhm-rentiva'));
+		} elseif (SharedUnpaidOrder::waits_for_money($order)) {
+			if (SharedUnpaidOrder::holds_a_no_show($order)) {
+				$order->add_order_note(__('The time to answer its rental requests ran out, but the customer of another booking on this order did not show up, so the order was not cancelled. Decide what happens to it.', 'mhm-rentiva'));
+
+				return self::KEPT;
+			}
+
+			$order->update_status('cancelled', __('Reservation time expired.', 'mhm-rentiva'));
+			$order = SharedUnpaidOrder::stored($order_id, array(), 0);
+			if (null === $order || SharedUnpaidOrder::waits_for_money($order)) {
+				return self::FAILED;
+			}
+			if (null !== $order->get_date_paid()) {
+				$order->add_order_note(__('This order was paid at the moment it was cancelled, because the time to answer its rental requests ran out. Check the payment.', 'mhm-rentiva'));
+			}
+		}
+
+		foreach (SharedUnpaidOrder::bookings_on($order) as $id) {
+			SharedUnpaidOrder::unmark($id);
+		}
+
+		return self::SETTLED;
+	}
+
+	/**
+	 * This booking and the others on its order whose time is up too, so that no
+	 * order is taken apart because a batch ended.
+	 *
+	 * @return list<int>
+	 */
+	private static function due_together(int $booking_id, int $order_id): array
+	{
+		$ids = array( $booking_id );
+		try {
+			$order = $order_id > 0 ? SharedUnpaidOrder::stored($order_id, array(), $booking_id) : null;
+			if (null !== $order) {
+				$ids = array_merge($ids, array_filter(SharedUnpaidOrder::living_beside($order, $booking_id), array( self::class, 'is_due' )));
+			}
+		} catch (\RuntimeException $e) {
+			// The one that was asked about is known; the rest is asked again later.
+			unset($e);
+		}
+		sort($ids);
+
+		return $ids;
+	}
+
+	private static function order_of(int $booking_id): int
+	{
+		wp_cache_delete($booking_id, 'post_meta');
+
+		return BookingQueryHelper::resolve_wc_order_id($booking_id);
+	}
+
+	/** @return list<int> Waiting requests past their deadline, oldest first. */
+	private static function candidates(): array
+	{
+		$query = new \WP_Query(
+			array(
+				'post_type'      => 'mhmrentiva_booking',
+				'post_status'    => 'any',
+				'fields'         => 'ids',
+				// All of them: those left alone (a paid order) must not fill a batch.
+				'posts_per_page' => -1,
+				'no_found_rows'  => true,
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Waiting requests past their deadline only, every five minutes.
+					array(
+						'key'   => PayAtPickup::META,
+						'value' => PayAtPickup::VALUE,
+					),
+					array(
+						'key'   => '_mhmrentiva_status',
+						'value' => Status::PENDING,
+					),
+					array(
+						'key'     => '_mhmrentiva_payment_status',
+						'value'   => self::AWAITING_PAYMENT,
+						'compare' => 'IN',
+					),
+					// GMT text compared as text; an empty value sorts before every date.
+					array(
+						'key'     => '_mhmrentiva_payment_deadline',
+						'value'   => array( '0', gmdate('Y-m-d H:i:s') ),
+						'compare' => 'BETWEEN',
+						'type'    => 'CHAR',
+					),
+				),
+			)
+		);
+
+		return array_map('intval', $query->posts);
 	}
 }

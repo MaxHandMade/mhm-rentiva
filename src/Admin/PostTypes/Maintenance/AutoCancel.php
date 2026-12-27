@@ -13,6 +13,8 @@ use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Payment\Core\RefundReview;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\RequestExpiry;
 use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use WP_Query;
 use Exception;
@@ -214,10 +216,20 @@ final class AutoCancel {
 	 * selects (anything but pending / pending, parked for a refund review or
 	 * past it, or entered by hand as offline).
 	 *
+	 * A rental request (pay at pickup) lapses whether or not the sweep is on,
+	 * at its stored deadline and only while it waits for an answer.
+	 *
 	 * @return int|null Unix timestamp.
 	 */
 	public static function payment_deadline(int $booking_id): ?int
 	{
+		if (PayAtPickup::is_marked($booking_id)) {
+			$stored = (string) get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
+			$at     = '' === $stored ? false : strtotime($stored . ' UTC');
+			$waits  = Status::PENDING === (string) get_post_meta($booking_id, '_mhmrentiva_status', true) && ! PayAtPickup::is_collected($booking_id);
+
+			return $waits && false !== $at && $at > 0 ? $at : null;
+		}
 		if (! self::enabled()) {
 			return null;
 		}
@@ -259,6 +271,10 @@ final class AutoCancel {
 
 	public static function run(): void
 	{
+		// Not a matter of the setting below: the customer was promised an answer
+		// by then, and the vehicle is free from that moment on.
+		RequestExpiry::sweep();
+
 		if (! self::enabled()) {
 			return;
 		}
@@ -299,6 +315,7 @@ final class AutoCancel {
 					),
 					self::not_parked_for_review(),
 					self::not_a_hand_entered_offline_booking(),
+					self::not_a_request(),
 				),
 			)
 		);
@@ -338,6 +355,7 @@ final class AutoCancel {
 					),
 					self::not_parked_for_review(),
 					self::not_a_hand_entered_offline_booking(),
+					self::not_a_request(),
 				),
 			)
 		);
@@ -411,6 +429,7 @@ final class AutoCancel {
 				),
 				self::not_parked_for_review(),
 				self::not_a_hand_entered_offline_booking(),
+				self::not_a_request(),
 			),
 		));
 
@@ -638,6 +657,28 @@ final class AutoCancel {
 		);
 	}
 
+	/**
+	 * A rental request (pay at pickup) is not late with a payment. The one that
+	 * was not answered in time is RequestExpiry's; an approved one is paid when
+	 * the vehicle is handed over, or later. An empty mark is no mark.
+	 *
+	 * @return array<int|string, string|array<string, string>>
+	 */
+	private static function not_a_request(): array {
+		return array(
+			'relation' => 'OR',
+			array(
+				'key'     => PayAtPickup::META,
+				'compare' => 'NOT EXISTS',
+			),
+			array(
+				'key'     => PayAtPickup::META,
+				'value'   => PayAtPickup::VALUE,
+				'compare' => '!=',
+			),
+		);
+	}
+
 	private static function not_a_hand_entered_offline_booking(): array {
 		// A booking the operator entered by hand, to be paid outside the
 		// site (cash or card at pickup, a transfer they check themselves),
@@ -769,7 +810,6 @@ final class AutoCancel {
 				return;
 			}
 
-			$new_status = Status::CANCELLED;
 			update_post_meta($bid, '_mhmrentiva_payment_status', 'cancelled');
 			update_post_meta($bid, '_mhmrentiva_auto_cancelled', current_time('timestamp'));
 			update_post_meta($bid, '_mhmrentiva_auto_cancelled_reason', $reason);
@@ -792,23 +832,7 @@ final class AutoCancel {
 				}
 			}
 
-			$vehicle_id = (int) get_post_meta($bid, '_mhmrentiva_vehicle_id', true);
-			if ($vehicle_id && class_exists('MHMRentiva\Admin\Booking\Helpers\Cache')) {
-				\MHMRentiva\Admin\Booking\Helpers\Cache::invalidateVehicle($vehicle_id);
-			}
-
-			if (class_exists(AdvancedLogger::class)) {
-				AdvancedLogger::info(
-					"Booking #$bid auto-cancelled.",
-					array(
-						'booking_id' => $bid,
-						'reason'     => $reason,
-					),
-					'system'
-				);
-			}
-
-			do_action('mhmrentiva_booking_auto_cancelled', $bid, $new_status);
+			self::announce_cancelled($bid, $reason);
 		} catch (\Throwable $e) {
 			// Routed to the plugin's own logger instead of the site's PHP error
 			// log, so the record is visible in the admin Logs screen and a
@@ -835,6 +859,32 @@ final class AutoCancel {
 		} finally {
 			\MHMRentiva\Admin\Booking\Core\PaymentView::end( $scope );
 		}
+	}
+
+	/**
+	 * A booking was cancelled automatically: its vehicle is free, and the log
+	 * and other plugins hear of it.
+	 *
+	 * @internal
+	 */
+	public static function announce_cancelled( int $bid, string $reason ): void {
+		$vehicle_id = (int) get_post_meta($bid, '_mhmrentiva_vehicle_id', true);
+		if ($vehicle_id && class_exists('MHMRentiva\Admin\Booking\Helpers\Cache')) {
+			\MHMRentiva\Admin\Booking\Helpers\Cache::invalidateVehicle($vehicle_id);
+		}
+
+		if (class_exists(AdvancedLogger::class)) {
+			AdvancedLogger::info(
+				"Booking #$bid auto-cancelled.",
+				array(
+					'booking_id' => $bid,
+					'reason'     => $reason,
+				),
+				'system'
+			);
+		}
+
+		do_action('mhmrentiva_booking_auto_cancelled', $bid, Status::CANCELLED);
 	}
 
 	/**
@@ -920,6 +970,10 @@ final class AutoCancel {
 	 * it? The one that has a paid order is parked instead.
 	 */
 	private static function is_due( int $bid ): bool {
+		if (PayAtPickup::is_marked($bid)) {
+			return RequestExpiry::is_due($bid);
+		}
+
 		$orders = array_filter(
 			array(
 				\MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id($bid),

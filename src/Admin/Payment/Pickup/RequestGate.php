@@ -22,8 +22,14 @@ use MHMRentiva\Admin\Booking\Helpers\Cache;
 use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Booking\Meta\BookingEditNotice;
+use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
+use MHMRentiva\Admin\Emails\Notifications\BookingNotifications;
 use MHMRentiva\Admin\Payment\Core\PaymentDeadline;
+use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
+use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
+use MHMRentiva\Admin\PostTypes\Maintenance\AutoCancel;
+use MHMRentiva\Helpers\NotificationHelper;
 
 /**
  * The one place that approves or reopens a marked booking, whatever screen
@@ -88,6 +94,83 @@ final class RequestGate {
 		do_action('mhmrentiva_booking_status_changed', $booking_id, $from, $to);
 
 		return true;
+	}
+
+	/**
+	 * Close a request whose time to be answered ran out, if that is still so
+	 * under the lock. The status, the payment, the trace of the automatic
+	 * cancellation and the order that is to be settled next are one write; the
+	 * customer is told once, after it. The order is the caller's.
+	 */
+	public static function lapse(int $booking_id, string $reason): bool
+	{
+		if (Locker::isTransactionOpen()) {
+			return false;
+		}
+
+		$order_id = BookingQueryHelper::resolve_wc_order_id($booking_id);
+		$scope    = PaymentView::begin($booking_id);
+		try {
+			$lapsed = BookingMutex::run(
+				$booking_id,
+				static fn(): bool => true === Locker::withBookingLock(
+					$booking_id,
+					static function () use ($booking_id, $order_id, $reason): bool {
+						if (! RequestExpiry::is_due($booking_id, true)) {
+							return false;
+						}
+						self::store(
+							$booking_id,
+							array(
+								'_mhmrentiva_status' => Status::CANCELLED,
+								'_mhmrentiva_payment_status' => 'cancelled',
+								'_mhmrentiva_auto_cancelled' => (string) current_time('timestamp'), // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- What the other automatic cancellations store.
+								'_mhmrentiva_auto_cancelled_reason' => $reason,
+							)
+							+ ( $order_id > 0 ? array( SharedUnpaidOrder::PENDING_META => SharedUnpaidOrder::mark_value($order_id) ) : array() )
+						);
+
+						return true;
+					}
+				),
+				BookingMutex::waitSeconds($booking_id)
+			);
+		} catch (\RuntimeException $e) {
+			// Busy or not written: the next run asks again.
+			$lapsed = false;
+		} finally {
+			wp_cache_delete($booking_id, 'post_meta');
+			PaymentView::end($scope);
+		}
+		if ($lapsed) {
+			RequestExpiry::closing($order_id, static fn() => self::announce_lapse($booking_id, $reason));
+		}
+
+		return $lapsed;
+	}
+
+	/** Listeners and the customer hear of it. The booking is closed whatever they do. */
+	private static function announce_lapse(int $booking_id, string $reason): void
+	{
+		$changed = static function () use ($booking_id): void {
+			do_action('mhmrentiva_booking_status_changed', $booking_id, Status::PENDING, Status::CANCELLED);
+		};
+		try {
+			if (NotificationHelper::is_auto_cancel_email_enabled()) {
+				BookingNotifications::with_customer_cancel_notice_owned($booking_id, $changed);
+				NotificationHelper::send_auto_cancel_email($booking_id);
+			} else {
+				$changed();
+			}
+			AutoCancel::announce_cancelled($booking_id, $reason);
+		} catch (\Throwable $e) {
+			AdvancedLogger::error_linked(
+				'A rental request was cancelled because it was not answered in time, but not everybody could be told.',
+				$booking_id,
+				array( 'error' => $e->getMessage() ),
+				AdvancedLogger::CATEGORY_SYSTEM
+			);
+		}
 	}
 
 	/** Why the latest change of this booking was refused in this request; '' when it was not. */

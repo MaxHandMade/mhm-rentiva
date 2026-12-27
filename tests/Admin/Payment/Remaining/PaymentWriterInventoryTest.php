@@ -81,6 +81,8 @@ final class PaymentWriterInventoryTest extends TestCase
 		'DepositManagementAjax::settle_under_lock'             => array( self::ORDER_LESS, self::ONLINE_REFUSED ),
 		// Manual booking: pending, remainder from the deposit rule.
 		'ManualBookingMetaBox::ajax_create_booking'            => array( self::START, self::ONLINE_AS_IS ),
+		// A rental request nobody answered in time: payment status `cancelled`.
+		'RequestGate::lapse'                                   => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),
 		// A rental request paid at pickup is opened again: a payment the expiry
 		// closed waits again. RequestGate::store() writes it, under the locks.
 		'RequestGate::reopened_values'                         => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),

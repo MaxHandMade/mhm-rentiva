@@ -6032,7 +6032,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		$order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id( (int) $booking_id);
-		if (! function_exists('wc_get_order')) {
+		// Requests nobody answered in time: their order is settled after all of them.
+		if (! function_exists('wc_get_order') || RequestExpiry::is_closing($order_id)) {
 			return;
 		}
 		if ($order_id <= 0) {
