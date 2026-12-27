@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Admin\Payment\Pickup;
 
+use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Helpers\CancellationHandler;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
@@ -280,5 +281,68 @@ final class PickupRefundTest extends \WP_UnitTestCase
 			wp_list_pluck(wc_get_order_notes(array( 'order_id' => $this->order_of($id)->get_id() )), 'content'),
 			static fn (string $note): bool => str_contains($note, $text)
 		);
+	}
+
+	public function test_no_refund_is_recorded_on_a_booking_that_is_not_paid(): void
+	{
+		$id = $this->hand_made('confirmed', '100');
+
+		$this->assertFalse(PickupPayment::add_refund($id, 1000, array( 'hand-1' )));
+
+		$this->assertSame(array( '', 'pending' ), $this->record($id));
+		$this->assertSame('', $this->meta($id, '_mhmrentiva_refund_txn_id'));
+	}
+
+	public function test_a_refund_deleted_and_entered_again_counts_once(): void
+	{
+		list( $id ) = $this->paid('80');
+		$this->by_hand($id, 2000);
+		$this->on_the_order($id, '30')->delete(true);
+
+		$this->on_the_order($id, '30');
+
+		$this->assertSame(array( '5000', 'partially_refunded' ), $this->record($id));
+	}
+
+	public function test_a_smaller_refund_after_a_deleted_one_counts_on_its_own(): void
+	{
+		foreach (array( array( '80' ), array( '80', '60' ) ) as $order) {
+			list( $id ) = $this->paid(...$order);
+			$this->on_the_order($id, '40')->delete(true);
+
+			$this->on_the_order($id, '20');
+
+			$this->assertSame(array( '2000', 'partially_refunded' ), $this->record($id), count($order) . ' on the order');
+		}
+	}
+
+	/** An exception here would make WooCommerce delete a refund the payment method already sent. */
+	public function test_a_refund_survives_when_it_cannot_be_read_whether_a_booking_left_the_order(): void
+	{
+		global $wpdb;
+		$mine = array();
+		foreach (array( 1, 2 ) as $lines) {
+			$ids = array();
+			foreach (range(1, $lines) as $n) {
+				$ids[] = $this->unpaid_booking('100', array( '_mhmrentiva_vehicle_id' => $this->pickup_vehicle('Card ' . $lines . $n) ));
+			}
+			$order = $this->unpaid_order(array_map(static fn (int $id): array => array( $id, '100' ), $ids));
+			$order->payment_complete('card-' . $lines);
+			$mine[] = $ids[0];
+		}
+		$break = static fn ($query) => str_contains( (string) $query, "'" . SharedUnpaidOrder::DETACHED_ORDER_META . "'") ? 'SELECT broken' : $query;
+		$quiet = $wpdb->suppress_errors(true);
+		add_filter('query', $break);
+		try {
+			$refunds = array_map(fn (int $id): \WC_Order_Refund => $this->on_the_order($id, '100'), $mine);
+		} finally {
+			remove_filter('query', $break);
+			$wpdb->suppress_errors($quiet);
+		}
+
+		foreach ($mine as $i => $id) {
+			$this->assertInstanceOf(\WC_Order_Refund::class, wc_get_order($refunds[ $i ]->get_id()));
+			$this->assertSame('refunded', $this->meta($id, '_mhmrentiva_payment_status'));
+		}
 	}
 }

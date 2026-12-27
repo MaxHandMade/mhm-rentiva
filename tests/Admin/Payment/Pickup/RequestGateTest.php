@@ -361,4 +361,28 @@ final class RequestGateTest extends \WP_Ajax_UnitTestCase
 		$GLOBALS['wpdb']->suppress_errors(true);
 		add_filter('query', static fn ($query) => str_contains( (string) $query, 'pm_deadline') ? 'SELECT nothing FROM nowhere_at_all' : $query);
 	}
+
+	/** The gate refuses "completed", so the booking would have been left waiting on somebody else's dates. */
+	public function test_a_refused_completion_does_not_move_a_request_onto_taken_dates(): void
+	{
+		$this->as_administrator();
+		list( $id ) = $this->request();
+		$before     = $this->meta($id, '_mhmrentiva_pickup_date');
+		$other      = $this->take_dates_of($id);
+		$this->put($other, array(
+			'_mhmrentiva_pickup_date'  => '2031-06-02',
+			'_mhmrentiva_dropoff_date' => '2031-06-04',
+			'_mhmrentiva_start_ts'     => (string) strtotime('2031-06-02 10:00:00 UTC'),
+			'_mhmrentiva_end_ts'       => (string) strtotime('2031-06-04 10:00:00 UTC'),
+		));
+
+		$this->admin_update($id, array(
+			'mhmrentiva_edit_pickup_date'  => '2031-06-02',
+			'mhmrentiva_edit_dropoff_date' => '2031-06-04',
+			'mhmrentiva_edit_status'       => 'completed',
+		));
+
+		$this->assertSame('pending', $this->meta($id, '_mhmrentiva_status'));
+		$this->assertSame($before, $this->meta($id, '_mhmrentiva_pickup_date'));
+	}
 }

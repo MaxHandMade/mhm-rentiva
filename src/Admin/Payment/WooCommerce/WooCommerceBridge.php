@@ -3411,7 +3411,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * revival somebody else made and announced. Nothing written at all is no
 	 * revival and no extension.
 	 *
-	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int}> $revived
+	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int, closed?: array<string, string>}> $revived
 	 * @return string '' when it holds its dates; else the customer's message.
 	 */
 	private static function claim_booking(int $booking_id, bool $remaining, array &$revived, ?\WC_Order $order = null): string
@@ -3465,11 +3465,16 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				$to       = Status::CANCELLED === $from ? Status::PENDING : $from;
 				$fresh    = self::get_payment_deadline($method);
 				$minutes  = (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($method);
+				$closed   = array();
 				if (PayAtPickup::is_marked($booking_id)) {
 					// A request waits for an answer, not for its payment method.
 					list($fresh, $minutes) = array_values(RequestExpiry::values(time(), $start_ts));
 					if (Status::CANCELLED === $from) {
-						RequestGate::store($booking_id, RequestGate::reopened_values($booking_id));
+						$reopened = RequestGate::reopened_values($booking_id);
+						foreach (array_keys($reopened) as $key) {
+							$closed[ $key ] = self::read_booking_meta($booking_id, $key);
+						}
+						RequestGate::store($booking_id, $reopened);
 					}
 				}
 				$wrote_status   = self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_status', $to, $from);
@@ -3481,7 +3486,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				}
 				self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_window_minutes', $minutes, $window);
 
-				return array( 'revived', array( $from, $deadline, $window ), array( $to, $fresh, $minutes ), array( self::META_WRITTEN === $wrote_status, self::META_WRITTEN === $wrote_deadline ) );
+				return array( 'revived', array( $from, $deadline, $window ), array( $to, $fresh, $minutes ), array( self::META_WRITTEN === $wrote_status, self::META_WRITTEN === $wrote_deadline ), $closed );
 			}
 		);
 
@@ -3508,6 +3513,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					'deadline_written' => true === ( $ours[1] ?? false ),
 					'extension'        => false,
 					'vehicle'          => $vehicle_id,
+					'closed'           => (array) ( $claimed[4] ?? array() ),
 				);
 				return '';
 		}
@@ -3524,7 +3530,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * Never a refusal: when the lock, the read or the write does not work
 	 * out, the deadline stays and a line is logged.
 	 *
-	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int}> $revived
+	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int, closed?: array<string, string>}> $revived
 	 */
 	private static function extend_transfer_deadline(int $booking_id, string $method, array &$revived): void
 	{
@@ -3609,7 +3615,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * Tell everyone about the revivals that stand. Outside the transaction, like
 	 * every hook of the booking path.
 	 *
-	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int}> $revived
+	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int, closed?: array<string, string>}> $revived
 	 */
 	private static function announce_revivals(array $revived): void
 	{
@@ -3646,7 +3652,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * pending until its fresh deadline, which holds nothing longer than any
 	 * unpaid booking does.
 	 *
-	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int}> $revived
+	 * @param list<array{id: int, status: string, deadline: string, window: string, wrote_status: string, wrote_deadline: string, wrote_window: string, status_written: bool, deadline_written: bool, extension: bool, vehicle: int, closed?: array<string, string>}> $revived
 	 */
 	private static function undo_revivals(array $revived): void
 	{
@@ -3674,6 +3680,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 						self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_deadline', $revival['deadline'], $revival['wrote_deadline']);
 						self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_window_minutes', $revival['window'] ?? '', $revival['wrote_window'] ?? '');
 					}
+					RequestGate::store($booking_id, array_map(static fn(string $value): ?string => '' === $value ? null : $value, $revival['closed'] ?? array()));
 
 					return array( 'undone' );
 				}
@@ -7318,7 +7325,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		foreach ($targets as $target_id => $share) {
 			// It was opened again without this order.
-			if (SharedUnpaidOrder::has_left($target_id, (int) $order_id)) {
+			if (self::has_left_order($target_id, (int) $order_id)) {
 				continue;
 			}
 			// Payment-history scope (PaymentView): the refund's meta writes below
@@ -7334,6 +7341,19 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			} finally {
 				PaymentView::end($scope);
 			}
+		}
+	}
+
+	/**
+	 * Not known counts as "still on it": WooCommerce deletes a refund whose hook
+	 * throws, also one the payment method has sent already.
+	 */
+	private static function has_left_order(int $booking_id, int $order_id): bool
+	{
+		try {
+			return SharedUnpaidOrder::has_left($booking_id, $order_id);
+		} catch (\RuntimeException $e) {
+			return false;
 		}
 	}
 
@@ -7371,7 +7391,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$shares = array_filter($shares);
 
 		// One that was opened again without this order has nothing to do with it.
-		$stays    = static fn(int $id): bool => ! SharedUnpaidOrder::has_left($id, $order->get_id());
+		$stays    = static fn(int $id): bool => ! self::has_left_order($id, $order->get_id());
 		$bookings = array_values(array_filter($bookings, $stays));
 		$shares   = array_filter($shares, $stays, ARRAY_FILTER_USE_KEY);
 
@@ -7384,7 +7404,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// Only a refund deleted since can have been announced already. The
 			// recorded total is not asked otherwise: up to 6.7.1 it was that of
 			// the whole order. A booking paid in two currencies has no total.
-			if (! $state->isMixedCurrency() && self::has_deleted_refund($id)) {
+			// One paid at pickup leaves a deleted refund out itself (PickupPayment).
+			if (! $state->isMixedCurrency() && ! PayAtPickup::is_marked($id) && self::has_deleted_refund($id)) {
 				$new = min($new, max(0, $state->ownRefunded() - $recorded));
 			}
 			if ($emptied && 0 === $new && ( 'refunded' === (string) get_post_meta($id, '_mhmrentiva_payment_status', true) || ( ! $state->isMixedCurrency() && $state->ownPaid() <= 0 ) )) {

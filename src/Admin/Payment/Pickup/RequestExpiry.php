@@ -159,7 +159,8 @@ final class RequestExpiry {
 				}
 			}
 			$count += count($closed);
-			if ($order_id > 0 && array() !== $closed && self::KEPT === self::settle($order_id)) {
+			// One that was busy just now is closed by the next run, and the order then goes whole.
+			if ($order_id > 0 && array() !== $closed && self::KEPT === self::settle($order_id) && ! self::will_close_whole($order_id)) {
 				foreach ($closed as $id) {
 					SharedUnpaidOrder::finish($id, $order_id);
 				}
@@ -325,7 +326,7 @@ final class RequestExpiry {
 		return BookingQueryHelper::resolve_wc_order_id($booking_id);
 	}
 
-	/** @return list<int> Waiting requests past their deadline, oldest first. */
+	/** @return list<int> Waiting requests past their deadline, oldest first. is_due() asks about their payment. */
 	private static function candidates(): array
 	{
 		$query = new \WP_Query(
@@ -346,11 +347,6 @@ final class RequestExpiry {
 					array(
 						'key'   => '_mhmrentiva_status',
 						'value' => Status::PENDING,
-					),
-					array(
-						'key'     => '_mhmrentiva_payment_status',
-						'value'   => self::AWAITING_PAYMENT,
-						'compare' => 'IN',
 					),
 					// GMT text compared as text; an empty value sorts before every date.
 					array(

@@ -19,6 +19,7 @@ use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 use MHMRentiva\Admin\Payment\Pickup\RequestLimit;
 use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
+use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\RequestFixtures;
 
 /**
@@ -325,9 +326,19 @@ final class PickupPaymentTest extends \WP_Ajax_UnitTestCase
 
 	// ------------------------------------------- a request paid too early
 
+	/** The order in this status, and nothing of the plugin has heard of it. */
+	private function order_says(int $id, string $status): void
+	{
+		$listener = array( WooCommerceBridge::class, 'handle_order_status_change' );
+		$this->assertTrue(remove_action('woocommerce_order_status_changed', $listener, 10), 'Fixture.');
+		$this->order_of($id)->update_status($status);
+		add_action('woocommerce_order_status_changed', $listener, 10, 4);
+	}
+
 	public function test_a_paid_request_waiting_for_approval_keeps_its_vehicle(): void
 	{
 		list( $id ) = $this->request();
+		$this->order_says($id, 'processing');
 		$this->assertSame(PickupPayment::RECORDED, PickupPayment::record_from_order($id));
 
 		$this->assertSame('pending', $this->meta($id, '_mhmrentiva_status'));
@@ -338,12 +349,14 @@ final class PickupPaymentTest extends \WP_Ajax_UnitTestCase
 		$this->assertSame(PickupPayment::ALREADY, PickupPayment::record_from_order($id));
 
 		$this->assertSame(array( 'ok' => false, 'message' => 'This booking is not marked as paid.' ), PickupPayment::withdraw($id, PickupPayment::VIA_HAND), 'Set the other way.');
+		$this->order_says($id, 'on-hold');
 		$this->assertTrue(PickupPayment::withdraw($id, PickupPayment::VIA_ORDER)['ok']);
 		$this->assertGreaterThan(gmdate('Y-m-d H:i:s'), $this->meta($id, '_mhmrentiva_payment_deadline'), 'It waits for an answer again.');
 
 		// Its time was up already: the dates may be somebody else's.
 		$this->let_lapse($id);
 		$passed = $this->meta($id, '_mhmrentiva_payment_deadline');
+		$this->order_says($id, 'processing');
 		$this->assertSame(PickupPayment::RECORDED, PickupPayment::record_from_order($id));
 		$this->assertSame($passed, $this->meta($id, '_mhmrentiva_payment_deadline'));
 		$this->assertTrue(PickupPayment::withdraw($id)['ok']);
@@ -521,6 +534,13 @@ final class PickupPaymentTest extends \WP_Ajax_UnitTestCase
 
 		PickupPayment::withdraw($id);
 		$this->assertStringNotContainsString('200', $spent(), 'Taken back.');
+
+		// The rental goes on, so no status change speaks of the refund.
+		$this->put($id, array( '_mhmrentiva_status' => 'in_progress' ));
+		PickupPayment::mark_by_hand($id);
+		$this->assertStringContainsString('200', $spent());
+		$this->assertTrue(PickupPayment::add_refund($id, 20000, array( 'hand-1' )));
+		$this->assertStringNotContainsString('200', $spent(), 'Given back.');
 	}
 
 	public function test_the_request_address_is_forgotten_when_paid_or_trashed(): void
@@ -547,5 +567,91 @@ final class PickupPaymentTest extends \WP_Ajax_UnitTestCase
 		$this->assertSame('confirmed', $this->meta($id, '_mhmrentiva_status'));
 		$this->assertSame('paid', $this->meta($id, '_mhmrentiva_payment_status'));
 		$this->assertFalse(metadata_exists('post', $id, PickupPayment::COLLECTED_META));
+	}
+
+	// ------------------------------------------------- two people at once
+
+	/** Run $do once, right before anybody takes this booking's lock. */
+	private function before_lock(int $id, callable $do): void
+	{
+		$name = BookingMutex::name($id, 'booking');
+		$done = false;
+		add_filter('query', static function ($query) use ($name, $do, &$done) {
+			if (! $done && str_contains( (string) $query, "GET_LOCK('" . $name . "'")) {
+				$done = true;
+				$do();
+			}
+
+			return $query;
+		});
+	}
+
+	/** Another request wrote this: what this one has cached is old. */
+	private function written_elsewhere(int $id, string $key, string $value): void
+	{
+		global $wpdb;
+		$at = array( 'post_id' => $id, 'meta_key' => $key );
+		$wpdb->delete($wpdb->postmeta, $at);
+		$wpdb->insert($wpdb->postmeta, $at + array( 'meta_value' => $value ));
+	}
+
+	public function test_the_amount_is_the_one_that_stands_when_the_lock_is_taken(): void
+	{
+		$id = $this->hand_made('confirmed', '1000');
+		$this->before_lock($id, fn () => $this->written_elsewhere($id, '_mhmrentiva_total_price', '1200'));
+
+		$this->assertTrue(PickupPayment::mark_by_hand($id)['ok']);
+
+		$this->assertSame('120000', $this->meta($id, PickupPayment::COLLECTED_META));
+	}
+
+	public function test_a_price_is_changed_under_the_lock_of_the_payment(): void
+	{
+		$id   = $this->hand_made('confirmed', '200');
+		$held = null;
+		add_filter('update_post_metadata', static function ($check, $object_id, $key) use ($id, &$held) {
+			if ($id === (int) $object_id && '_mhmrentiva_total_price' === $key) {
+				$held = BookingMutex::isHeld($id);
+			}
+
+			return $check;
+		}, 10, 3);
+		$this->reprice($id, 900);
+
+		$this->assertTrue($held);
+		$this->assertFalse(BookingMutex::isHeld($id));
+	}
+
+	public function test_a_payment_marked_a_moment_earlier_keeps_the_price_and_staff_hears_of_it(): void
+	{
+		$this->as_administrator();
+		$id = $this->hand_made('confirmed', '200');
+		$this->put($id, array( '_mhmrentiva_start_time' => '10:00', '_mhmrentiva_end_time' => '10:00' ));
+		update_post_meta( (int) $this->meta($id, '_mhmrentiva_vehicle_id'), '_mhmrentiva_price_per_day', '450');
+		get_post_meta($id);
+		$this->before_lock($id, fn () => $this->written_elsewhere($id, '_mhmrentiva_payment_status', 'paid'));
+		BookingEditNotice::take($id);
+
+		BookingMeta::recalculate_booking_costs($id, $this->meta($id, '_mhmrentiva_pickup_date'), $this->meta($id, '_mhmrentiva_dropoff_date'));
+
+		$this->assertSame(200.0, (float) $this->meta($id, '_mhmrentiva_total_price'));
+		$this->assertStringContainsString('its total was not recalculated', BookingEditNotice::peek($id));
+	}
+
+	public function test_a_price_is_not_changed_while_somebody_else_holds_the_booking(): void
+	{
+		$this->as_administrator();
+		$id = $this->hand_made('confirmed', '200');
+		$this->put($id, array( '_mhmrentiva_start_time' => '10:00', '_mhmrentiva_end_time' => '10:00' ));
+		update_post_meta( (int) $this->meta($id, '_mhmrentiva_vehicle_id'), '_mhmrentiva_price_per_day', '450');
+		$this->before_lock($id, static function (): void {
+			throw new \MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy('mhmrentiva_booking_busy');
+		});
+		BookingEditNotice::take($id);
+
+		BookingMeta::recalculate_booking_costs($id, $this->meta($id, '_mhmrentiva_pickup_date'), $this->meta($id, '_mhmrentiva_dropoff_date'));
+
+		$this->assertSame(200.0, (float) $this->meta($id, '_mhmrentiva_total_price'));
+		$this->assertStringContainsString('its total was not recalculated', BookingEditNotice::peek($id));
 	}
 }

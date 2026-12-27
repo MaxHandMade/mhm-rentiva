@@ -16,6 +16,7 @@ if (! defined('ABSPATH')) {
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Helpers\BookingMetaReader;
 use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
+use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
 use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
@@ -97,6 +98,12 @@ final class RequestOrder {
 		}
 
 		return false;
+	}
+
+	/** Does this order say that its money is here? */
+	public static function is_paid_status(\WC_Order $order): bool
+	{
+		return $order->has_status(self::PAID);
 	}
 
 	/** Is the plugin itself changing this order's status right now? */
@@ -349,7 +356,7 @@ final class RequestOrder {
 
 		try {
 			$order = SharedUnpaidOrder::stored($order_id, array(), 0);
-			if (null === $order || self::put_off($order, 'complete')) {
+			if (null === $order || ! self::names_a_request($order) || self::put_off($order, 'complete')) {
 				return false;
 			}
 
@@ -372,6 +379,10 @@ final class RequestOrder {
 				},
 				BookingMutex::waitSeconds(0)
 			);
+		} catch (BookingMutexBusy $e) {
+			self::log(0, $order_id, 'It could not be checked whether every rental on an order was completed and paid: the order was busy. If they were, complete it by hand.');
+
+			return false;
 		} catch (\Throwable $e) {
 			self::log(0, $order_id, 'Every rental on an order was completed and paid, but the order could not be completed. Complete it by hand.', $e->getMessage());
 

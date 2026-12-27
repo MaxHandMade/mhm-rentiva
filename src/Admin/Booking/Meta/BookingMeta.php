@@ -10,6 +10,8 @@ if (! defined('ABSPATH')) {
 
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Rules\RuleOverride;
+use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
+use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 use MHMRentiva\Admin\Payment\Pickup\RequestGate;
@@ -1133,6 +1135,10 @@ final class BookingMeta extends AbstractMetaBox {
 		if (self::is_transfer_booking($booking_id)) {
 			return;
 		}
+		if (PayAtPickup::is_marked($booking_id) && ! BookingMutex::isHeld($booking_id)) {
+			self::recalculate_request_costs($booking_id, $pickup_date, $dropoff_date);
+			return;
+		}
 
 		$vehicle_id   = (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true);
 		$payment_type = (string) get_post_meta($booking_id, '_mhmrentiva_payment_type', true);
@@ -1316,9 +1322,39 @@ final class BookingMeta extends AbstractMetaBox {
 		// Update old meta keys for compatibility
 		update_post_meta($booking_id, '_mhmrentiva_booking_rental_days', $days);
 		update_post_meta($booking_id, '_mhmrentiva_booking_total_price', $total_price);
-		if ($debt_changes) {
+	}
+
+	/**
+	 * The price of a rental paid at pickup, and the mark that it was paid, are
+	 * written under one lock: what is recorded as collected is what was owed.
+	 */
+	private static function recalculate_request_costs(int $booking_id, string $pickup_date, string $dropoff_date): void
+	{
+		$total = static fn(): int => \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true));
+		try {
+			$changed = BookingMutex::run(
+				$booking_id,
+				static function () use ($booking_id, $pickup_date, $dropoff_date, $total): bool {
+					wp_cache_delete($booking_id, 'post_meta');
+					$before = $total();
+					self::recalculate_booking_costs($booking_id, $pickup_date, $dropoff_date);
+
+					return $total() !== $before;
+				},
+				BookingMutex::waitSeconds($booking_id)
+			);
+		} catch (BookingMutexBusy $e) {
+			self::tell_price_kept($booking_id);
+			return;
+		}
+		if ($changed) {
 			PickupPayment::tell_new_debt($booking_id);
 		}
+	}
+
+	private static function tell_price_kept(int $booking_id): void
+	{
+		BookingEditNotice::queue($booking_id, __('The booking could not be updated, so its total was not recalculated. Check the booking price and save it again.', 'mhm-rentiva'));
 	}
 
 	/**
@@ -1335,9 +1371,9 @@ final class BookingMeta extends AbstractMetaBox {
 				return true;
 			} catch (\RuntimeException $e) {
 				$why = 'what its order line was worth could not be kept';
-				BookingEditNotice::queue($booking_id, __('The booking could not be updated, so its total was not recalculated. Check the booking price and save it again.', 'mhm-rentiva'));
 			}
 		}
+		self::tell_price_kept($booking_id);
 		\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::warning(
 			'A booking paid at pickup was not re-priced: ' . $why . '.',
 			array( 'booking_id' => $booking_id ),
@@ -1584,6 +1620,10 @@ final class BookingMeta extends AbstractMetaBox {
 
 		$old_status = Status::get($booking_id);
 		$status     = ( '' !== $new_status && Status::can_transition($old_status, $new_status) ) ? $new_status : $old_status;
+		if (Status::COMPLETED === $status && RequestGate::covers($booking_id, $old_status, $status)) {
+			// The gate will refuse that: the booking goes on waiting on these dates.
+			$status = $old_status;
+		}
 
 		if (! in_array($status, self::BLOCKING_STATUSES, true)) {
 			return 'free';

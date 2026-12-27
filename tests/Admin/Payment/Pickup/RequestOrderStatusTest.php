@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Admin\Payment\Pickup;
 
+use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
@@ -509,5 +510,81 @@ final class RequestOrderStatusTest extends WP_UnitTestCase
 		$this->assertSame('cancelled', $this->order_of($other)->get_status());
 		$this->assertSame('cancelled', $this->meta($other, '_mhmrentiva_status'));
 		$this->assertFalse(PayAtPickup::is_marked($other));
+	}
+
+	// ------------------------------------------------- the order says otherwise
+
+	public function test_a_paid_status_that_was_not_saved_records_no_payment(): void
+	{
+		$id       = $this->request()[0];
+		$order_id = $this->order_of($id)->get_id();
+		$fail     = static function ($order) use ($order_id): void {
+			if ($order_id === $order->get_id() && 'processing' === $order->get_status('edit')) {
+				throw new \Exception('not saved');
+			}
+		};
+		add_action('woocommerce_before_order_object_save', $fail);
+		$this->stored_order($order_id)->update_status('processing');
+		// WooCommerce up to 11.2.1 announces the change all the same.
+		$order = $this->stored_order($order_id);
+		do_action('woocommerce_order_status_changed', $order_id, 'on-hold', 'processing', $order);
+		remove_action('woocommerce_before_order_object_save', $fail);
+
+		$this->assertSame('on-hold', $this->stored_order($order_id)->get_status(), 'Fixture: not saved.');
+		$this->assert_booking($id, 'pending', 'pending');
+		$this->assertSame('', $this->meta($id, self::TRACE));
+	}
+
+	public function test_an_order_moved_back_while_the_task_was_waiting_is_not_paid(): void
+	{
+		$id    = $this->request()[0];
+		$order = null;
+		$this->while_the_payment_fails($id, function () use ($id, &$order): void {
+			$order = $this->move($id, 'processing');
+		});
+		$this->assertNotSame('', $this->meta($id, self::TRACE), 'Fixture: left for the task.');
+		$name = BookingMutex::name($id, 'booking');
+		$done = false;
+		add_filter('query', function ($query) use ($name, $order, &$done) {
+			if (! $done && str_contains( (string) $query, "GET_LOCK('" . $name . "'")) {
+				$done = true;
+				$this->stored_order($order->get_id())->update_status('on-hold');
+			}
+
+			return $query;
+		});
+
+		RequestOrder::catch_up();
+
+		$this->assertTrue($done, 'Fixture.');
+		$this->assert_booking($id, 'pending', 'pending');
+	}
+
+	public function test_a_payment_stays_when_the_order_still_says_paid(): void
+	{
+		$id    = $this->request()[0];
+		$order = $this->move($id, 'processing');
+
+		$this->assertFalse(PickupPayment::withdraw($id, PickupPayment::VIA_ORDER)['ok']);
+
+		$this->assert_booking($id, 'confirmed', 'paid');
+		$this->assertSame('processing', $this->stored_order($order->get_id())->get_status());
+	}
+
+	public function test_an_unmarked_order_is_not_asked_whether_its_rentals_are_done(): void
+	{
+		list( $a )  = $this->transfer($this->rental_data($this->site_vehicle), $this->rental_data($this->pickup_vehicle('Second')));
+		$order_id   = $this->order_of($a)->get_id();
+		$asked      = 0;
+		add_filter('mhmrentiva_booking_lock_wait', static function ($seconds, $booking_id) use (&$asked) {
+			$asked += 0 === $booking_id ? 1 : 0;
+
+			return $seconds;
+		}, 10, 2);
+		$this->put($a, array( '_mhmrentiva_status' => 'cancelled', SharedUnpaidOrder::PENDING_META => SharedUnpaidOrder::mark_value($order_id) ));
+
+		$this->assertSame(SharedUnpaidOrder::DETACHED, SharedUnpaidOrder::finish($a, $order_id));
+
+		$this->assertSame(0, $asked);
 	}
 }

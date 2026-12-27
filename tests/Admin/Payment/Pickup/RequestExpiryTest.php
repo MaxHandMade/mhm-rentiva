@@ -508,4 +508,55 @@ final class RequestExpiryTest extends WP_UnitTestCase
 			$this->assertSame('', $this->meta($ids[1], '_mhmrentiva_auto_cancelled'), 'The second one went with the order.');
 		}
 	}
+
+	public function test_a_request_without_a_payment_status_lapses_too(): void
+	{
+		$id = $this->request()[0];
+		$this->let_lapse($id);
+		delete_post_meta($id, '_mhmrentiva_payment_status');
+
+		$this->assertSame(1, RequestExpiry::sweep());
+
+		$this->assert_lapsed($id);
+	}
+
+	public function test_a_vehicle_that_is_busy_for_a_moment_does_not_split_the_order(): void
+	{
+		list( $a, $b ) = $this->pair();
+		$order_id      = $this->order_of($a)->get_id();
+		$this->let_lapse($a, $b);
+		$this->before_lock('booking', $b, static function (): void {
+			throw new \MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy('mhmrentiva_booking_busy');
+		});
+
+		$this->assertSame(1, RequestExpiry::sweep(), 'Fixture: the second was busy.');
+		$this->assertSame(array( $a, $b ), $this->lines($this->stored_order($order_id)));
+
+		$this->assertSame(1, RequestExpiry::sweep());
+
+		$order = $this->stored_order($order_id);
+		$this->assertSame('cancelled', $order->get_status());
+		$this->assertSame(array( $a, $b ), $this->lines($order));
+		$this->assert_lapsed($a);
+		$this->assert_lapsed($b);
+	}
+
+	/** Two lapsed requests are paid for again together, and the second has lost its dates. */
+	public function test_a_revival_that_is_taken_back_leaves_the_request_as_it_lapsed(): void
+	{
+		list( $a, $b ) = $this->pair();
+		$order         = $this->order_of($a);
+		$this->let_lapse($a, $b);
+		RequestExpiry::sweep();
+		$this->take_dates_of($b);
+		$keys   = array( '_mhmrentiva_status', '_mhmrentiva_payment_status', '_mhmrentiva_auto_cancelled', '_mhmrentiva_auto_cancelled_reason', '_mhmrentiva_payment_deadline' );
+		$read   = fn (): array => array_map(fn (string $key): string => $this->meta($a, $key), array_combine($keys, $keys));
+		$before = $read();
+		$claim  = new \ReflectionMethod(\MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge::class, 'claim_order_bookings');
+		$claim->setAccessible(true);
+
+		$this->assertNotSame('', $claim->invoke(null, $order, array( $a, $b )), 'Fixture: refused.');
+
+		$this->assertSame($before, $read());
+	}
 }

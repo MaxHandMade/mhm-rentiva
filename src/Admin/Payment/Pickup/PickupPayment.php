@@ -13,6 +13,7 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
+use MHMRentiva\Admin\Booking\Core\Hooks;
 use MHMRentiva\Admin\Booking\Core\PaymentView;
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Helpers\BookingMetaReader;
@@ -52,7 +53,11 @@ final class PickupPayment {
 	public const VIA_HAND  = 'hand';
 	public const VIA_ORDER = 'order';
 
-	private const TXN_META  = '_mhmrentiva_refund_txn_id';
+	private const TXN_META = '_mhmrentiva_refund_txn_id';
+
+	/** One row for each refund entered on the order: "refund id|minor units". */
+	public const ORDER_REFUND_META = '_mhmrentiva_order_refund_share';
+
 	private const SAVEPOINT = 'mhmrentiva_pickup_refund';
 
 	private const AWAITING_PAYMENT = array( 'pending', 'unpaid', 'pending_verification', '' );
@@ -216,6 +221,14 @@ final class PickupPayment {
 				if (! in_array(BookingMetaReader::one($booking_id, '_mhmrentiva_payment_status', true), self::AWAITING_PAYMENT, true)) {
 					return self::answer(self::ALREADY, __('This booking is not awaiting payment.', 'mhm-rentiva'));
 				}
+				if (self::VIA_ORDER === $via) {
+					// WooCommerce announces a status it could not save, and staff
+					// may have moved the order back while this waited for the lock.
+					$order = self::order_of($booking_id);
+					if (null === $order || ! RequestOrder::is_paid_status($order)) {
+						return self::answer(null === $order ? self::FAILED : self::ALREADY);
+					}
+				}
 
 				$values   = array(
 					self::COLLECTED_META => self::due_minor($booking_id),
@@ -267,6 +280,11 @@ final class PickupPayment {
 				if ('' !== BookingMetaReader::one($booking_id, RefundStatus::META_KEY, true)) {
 					return self::answer(self::ALREADY, __('A refund of this booking is being handled, so its payment mark cannot be taken back.', 'mhm-rentiva'));
 				}
+				$order = self::VIA_ORDER === $only_via ? self::order_of($booking_id) : null;
+				if (null !== $order && RequestOrder::is_paid_status($order)) {
+					// The order was to go back and could not be saved.
+					return self::answer(self::ALREADY);
+				}
 
 				RequestGate::store(
 					$booking_id,
@@ -296,18 +314,24 @@ final class PickupPayment {
 
 	/**
 	 * Money was given back, by hand or on the order: added to what is recorded
-	 * now, never above what was collected. The amount, the status and the ids
-	 * are stored together or not at all.
+	 * now, never above what was collected. A refund that was deleted from the
+	 * order since no longer counts. The amount, the status and the ids are
+	 * stored together or not at all.
 	 *
-	 * @param string[] $txn_ids Ids of this refund; one that is recorded already adds nothing.
+	 * @param string[] $txn_ids   Ids of this refund; one that is recorded already adds nothing.
+	 * @param int      $refund_id The refund on the order; 0 for one given back by hand.
 	 * @return bool Whether the booking's record holds this refund.
 	 */
-	public static function add_refund(int $booking_id, int $minor, array $txn_ids): bool
+	public static function add_refund(int $booking_id, int $minor, array $txn_ids, int $refund_id = 0): bool
 	{
 		global $wpdb;
 
-		$write = static function () use ($booking_id, $minor, $txn_ids): bool {
+		$write = static function () use ($booking_id, $minor, $txn_ids, $refund_id): bool {
 			BookingMetaReader::lockBookingRow($booking_id);
+			if (! in_array(BookingMetaReader::one($booking_id, '_mhmrentiva_payment_status', true), array( 'paid', 'partially_refunded', 'refunded' ), true)) {
+				// The mark was taken back meanwhile: nothing was collected.
+				return false;
+			}
 			$known = BookingMetaReader::rows($booking_id, self::TXN_META, true);
 			$new   = array_values(array_diff(array_map('strval', $txn_ids), $known));
 			if (array() === $new) {
@@ -315,7 +339,9 @@ final class PickupPayment {
 			}
 
 			$collected = max(0, (int) BookingMetaReader::one($booking_id, self::COLLECTED_META, true));
-			$refunded  = min($collected, max(0, (int) BookingMetaReader::one($booking_id, '_mhmrentiva_refunded_amount', true)) + max(0, $minor));
+			$deleted   = self::deleted_order_refunds($booking_id);
+			$before    = max(0, (int) BookingMetaReader::one($booking_id, '_mhmrentiva_refunded_amount', true) - array_sum($deleted));
+			$refunded  = min($collected, $before + max(0, $minor));
 			RequestGate::store(
 				$booking_id,
 				array(
@@ -323,10 +349,20 @@ final class PickupPayment {
 					'_mhmrentiva_payment_status'  => $refunded >= $collected ? 'refunded' : 'partially_refunded',
 				)
 			);
+			foreach ($deleted as $id => $amount) {
+				delete_post_meta($booking_id, self::TXN_META, (string) $id);
+				delete_post_meta($booking_id, self::ORDER_REFUND_META, $id . '|' . $amount);
+			}
 			foreach ($new as $id) {
 				add_post_meta($booking_id, self::TXN_META, $id);
 			}
-			if (array() !== array_diff($new, BookingMetaReader::rows($booking_id, self::TXN_META, true))) {
+			$share = $refund_id . '|' . max(0, $refunded - $before);
+			if ($refund_id > 0) {
+				add_post_meta($booking_id, self::ORDER_REFUND_META, $share);
+			}
+			if (array() !== array_diff($new, BookingMetaReader::rows($booking_id, self::TXN_META, true))
+				|| array() !== self::deleted_order_refunds($booking_id)
+				|| ( $refund_id > 0 && ! in_array($share, BookingMetaReader::rows($booking_id, self::ORDER_REFUND_META, true), true) )) {
 				throw new \RuntimeException('mhmrentiva_booking_write_failed');
 			}
 
@@ -359,7 +395,27 @@ final class PickupPayment {
 		} finally {
 			wp_cache_delete($booking_id, 'post_meta');
 			PaymentView::end($scope);
+			// What the customer spent changes, and the booking's status may not.
+			Hooks::invalidate_customer_figures();
 		}
+	}
+
+	/**
+	 * Refunds entered on the order and deleted from it since.
+	 *
+	 * @return array<int, int> Refund id => what was recorded for this booking.
+	 */
+	private static function deleted_order_refunds(int $booking_id): array
+	{
+		$deleted = array();
+		foreach (BookingMetaReader::rows($booking_id, self::ORDER_REFUND_META, true) as $row) {
+			list( $id, $amount ) = array_map('intval', explode('|', $row . '|0'));
+			if (function_exists('wc_get_order') && ! wc_get_order($id) instanceof \WC_Order_Refund) {
+				$deleted[ $id ] = $amount;
+			}
+		}
+
+		return $deleted;
 	}
 
 	/**
@@ -389,7 +445,7 @@ final class PickupPayment {
 			return null;
 		}
 
-		if (! self::add_refund($booking_id, $minor, array( (string) $refund_id ))) {
+		if (! self::add_refund($booking_id, $minor, array( (string) $refund_id ), $refund_id)) {
 			AdvancedLogger::error_linked(
 				'Money of a booking paid at pickup was given back on its order, but could not be recorded on the booking.',
 				$booking_id,
@@ -432,7 +488,12 @@ final class PickupPayment {
 		try {
 			$answer = BookingMutex::run(
 				$booking_id,
-				static fn() => Locker::withBookingLock($booking_id, $decide),
+				static function () use ($booking_id, $decide) {
+					// Whoever held the lock may have changed what was read before it.
+					wp_cache_delete($booking_id, 'post_meta');
+
+					return Locker::withBookingLock($booking_id, $decide);
+				},
 				BookingMutex::waitSeconds($booking_id)
 			);
 
