@@ -18832,7 +18832,7 @@ msgstr "No se ha podido actualizar la reserva, así que su total no se ha recalc
 
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:979
 msgid "Payments are collected at pickup on this site. Choose offline payment."
-msgstr "En este sitio los pagos se cobran en la recogida. Elige el pago sin conexión."
+msgstr "En este sitio los pagos se cobran en la recogida. Elige el pago fuera de línea."
 
 #. translators: 1: the booking number, 2: amount with currency.
 #: src/Admin/Payment/Pickup/PickupPayment.php:160

@@ -18834,7 +18834,7 @@ msgstr "Não foi possível atualizar a reserva, por isso o total não foi recalc
 
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:979
 msgid "Payments are collected at pickup on this site. Choose offline payment."
-msgstr "Neste site, os pagamentos são recebidos na retirada. Escolha o pagamento offline."
+msgstr "Neste site, os pagamentos são recebidos na retirada. Escolha o pagamento off-line."
 
 #. translators: 1: the booking number, 2: amount with currency.
 #: src/Admin/Payment/Pickup/PickupPayment.php:160

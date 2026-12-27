@@ -22848,7 +22848,7 @@ msgstr "Rezervasyon güncellenemedi, bu yüzden toplamı yeniden hesaplanmadı. 
 
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:979
 msgid "Payments are collected at pickup on this site. Choose offline payment."
-msgstr "Bu sitede ödemeler araç teslim alınırken tahsil edilir. Çevrimdışı ödemeyi seçin."
+msgstr "Bu sitede ödemeler araç teslim alınırken tahsil edilir. Çevrim dışı ödemeyi seçin."
 
 #. translators: 1: the booking number, 2: amount with currency.
 #: src/Admin/Payment/Pickup/PickupPayment.php:160
