@@ -11701,7 +11701,7 @@ msgstr ""
 msgid "Takes rental requests without payment. It is turned on and off in the payment settings of the plugin."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:49
+#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:76
 msgid "Rental request received. The whole amount is paid at pickup."
 msgstr ""
 

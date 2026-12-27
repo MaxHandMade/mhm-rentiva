@@ -106,6 +106,57 @@ final class PayAtPickupGatewayTest extends WP_UnitTestCase
 		$this->assertNotSame('on-hold', wc_get_order($order->get_id())->get_status());
 	}
 
+	/** Before 11.3 WooCommerce says yes although the order could not be saved. */
+	public function test_a_status_that_was_not_stored_is_a_failure_whatever_the_store_says(): void
+	{
+		$order = $this->order_of_the_cart();
+		$says  = get_class(
+			new class() extends \WC_Order {
+				public function update_status($new_status, $note = '', $manual = false)
+				{
+					$this->set_status($new_status, $note, $manual);
+
+					return true;
+				}
+			}
+		);
+		$class = static fn (): string => $says;
+		add_filter('woocommerce_order_class', $class);
+
+		$result = ( new PayAtPickupGateway() )->process_payment($order->get_id());
+		remove_filter('woocommerce_order_class', $class);
+
+		$this->assertSame('failure', $result['result']);
+		$this->assertCount(1, WC()->cart->get_cart());
+		$this->assertNotSame('on-hold', wc_get_order($order->get_id())->get_status());
+	}
+
+	/** A site may move a new request on at once, in the hook of the status. */
+	public function test_a_request_moved_on_by_the_site_is_still_sent(): void
+	{
+		$order = $this->order_of_the_cart();
+		$move  = static function ($order_id, $moved): void {
+			$moved->update_status('processing');
+		};
+		add_action('woocommerce_order_status_on-hold', $move, 10, 2);
+
+		$result = ( new PayAtPickupGateway() )->process_payment($order->get_id());
+		remove_action('woocommerce_order_status_on-hold', $move);
+
+		$this->assertSame('processing', wc_get_order($order->get_id())->get_status());
+		$this->assertSame('success', $result['result']);
+		$this->assertCount(0, WC()->cart->get_cart());
+	}
+
+	/** Sent twice, the second one finds the order already waiting. */
+	public function test_a_request_that_already_waits_is_sent(): void
+	{
+		$order = $this->order_of_the_cart();
+		$order->update_status('on-hold');
+
+		$this->assertSame('success', ( new PayAtPickupGateway() )->process_payment($order->get_id())['result']);
+	}
+
 	public function test_an_order_that_is_gone_is_a_failure(): void
 	{
 		$this->assertSame('failure', ( new PayAtPickupGateway() )->process_payment(999999)['result']);

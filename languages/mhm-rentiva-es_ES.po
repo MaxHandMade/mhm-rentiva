@@ -18800,7 +18800,7 @@ msgstr "Puedes solicitar hasta %d vehículos a la vez."
 msgid "Your request could not be sent. Please try again, or contact us."
 msgstr "No se ha podido enviar tu solicitud. Por favor, inténtalo de nuevo o contáctanos."
 
-#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:49
+#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:76
 msgid "Rental request received. The whole amount is paid at pickup."
 msgstr "Solicitud de alquiler recibida. El importe total se paga en la recogida."
 

@@ -22816,7 +22816,7 @@ msgstr "Tek talepte en çok %d araç isteyebilirsiniz."
 msgid "Your request could not be sent. Please try again, or contact us."
 msgstr "Talebiniz gönderilemedi. Lütfen yeniden deneyin veya bizimle iletişime geçin."
 
-#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:49
+#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:76
 msgid "Rental request received. The whole amount is paid at pickup."
 msgstr "Kiralama talebi alındı. Tutarın tamamı araç teslim alınırken ödenecek."
 

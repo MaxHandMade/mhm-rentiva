@@ -46,7 +46,7 @@ final class PayAtPickupGateway extends \WC_Payment_Gateway {
 	public function process_payment($order_id): array
 	{
 		$order = wc_get_order($order_id);
-		if (! $order instanceof \WC_Order || ! $order->update_status('on-hold', __('Rental request received. The whole amount is paid at pickup.', 'mhm-rentiva'))) {
+		if (! $order instanceof \WC_Order || ! self::put_on_hold($order)) {
 			wc_add_notice(__('Your request could not be sent. Please try again, or contact us.', 'mhm-rentiva'), 'error');
 
 			return array( 'result' => 'failure' );
@@ -62,5 +62,22 @@ final class PayAtPickupGateway extends \WC_Payment_Gateway {
 			'result'   => 'success',
 			'redirect' => $this->get_return_url($order),
 		);
+	}
+
+	/**
+	 * Whether the order now waits. WooCommerce catches the error of a failed
+	 * save, and before 11.3 update_status() says yes all the same: the stored
+	 * order is asked. A hook may already have moved it on; only one that stayed
+	 * where it was has failed.
+	 */
+	private static function put_on_hold(\WC_Order $order): bool
+	{
+		$before = $order->get_status();
+		if (! $order->update_status('on-hold', __('Rental request received. The whole amount is paid at pickup.', 'mhm-rentiva'))) {
+			return false;
+		}
+		$stored = wc_get_order($order->get_id());
+
+		return $stored instanceof \WC_Order && ( 'on-hold' === $before || $before !== $stored->get_status() );
 	}
 }

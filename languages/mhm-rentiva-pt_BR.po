@@ -18802,7 +18802,7 @@ msgstr "Você pode solicitar até %d veículos de uma vez."
 msgid "Your request could not be sent. Please try again, or contact us."
 msgstr "Não foi possível enviar sua solicitação. Tente novamente ou entre em contato conosco."
 
-#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:49
+#: src/Admin/Payment/Pickup/PayAtPickupGateway.php:76
 msgid "Rental request received. The whole amount is paid at pickup."
 msgstr "Solicitação de aluguel recebida. O valor total é pago na retirada."
 
