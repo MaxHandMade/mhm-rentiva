@@ -11,6 +11,7 @@ namespace MHMRentiva\Admin\Booking\Meta;
 
 use MHMRentiva\Admin\Booking\Helpers\CancellationWindow;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Remaining\RemainingFreeze;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\Remaining\RemainingSchedule;
@@ -33,6 +34,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * -- and keeps those terms there, however the new vehicle's remainder is
  * collected today. A move across sides is refused, the stored vehicle stays
  * and the rest of the Update is saved.
+ *
+ * A rental request (pay at pickup) moves among the site's own vehicles only,
+ * paid or not, and has no remainder terms.
  */
 final class BookingEditVehicleMove {
 
@@ -44,6 +48,11 @@ final class BookingEditVehicleMove {
 		$stored = (int) get_post_meta( $post_id, '_mhmrentiva_vehicle_id', true );
 		if ( $vehicle_id <= 0 || $vehicle_id === $stored || 'mhmrentiva_vehicle' !== get_post_type( $vehicle_id ) ) {
 			return false;
+		}
+		if ( PayAtPickup::is_marked( $post_id ) && RemainingPolicy::SIDE_SITE !== RemainingPolicy::owner_side( $vehicle_id ) ) {
+			self::notify( $post_id, __( 'A booking that is paid at pickup can only move to one of the site\'s own vehicles.', 'mhm-rentiva' ) );
+
+			return true;
 		}
 		if ( ! self::money_committed( $post_id ) ) {
 			return false;
@@ -91,15 +100,16 @@ final class BookingEditVehicleMove {
 	/**
 	 * After the new vehicle, dates and times are written and before the booking
 	 * is re-priced: an unpaid booking takes the remainder terms of its new
-	 * vehicle. A paid one, or one with a payment in progress, keeps its own.
+	 * vehicle. A paid one, or one with a payment in progress, keeps its own; a
+	 * rental request has none.
 	 */
 	public static function reevaluate( int $post_id, int $vehicle_id ): void {
-		if ( self::money_committed( $post_id ) ) {
+		if ( PayAtPickup::is_marked( $post_id ) || self::money_committed( $post_id ) ) {
 			return;
 		}
 
-		if ( RemainingPolicy::ONLINE === RemainingPolicy::for_vehicle( $vehicle_id ) ) {
-			RemainingFreeze::apply( $post_id, $vehicle_id );
+		if ( RemainingPolicy::ONLINE === RemainingPolicy::for_vehicle_outside_the_mode( $vehicle_id ) ) {
+			RemainingFreeze::freeze( $post_id );
 
 			// Nothing is paid yet, so the booking is set up as the manual screen
 			// books an online vehicle: in full, by payment link, with nothing

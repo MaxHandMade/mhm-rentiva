@@ -11,12 +11,14 @@ if (! defined('ABSPATH')) {
 use MHMRentiva\Admin\Core\AssetManager;
 use MHMRentiva\Admin\Core\MetaBoxes\AbstractMetaBox;
 use MHMRentiva\Admin\Booking\Helpers\BookingConflicts;
+use MHMRentiva\Admin\Booking\Helpers\BookingMetaReader;
 use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Rules\RuleOverride;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendar;
 use MHMRentiva\Admin\Booking\Pricing\PricingUnavailable;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 
 
 
@@ -808,6 +810,12 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 			wp_send_json_error(array( 'message' => esc_html__('Required fields are missing.', 'mhm-rentiva') ));
 		}
 
+		// Paid whole at pickup: nothing is asked before it.
+		$at_pickup = PayAtPickup::applies_to_vehicle($vehicle_id);
+		if ($at_pickup) {
+			$payment_type = 'full';
+		}
+
 		// Date/time parse
 		$datetime_result = Util::parse_datetimes($pickup_date, $pickup_time, $dropoff_date, $dropoff_time);
 
@@ -882,8 +890,9 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 				'addon_total'        => $addon_total,
 				'total_amount'       => $deposit_result['total_amount'], // Vehicle + additional services
 				'final_total'        => $deposit_result['total_amount'],
-				'deposit_amount'     => $deposit_result['deposit_amount'],
-				'remaining_amount'   => $deposit_result['remaining_amount'],
+				'deposit_amount'     => $at_pickup ? 0 : $deposit_result['deposit_amount'],
+				'remaining_amount'   => $at_pickup ? 0 : $deposit_result['remaining_amount'],
+				'collection'         => $at_pickup ? PayAtPickup::VALUE : '',
 				'deposit_type'       => $deposit_result['deposit_type'],
 				// What the calculator settled on: a vehicle with no deposit is 'full' even when 'deposit' was asked.
 				'payment_type'       => $deposit_result['payment_type'] ?? 'full',
@@ -959,6 +968,17 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 		// it is how an empty status shipped unnoticed.
 		if (! in_array($status, self::initial_statuses(), true)) {
 			wp_send_json_error(array( 'message' => esc_html__('Invalid booking status.', 'mhm-rentiva') ));
+		}
+
+		// The site's own vehicle, while the site takes its money at pickup: the
+		// booking is a request like the customer's, owed whole at the desk.
+		// Said before a customer account is created below.
+		$at_pickup = PayAtPickup::applies_to_vehicle($vehicle_id);
+		if ($at_pickup) {
+			if ('offline' !== $payment_method) {
+				wp_send_json_error(array( 'message' => esc_html__('Payments are collected at pickup on this site. Choose offline payment.', 'mhm-rentiva') ));
+			}
+			$payment_type = 'full';
 		}
 
 		// Customer processing
@@ -1266,6 +1286,13 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 				'_mhmrentiva_payment_status'      => 'pending', // ⭐ WooCommerce handles payment status
 			),
 		);
+		if ($at_pickup) {
+			$booking_data['meta_input'] = array(
+				PayAtPickup::META              => PayAtPickup::VALUE,
+				'_mhmrentiva_deposit_amount'   => 0,
+				'_mhmrentiva_remaining_amount' => 0,
+			) + $booking_data['meta_input'];
+		}
 		// A booking paid outside the site has no payment window: no deadline,
 		// and the sweeps leave it alone (AutoCancel).
 		if ('offline' !== $payment_method) {
@@ -1286,43 +1313,58 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 			\MHMRentiva\Admin\Booking\Helpers\Cache::invalidateVehicle($vehicle_id);
 		}
 
-		$creation_result = \MHMRentiva\Admin\Booking\Helpers\Locker::withLock(
-			$vehicle_id,
-			static function () use ($booking_data, $vehicle_id, $start_ts, $end_ts) {
-				// Authoritative conflict check, now genuinely holding the lock.
-				// Bookings only (blocked days warn, they do not refuse). A count
-				// that could not be read is not "free": nothing is inserted.
-				$overlaps = BookingConflicts::count_booking_overlaps_locked($vehicle_id, $start_ts, $end_ts);
-				if (null === $overlaps) {
-					return null;
-				}
-				if ($overlaps > 0) {
-					return false;
-				}
+		$create = static function () use ($booking_data, $vehicle_id, $start_ts, $end_ts, $at_pickup) {
+			// Authoritative conflict check, now genuinely holding the lock.
+			// Bookings only (blocked days warn, they do not refuse). A count
+			// that could not be read is not "free": nothing is inserted.
+			$overlaps = BookingConflicts::count_booking_overlaps_locked($vehicle_id, $start_ts, $end_ts);
+			if (null === $overlaps) {
+				return null;
+			}
+			if ($overlaps > 0) {
+				return false;
+			}
 
-				// $wp_error = true. WordPress documents the failure return as
-				// "the value 0 or WP_Error" -- 0 unless the error object is
-				// asked for. The previous is_wp_error()-only guard therefore
-				// caught nothing: a failed insert fell through to
-				// wp_send_json_success() and told the operator the booking was
-				// created, handing them an edit link for post 0.
-				// The values are unslashed (request input and WP_User
-				// fields); wp_insert_post() unslashes the post fields and
-				// update_post_meta() each meta_input value, so the array is
-				// slashed once (backslash class).
-				$booking_id = wp_insert_post(wp_slash($booking_data), true);
+			// $wp_error = true. WordPress documents the failure return as
+			// "the value 0 or WP_Error" -- 0 unless the error object is
+			// asked for. The previous is_wp_error()-only guard therefore
+			// caught nothing: a failed insert fell through to
+			// wp_send_json_success() and told the operator the booking was
+			// created, handing them an edit link for post 0.
+			// The values are unslashed (request input and WP_User
+			// fields); wp_insert_post() unslashes the post fields and
+			// update_post_meta() each meta_input value, so the array is
+			// slashed once (backslash class).
+			$booking_id = wp_insert_post(wp_slash($booking_data), true);
 
-				if (is_wp_error($booking_id) || (int) $booking_id <= 0) {
-					return null;
+			if (is_wp_error($booking_id) || (int) $booking_id <= 0) {
+				return null;
+			}
+
+			if ($at_pickup) {
+				// Without the mark the booking would read as paid in full, and
+				// wp_insert_post() does not say whether a meta was written.
+				if (PayAtPickup::VALUE !== BookingMetaReader::one( (int) $booking_id, PayAtPickup::META)) {
+					clean_post_cache( (int) $booking_id);
+					throw new \RuntimeException('mhmrentiva_booking_write_failed');
 				}
-
+			} else {
 				// The remainder terms the booking is made under, in the same
 				// transaction as the booking itself.
 				\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::apply( (int) $booking_id, $vehicle_id);
-
-				return (int) $booking_id;
 			}
-		);
+
+			return (int) $booking_id;
+		};
+		try {
+			$creation_result = \MHMRentiva\Admin\Booking\Helpers\Locker::withLock($vehicle_id, $create);
+		} catch (\RuntimeException $e) {
+			// The mark was not stored: the booking was rolled back.
+			if (! in_array($e->getMessage(), array( 'mhmrentiva_booking_read_failed', 'mhmrentiva_booking_write_failed' ), true)) {
+				throw $e;
+			}
+			$creation_result = null;
+		}
 
 		// The transaction has ended: the booking's remainder events, if it was
 		// kept (RemainingFreeze::apply()).

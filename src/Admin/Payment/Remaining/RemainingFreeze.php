@@ -40,6 +40,14 @@ final class RemainingFreeze {
 			return;
 		}
 
+		self::freeze($booking_id);
+	}
+
+	/**
+	 * Record the terms of a remainder collected online; the caller knows it is.
+	 */
+	public static function freeze(int $booking_id): void
+	{
 		$hours = self::live_hours();
 
 		update_post_meta($booking_id, RemainingPolicy::BOOKING_META, RemainingPolicy::ONLINE);

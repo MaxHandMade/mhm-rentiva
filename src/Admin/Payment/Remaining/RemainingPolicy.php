@@ -58,6 +58,16 @@ final class RemainingPolicy {
 	 */
 	public static function for_vehicle(int $vehicle_id): string
 	{
+		// Nothing of a pay at pickup request is collected through the site.
+		return PayAtPickup::applies_to_vehicle($vehicle_id) ? self::PICKUP : self::for_vehicle_outside_the_mode($vehicle_id);
+	}
+
+	/**
+	 * The same for a booking that is no pay at pickup request: one made before
+	 * the site turned that mode on is not reinterpreted by it.
+	 */
+	public static function for_vehicle_outside_the_mode(int $vehicle_id): string
+	{
 		$policy = self::normalize( (string) SettingsCore::get(self::OPTION, self::PICKUP));
 
 		/**
@@ -67,11 +77,6 @@ final class RemainingPolicy {
 		 * @param int    $vehicle_id Vehicle post ID.
 		 */
 		$policy = apply_filters('mhmrentiva_vehicle_remaining_policy', $policy, $vehicle_id);
-
-		// Nothing of a pay at pickup request is collected through the site.
-		if (PayAtPickup::applies_to_vehicle($vehicle_id)) {
-			return self::PICKUP;
-		}
 
 		return self::normalize(is_string($policy) ? $policy : '');
 	}

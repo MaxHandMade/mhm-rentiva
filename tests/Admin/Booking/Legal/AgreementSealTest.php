@@ -6,6 +6,7 @@ namespace MHMRentiva\Tests\Admin\Booking\Legal;
 
 use MHMRentiva\Admin\Booking\Legal\AgreementSeal;
 use MHMRentiva\Admin\Booking\Legal\LegalRecord;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use WP_UnitTestCase;
@@ -109,6 +110,18 @@ final class AgreementSealTest extends WP_UnitTestCase
 		$deposit = $this->accepted_booking();
 		update_post_meta($deposit, '_mhmrentiva_payment_type', 'deposit');
 		$this->assertSame('600.00', AgreementSeal::seal_online($deposit)['payload']['prepayment']);
+	}
+
+	public function test_the_sealed_agreement_says_everything_is_due_at_pickup(): void
+	{
+		$id = $this->accepted_booking();
+		update_post_meta($id, PayAtPickup::META, PayAtPickup::VALUE);
+		update_post_meta($id, '_mhmrentiva_payment_type', 'full');
+		update_post_meta($id, '_mhmrentiva_deposit_amount', '0');
+		update_post_meta($id, '_mhmrentiva_remaining_amount', '0');
+
+		$payload = AgreementSeal::seal_online($id)['payload'];
+		$this->assertSame(array( '2000.00', '0', '2000.00' ), array( $payload['total'], $payload['prepayment'], $payload['remaining'] ));
 	}
 
 	public function test_sealing_twice_keeps_one_row(): void
