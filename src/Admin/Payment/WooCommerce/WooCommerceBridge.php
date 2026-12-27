@@ -20,6 +20,7 @@ use MHMRentiva\Admin\Payment\Core\PaymentGatewayInterface;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\RequestCartRule;
+use MHMRentiva\Admin\Payment\Pickup\RequestCheckout;
 use MHMRentiva\Admin\Payment\Remaining\RemainingCartRule;
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
@@ -980,6 +981,23 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 	/** The Store API request placing an order, while it runs (enter_store_checkout()). */
 	private static ?\WP_REST_Request $store_checkout = null;
+
+	/**
+	 * Whether a Store API request is placing an order (POST /checkout), not
+	 * paying one that exists (POST /checkout/{id}).
+	 *
+	 * @internal Read by RequestCheckout.
+	 */
+	public static function is_placing_store_order(): bool
+	{
+		return null !== self::$store_checkout;
+	}
+
+	/** Whether this request places the order, on either checkout. */
+	private static function is_placing_order(): bool
+	{
+		return doing_action('woocommerce_checkout_order_processed') || self::is_placing_store_order();
+	}
 
 	/**
 	 * Forget everything this class remembers for one request: the cart and
@@ -2136,6 +2154,24 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// and cannot stop anything: it cancels instead.
 		$halt = doing_action('woocommerce_checkout_order_processed') || doing_action('woocommerce_store_api_checkout_order_processed');
 
+		// Asked for all lines at once, before the first of them is booked.
+		if ($halt) {
+			RequestCheckout::guard_order($order, self::is_placing_order());
+		} elseif ('' !== RequestCheckout::refusal_for_order($order, true)) {
+			// Money may have moved: the lines are booked and linked as always,
+			// and the business reads what does not fit.
+			AdvancedLogger::error_linked(
+				sprintf(
+					/* translators: %d: the WooCommerce order id. */
+					__('Order #%d does not fit its payment method: a rental request and a paid booking are mixed up. Please check the order and its bookings.', 'mhm-rentiva'),
+					(int) $order_id
+				),
+				0,
+				array( 'order_id' => (int) $order_id ),
+				AdvancedLogger::CATEGORY_PAYMENT
+			);
+		}
+
 		$items = $order->get_items();
 
 		if (empty($items)) {
@@ -2528,9 +2564,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 *
 	 * @param string $note The order note when the reason is not the booking
 	 *                     (the payment method, for one); '' for the booking refusal note.
+	 * @internal Also called by RequestCheckout::guard_order().
 	 * @throws \Exception Always.
 	 */
-	private static function halt_checkout(string $message, int $order_id = 0, string $note = ''): void
+	public static function halt_checkout(string $message, int $order_id = 0, string $note = ''): void
 	{
 		// Plain text, not HTML: JSON on the Store API, and wc_add_notice() runs
 		// wp_kses_post() when it prints on the classic checkout. get_the_title()
@@ -4102,6 +4139,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// them and someone else may hold the dates now.
 			if (array() !== self::linked_booking_ids($order)) {
 				self::create_booking_from_order($order->get_id(), null, $order);
+			} else {
+				// No booking in it, so nothing else asks: the request method
+				// pays for nothing but a request.
+				RequestCheckout::guard_order($order, self::is_placing_order());
 			}
 			return;
 		}
@@ -4215,20 +4256,31 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	public static function refuse_cash_on_delivery_on_pay($order): void
 	{
 		self::$cod_refused_pay_order = 0;
-		// The same nonce WC_Form_Handler::pay_action() checked before this action.
+		if ('cod' !== self::posted_pay_method() || ! $order instanceof \WC_Order || ! self::order_has_booking($order)) {
+			return;
+		}
+		wc_add_notice(__('Cash on delivery is not available for a booking. Please choose another payment method.', 'mhm-rentiva'), 'error');
+		self::$cod_refused_pay_order = (int) $order->get_id();
+	}
+
+	/**
+	 * The payment method the classic order-pay form posted; '' when it posted
+	 * none, null when the form's nonce does not hold.
+	 *
+	 * @internal Also read by RequestCheckout::refuse_on_pay().
+	 */
+	public static function posted_pay_method(): ?string
+	{
+		// The same nonce WC_Form_Handler::pay_action() checked before its action.
 		$nonce = isset($_REQUEST['woocommerce-pay-nonce']) ? sanitize_text_field(wp_unslash( (string) $_REQUEST['woocommerce-pay-nonce'])) : '';
 		if ('' === $nonce && isset($_REQUEST['_wpnonce'])) {
 			$nonce = sanitize_text_field(wp_unslash( (string) $_REQUEST['_wpnonce']));
 		}
 		if (! wp_verify_nonce($nonce, 'woocommerce-pay')) {
-			return;
+			return null;
 		}
-		$method = isset($_POST['payment_method']) ? sanitize_text_field(wp_unslash( (string) $_POST['payment_method'])) : '';
-		if ('cod' !== $method || ! $order instanceof \WC_Order || ! self::order_has_booking($order)) {
-			return;
-		}
-		wc_add_notice(__('Cash on delivery is not available for a booking. Please choose another payment method.', 'mhm-rentiva'), 'error');
-		self::$cod_refused_pay_order = (int) $order->get_id();
+
+		return isset($_POST['payment_method']) ? sanitize_text_field(wp_unslash( (string) $_POST['payment_method'])) : '';
 	}
 
 	/**
