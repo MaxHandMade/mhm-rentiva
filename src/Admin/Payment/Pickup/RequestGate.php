@@ -80,7 +80,7 @@ final class RequestGate {
 			$refusal = self::busy_message();
 		} catch (\RuntimeException $e) {
 			$refusal = 'mhmrentiva_booking_write_failed' === $e->getMessage()
-				? __('The booking could not be updated, so nothing was changed. Please try again in a moment.', 'mhm-rentiva')
+				? self::not_written_message()
 				: self::unknown_message();
 		} finally {
 			wp_cache_delete($booking_id, 'post_meta');
@@ -177,6 +177,16 @@ final class RequestGate {
 	public static function refusal(int $booking_id): string
 	{
 		return self::$refusals[ $booking_id ] ?? '';
+	}
+
+	/** Whether that refusal says nothing about the booking itself, so asking again may succeed. */
+	public static function refused_for_now(int $booking_id): bool
+	{
+		return in_array(
+			self::refusal($booking_id),
+			array( self::busy_message(), self::unknown_message(), self::not_written_message(), self::changed_message() ),
+			true
+		);
 	}
 
 	/** Show the refusal on the booking's edit screen. Two savers ask per Update; it is said once. */
@@ -285,7 +295,7 @@ final class RequestGate {
 		$window = WooCommerceBridge::booking_window($booking_id);
 		$status = in_array($stored, Status::allowed(), true) ? $stored : Status::PENDING;
 		if ($status !== $from || ( $vehicle_id > 0 && $window[0] !== $vehicle_id )) {
-			return __('The status of this booking changed meanwhile, so nothing was recorded. Reload the page.', 'mhm-rentiva');
+			return self::changed_message();
 		}
 
 		if (Status::PENDING_PAYMENT === $to) {
@@ -345,6 +355,16 @@ final class RequestGate {
 		self::$refusals[ $booking_id ] = $message;
 
 		return false;
+	}
+
+	private static function not_written_message(): string
+	{
+		return __('The booking could not be updated, so nothing was changed. Please try again in a moment.', 'mhm-rentiva');
+	}
+
+	private static function changed_message(): string
+	{
+		return __('The status of this booking changed meanwhile, so nothing was recorded. Reload the page.', 'mhm-rentiva');
 	}
 
 	private static function unknown_message(): string

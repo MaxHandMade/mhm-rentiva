@@ -373,6 +373,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_notified_customer_at',
 			'_mhmrentiva_notified_vendor_at',
 			'_mhmrentiva_offline_receipt_id',
+			'_mhmrentiva_order_catch_up',
 			'_mhmrentiva_order_id',
 			'_mhmrentiva_order_priced_line',
 			'_mhmrentiva_order_priced_total',

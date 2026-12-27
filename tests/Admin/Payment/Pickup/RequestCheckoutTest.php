@@ -175,6 +175,13 @@ final class RequestCheckoutTest extends WP_UnitTestCase
 		$marked = $this->rental_order(array( $this->rental_data($this->site_vehicle) ));
 		$this->place($marked);
 		$this->pay_form($marked, 'bacs');
+		$this->assertSame(array(), $this->error_notices(), 'Not payable: WooCommerce does not take the form.');
+		$this->assertSame(self::OURS, wc_get_order($marked->get_id())->get_payment_method());
+
+		// Another plugin may call it payable all the same.
+		add_filter('woocommerce_order_needs_payment', '__return_true', 99);
+		$this->pay_form($marked, 'bacs');
+		remove_filter('woocommerce_order_needs_payment', '__return_true', 99);
 		$this->assertSame(array( self::REQUEST_ONLY ), $this->error_notices());
 		$this->assertSame(self::OURS, wc_get_order($marked->get_id())->get_payment_method(), 'Not left on bank transfer.');
 		$this->assertSame('pending', wc_get_order($marked->get_id())->get_status());
@@ -385,17 +392,19 @@ final class RequestCheckoutTest extends WP_UnitTestCase
 		$this->turn_on();
 		$order = $this->guest_order($this->rental_order(array( $this->rental_data($this->site_vehicle) )));
 
-		// An order whose booking was never made is not payable at all.
-		$this->assertSame('invalid_order_update_status', $this->store_api('bacs', $order)->get_data()['code'] ?? '');
+		// This address stays open for a request that broke off; the booking step refuses.
+		foreach (array( false, true ) as $payable_by_another_plugin) {
+			if ($payable_by_another_plugin) {
+				add_filter('woocommerce_order_needs_payment', '__return_true', 99);
+			}
+			$response = $this->store_api('bacs', $order);
 
-		// Another plugin may call it payable.
-		add_filter('woocommerce_order_needs_payment', '__return_true', 99);
-		$response = $this->store_api('bacs', $order);
-
-		$data = (array) $response->get_data();
-		$this->assertSame(400, $response->get_status(), (string) wp_json_encode($data));
-		$this->assertSame('mhmrentiva_booking_refused', $data['code'] ?? '');
-		$this->assertSame(array(), $this->all_bookings());
+			$data = (array) $response->get_data();
+			$this->assertSame(400, $response->get_status(), (string) wp_json_encode($data));
+			$this->assertSame('mhmrentiva_booking_refused', $data['code'] ?? '');
+			$this->assertSame(array(), $this->all_bookings());
+			$this->assertNull(wc_get_order($order->get_id())->get_date_paid());
+		}
 	}
 
 	// ------------------------------------------------- what the mode leaves

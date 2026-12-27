@@ -408,15 +408,13 @@ final class RequestExpiryTest extends WP_UnitTestCase
 		$order         = $this->order_of($a);
 		$this->let_lapse($a, $b);
 		$this->before_lock('order', $order->get_id(), static function () use ($order): void {
-			$paid = wc_get_order($order->get_id());
-			$paid->set_date_paid(time());
-			$paid->save();
+			wc_get_order($order->get_id())->update_status('processing');
 		});
 
 		$this->assertSame(2, RequestExpiry::sweep());
 
 		$after = $this->stored_order($order->get_id());
-		$this->assertSame('on-hold', $after->get_status());
+		$this->assertSame('processing', $after->get_status());
 		$this->assertNotNull($after->get_date_paid());
 		$this->assertSame(array( $a, $b ), $this->lines($after));
 		$this->assertStringContainsString('payment date', implode("\n", $this->notes($after)));

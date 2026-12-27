@@ -107,7 +107,9 @@ final class RequestExpiry {
 			if ('' === $deadline || $deadline > gmdate('Y-m-d H:i:s')
 				|| PayAtPickup::VALUE !== BookingMetaReader::one($booking_id, PayAtPickup::META, $lock)
 				|| Status::PENDING !== BookingMetaReader::one($booking_id, '_mhmrentiva_status', $lock)
-				|| ! in_array(BookingMetaReader::one($booking_id, '_mhmrentiva_payment_status', $lock), self::AWAITING_PAYMENT, true)) {
+				|| ! in_array(BookingMetaReader::one($booking_id, '_mhmrentiva_payment_status', $lock), self::AWAITING_PAYMENT, true)
+				// Its order was paid, and that is still being written.
+				|| '' !== BookingMetaReader::one($booking_id, RequestOrder::CATCH_UP_META, $lock)) {
 				return false;
 			}
 		} catch (\RuntimeException $e) {

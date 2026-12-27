@@ -1,0 +1,440 @@
+<?php
+/**
+ * Pay at pickup: what the status of an order means for its rental requests.
+ *
+ * @package MHMRentiva
+ */
+
+declare(strict_types=1);
+
+namespace MHMRentiva\Admin\Payment\Pickup;
+
+if (! defined('ABSPATH')) {
+	exit;
+}
+
+use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Helpers\BookingMetaReader;
+use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
+use MHMRentiva\Admin\Booking\Helpers\Locker;
+use MHMRentiva\Admin\Booking\Meta\BookingMeta;
+use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
+use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
+
+/**
+ * The money of a request is taken at pickup, so its order says little about the
+ * rental: only staff moves it. A paid status is staff saying "the money is
+ * here", which also approves a request that waits. Every other status leaves
+ * the booking as it is; it only takes back a payment this order had recorded.
+ *
+ * Recording the payment and approving are two steps. A request that broke off
+ * between them, or before the next vehicle, is finished by the scheduled task
+ * from the trace every living booking carries while its order is being handled.
+ */
+final class RequestOrder {
+
+	/** On a booking until the paid status of its order was dealt with: "order|tries". */
+	public const CATCH_UP_META = '_mhmrentiva_order_catch_up';
+
+	/** Attempts of the scheduled task before staff is asked to look. */
+	private const TRIES = 5;
+
+	private const PAID = array( 'processing', 'completed' );
+	private const OPEN = array( 'on-hold', 'failed', 'pending' );
+
+	/** @var array<int, true> Orders the plugin itself is moving right now. */
+	private static array $own_moves = array();
+
+	public static function register(): void
+	{
+		add_filter('woocommerce_valid_order_statuses_for_cancel', array( self::class, 'refuse_customer_cancel' ), 1000, 2);
+		add_filter('woocommerce_cancel_unpaid_order', array( self::class, 'refuse_stock_cancel' ), 1000, 2);
+	}
+
+	/**
+	 * WooCommerce's own "Cancel" button would close an approved rental without
+	 * asking the plugin's cancellation rules.
+	 *
+	 * @param mixed $statuses
+	 * @param mixed $order
+	 * @return mixed
+	 */
+	public static function refuse_customer_cancel($statuses, $order)
+	{
+		return $order instanceof \WC_Order && self::may_hold_a_request($order) ? array() : $statuses;
+	}
+
+	/**
+	 * An order that waits for payment is not abandoned when it is paid at pickup.
+	 *
+	 * @param mixed $cancel
+	 * @param mixed $order
+	 * @return mixed
+	 */
+	public static function refuse_stock_cancel($cancel, $order)
+	{
+		return $order instanceof \WC_Order && self::may_hold_a_request($order) ? false : $cancel;
+	}
+
+	/** Does a line of this order name a request, whatever became of it? Such an order is not paid online. */
+	public static function names_a_request(\WC_Order $order): bool
+	{
+		foreach (self::bookings_of_lines($order) as $booking_id) {
+			if (PayAtPickup::is_marked($booking_id)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/** Is the plugin itself changing this order's status right now? */
+	public static function is_own_move(int $order_id): bool
+	{
+		return isset(self::$own_moves[ $order_id ]);
+	}
+
+	/**
+	 * One marked booking of an order whose status changed.
+	 *
+	 * @return bool Whether that was all; false: the mapping of every other booking applies.
+	 */
+	public static function follow(int $booking_id, \WC_Order $order, string $old, string $new): bool
+	{
+		$order_id = $order->get_id();
+		if (self::is_own_move($order_id)) {
+			return true;
+		}
+
+		try {
+			if (SharedUnpaidOrder::has_moved($booking_id, $order_id)) {
+				self::forget($booking_id, $order_id);
+
+				return true;
+			}
+			if (in_array($new, self::PAID, true)) {
+				if (self::settle_paid($booking_id, $order, true, ! in_array($old, self::PAID, true))) {
+					self::forget($booking_id, $order_id);
+				}
+
+				return true;
+			}
+		} catch (\RuntimeException $e) {
+			self::log($booking_id, $order_id, 'The status of an order could not be applied to its rental request: the booking could not be read.');
+
+			return true;
+		}
+
+		self::forget($booking_id, $order_id);
+		if (in_array($new, self::OPEN, true)) {
+			self::take_back($booking_id, $order, in_array($old, array_merge(self::PAID, array( 'cancelled' )), true));
+
+			return true;
+		}
+		if ('refunded' === $new) {
+			return ! PayAtPickup::is_collected($booking_id);
+		}
+		if ('cancelled' === $new && Status::COMPLETED === Status::get($booking_id)) {
+			$order->add_order_note(
+				sprintf(
+					/* translators: %d: the booking number. */
+					__('The order was cancelled, but booking #%d stays completed: the rental took place.', 'mhm-rentiva'),
+					$booking_id
+				)
+			);
+		}
+
+		return false;
+	}
+
+	/**
+	 * Before the bookings of a paid order are gone through: leave a trace on
+	 * each living request, so that one that is not reached is not lost.
+	 */
+	public static function expect(\WC_Order $order): void
+	{
+		$order_id = $order->get_id();
+		if (self::is_own_move($order_id)) {
+			return;
+		}
+		try {
+			$living = SharedUnpaidOrder::living_beside($order, 0);
+		} catch (\RuntimeException $e) {
+			self::log(0, $order_id, 'The rental requests of an order that was marked as paid could not be read.');
+
+			return;
+		}
+		foreach (array_intersect(self::bookings_of_lines($order), $living) as $booking_id) {
+			if (PayAtPickup::is_marked($booking_id)) {
+				self::trace($booking_id, $order_id, 0);
+			}
+		}
+	}
+
+	/**
+	 * For the scheduled task: finish the paid orders that broke off, by the
+	 * status each order has today.
+	 */
+	public static function catch_up(int $limit = 50): void
+	{
+		global $wpdb;
+
+		if (Locker::isTransactionOpen() || ! function_exists('wc_get_order')) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A to-do list that has to be read as it is now.
+		$rows = $wpdb->get_results($wpdb->prepare("SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s ORDER BY post_id LIMIT %d", self::CATCH_UP_META, max(1, $limit)));
+		foreach ( (array) $rows as $row) {
+			$booking_id = (int) $row->post_id;
+			$mark       = array_map('intval', explode('|', $row->meta_value . '|0'));
+			$tries      = $mark[1] + 1;
+			$order      = SharedUnpaidOrder::stored($mark[0], array(), $booking_id);
+			if (null === $order || ! $order->has_status(self::PAID)) {
+				self::forget($booking_id, $mark[0]);
+				continue;
+			}
+
+			// Counted before the attempt: one that ends the request counts too.
+			self::trace($booking_id, $mark[0], $tries);
+			try {
+				$done = SharedUnpaidOrder::has_moved($booking_id, $mark[0]) || self::settle_paid($booking_id, $order, false, false);
+			} catch (\RuntimeException $e) {
+				$done = false;
+			}
+			if ($done || $tries >= self::TRIES) {
+				self::forget($booking_id, $mark[0]);
+			}
+			if (! $done && $tries >= self::TRIES) {
+				self::tell(
+					$booking_id,
+					$order,
+					sprintf(
+						/* translators: %d: the booking number. */
+						__('The order was marked as paid, but after several tries this could not be recorded on booking #%d. Open the booking, approve it if needed and mark it as paid there.', 'mhm-rentiva'),
+						$booking_id
+					)
+				);
+			}
+		}
+	}
+
+	/**
+	 * An order has a payment date only while every living request on it is
+	 * paid. Otherwise the date goes, and a paid status goes back to on hold.
+	 */
+	public static function match_paid_date(int $order_id): void
+	{
+		try {
+			BookingMutex::run_named(
+				'order',
+				$order_id,
+				static function () use ($order_id): void {
+					$order = SharedUnpaidOrder::stored($order_id, array(), 0);
+					$paid  = null !== $order && $order->has_status(self::PAID);
+					if (null === $order || ( null === $order->get_date_paid() && ! $paid ) || ! self::someone_owes($order)) {
+						return;
+					}
+
+					// One save, so that no half of it can stay.
+					$order->set_date_paid(null);
+					$order->set_date_completed(null);
+					if ($paid) {
+						$order->set_status('on-hold', __('A booking on this order is waiting for its payment again.', 'mhm-rentiva'));
+					}
+					self::own_move($order_id, static fn() => $order->save());
+
+					$after = SharedUnpaidOrder::stored($order_id, array(), 0);
+					if (null === $after || null !== $after->get_date_paid() || $after->has_status(self::PAID)) {
+						throw new \RuntimeException('mhmrentiva_order_write_failed');
+					}
+				},
+				BookingMutex::waitSeconds(0)
+			);
+		} catch (\Throwable $e) {
+			self::log(0, $order_id, 'An order still says that it was paid, although a booking on it is waiting for payment. Check the status of the order.', $e->getMessage());
+		}
+	}
+
+	/** Change the order without its bookings following it: they are the reason for the change. */
+	private static function own_move(int $order_id, callable $run): void
+	{
+		$nested                       = self::is_own_move($order_id);
+		self::$own_moves[ $order_id ] = true;
+		try {
+			$run();
+		} finally {
+			if (! $nested) {
+				unset(self::$own_moves[ $order_id ]);
+			}
+		}
+	}
+
+	/**
+	 * Staff says the money is here: record it, then approve a request that waits.
+	 *
+	 * @param bool $first Said by the order itself, not by a later attempt.
+	 * @param bool $fresh The order was not paid before.
+	 * @return bool Whether this is settled, a refusal included.
+	 */
+	private static function settle_paid(int $booking_id, \WC_Order $order, bool $first, bool $fresh): bool
+	{
+		if (PickupPayment::FAILED === PickupPayment::record_from_order($booking_id)) {
+			if ($first) {
+				$note = sprintf(
+					/* translators: %d: the booking number. */
+					__('The payment could not be recorded on booking #%d, so the booking was not changed. It will be tried again automatically.', 'mhm-rentiva'),
+					$booking_id
+				);
+				$order->add_order_note($note);
+				self::log($booking_id, $order->get_id(), $note);
+			}
+
+			return false;
+		}
+
+		$status = BookingMetaReader::one($booking_id, '_mhmrentiva_status');
+		if (in_array($status, SharedUnpaidOrder::CLOSED, true)) {
+			if ($fresh) {
+				$order->add_order_note(
+					sprintf(
+						/* translators: %d: the booking number. */
+						__('The order was marked as paid, but booking #%d is closed, so nothing was recorded on it.', 'mhm-rentiva'),
+						$booking_id
+					)
+				);
+			}
+
+			return true;
+		}
+		wp_cache_delete($booking_id, 'post_meta');
+		if (Status::PENDING !== $status || 'trash' === get_post_status($booking_id) || ! PayAtPickup::is_collected($booking_id)) {
+			return true;
+		}
+
+		// Somebody may have held the vehicle for a moment: asked twice.
+		foreach (array( 1, 2 ) as $attempt) {
+			if (Status::update_status($booking_id, Status::CONFIRMED)) {
+				return true;
+			}
+			if (! RequestGate::refused_for_now($booking_id)) {
+				break;
+			}
+		}
+		if (Status::PENDING !== BookingMetaReader::one($booking_id, '_mhmrentiva_status')) {
+			return true;
+		}
+		if (RequestGate::refused_for_now($booking_id)) {
+			return false;
+		}
+
+		$note = sprintf(
+			/* translators: 1: the booking number, 2: why it was refused. */
+			__('The payment was recorded, but booking #%1$d is not approved yet: %2$s A paid booking can move only at the same price. If that is not possible, cancel it and give the money back yourself.', 'mhm-rentiva'),
+			$booking_id,
+			RequestGate::refusal($booking_id)
+		);
+		self::tell($booking_id, $order, $note);
+
+		return true;
+	}
+
+	/** The order waits again: only a payment this order had recorded goes with it. */
+	private static function take_back(int $booking_id, \WC_Order $order, bool $worth_a_note): void
+	{
+		$withdrawn = PickupPayment::withdraw($booking_id, PickupPayment::VIA_ORDER)['ok'];
+		if (! $withdrawn && ! $worth_a_note) {
+			return;
+		}
+
+		$order->add_order_note(
+			sprintf(
+				$withdrawn
+					/* translators: 1: the booking number, 2: its status. */
+					? __('The payment this order had recorded on booking #%1$d was taken back. The booking keeps its status (%2$s).', 'mhm-rentiva')
+					/* translators: 1: the booking number, 2: its status. */
+					: __('The status and the payment of booking #%1$d were not changed (%2$s).', 'mhm-rentiva'),
+				$booking_id,
+				Status::get_label(Status::get($booking_id))
+			)
+		);
+		if (! $withdrawn && 'paid' === BookingMetaReader::one($booking_id, '_mhmrentiva_payment_status')
+			&& PickupPayment::VIA_ORDER === BookingMetaReader::one($booking_id, PickupPayment::VIA_META)) {
+			self::log($booking_id, $order->get_id(), 'An order was moved back, but the payment it had recorded on its booking is still there. Take the payment mark back on the booking.');
+		}
+	}
+
+	/** Not known is not permission to close it. */
+	private static function may_hold_a_request(\WC_Order $order): bool
+	{
+		if (! self::names_a_request($order)) {
+			return false;
+		}
+		try {
+			foreach (SharedUnpaidOrder::living_beside($order, 0) as $booking_id) {
+				if (PayAtPickup::is_marked($booking_id)) {
+					return true;
+				}
+			}
+		} catch (\RuntimeException $e) {
+			return true;
+		}
+
+		return false;
+	}
+
+	/** @throws \RuntimeException When the order's bookings could not be read. */
+	private static function someone_owes(\WC_Order $order): bool
+	{
+		foreach (SharedUnpaidOrder::living_beside($order, 0) as $booking_id) {
+			wp_cache_delete($booking_id, 'post_meta');
+			if (PayAtPickup::is_marked($booking_id) && ! PayAtPickup::is_collected($booking_id)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/** @return list<int> */
+	private static function bookings_of_lines(\WC_Order $order): array
+	{
+		$ids = array();
+		foreach ($order->get_items() as $item) {
+			$ids[] = (int) $item->get_meta('_mhmrentiva_booking_id', true);
+		}
+
+		return array_values(array_unique(array_filter($ids)));
+	}
+
+	private static function trace(int $booking_id, int $order_id, int $tries): void
+	{
+		update_post_meta($booking_id, self::CATCH_UP_META, $order_id . '|' . $tries);
+	}
+
+	/** Only this order's trace: the booking may wait for another one. */
+	private static function forget(int $booking_id, int $order_id): void
+	{
+		wp_cache_delete($booking_id, 'post_meta');
+		if ( (int) get_post_meta($booking_id, self::CATCH_UP_META, true) === $order_id) {
+			delete_post_meta($booking_id, self::CATCH_UP_META);
+		}
+	}
+
+	private static function tell(int $booking_id, \WC_Order $order, string $note): void
+	{
+		$order->add_order_note($note);
+		BookingMeta::add_history_note($booking_id, $note, 'payment_update');
+		self::log($booking_id, $order->get_id(), $note);
+	}
+
+	private static function log(int $booking_id, int $order_id, string $message, string $error = ''): void
+	{
+		AdvancedLogger::error_linked(
+			$message,
+			$booking_id,
+			array( 'order_id' => $order_id ) + ( '' === $error ? array() : array( 'error' => $error ) ),
+			AdvancedLogger::CATEGORY_PAYMENT
+		);
+	}
+}

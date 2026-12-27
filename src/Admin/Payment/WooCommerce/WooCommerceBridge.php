@@ -25,6 +25,7 @@ use MHMRentiva\Admin\Payment\Pickup\RequestCheckout;
 use MHMRentiva\Admin\Payment\Pickup\RequestExpiry;
 use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 use MHMRentiva\Admin\Payment\Pickup\RequestLimit;
+use MHMRentiva\Admin\Payment\Pickup\RequestOrder;
 use MHMRentiva\Admin\Payment\Remaining\RemainingCartRule;
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
@@ -2619,7 +2620,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * An order with a booking stays payable here: whether that booking still
 	 * holds its dates is asked where the payment starts (claim_before_pay(),
 	 * create_booking_from_order() on the Store API) and where it lands
-	 * (handle_order_status_change()), under the vehicle's lock.
+	 * (handle_order_status_change()), under the vehicle's lock. One that is paid
+	 * at pickup is not paid online at all; the two exceptions stand for it too,
+	 * since a request that broke off is sent again through them.
 	 *
 	 * WC_Order::status_transition() applies the same filter to ask "was this
 	 * a payment?" once the order already sits in a paid status (an operator
@@ -2632,13 +2635,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	public static function refuse_payment_without_booking($statuses, $order)
 	{
-		if (! $order instanceof \WC_Order || ! is_array($statuses) || $order->get_meta('_mhmrentiva_booking_id', true)) {
+		if (! $order instanceof \WC_Order || ! is_array($statuses) || $order->has_status(wc_get_is_paid_statuses())) {
 			return $statuses;
 		}
-		if ($order->has_status(wc_get_is_paid_statuses())) {
-			return $statuses;
-		}
-		if (array() === self::pending_booking_snapshots($order) || \WC()->is_store_api_request() || self::classic_checkout_is_running()) {
+		$refused = RequestOrder::names_a_request($order)
+			|| ( ! $order->get_meta('_mhmrentiva_booking_id', true) && array() !== self::pending_booking_snapshots($order) );
+		if (! $refused || \WC()->is_store_api_request() || self::classic_checkout_is_running()) {
 			return $statuses;
 		}
 
@@ -4976,6 +4978,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				CancelledOrderRefundReview::forget_marks($order);
 			}
 
+			if ($order instanceof \WC_Order && in_array($new_status, array( 'processing', 'completed' ), true)) {
+				RequestOrder::expect($order);
+			}
+
 			foreach ($items as $item) {
 				$booking_id = (int) $item->get_meta('_mhmrentiva_booking_id');
 
@@ -4986,6 +4992,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 			if ('cancelled' === $new_status && array() !== $scopes && $order instanceof \WC_Order) {
 				CancelledOrderRefundReview::mark_if_settled($order);
+			}
+
+			if ($order instanceof \WC_Order && in_array($new_status, array( 'on-hold', 'failed', 'pending' ), true)
+				&& ! RequestOrder::is_own_move( (int) $order_id) && RequestOrder::names_a_request($order)) {
+				RequestOrder::match_paid_date( (int) $order_id);
 			}
 		} finally {
 			foreach ($scopes as $scope) {
@@ -5089,6 +5100,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	private static function apply_order_status_to_booking(int $booking_id, $order_id, $old_status, $new_status, $order): void
 	{
+		// Paid at pickup: the order says little about the rental.
+		if ($order instanceof \WC_Order && PayAtPickup::is_marked($booking_id)
+			&& RequestOrder::follow($booking_id, $order, (string) $old_status, (string) $new_status)) {
+			return;
+		}
+
 		// Money landed (a gateway's late callback, an operator marking the
 		// order paid): a booking that lost its dates is not revived over
 		// someone else's. Paid: confirm_paid_booking() decides and writes

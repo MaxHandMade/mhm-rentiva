@@ -140,6 +140,10 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/Pickup/PickupPayment::record_from_order'                        => array( self::LIFECYCLE, 1 ), // Same.
 		'Admin/Payment/Pickup/RequestGate::covers'                                     => array( self::LIFECYCLE, 1 ), // A change to completed is decided there.
 		'Admin/Payment/Pickup/RequestGate::decide_locked'                              => array( self::LIFECYCLE, 1 ), // Same: approval is not skipped.
+		'Admin/Payment/Pickup/RequestOrder::(file scope)'                              => array( self::ORDER, 1 ), // PAID: staff moved the order there, which says the money was taken at pickup.
+		'Admin/Payment/Pickup/RequestOrder::catch_up'                                  => array( self::ORDER, 1 ), // Same, for one that broke off.
+		'Admin/Payment/Pickup/RequestOrder::follow'                                    => array( self::ORDER, 4 ), // Same; a cancelled order leaves a completed rental as it is.
+		'Admin/Payment/Pickup/RequestOrder::match_paid_date'                           => array( self::ORDER, 2 ), // A paid order goes back to on hold while a rental on it owes; its completed date goes too.
 		'Admin/Payment/Refunds/Service::finish'                                        => array( self::LIFECYCLE, 1 ), // A refund's own status (RefundStatus::COMPLETED).
 		'Admin/Payment/Remaining/RemainingAdminNotices::(file scope)'                  => array( self::ORDER, 1 ), // HANDED_OVER: completed and owing is a debt.
 		'Admin/Payment/Remaining/RemainingAdminNotices::classify'                      => array( self::ORDER, 1 ), // HANDED_OVER: owed through online_due_minor().
@@ -153,6 +157,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/WooCommerce/SharedUnpaidOrder::(file scope)'                    => array( self::LIFECYCLE, 1 ), // OVER: an order that is over; money is its paid date.
 		'Admin/Payment/WooCommerce/SharedUnpaidOrder::waits_for_money'                 => array( self::LIFECYCLE, 1 ), // Same.
 		'Admin/Payment/WooCommerce/WooCommerceBridge::apply_order_status_to_booking'   => array( self::ORDER, 5 ), // +1: a reopened order (to completed) gets the open-review note.
+		'Admin/Payment/WooCommerce/WooCommerceBridge::handle_order_status_change'      => array( self::ORDER, 1 ), // A paid order: its rental requests get a trace before the loop.
 		'Admin/Payment/WooCommerce/WooCommerceBridge::remaining_paid_earlier'          => array( self::ORDER, 1 ),
 		'Admin/Payment/WooCommerce/WooCommerceBridge::reopen_payment'                  => array( self::LIFECYCLE, 1 ), // The order failed: an ended rental keeps its status, its debt is open again.
 		'Admin/Payment/WooCommerce/WooCommerceBridge::retry_remaining_settlement'      => array( self::ORDER, 1 ),

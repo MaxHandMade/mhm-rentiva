@@ -15,6 +15,7 @@ use MHMRentiva\Admin\Payment\Core\RefundReview;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\RequestExpiry;
+use MHMRentiva\Admin\Payment\Pickup\RequestOrder;
 use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use WP_Query;
 use Exception;
@@ -272,7 +273,9 @@ final class AutoCancel {
 	public static function run(): void
 	{
 		// Not a matter of the setting below: the customer was promised an answer
-		// by then, and the vehicle is free from that moment on.
+		// by then, and the vehicle is free from that moment on. Orders that were
+		// paid come first, so that no request is closed over its payment.
+		RequestOrder::catch_up();
 		RequestExpiry::sweep();
 
 		if (! self::enabled()) {

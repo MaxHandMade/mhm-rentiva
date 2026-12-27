@@ -12,7 +12,7 @@ use MHMRentiva\Admin\Payment\Pickup\PayAtPickupGateway;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\PickupFixtures;
-use MHMRentiva\Tests\Support\WooCommerceFixtures;
+use MHMRentiva\Tests\Support\SharedUnpaidOrderFixtures;
 use WP_UnitTestCase;
 
 /**
@@ -25,7 +25,7 @@ use WP_UnitTestCase;
 final class MarkedBookingTest extends WP_UnitTestCase
 {
 	use PickupFixtures;
-	use WooCommerceFixtures;
+	use SharedUnpaidOrderFixtures;
 
 	private int $vehicle_id;
 
@@ -40,10 +40,12 @@ final class MarkedBookingTest extends WP_UnitTestCase
 		wc_clear_notices();
 		WooCommerceBridge::reset_request_state();
 		$this->vehicle_id = $this->pickup_vehicle();
+		$this->nest_transactions();
 	}
 
 	public function tearDown(): void
 	{
+		$this->unnest_transactions();
 		PayAtPickup::release_for_tests(null);
 		WC()->cart->empty_cart();
 		wc_clear_notices();

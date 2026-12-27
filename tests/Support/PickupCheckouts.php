@@ -156,6 +156,20 @@ trait PickupCheckouts
 	 */
 	protected function classic(string $method, bool $gateway_answers = true): \WC_Order
 	{
+		// process_checkout() has announced itself by now; its listeners (the
+		// validation) are not what these tests send again.
+		global $wp_actions;
+		$announced                                  = $wp_actions['woocommerce_checkout_process'] ?? 0;
+		$wp_actions['woocommerce_checkout_process'] = $announced + 1; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		try {
+			return $this->place_classic($method, $gateway_answers);
+		} finally {
+			$wp_actions['woocommerce_checkout_process'] = $announced; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		}
+	}
+
+	private function place_classic(string $method, bool $gateway_answers): \WC_Order
+	{
 		$data = array( 'payment_method' => $method, 'createaccount' => 0, 'order_comments' => '', 'ship_to_different_address' => false, 'shipping_method' => '', 'terms' => 0 );
 		foreach ($this->address() as $key => $value) {
 			$data[ 'billing_' . $key ] = $value;
@@ -196,7 +210,18 @@ trait PickupCheckouts
 		$request->set_header('Content-Type', 'application/json');
 		$request->set_body( (string) wp_json_encode($body));
 
-		return rest_get_server()->dispatch($request);
+		// WooCommerce tells a Store API request by its address.
+		$address                = $_SERVER['REQUEST_URI'] ?? null;
+		$_SERVER['REQUEST_URI'] = '/' . rest_get_url_prefix() . $request->get_route();
+		try {
+			return rest_get_server()->dispatch($request);
+		} finally {
+			if (null === $address) {
+				unset($_SERVER['REQUEST_URI']);
+			} else {
+				$_SERVER['REQUEST_URI'] = $address;
+			}
+		}
 	}
 
 	/** Place the cart by either route; the order as it ends. */
