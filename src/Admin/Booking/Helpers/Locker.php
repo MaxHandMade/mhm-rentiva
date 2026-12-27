@@ -152,12 +152,16 @@ final class Locker {
 		return self::$open;
 	}
 
+	/** The server's error number for a savepoint that is not there. */
+	private const NO_SUCH_SAVEPOINT = 1305;
+
 	/**
 	 * Is a transaction open on the connection, whoever opened it?
 	 *
 	 * WooCommerce and other plugins open transactions without telling. With
 	 * none open a savepoint is gone as soon as it is set, so releasing it
-	 * fails; inside a transaction it stands.
+	 * fails; inside a transaction it stands. Any other failure leaves the
+	 * question open, and then the answer is yes: waiting harms nobody.
 	 *
 	 * @phpstan-impure It asks the database.
 	 */
@@ -170,8 +174,9 @@ final class Locker {
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A question about the connection, not data.
 		$suppress = $wpdb->suppress_errors( true );
-		$open     = false !== $wpdb->query( 'SAVEPOINT mhmrentiva_probe' )
-			&& false !== $wpdb->query( 'RELEASE SAVEPOINT mhmrentiva_probe' );
+		$open     = false === $wpdb->query( 'SAVEPOINT mhmrentiva_probe' )
+			|| false !== $wpdb->query( 'RELEASE SAVEPOINT mhmrentiva_probe' )
+			|| ( $wpdb->dbh instanceof \mysqli && self::NO_SUCH_SAVEPOINT !== $wpdb->dbh->errno );
 		$wpdb->suppress_errors( $suppress );
 		// phpcs:enable
 

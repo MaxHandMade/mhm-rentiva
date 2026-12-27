@@ -557,6 +557,19 @@ final class SharedUnpaidOrderTest extends WP_UnitTestCase
 		$this->assertSame(SharedUnpaidOrder::DETACHED, SharedUnpaidOrder::settle_closed($a, $order->get_id()));
 	}
 
+	/** Not known whether one is open: as if it were. */
+	public function test_a_question_that_could_not_be_asked_counts_as_an_open_transaction(): void
+	{
+		$this->assertFalse(Locker::isTransactionOpen());
+		foreach (array( 'SAVEPOINT mhmrentiva_probe', 'RELEASE SAVEPOINT mhmrentiva_probe' ) as $statement) {
+			$deaf = static fn($query) => $statement === $query ? 'NOT A STATEMENT' : $query;
+			add_filter('query', $deaf);
+			$open = Locker::isTransactionOpen();
+			remove_filter('query', $deaf);
+			$this->assertTrue($open, $statement);
+		}
+	}
+
 	/** @return array<string, array{0: string}> */
 	public static function session_settings(): array
 	{

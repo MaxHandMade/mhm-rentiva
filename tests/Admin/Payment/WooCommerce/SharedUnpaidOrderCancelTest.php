@@ -213,20 +213,69 @@ final class SharedUnpaidOrderCancelTest extends WP_UnitTestCase
 		$this->assert_order($order, 'on-hold', 1, 150000);
 	}
 
-	/** Taken off as a no-show, cancelled later: the money is asked about then. */
-	public function test_a_no_show_cancelled_later_goes_to_review(): void
+	/** @return array{0: int, 1: \WC_Order} A paid booking taken off its order as a no-show. */
+	private function paid_no_show(): array
 	{
-		list($a, , $order) = $this->two(array(), array( '_mhmrentiva_payment_status' => 'paid' ));
+		list($a, , $order) = $this->two();
 		update_post_meta($a, '_mhmrentiva_status', 'confirmed');
 		update_post_meta($a, '_mhmrentiva_payment_status', 'paid');
 		$this->assertTrue(Status::update_status($a, 'no_show', 1));
 		$this->assert_order($order, 'on-hold', 1, 150000);
 		$this->assertSame('', RefundStatus::get($a));
 
+		return array( $a, $order );
+	}
+
+	/** Taken off as a no-show, cancelled later: the money is asked about then. */
+	public function test_a_no_show_cancelled_later_goes_to_review(): void
+	{
+		list($a, $order) = $this->paid_no_show();
+
 		$this->assertTrue(Status::update_status($a, 'cancelled', 1));
 
 		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($a));
+		$this->assertFalse($this->marked($a));
 		$this->assert_order($order, 'on-hold', 1, 150000);
+	}
+
+	/** Even when the others have paid the order meanwhile. */
+	public function test_a_review_that_could_not_be_opened_after_a_no_show_is_tried_again(): void
+	{
+		list($a, $order) = $this->paid_no_show();
+		global $wpdb;
+		$row = array( 'option_name' => 'mhmrentiva_refund_lock_' . $a, 'option_value' => 'another-request:' . time(), 'autoload' => 'no' );
+		$wpdb->insert($wpdb->options, $row);
+
+		$this->assertTrue(Status::update_status($a, 'cancelled', 1));
+		$this->assertSame('', RefundStatus::get($a));
+		$this->assertTrue($this->marked($a));
+
+		$this->stored_order($order->get_id())->payment_complete();
+		SharedUnpaidOrder::finish_interrupted();
+		$this->assertTrue($this->marked($a), 'The lock is still held.');
+
+		$wpdb->delete($wpdb->options, array( 'option_name' => $row['option_name'] ));
+		SharedUnpaidOrder::finish_interrupted();
+		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($a));
+		$this->assertFalse($this->marked($a));
+	}
+
+	/** The closing was rolled back with its mark: there is no line to tell staff about. */
+	public function test_staff_is_not_told_about_a_booking_that_is_still_on(): void
+	{
+		list($a, , $order) = $this->two();
+		$this->somebody_elses = true;
+		update_post_meta($a, '_mhmrentiva_status', 'cancelled');
+		$this->assertTrue(SharedUnpaidOrder::on_booking_closed($a, $order->get_id()));
+		update_post_meta($a, '_mhmrentiva_status', 'confirmed');
+		delete_post_meta($a, SharedUnpaidOrder::PENDING_META);
+		$this->somebody_elses = false;
+		$this->hook('query', static fn($query) => str_starts_with( (string) $query, 'SELECT GET_LOCK') ? 'SELECT 0' : $query);
+
+		SharedUnpaidOrder::run_deferred();
+
+		$notes = array_filter(wc_get_order_notes(array( 'order_id' => $order->get_id() )), static fn($note): bool => str_contains($note->content, 'could not be taken off'));
+		$this->assertCount(0, $notes);
 	}
 
 	/** No mark and no detaching: nothing would ever come back to it, so staff hears now. */

@@ -131,11 +131,12 @@ final class SharedUnpaidOrder {
 			return;
 		}
 		try {
-			$marked = array() !== BookingMetaReader::rows($booking_id, self::PENDING_META);
+			$lost = array() === BookingMetaReader::rows($booking_id, self::PENDING_META)
+				&& in_array(BookingMetaReader::one($booking_id, '_mhmrentiva_status'), self::CLOSED, true);
 		} catch (\RuntimeException $e) {
-			$marked = false;
+			$lost = true;
 		}
-		if (! $marked) {
+		if ($lost) {
 			self::tell_staff($booking_id, $order_id);
 		}
 	}
@@ -149,12 +150,8 @@ final class SharedUnpaidOrder {
 		$order_id = (int) get_post_meta($booking_id, self::DETACHED_ORDER_META, true);
 		$order    = $order_id > 0 ? wc_get_order($order_id) : false;
 		if ($order instanceof \WC_Order && ! CancelledOrderRefundReview::on_order_going_on_without($booking_id, $order)) {
-			AdvancedLogger::error_linked(
-				'A cancelled booking is recorded as paid and its refund review could not be opened. Check whether a refund is due.',
-				$booking_id,
-				array( 'order_id' => $order_id ),
-				AdvancedLogger::CATEGORY_PAYMENT
-			);
+			// The scheduled task asks again.
+			self::mark($booking_id, $order_id);
 		}
 	}
 
@@ -219,8 +216,11 @@ final class SharedUnpaidOrder {
 			return true;
 		}
 		$order = self::stored($order_id, array(), $booking_id);
+		// Off the order already, what the others do with it changes nothing.
+		$asked = null !== $order
+			&& ( self::waits_for_money($order) || (string) $order_id === BookingMetaReader::one($booking_id, self::DETACHED_ORDER_META) );
 
-		return null === $order || ! self::waits_for_money($order) || CancelledOrderRefundReview::on_order_going_on_without($booking_id, $order);
+		return ! $asked || CancelledOrderRefundReview::on_order_going_on_without($booking_id, $order);
 	}
 
 	/**
