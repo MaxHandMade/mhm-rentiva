@@ -7270,6 +7270,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	private static function settle_fully_refunded_rental(int $booking_id): void
 	{
+		if (PayAtPickup::is_marked($booking_id)) {
+			PickupPayment::close_refunded_rental($booking_id);
+			return;
+		}
+
 		$current = Status::get($booking_id);
 
 		if (Status::COMPLETED === $current) {

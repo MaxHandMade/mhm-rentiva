@@ -22,6 +22,7 @@ use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
 use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
+use MHMRentiva\Admin\Emails\Notifications\BookingNotifications;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
@@ -50,6 +51,9 @@ final class PickupPayment {
 	public const ALREADY  = 'already';
 	public const FAILED   = 'failed';
 
+	/** The refund still counts: it was not deleted, or the whole order went. */
+	private const KEPT = 'kept';
+
 	public const VIA_HAND  = 'hand';
 	public const VIA_ORDER = 'order';
 
@@ -64,6 +68,22 @@ final class PickupPayment {
 
 	/** Approved, and not closed without a rental. */
 	public const PAYABLE = array( Status::CONFIRMED, Status::IN_PROGRESS, Status::COMPLETED );
+
+	/** @var array<int, true> Orders WooCommerce is deleting right now, their refunds first. */
+	private static array $orders_going = array();
+
+	/** @var array<int, true> Refunds deleted while somebody's transaction was open. */
+	private static array $deferred = array();
+
+	public static function register(): void
+	{
+		// Every deletion fires this one; woocommerce_refund_deleted is only the order screen's.
+		add_action('woocommerce_delete_order_refund', array( self::class, 'on_refund_deleted' ), 10, 1);
+		add_action('woocommerce_before_delete_order', array( self::class, 'on_order_going' ), 10, 1);
+		add_action('woocommerce_delete_order', array( self::class, 'on_order_gone' ), 10, 1);
+		// Before RequestOrder::run_deferred(): the order is asked after its bookings.
+		add_action('shutdown', array( self::class, 'run_deferred' ), 5);
+	}
 
 	/**
 	 * What the customer owes for this booking, tax and discounts included.
@@ -326,8 +346,6 @@ final class PickupPayment {
 	 */
 	public static function add_refund(int $booking_id, int $minor, array $txn_ids, int $refund_id = 0): bool
 	{
-		global $wpdb;
-
 		$write = static function () use ($booking_id, $minor, $txn_ids, $refund_id): bool {
 			BookingMetaReader::lockBookingRow($booking_id);
 			if (! in_array(BookingMetaReader::one($booking_id, '_mhmrentiva_payment_status', true), array( 'paid', 'partially_refunded', 'refunded' ), true)) {
@@ -340,14 +358,10 @@ final class PickupPayment {
 				return true;
 			}
 
-			$collected = max(0, (int) BookingMetaReader::one($booking_id, self::COLLECTED_META, true));
+			$collected = self::collected($booking_id);
 			$minor     = max(0, $minor);
 			$deleted   = self::deleted_order_refunds($booking_id);
-			$rows      = array_sum(array_column(self::refund_rows($booking_id), 1));
-			$recorded  = max(0, (int) BookingMetaReader::one($booking_id, '_mhmrentiva_refunded_amount', true));
-			// The rows are what was given back, the recorded sum stops at what
-			// was collected: they are added up anew, with what has no row.
-			$refunded = min($collected, $rows - array_sum($deleted) + max(0, $recorded - $rows) + $minor);
+			$refunded  = self::refunded_after($booking_id, $deleted, $minor);
 			RequestGate::store(
 				$booking_id,
 				array(
@@ -355,10 +369,7 @@ final class PickupPayment {
 					'_mhmrentiva_payment_status'  => $refunded >= $collected ? 'refunded' : 'partially_refunded',
 				)
 			);
-			foreach ($deleted as $id => $amount) {
-				delete_post_meta($booking_id, self::TXN_META, (string) $id);
-				delete_post_meta($booking_id, self::ORDER_REFUND_META, $id . '|' . $amount);
-			}
+			self::delete_rows($booking_id, $deleted);
 			foreach ($new as $id) {
 				add_post_meta($booking_id, self::TXN_META, $id);
 			}
@@ -375,25 +386,7 @@ final class PickupPayment {
 
 		$scope = PaymentView::begin($booking_id);
 		try {
-			if (! Locker::isTransactionOpen()) {
-				return true === Locker::withBookingLock($booking_id, $write);
-			}
-
-			// Somebody else's transaction: it is theirs to end, so only what is
-			// written here is taken back.
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Transaction control, not data; the name is a class constant.
-			if (false === $wpdb->query('SAVEPOINT ' . self::SAVEPOINT)) {
-				return false;
-			}
-			try {
-				$write();
-			} catch (\Throwable $e) {
-				$wpdb->query('ROLLBACK TO SAVEPOINT ' . self::SAVEPOINT);
-				throw $e;
-			}
-
-			return false !== $wpdb->query('RELEASE SAVEPOINT ' . self::SAVEPOINT);
-			// phpcs:enable
+			return self::write_whole($booking_id, $write);
 		} catch (\Throwable $e) {
 			return false;
 		} finally {
@@ -401,6 +394,67 @@ final class PickupPayment {
 			PaymentView::end($scope);
 			// What the customer spent changes, and the booking's status may not.
 			Hooks::invalidate_customer_figures();
+		}
+	}
+
+	/**
+	 * Write under the booking's row lock, all of it or nothing.
+	 *
+	 * @param callable(): bool $write
+	 * @throws \Throwable What the callback threw, after what it wrote was taken back.
+	 */
+	private static function write_whole(int $booking_id, callable $write): bool
+	{
+		global $wpdb;
+
+		if (! Locker::isTransactionOpen()) {
+			return true === Locker::withBookingLock($booking_id, $write);
+		}
+
+		// Somebody else's transaction: it is theirs to end, so only what is
+		// written here is taken back.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Transaction control, not data; the name is a class constant.
+		if (false === $wpdb->query('SAVEPOINT ' . self::SAVEPOINT)) {
+			return false;
+		}
+		try {
+			$written = $write();
+		} catch (\Throwable $e) {
+			$wpdb->query('ROLLBACK TO SAVEPOINT ' . self::SAVEPOINT);
+			throw $e;
+		}
+
+		return false !== $wpdb->query('RELEASE SAVEPOINT ' . self::SAVEPOINT) && $written;
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+	}
+
+	/**
+	 * What will have been given back once these refunds are gone and this much
+	 * was added. The rows are what was given back, the recorded sum stops at
+	 * what was collected: they are added up anew, with what has no row. Asked
+	 * while the rows of $gone still stand.
+	 *
+	 * @param array<int, int> $gone Refund id => its minor units.
+	 */
+	private static function refunded_after(int $booking_id, array $gone, int $added): int
+	{
+		$rows     = array_sum(array_column(self::refund_rows($booking_id), 1));
+		$recorded = max(0, (int) BookingMetaReader::one($booking_id, '_mhmrentiva_refunded_amount', true));
+
+		return min(self::collected($booking_id), $rows - array_sum($gone) + max(0, $recorded - $rows) + $added);
+	}
+
+	private static function collected(int $booking_id): int
+	{
+		return max(0, (int) BookingMetaReader::one($booking_id, self::COLLECTED_META, true));
+	}
+
+	/** @param array<int, int> $refunds Refund id => its minor units. */
+	private static function delete_rows(int $booking_id, array $refunds): void
+	{
+		foreach ($refunds as $id => $amount) {
+			delete_post_meta($booking_id, self::TXN_META, (string) $id);
+			delete_post_meta($booking_id, self::ORDER_REFUND_META, $id . '|' . $amount);
 		}
 	}
 
@@ -418,20 +472,265 @@ final class PickupPayment {
 	}
 
 	/**
-	 * Refunds entered on the order and deleted from it since.
+	 * Refunds entered on the order and deleted from it since. An order that is
+	 * gone, or going, took its refunds with it: nobody said that the money was
+	 * not given back.
 	 *
 	 * @return array<int, int> Refund id => what it had given back for this booking.
 	 */
 	private static function deleted_order_refunds(int $booking_id): array
 	{
+		$on_order = array_filter(self::refund_rows($booking_id), static fn (array $row): bool => $row[0] > 0);
+		$order    = array() === $on_order ? null : self::order_of($booking_id);
+		if (null === $order || isset(self::$orders_going[ $order->get_id() ])) {
+			return array();
+		}
+
 		$deleted = array();
-		foreach (self::refund_rows($booking_id) as list( $id, $amount )) {
-			if ($id > 0 && function_exists('wc_get_order') && ! wc_get_order($id) instanceof \WC_Order_Refund) {
+		foreach ($on_order as list( $id, $amount )) {
+			PaymentState::forgetLoadedOrders(array( $id ));
+			if (! wc_get_order($id) instanceof \WC_Order_Refund) {
 				$deleted[ $id ] = $amount;
 			}
 		}
 
 		return $deleted;
+	}
+
+	/** @param mixed $order_id */
+	public static function on_order_going($order_id): void
+	{
+		self::$orders_going[ (int) $order_id ] = true;
+	}
+
+	/** @param mixed $order_id */
+	public static function on_order_gone($order_id): void
+	{
+		unset(self::$orders_going[ (int) $order_id ]);
+	}
+
+	/**
+	 * A refund was deleted from an order, on whatever screen or route.
+	 *
+	 * @param mixed $refund_id
+	 */
+	public static function on_refund_deleted($refund_id): void
+	{
+		$refund_id = is_numeric($refund_id) ? (int) $refund_id : 0;
+		$bookings  = $refund_id > 0 ? self::bookings_with_refund($refund_id) : array();
+		if (array() !== $bookings && Locker::isTransactionOpen()) {
+			// It may still be rolled back, and then the refund stands.
+			self::$deferred[ $refund_id ] = true;
+
+			return;
+		}
+		foreach ($bookings as $booking_id) {
+			self::drop_refund($booking_id, $refund_id);
+		}
+	}
+
+	/** What was deleted inside a transaction, now that it has ended. */
+	public static function run_deferred(): void
+	{
+		if (array() === self::$deferred || Locker::isTransactionOpen()) {
+			return;
+		}
+		$waiting        = array_keys(self::$deferred);
+		self::$deferred = array();
+		array_map(array( self::class, 'on_refund_deleted' ), $waiting);
+	}
+
+	/** @return list<int> The bookings that count this refund. */
+	private static function bookings_with_refund(int $refund_id): array
+	{
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Asked once for each refund that is deleted; nothing says which booking it was for.
+		$ids = $wpdb->get_col($wpdb->prepare("SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value LIKE %s ORDER BY post_id", self::ORDER_REFUND_META, $refund_id . '|%'));
+		if ('' !== (string) $wpdb->last_error) {
+			AdvancedLogger::error_linked(
+				'A refund was deleted from an order, but the bookings it was for could not be read.',
+				0,
+				array( 'refund_id' => $refund_id ),
+				AdvancedLogger::CATEGORY_PAYMENT
+			);
+		}
+
+		return array_values(array_map('intval', (array) $ids));
+	}
+
+	/**
+	 * A refund that was deleted from the order was not given: the booking no
+	 * longer counts it. A rental that was over is completed again. One the
+	 * refund cancelled stays cancelled, its vehicle may be somebody else's by
+	 * now. The order keeps its status, as WooCommerce leaves it.
+	 *
+	 * @return bool Whether the booking's record is free of this refund.
+	 */
+	public static function drop_refund(int $booking_id, int $refund_id): bool
+	{
+		$minor    = 0;
+		$payment  = '';
+		$reopened = false;
+		$closed   = false;
+		$answer   = self::under_lock(
+			$booking_id,
+			static function () use ($booking_id, $refund_id, &$minor, &$payment, &$reopened, &$closed): array {
+				if ($refund_id <= 0 || ! in_array($refund_id, array_column(self::refund_rows($booking_id), 0), true)) {
+					return self::answer(self::ALREADY);
+				}
+				// Whoever says that it was deleted, the order is asked.
+				$gone = array_intersect_key(self::deleted_order_refunds($booking_id), array( $refund_id => true ));
+				if (array() === $gone) {
+					return self::answer(self::KEPT);
+				}
+
+				$minor    = $gone[ $refund_id ];
+				$refunded = self::refunded_after($booking_id, $gone, 0);
+				$payment  = 0 === $refunded ? 'paid' : ( $refunded < self::collected($booking_id) ? 'partially_refunded' : 'refunded' );
+				$status   = BookingMetaReader::one($booking_id, '_mhmrentiva_status', true);
+				$reopened = 'refunded' !== $payment && Status::REFUNDED === $status;
+				$closed   = 'refunded' !== $payment && Status::CANCELLED === $status
+					&& 'refunded' === BookingMetaReader::one($booking_id, '_mhmrentiva_payment_status', true);
+				RequestGate::store(
+					$booking_id,
+					array(
+						'_mhmrentiva_refunded_amount' => 0 === $refunded ? null : $refunded,
+						'_mhmrentiva_payment_status'  => $payment,
+					)
+					+ ( 0 === $refunded ? array( '_mhmrentiva_refund_reason' => null ) : array() )
+					// Status::can_transition() ends at "refunded", for every booking; only a deleted refund leads back.
+					+ ( $reopened ? array( '_mhmrentiva_status' => Status::COMPLETED ) : array() )
+				);
+				self::delete_rows($booking_id, $gone);
+				if (in_array($refund_id, array_column(self::refund_rows($booking_id), 0), true)
+					|| in_array( (string) $refund_id, BookingMetaReader::rows($booking_id, self::TXN_META, true), true)) {
+					throw new \RuntimeException('mhmrentiva_booking_write_failed');
+				}
+
+				return self::answer(self::RECORDED);
+			}
+		);
+		if (self::FAILED === $answer['outcome']) {
+			self::tell_refund_stands($booking_id, $refund_id);
+		}
+		if (self::RECORDED !== $answer['outcome']) {
+			return self::ALREADY === $answer['outcome'];
+		}
+
+		Hooks::invalidate_customer_figures();
+		$order = self::order_of($booking_id);
+		$note  = sprintf(
+			/* translators: 1: amount with currency, 2: the booking number, 3: its payment status, e.g. Paid. */
+			__('The refund of %1$s was deleted from the order, so booking #%2$d no longer counts it. Payment of the booking now: %3$s.', 'mhm-rentiva'),
+			self::money($minor, $order),
+			$booking_id,
+			PaymentView::label($payment)
+		);
+		if ($closed) {
+			$note .= ' ' . ( 'paid' === $payment
+				? sprintf(
+					/* translators: %s: a booking status, e.g. Confirmed. */
+					__('The booking stays cancelled. To open it again, set its status to "%s".', 'mhm-rentiva'),
+					Status::get_label(Status::CONFIRMED)
+				)
+				: __('The booking stays cancelled, and another refund is left on it. Create a new booking if the customer still rents the vehicle.', 'mhm-rentiva') );
+		}
+		self::note_both($booking_id, $order, $note);
+
+		if ($reopened) {
+			// The customer heard of the refund, not of the mistake.
+			BookingNotifications::without_customer_mail(
+				$booking_id,
+				static function () use ($booking_id): void {
+					do_action('mhmrentiva_booking_status_changed', $booking_id, Status::REFUNDED, Status::COMPLETED);
+				}
+			);
+		}
+
+		return true;
+	}
+
+	/** The booking still counts a refund that is gone; the next refund corrects it (add_refund()). */
+	private static function tell_refund_stands(int $booking_id, int $refund_id): void
+	{
+		$order = self::order_of($booking_id);
+		$note  = sprintf(
+			/* translators: %d: the booking number. */
+			__('A refund was deleted from the order, but booking #%d could not be updated and still counts it. Check the refunded amount and the status of the booking.', 'mhm-rentiva'),
+			$booking_id
+		);
+		AdvancedLogger::error_linked(
+			$note,
+			$booking_id,
+			array(
+				'order_id'  => null === $order ? 0 : $order->get_id(),
+				'refund_id' => $refund_id,
+			),
+			AdvancedLogger::CATEGORY_PAYMENT
+		);
+		self::note_both($booking_id, $order, $note);
+	}
+
+	/**
+	 * Everything collected is back, so the rental follows its money, as
+	 * WooCommerceBridge::settle_fully_refunded_rental() says for every booking.
+	 * The refund may have been deleted since it was recorded: that is asked
+	 * again under the lock.
+	 */
+	public static function close_refunded_rental(int $booking_id): void
+	{
+		$from  = '';
+		$to    = '';
+		$write = static function () use ($booking_id, &$from, &$to): bool {
+			BookingMetaReader::lockBookingRow($booking_id);
+			if ('refunded' !== BookingMetaReader::one($booking_id, '_mhmrentiva_payment_status', true)) {
+				return true;
+			}
+			$from = BookingMetaReader::one($booking_id, '_mhmrentiva_status', true);
+			if (Status::COMPLETED === $from) {
+				$to = Status::REFUNDED;
+			} elseif (in_array($from, array( Status::PENDING, Status::CONFIRMED ), true)) {
+				$to = Status::CANCELLED;
+			}
+			if ('' !== $to) {
+				RequestGate::store($booking_id, array( '_mhmrentiva_status' => $to ));
+			}
+
+			return true;
+		};
+		try {
+			$done = BookingMutex::run($booking_id, static fn (): bool => self::write_whole($booking_id, $write), BookingMutex::waitSeconds($booking_id));
+		} catch (\Throwable $e) {
+			$done = false;
+		} finally {
+			wp_cache_delete($booking_id, 'post_meta');
+		}
+		if (! $done) {
+			$note = sprintf(
+				/* translators: 1: the booking number, 2: its status. */
+				__('Booking #%1$d was refunded in full, but its status could not be changed and is still "%2$s". Change it by hand.', 'mhm-rentiva'),
+				$booking_id,
+				Status::get_label(Status::get($booking_id))
+			);
+			AdvancedLogger::error_linked($note, $booking_id, array(), AdvancedLogger::CATEGORY_PAYMENT);
+			self::note_both($booking_id, self::order_of($booking_id), $note);
+
+			return;
+		}
+		if ('' === $to) {
+			return;
+		}
+
+		$changed = static function () use ($booking_id, $from, $to): void {
+			do_action('mhmrentiva_booking_status_changed', $booking_id, $from, $to);
+		};
+		if (Status::CANCELLED === $to) {
+			// The refund mail is the customer's notice.
+			BookingNotifications::with_customer_cancel_notice_owned($booking_id, $changed);
+		} else {
+			$changed();
+		}
 	}
 
 	/**
@@ -546,9 +845,11 @@ final class PickupPayment {
 		do_action('mhmrentiva_pickup_payment_changed', $booking_id, $collected, $via);
 	}
 
-	private static function note_both(int $booking_id, \WC_Order $order, string $note): void
+	private static function note_both(int $booking_id, ?\WC_Order $order, string $note): void
 	{
-		$order->add_order_note($note);
+		if (null !== $order) {
+			$order->add_order_note($note);
+		}
 		BookingMeta::add_history_note($booking_id, $note, 'payment_update');
 	}
 

@@ -88,6 +88,8 @@ final class PaymentWriterInventoryTest extends TestCase
 		// the money received, the mark taken back. Each is under the booking lock.
 		'PickupPayment::add_refund'                            => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),
 		'PickupPayment::collect'                               => array( self::AT_PICKUP, self::ONLINE_AS_IS ),
+		// A refund deleted on the order: what it had taken off counts again.
+		'PickupPayment::drop_refund'                           => array( self::AT_PICKUP, self::ONLINE_AS_IS ),
 		'PickupPayment::withdraw'                              => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),
 		// A rental request nobody answered in time: payment status `cancelled`.
 		'RequestGate::lapse'                                   => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),

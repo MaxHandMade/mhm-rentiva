@@ -44,44 +44,9 @@ final class PickupRefundTest extends \WP_UnitTestCase
 		parent::tearDown();
 	}
 
-	/**
-	 * Marked bookings on one unpaid order, each paid at pickup.
-	 *
-	 * @param string ...$charged What each line charged; every booking says 100 before its coupon.
-	 * @return list<int>
-	 */
-	private function paid(string ...$charged): array
-	{
-		$ids = array();
-		foreach ($charged as $amount) {
-			$ids[] = $this->hand_made('confirmed', '100');
-		}
-		$this->pickup_order(array_map(static fn (int $id, string $amount): array => array( $id, $amount ), $ids, $charged));
-		foreach ($ids as $id) {
-			$this->assertTrue(PickupPayment::mark_by_hand($id)['ok']);
-		}
-
-		return $ids;
-	}
-
 	private function by_hand(int $id, int $minor): array
 	{
 		return (array) Service::process($id, $minor, 'Returned early', get_current_user_id());
-	}
-
-	private function on_the_order(int $id, string $amount): \WC_Order_Refund
-	{
-		$order = $this->order_of($id);
-		$lines = array();
-		foreach ($order->get_items() as $item) {
-			if ($id === (int) $item->get_meta('_mhmrentiva_booking_id')) {
-				$lines[ $item->get_id() ] = array( 'qty' => 0, 'refund_total' => $amount, 'refund_tax' => array() );
-			}
-		}
-		$refund = wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => $amount, 'line_items' => $lines ));
-		$this->assertInstanceOf(\WC_Order_Refund::class, $refund, is_wp_error($refund) ? $refund->get_error_message() : '');
-
-		return $refund;
 	}
 
 	/** @return array{0: string, 1: string} refunded so far, payment status. */
@@ -272,15 +237,6 @@ final class PickupRefundTest extends \WP_UnitTestCase
 
 		$this->assertSame($ends[1], $ends[0]);
 		$this->assertSame('cancelled', $ends[0][1]);
-	}
-
-	/** @return array<int, string> Notes of its order holding this text. */
-	private function notes_about(int $id, string $text): array
-	{
-		return array_filter(
-			wp_list_pluck(wc_get_order_notes(array( 'order_id' => $this->order_of($id)->get_id() )), 'content'),
-			static fn (string $note): bool => str_contains($note, $text)
-		);
 	}
 
 	public function test_no_refund_is_recorded_on_a_booking_that_is_not_paid(): void
