@@ -13,9 +13,10 @@ use WP_Query;
 use WP_UnitTestCase;
 
 /**
- * The rental clause's two NOT EXISTS / NOT IN branches join postmeta on post_id
- * alone, so with the active-vehicle clause beside it the rows multiply by every
- * meta row a vehicle has. Answering the clause first must select the same vehicles.
+ * The rental and the active-vehicle clause join postmeta on post_id alone in
+ * several branches, so the rows multiply by every meta row a vehicle has: 0.8 s and
+ * 4 s for 300 vehicles, each clause on its own. Answering both first must select the
+ * same vehicles.
  */
 final class VehicleQueryShapeTest extends WP_UnitTestCase
 {
@@ -44,6 +45,23 @@ final class VehicleQueryShapeTest extends WP_UnitTestCase
 			),
 			'old_transfer'   => array( MetaKeys::VEHICLE_SERVICE_TYPE_LEGACY => 'transfer' ),
 			'odd_value'      => array( MetaKeys::VEHICLE_SERVICE_TYPE => 'something' ),
+			'blank_status'   => array( MetaKeys::VEHICLE_STATUS => '' ),
+			'blank_listing'  => array( MetaKeys::VEHICLE_LIFECYCLE_STATUS => '' ),
+			'capital_active' => array( MetaKeys::VEHICLE_LIFECYCLE_STATUS => 'Active' ),
+			'listing_wins'   => array(
+				MetaKeys::VEHICLE_LIFECYCLE_STATUS => 'active',
+				MetaKeys::VEHICLE_STATUS           => 'maintenance',
+			),
+			'listing_stops'  => array(
+				MetaKeys::VEHICLE_LIFECYCLE_STATUS => 'expired',
+				MetaKeys::VEHICLE_STATUS           => 'active',
+			),
+			'current_wins'   => array(
+				MetaKeys::VEHICLE_SERVICE_TYPE        => 'rental',
+				MetaKeys::VEHICLE_SERVICE_TYPE_LEGACY => 'transfer',
+			),
+			'capital_transfer' => array( MetaKeys::VEHICLE_SERVICE_TYPE => 'Transfer' ),
+			'old_both'       => array( MetaKeys::VEHICLE_SERVICE_TYPE_LEGACY => 'both' ),
 		);
 
 		$day = 1;
@@ -123,6 +141,58 @@ final class VehicleQueryShapeTest extends WP_UnitTestCase
 		$this->assert_same_answer($titled, 'Title order.');
 	}
 
+	public function test_the_transfer_clause_selects_the_same_vehicles(): void
+	{
+		$args = VehicleDataHelper::restrict_query_to_service(
+			array(
+				'post_type'      => 'mhmrentiva_vehicle',
+				'post_status'    => 'publish',
+				'posts_per_page' => 50,
+				'fields'         => 'ids',
+				'meta_query'     => array( MetaQueryHelper::get_active_vehicle_meta_query() ),
+			),
+			'transfer'
+		);
+		$this->assert_same_answer($args, 'Transfer.');
+		$this->assertContains($this->vehicles['old_transfer'], ( new WP_Query(VehicleDataHelper::prefilter_service_clause($args)) )->posts);
+	}
+
+	public function test_the_active_clause_is_answered_without_a_service_clause(): void
+	{
+		$args = array(
+			'post_type'      => 'mhmrentiva_vehicle',
+			'post_status'    => 'publish',
+			'posts_per_page' => 50,
+			'fields'         => 'ids',
+			'meta_query'     => array( MetaQueryHelper::get_active_vehicle_meta_query() ),
+		);
+		$this->assert_same_answer($args, 'Active only.');
+		$this->assertSame(array(), VehicleDataHelper::prefilter_service_clause($args)['meta_query']);
+	}
+
+	public function test_the_active_clause_as_the_whole_meta_query_is_answered(): void
+	{
+		$args = array(
+			'post_type'      => 'mhmrentiva_vehicle',
+			'post_status'    => 'publish',
+			'posts_per_page' => 50,
+			'fields'         => 'ids',
+			'meta_query'     => MetaQueryHelper::get_active_vehicle_meta_query(),
+		);
+		$this->assert_same_answer(VehicleDataHelper::restrict_query_to_service($args, 'rental'), 'Wrapped by the service clause (the calendar).');
+	}
+
+	public function test_a_changed_service_clause_is_answered_as_written(): void
+	{
+		$args = $this->base_args();
+		$args['meta_query']['mhmrentiva_service_type'] = array(
+			'key'   => MetaKeys::VEHICLE_SERVICE_TYPE,
+			'value' => 'both',
+		);
+		$this->assert_same_answer($args, 'A filter rewrote the clause.');
+		$this->assertSame(array( $this->vehicles['both'] ), ( new WP_Query(VehicleDataHelper::prefilter_service_clause($args)) )->posts);
+	}
+
 	public function test_an_exclusion_still_excludes(): void
 	{
 		$args                 = $this->base_args();
@@ -162,15 +232,14 @@ final class VehicleQueryShapeTest extends WP_UnitTestCase
 		$this->assert_same_answer($guard, 'The minimum rental guard.');
 	}
 
-	public function test_the_clause_is_gone_and_other_clauses_stay(): void
+	public function test_the_clauses_are_gone_and_other_clauses_stay(): void
 	{
 		$args = $this->base_args();
 		$this->assertArrayHasKey('mhmrentiva_service_type', $args['meta_query']);
 
 		$filtered = VehicleDataHelper::prefilter_service_clause($args);
 		$this->assertArrayNotHasKey('mhmrentiva_service_type', $filtered['meta_query']);
-		$this->assertSame($args['meta_query'][0], $filtered['meta_query'][0]);
-		$this->assertSame($args['meta_query'][1], $filtered['meta_query'][1]);
+		$this->assertSame(array( MetaQueryHelper::get_featured_meta_query('1') ), array_values($filtered['meta_query']));
 	}
 
 	public function test_a_query_without_the_clause_or_with_an_or_top_is_left_alone(): void
@@ -199,7 +268,8 @@ final class VehicleQueryShapeTest extends WP_UnitTestCase
 
 		$this->assertNotEmpty($sql);
 		foreach ($sql as $one) {
-			$this->assertLessThanOrEqual(7, substr_count($one, 'JOIN'), 'No query joins both clauses at once: ' . $one);
+			// The featured clause's own; the rental and active clauses take none here and one each on their own.
+			$this->assertLessThanOrEqual(1, substr_count($one, 'JOIN'), 'A clause joins postmeta more than once: ' . $one);
 		}
 	}
 

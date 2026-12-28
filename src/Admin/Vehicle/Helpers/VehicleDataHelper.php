@@ -360,17 +360,20 @@ class VehicleDataHelper {
 	}
 
 	/**
-	 * Answers the service clause first and hands the query its IDs.
+	 * Answers the service clause and the active-vehicle clause first and hands the
+	 * query its IDs.
 	 *
-	 * The rental clause's NOT IN, != and NOT EXISTS branches join postmeta on post_id
-	 * alone, so beside the active-vehicle clause the rows multiply by every meta row a
-	 * vehicle has: seconds on a five-car fleet. Each clause alone is milliseconds.
+	 * Both clauses join postmeta on post_id alone in several branches, so the rows
+	 * multiply by every meta row a vehicle has: with 300 vehicles of 22 rows the
+	 * rental clause took 4 s and the active clause 0.8 s. Here each clause asks one
+	 * single-join query for the vehicles it may refuse, and PHP decides those.
 	 * Call it last, on the args the query will run with (after
-	 * `mhmrentiva_vehicle_query_args`), so extensions still see the clause.
+	 * `mhmrentiva_vehicle_query_args`), so extensions still see both clauses.
 	 *
 	 * WP_Query ignores post__not_in beside post__in, so a query that only had an
 	 * exclusion gets it applied here; one that had both keeps ignoring it, as before.
-	 * A top-level OR means the clause does not narrow the query: it stays.
+	 * A top-level OR means the clauses do not narrow the query: they stay. So does a
+	 * clause an extension changed.
 	 *
 	 * @param array<string, mixed> $args WP_Query arguments.
 	 * @return array<string, mixed>
@@ -378,42 +381,161 @@ class VehicleDataHelper {
 	public static function prefilter_service_clause(array $args): array
 	{
 		$meta_query = $args['meta_query'] ?? null;
-		if (! is_array($meta_query) || ! isset($meta_query['mhmrentiva_service_type'])) {
-			return $args;
-		}
-		if ('OR' === strtoupper( (string) ( $meta_query['relation'] ?? 'AND' ))) {
+		if (! is_array($meta_query) || 'OR' === strtoupper( (string) ( $meta_query['relation'] ?? 'AND' ))) {
 			return $args;
 		}
 
-		$admitted = array_map(
-			'intval',
-			get_posts(
-				array(
-					'post_type'              => $args['post_type'] ?? 'mhmrentiva_vehicle',
-					'post_status'            => $args['post_status'] ?? 'publish',
-					'posts_per_page'         => -1,
-					'fields'                 => 'ids',
-					'orderby'                => 'none',
-					'update_post_meta_cache' => false,
-					'update_post_term_cache' => false,
-					'meta_query'             => array( $meta_query['mhmrentiva_service_type'] ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- The house rule for a vehicle's service.
-				)
-			)
+		$scope    = array(
+			'post_type'   => $args['post_type'] ?? 'mhmrentiva_vehicle',
+			'post_status' => $args['post_status'] ?? 'publish',
 		);
+		$admitted = null;
+		$refused  = array();
+		$answered = false;
 
-		$given = isset($args['post__in']) && is_array($args['post__in']) && array() !== $args['post__in'] ? array_map('intval', $args['post__in']) : null;
-		if (null === $given) {
-			$ids = array_diff($admitted, array_map('intval', (array) ( $args['post__not_in'] ?? array() )));
-		} else {
-			$ids = array_intersect($given, $admitted);
+		$service = $meta_query['mhmrentiva_service_type'] ?? null;
+		if (null !== $service) {
+			if (self::service_meta_query(self::SERVICE_RENTAL) === $service) {
+				$refused = self::refused_for_rental($scope);
+			} elseif (self::service_meta_query(self::SERVICE_TRANSFER) === $service) {
+				$admitted = self::offered_for_transfer($scope);
+			} else {
+				$admitted = self::vehicle_ids($scope, array( $service ));
+			}
+			unset($meta_query['mhmrentiva_service_type']);
+			$answered = true;
 		}
 
-		unset($meta_query['mhmrentiva_service_type']);
+		$active = array_search(\MHMRentiva\Admin\Core\Utilities\MetaQueryHelper::get_active_vehicle_meta_query(), $meta_query, true);
+		if (false !== $active) {
+			$refused = array_merge($refused, self::inactive($scope));
+			unset($meta_query[ $active ]);
+			$answered = true;
+		}
+
+		if (! $answered) {
+			return $args;
+		}
+
+		if (isset($args['post__in']) && is_array($args['post__in']) && array() !== $args['post__in']) {
+			$ids = array_map('intval', $args['post__in']);
+			$ids = null === $admitted ? $ids : array_intersect($ids, $admitted);
+		} else {
+			$ids = array_diff($admitted ?? self::vehicle_ids($scope), array_map('intval', (array) ( $args['post__not_in'] ?? array() )));
+		}
+		$ids = array_diff($ids, $refused);
+
 		$args['meta_query'] = $meta_query;
 		// An empty post__in means "no restriction" to WP_Query.
 		$args['post__in'] = array() === $ids ? array( 0 ) : array_values($ids);
 
 		return $args;
+	}
+
+	/**
+	 * Vehicles a rental list leaves out: allows_service() of those with a 'transfer' row.
+	 *
+	 * @param array{post_type: mixed, post_status: mixed} $scope Post type and status.
+	 * @return list<int>
+	 */
+	private static function refused_for_rental(array $scope): array
+	{
+		return array_values(
+			array_filter(
+				self::vehicle_ids($scope, array( self::rows_clause(self::SERVICE_META_KEYS, array( self::SERVICE_TRANSFER ), 'IN') ), true),
+				static fn(int $id): bool => ! self::allows_service($id, self::SERVICE_RENTAL)
+			)
+		);
+	}
+
+	/**
+	 * Vehicles a transfer list may show: allows_service() of those with a 'transfer' or 'both' row.
+	 *
+	 * @param array{post_type: mixed, post_status: mixed} $scope Post type and status.
+	 * @return list<int>
+	 */
+	private static function offered_for_transfer(array $scope): array
+	{
+		return array_values(
+			array_filter(
+				self::vehicle_ids($scope, array( self::rows_clause(self::SERVICE_META_KEYS, array( self::SERVICE_TRANSFER, self::SERVICE_BOTH ), 'IN') ), true),
+				static fn(int $id): bool => self::allows_service($id, self::SERVICE_TRANSFER)
+			)
+		);
+	}
+
+	/**
+	 * Vehicles the active-vehicle clause leaves out: a listing status decides when
+	 * there is one, the vehicle status otherwise, and neither means active.
+	 *
+	 * @param array{post_type: mixed, post_status: mixed} $scope Post type and status.
+	 * @return list<int>
+	 */
+	private static function inactive(array $scope): array
+	{
+		return array_values(
+			array_filter(
+				self::vehicle_ids($scope, array( self::rows_clause(array( MetaKeys::VEHICLE_LIFECYCLE_STATUS, MetaKeys::VEHICLE_STATUS ), 'active', '!=') ), true),
+				static function (int $id): bool {
+					foreach (array( MetaKeys::VEHICLE_LIFECYCLE_STATUS, MetaKeys::VEHICLE_STATUS ) as $key) {
+						$rows = get_post_meta($id, $key, false);
+						if (array() !== $rows) {
+							// The clause compares in SQL, which ignores case.
+							return ! in_array('active', array_map(static fn($row): string => is_scalar($row) ? strtolower( (string) $row) : '', $rows), true);
+						}
+					}
+
+					return false;
+				}
+			)
+		);
+	}
+
+	/**
+	 * One join for several keys: vehicles with a row of any of them that compares.
+	 *
+	 * @param list<string>        $keys
+	 * @param string|list<string> $value
+	 * @return array<string, mixed>
+	 */
+	private static function rows_clause(array $keys, $value, string $compare): array
+	{
+		return array(
+			'key'         => $keys,
+			'compare_key' => 'IN',
+			'value'       => $value,
+			'compare'     => $compare,
+		);
+	}
+
+	/**
+	 * @param array{post_type: mixed, post_status: mixed} $scope      Post type and status.
+	 * @param list<array<string, mixed>> $meta_query Clauses; none is every vehicle.
+	 * @param bool                       $prime      Whether the caller reads the vehicles' meta next.
+	 * @return list<int>
+	 */
+	private static function vehicle_ids(array $scope, array $meta_query = array(), bool $prime = false): array
+	{
+		$ids = array_values(
+			array_map(
+				'intval',
+				get_posts(
+					array(
+						'post_type'      => $scope['post_type'],
+						'post_status'    => $scope['post_status'],
+						'posts_per_page' => -1,
+						'fields'         => 'ids',
+						'orderby'        => 'none',
+						'meta_query'     => $meta_query, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- One join; the house rules for a listed vehicle.
+					)
+				)
+			)
+		);
+		if ($prime && array() !== $ids) {
+			update_meta_cache('post', $ids);
+		}
+
+		return $ids;
 	}
 
 	/**

@@ -246,19 +246,21 @@ final class PreviewSamples {
 
 		do {
 			$ids = get_posts(
-				array(
-					'post_type'              => Vehicle::POST_TYPE,
-					'post_status'            => 'publish',
-					'fields'                 => 'ids',
-					'orderby'                => 'ID',
-					'order'                  => 'ASC',
-					'posts_per_page'         => self::BATCH,
-					'paged'                  => $paged,
-					'no_found_rows'          => true,
-					'update_post_term_cache' => false,
-					'suppress_filters'       => false,
-					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- active-vehicle rule shared with the shortcodes; bounded by BATCH.
-					'meta_query'             => array( MetaQueryHelper::get_active_vehicle_meta_query() ),
+				VehicleDataHelper::prefilter_service_clause(
+					array(
+						'post_type'              => Vehicle::POST_TYPE,
+						'post_status'            => 'publish',
+						'fields'                 => 'ids',
+						'orderby'                => 'ID',
+						'order'                  => 'ASC',
+						'posts_per_page'         => self::BATCH,
+						'paged'                  => $paged,
+						'no_found_rows'          => true,
+						'update_post_term_cache' => false,
+						'suppress_filters'       => false,
+						// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- active-vehicle rule shared with the shortcodes; bounded by BATCH.
+						'meta_query'             => array( MetaQueryHelper::get_active_vehicle_meta_query() ),
+					)
 				)
 			);
 
