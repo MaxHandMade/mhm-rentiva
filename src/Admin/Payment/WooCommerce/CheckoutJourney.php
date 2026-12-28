@@ -12,6 +12,7 @@ use MHMRentiva\Admin\Frontend\Account\BookingSummaryPage;
 use MHMRentiva\Admin\Frontend\Account\WooCommerceIntegration;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsSteps;
+use MHMRentiva\Admin\Payment\Pickup\RequestPages;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 
 if (! defined('ABSPATH')) {
@@ -40,7 +41,8 @@ if (! defined('ABSPATH')) {
  * safety net behind this is in WooCommerceBridge::store_api_order_processed().
  *
  * The `rvs-rental` body class (body_class()) marks the requests the Rentiva look
- * applies to. It follows the journey's rule: one rental and nothing else.
+ * applies to. It follows the journey's rule: one rental and nothing else, or a
+ * rental request (cart_is_rentals()).
  */
 final class CheckoutJourney {
 
@@ -102,7 +104,8 @@ final class CheckoutJourney {
 
 	/**
 	 * Is this the cart, checkout, thank-you or order-pay page of exactly one
-	 * rental -- or the thank-you page of an order of rentals only? A transfer, a
+	 * rental or of a rental request (cart_is_rentals()) -- or the thank-you page
+	 * of an order of rentals only? A transfer, a
 	 * mixed cart and the shop's own orders are not. The order pages answer from
 	 * the order (named with its key): their cart is empty or about something
 	 * else.
@@ -110,7 +113,7 @@ final class CheckoutJourney {
 	/**
 	 * The checkout form itself: not its thank-you or order-pay endpoint.
 	 */
-	private static function is_checkout_form(): bool
+	public static function is_checkout_form(): bool
 	{
 		if (! function_exists('is_checkout') || ! is_checkout()) {
 			return false;
@@ -136,7 +139,16 @@ final class CheckoutJourney {
 
 		$on_page = ( function_exists('is_cart') && is_cart() ) || ( function_exists('is_checkout') && is_checkout() );
 
-		return $on_page && null !== WooCommerceBridge::rental_cart_data();
+		return $on_page && self::cart_is_rentals();
+	}
+
+	/**
+	 * Are the cart and checkout of this cart Rentiva's? One rental and nothing
+	 * else, or a rental request, of one vehicle or several (RequestPages).
+	 */
+	public static function cart_is_rentals(): bool
+	{
+		return null !== WooCommerceBridge::rental_cart_data() || array() !== RequestPages::cart_rentals();
 	}
 
 	/**
@@ -301,10 +313,14 @@ final class CheckoutJourney {
 	}
 
 	/**
-	 * Step bar and summary above the checkout form, for a single-rental cart.
+	 * Step bar and summary above the checkout form, for a single-rental cart or
+	 * a rental request.
 	 */
 	public static function render_checkout(): void
 	{
+		if (RequestPages::render_checkout()) {
+			return;
+		}
 		$data = WooCommerceBridge::rental_cart_data();
 		if (null === $data) {
 			return;
@@ -398,6 +414,13 @@ final class CheckoutJourney {
 		$options = trim( (string) ob_get_clean());
 		if ('' !== $options) {
 			$fragments['#mhm-booking-payment-type'] = $options;
+		}
+
+		$request = RequestPages::render_cart_summary(true);
+		if ('' !== $request) {
+			$fragments[ self::SUMMARY_SELECTOR ] = $request;
+
+			return $fragments;
 		}
 
 		$data = WooCommerceBridge::rental_cart_data();
@@ -581,7 +604,7 @@ final class CheckoutJourney {
 	 * @param array<string, mixed> $data WooCommerceBridge::rental_cart_data().
 	 * @return array{summary: array<string, mixed>}
 	 */
-	private static function cart_summary_vars(array $data): array
+	public static function cart_summary_vars(array $data): array
 	{
 		return self::summary_vars($data, '', '', '', RentalMoneyLabels::STATE_DUE, WooCommerceBridge::booking_behind_cart_line($data));
 	}
@@ -793,7 +816,7 @@ final class CheckoutJourney {
 			return null !== $order && array() !== self::order_rentals($order);
 		}
 
-		return function_exists('is_checkout') && is_checkout() && null !== WooCommerceBridge::rental_cart_data();
+		return function_exists('is_checkout') && is_checkout() && self::cart_is_rentals();
 	}
 
 	/**

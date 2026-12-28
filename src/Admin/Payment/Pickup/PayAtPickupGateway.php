@@ -29,14 +29,22 @@ final class PayAtPickupGateway extends \WC_Payment_Gateway {
 		$this->title              = __('Pay at pickup', 'mhm-rentiva');
 		$this->method_title       = $this->title;
 		$this->method_description = __('Takes rental requests without payment. It is turned on and off in the payment settings of the plugin.', 'mhm-rentiva');
-		$this->has_fields         = false;
-		$this->supports           = array( 'products' );
+		// WooCommerce's script writes it on the button once the method is chosen.
+		$this->order_button_text = RequestPages::send_label();
+		$this->has_fields        = true;
+		$this->supports          = array( 'products' );
 	}
 
 	/** The plugin's setting decides, not the switch in WooCommerce's list. */
 	public function is_available(): bool
 	{
 		return PayAtPickup::active();
+	}
+
+	/** There is nothing to fill in: the box says what happens to the request. */
+	public function payment_fields(): void
+	{
+		RequestPages::render_method_box();
 	}
 
 	/**

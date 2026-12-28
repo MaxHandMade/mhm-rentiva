@@ -55,7 +55,7 @@ final class RequestExpiry {
 	private static array $closing = array();
 
 	/** Hours the business has to answer: 24 unless the site says otherwise, 1 to 720. */
-	private static function hours(): int
+	public static function hours(): int
 	{
 		return max(1, min(720, (int) SettingsCore::get(PayAtPickup::HOURS_OPTION_KEY, 24)));
 	}

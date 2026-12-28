@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Core\ShortcodeUrlManager;
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Frontend\Account\AccountController;
 use MHMRentiva\Admin\Frontend\Account\WooCommerceIntegration;
+use MHMRentiva\Admin\Payment\Pickup\RequestPages;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -161,6 +162,10 @@ final class RentalCheckoutLook {
 			'Product'  => __('Rental', 'mhm-rentiva'),
 			'Subtotal' => __('Due now', 'mhm-rentiva'),
 		);
+		// Nothing is charged now for a request: the line's figure stays its subtotal.
+		if (array() !== RequestPages::cart_rentals()) {
+			unset(self::$heads['Subtotal']);
+		}
 		add_filter('gettext_woocommerce', array( self::class, 'relabel_head' ), 10, 2);
 	}
 

@@ -204,7 +204,7 @@ final class PayAtPickupGatewayTest extends WP_UnitTestCase
 
 		$this->assertSame('mhmrentiva_pay_at_pickup', $gateway->id);
 		$this->assertSame('Pay at pickup', $gateway->get_title());
-		$this->assertFalse($gateway->has_fields());
+		$this->assertTrue($gateway->has_fields(), 'WooCommerce draws its box, where the terms of the request stand.');
 		$this->assertFalse($gateway->supports('refunds'));
 		$this->assertTrue($gateway->supports('products'));
 	}

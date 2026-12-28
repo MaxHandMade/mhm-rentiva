@@ -146,6 +146,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/Pickup/PickupPayment::drop_refund'                              => array( self::LIFECYCLE, 1 ), // Same.
 		'Admin/Payment/Pickup/PickupPayment::mark_by_hand'                             => array( self::LIFECYCLE, 1 ), // Same.
 		'Admin/Payment/Pickup/PickupPayment::record_from_order'                        => array( self::LIFECYCLE, 1 ), // Same.
+		'Admin/Payment/Pickup/PickupView::state'                                       => array( self::LIFECYCLE, 1 ), // Approved and picked up: the money is still owed, read from its own record.
 		'Admin/Payment/Pickup/RequestGate::covers'                                     => array( self::LIFECYCLE, 1 ), // A change to completed is decided there.
 		'Admin/Payment/Pickup/RequestGate::decide_locked'                              => array( self::LIFECYCLE, 1 ), // Same: approval is not skipped.
 		'Admin/Payment/Pickup/RequestOrder::(file scope)'                              => array( self::ORDER, 1 ), // PAID: staff moved the order there, which says the money was taken at pickup.
