@@ -93,6 +93,10 @@ switch (AccountPaymentSummary::for_booking($booking_id, $booking_status)['kind']
 	case AccountPaymentSummary::PAID:
 		$payment_line = __('Paid in full', 'mhm-rentiva');
 		break;
+	case AccountPaymentSummary::AT_PICKUP:
+		/* translators: %s: amount due at pickup. */
+		$payment_line = sprintf(__('%s due at pickup', 'mhm-rentiva'), \MHMRentiva\Admin\Payment\Pickup\PickupView::due_text($booking_id));
+		break;
 	case AccountPaymentSummary::AWAITING:
 		// The status tag of a pending_payment booking already says so; the line
 		// would repeat it beside the tag. (The dashboard card keeps it: a label there.)

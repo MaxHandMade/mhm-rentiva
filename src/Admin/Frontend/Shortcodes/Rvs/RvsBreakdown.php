@@ -5,6 +5,10 @@ namespace MHMRentiva\Admin\Frontend\Shortcodes\Rvs;
 
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\Booking\Pricing\RentalQuote;
+use MHMRentiva\Admin\Payment\Core\Money;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
+use MHMRentiva\Admin\Payment\Pickup\PickupView;
 use MHMRentiva\Admin\Payment\Remaining\RemainingCopy;
 
 if (! defined('ABSPATH')) {
@@ -96,7 +100,7 @@ final class RvsBreakdown {
 	 *
 	 * The deposit row says "Deposit paid" once money arrived (any paid order
 	 * or offline payment), "Deposit" before. Due at pickup is the stored
-	 * remaining amount.
+	 * remaining amount; for a booking paid at pickup, what it owes now.
 	 *
 	 * @return array{rows: list<array{kind: string, label: string, amount: float, html: string}>, total: array{amount: float, html: string, suffix: string}, deposit: ?array{amount: float, html: string, label: string}, on_pickup: ?array{amount: float, html: string}}
 	 */
@@ -140,7 +144,24 @@ final class RvsBreakdown {
 					'label' => self::money_received($booking_id) ? _x('Deposit paid', 'payment box label', 'mhm-rentiva') : __('Deposit', 'mhm-rentiva'),
 				)
 				: null,
-			'on_pickup' => $remaining > 0 && ! self::is_closed($booking_id) ? self::with_deadline(self::money($remaining), RemainingCopy::deadline_of($booking_id)) : null,
+			'on_pickup' => PayAtPickup::is_marked($booking_id) ? self::due_at_pickup($booking_id) : ( $remaining > 0 && ! self::is_closed($booking_id) ? self::with_deadline(self::money($remaining), RemainingCopy::deadline_of($booking_id)) : null ),
+		);
+	}
+
+	/**
+	 * The whole amount a request owes, taxes and discounts included.
+	 *
+	 * @return ?array{amount: float, html: string}
+	 */
+	private static function due_at_pickup(int $booking_id): ?array
+	{
+		if (! PickupView::owes($booking_id)) {
+			return null;
+		}
+
+		return array(
+			'amount' => (float) Money::toMajor(PickupPayment::due_minor($booking_id)),
+			'html'   => esc_html(PickupView::due_text($booking_id)),
 		);
 	}
 

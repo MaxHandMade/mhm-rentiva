@@ -155,10 +155,15 @@ final class CheckoutJourney {
 	 * The order ended without a booking: its payment failed, or it was
 	 * cancelled or refunded. Its thank-you page says nothing of a booking
 	 * received and asks for no transfer -- one rule for the sentence, the
-	 * journey heading and the bank card.
+	 * journey heading and the bank card. A request pays nothing through its
+	 * order: a failed one ended nothing while the rental stands.
 	 */
 	public static function ended_without_booking(\WC_Order $order): bool
 	{
+		if ('failed' === $order->get_status() && RequestPages::one_stands($order)) {
+			return false;
+		}
+
 		return $order->has_status(array( 'failed', 'cancelled', 'refunded' ));
 	}
 
@@ -344,14 +349,16 @@ final class CheckoutJourney {
 		if (null === $order || array() === $rentals) {
 			return;
 		}
+		$received = RequestPages::received($order);
+		if (null !== $received) {
+			RequestPages::render_received($received);
 
-		$link  = '';
-		$owner = false;
-		$user  = get_current_user_id();
-		if (is_user_logged_in() && $user > 0 && (int) $order->get_customer_id() === $user) {
-			$link  = wc_get_account_endpoint_url(AccountController::get_endpoint_slug('bookings', 'rentiva-bookings'));
-			$owner = true;
+			return;
 		}
+
+		$link     = self::bookings_link($order);
+		$owner    = '' !== $link;
+		$requests = RequestPages::order_requests($order);
 
 		// Several rentals in one order: one summary card each, under the same
 		// step bar and heading; WooCommerce's order table below carries the
@@ -366,14 +373,21 @@ final class CheckoutJourney {
 			$booking_id   = $booking_id > 0 || $several ? $booking_id : self::booking_id_of($order);
 			$summary_link = $owner && $booking_id > 0 && WooCommerceIntegration::can_view_booking($booking_id) ? BookingSummaryPage::url($booking_id) : '';
 
-			$vars = self::summary_vars($rental['data'], $several ? '' : __('Your booking', 'mhm-rentiva'), $link, $summary_link, $state, $booking_id);
+			$is_request = in_array($booking_id, $requests, true);
+			$data       = $is_request ? RequestPages::as_booked($rental['data'], $booking_id) : $rental['data'];
+
+			$vars = self::summary_vars($data, $several ? '' : __('Your booking', 'mhm-rentiva'), $link, $summary_link, $state, $booking_id);
 
 			// The deposit row names what this order charges now, so its figure
 			// is the order's, in the order's currency -- tax, coupon and fees
 			// included -- not the snapshot's net deposit (the bank
 			// card below says the same). With several rentals, each line's own
 			// total with its tax.
-			if (is_array($vars['summary']['breakdown']['deposit'] ?? null)) {
+			if ($is_request) {
+				// Its own debt or payment; the order has one state for all of them.
+				$vars['summary']['breakdown'] = RequestPages::breakdown_of($booking_id);
+				$vars['summary']['paid']      = null !== $vars['summary']['breakdown']['deposit'];
+			} elseif (is_array($vars['summary']['breakdown']['deposit'] ?? null)) {
 				$charged = $several ? (float) $order->get_line_total($rental['item'], true) : (float) $order->get_total();
 				$vars['summary']['breakdown']['deposit']['amount'] = $charged;
 				$vars['summary']['breakdown']['deposit']['html']   = (string) wc_price($charged, array( 'currency' => $order->get_currency() ));
@@ -385,8 +399,19 @@ final class CheckoutJourney {
 		self::render_journey(
 			$ended ? 2 : 3,
 			$summaries,
-			$ended ? '' : ( $several ? __('Your bookings are received', 'mhm-rentiva') : __('Your booking is received', 'mhm-rentiva') )
+			$ended ? '' : ( $several ? __('Your bookings are received', 'mhm-rentiva') : __('Your booking is received', 'mhm-rentiva') ),
+			array() !== $requests
 		);
+	}
+
+	/** My bookings, for the signed-in customer of this order; '' for anybody else. */
+	public static function bookings_link(\WC_Order $order): string
+	{
+		$user = get_current_user_id();
+
+		return $user > 0 && (int) $order->get_customer_id() === $user
+			? wc_get_account_endpoint_url(AccountController::get_endpoint_slug('bookings', 'rentiva-bookings'))
+			: '';
 	}
 
 	/**
@@ -552,10 +577,11 @@ final class CheckoutJourney {
 	 *
 	 * @param list<array<string, mixed>> $summaries summary_vars(), one per rental.
 	 * @param string                     $headline  Heading above the steps; '' for none.
+	 * @param bool                       $request   The steps of a rental request.
 	 */
-	private static function render_journey(int $step, array $summaries, string $headline = ''): void
+	private static function render_journey(int $step, array $summaries, string $headline = '', bool $request = false): void
 	{
-		echo '<div class="rvs-shell rvs-journey">';
+		echo '<div class="rvs-shell rvs-journey' . ( $request ? ' rvs-journey--request' : '' ) . '">';
 		// The thank-you page's one "booking received" heading. The page title
 		// stays WooCommerce's: a theme that hides it leaves this, a theme that
 		// shows it reads "Order received" above.
@@ -565,7 +591,7 @@ final class CheckoutJourney {
 		Templates::render(
 			'partials/rvs/steps',
 			array(
-				'items' => RvsSteps::items($step),
+				'items' => RvsSteps::items($step, $request),
 			)
 		);
 		foreach ($summaries as $summary_vars) {

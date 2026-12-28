@@ -77,6 +77,12 @@ final class PickupView {
 			: self::DUE;
 	}
 
+	/** Is the whole amount still to be paid at pickup? */
+	public static function owes(int $booking_id): bool
+	{
+		return in_array(self::state($booking_id), array( self::WAITING, self::DUE, self::UNMARKED ), true);
+	}
+
 	/** What to call the payment in this state; '' where the ordinary label is right. */
 	public static function payment_label(string $state): string
 	{
@@ -96,7 +102,8 @@ final class PickupView {
 		return self::amount(PickupPayment::due_minor($booking_id), $order instanceof \WC_Order ? $order->get_currency() : null);
 	}
 
-	private static function amount(int $minor, ?string $currency = null): string
+	/** An amount as the screens and e-mails of a request print it. Plain text. */
+	public static function amount(int $minor, ?string $currency = null): string
 	{
 		return CurrencyHelper::format_price( (float) Money::toMajor($minor), Money::decimals(), $currency);
 	}
@@ -110,7 +117,8 @@ final class PickupView {
 		return false === $time ? '' : self::moment($time);
 	}
 
-	private static function moment(int $time): string
+	/** A moment in the site's time and format. */
+	public static function moment(int $time): string
 	{
 		return (string) wp_date(get_option('date_format') . ' ' . get_option('time_format'), $time);
 	}
@@ -187,13 +195,22 @@ final class PickupView {
 	{
 		$number = (string) mhmrentiva_get_display_id($booking_id);
 		$others = array_diff(self::sent_together($booking_id), array( $booking_id ));
-		if (array() === $others) {
-			return $number;
-		}
-		$name = self::vehicle_name($booking_id);
-		$same = in_array($name, array_map(self::vehicle_name(...), $others), true);
 
-		return $number . ', ' . trim($name . ( $same ? ' #' . $booking_id : '' ));
+		return array() === $others ? $number : $number . ', ' . self::vehicle_among($booking_id, $others);
+	}
+
+	/**
+	 * The vehicle of this booking, with the booking's own number when one of
+	 * the others has a vehicle of the same name.
+	 *
+	 * @param int[] $others Bookings it stands beside.
+	 */
+	public static function vehicle_among(int $booking_id, array $others): string
+	{
+		$name = self::vehicle_name($booking_id);
+		$same = in_array($name, array_map(self::vehicle_name(...), array_diff($others, array( $booking_id ))), true);
+
+		return trim($name . ( $same ? ' #' . $booking_id : '' ));
 	}
 
 	private static function vehicle_name(int $booking_id): string

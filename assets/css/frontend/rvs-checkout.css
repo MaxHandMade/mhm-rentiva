@@ -1703,3 +1703,155 @@ body.rvs-request .woocommerce #payment #place_order {
 		aspect-ratio: 84 / 64;
 	}
 }
+
+/* The page after the request was sent. WooCommerce's sentence and order facts
+   would say the same again, so they go; its order table stays. For a failed
+   order the status block asks to pay again: nothing of a request is paid online. */
+.rvs-journey--received ~ .woocommerce-thankyou-order-received,
+.rvs-journey--received ~ ul.woocommerce-order-overview,
+.wc-block-order-confirmation-status > .rvs-journey--received ~ h1,
+.wc-block-order-confirmation-status > .rvs-journey--received ~ p,
+.wp-block-woocommerce-order-confirmation-status:has(.rvs-journey--received) ~ .wp-block-woocommerce-order-confirmation-summary,
+.wc-block-order-confirmation-status > .rvs-journey--request:has(~ .wc-block-order-confirmation-status__actions) ~ * {
+	display: none;
+}
+
+body.rvs-rental.woocommerce-order-received .woocommerce-order > .rvs-journey--received ~ .woocommerce-thankyou-order-received,
+body.rvs-rental.woocommerce-order-received .woocommerce-order > .rvs-journey--received ~ ul.woocommerce-order-overview {
+	display: none;
+}
+
+.rvs-shell.rvs-journey--received {
+	gap: 22px;
+}
+
+.rvs-shell.rvs-journey--received .rvs-journey__headline {
+	margin-top: 8px;
+	font-size: 34px;
+	line-height: 1.2;
+	letter-spacing: -0.01em;
+}
+
+.rvs-shell .rvs-received__intro {
+	max-width: 60ch;
+	margin: 0;
+	font-size: 16px;
+	line-height: 1.6;
+}
+
+.rvs-shell .rvs-received__cards,
+.rvs-shell .rvs-received__total {
+	max-width: 800px;
+}
+
+.rvs-shell .rvs-received__cards {
+	display: grid;
+	gap: 16px;
+}
+
+.rvs-shell .rvs-received__cards--several {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+
+.rvs-shell .rvs-received__card {
+	padding: 8px 20px;
+	border-radius: var(--rvs-r);
+	background: var(--rvs-raised);
+	box-shadow: var(--rvs-shadow);
+}
+
+.rvs-shell .rvs-received__cards--several .rvs-received__card {
+	padding: 16px 20px 6px;
+}
+
+.rvs-shell .rvs-received__vehicle {
+	margin: 0 0 12px;
+	font-size: 17px;
+	font-weight: 600;
+}
+
+.rvs-shell .rvs-received__facts {
+	margin: 0;
+}
+
+.rvs-shell .rvs-received__facts > div {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 12px 0;
+	border-top: 1px solid var(--rvs-line);
+}
+
+.rvs-shell .rvs-received__cards:not(.rvs-received__cards--several) .rvs-received__facts > div:first-child {
+	border-top: 0;
+}
+
+.rvs-shell .rvs-received__cards--several .rvs-received__facts > div {
+	flex-direction: column;
+	gap: 2px;
+	padding: 11px 0;
+}
+
+.rvs-shell .rvs-received__facts dt {
+	margin: 0;
+	color: var(--rvs-muted);
+	font-size: 14px;
+	font-weight: 400;
+}
+
+.rvs-shell .rvs-received__facts dd {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.rvs-shell .rvs-received__total {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 0;
+	border-block: 1px solid var(--rvs-line);
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.rvs-shell .rvs-received__total strong {
+	font-size: 22px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.rvs-shell .rvs-received__note {
+	max-width: 64ch;
+	margin: 0;
+	color: var(--rvs-muted);
+	font-size: 14px;
+	line-height: 1.6;
+}
+
+.rvs-shell .rvs-received__link {
+	align-self: flex-start;
+	min-height: 52px;
+	padding-inline: 24px;
+}
+
+@media (max-width: 480px) {
+	.rvs-shell.rvs-journey--received {
+		gap: 20px;
+	}
+
+	.rvs-shell.rvs-journey--received .rvs-journey__headline {
+		font-size: 28px;
+	}
+
+	.rvs-shell .rvs-received__facts > div {
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.rvs-shell .rvs-received__link {
+		align-self: stretch;
+	}
+}

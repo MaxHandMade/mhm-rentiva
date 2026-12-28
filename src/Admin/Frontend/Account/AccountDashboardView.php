@@ -261,6 +261,12 @@ final class AccountDashboardView {
 					'amount_html' => PriceDisplay::for_cart($summary['remaining'])['html'],
 					'note'        => __('Deposit paid', 'mhm-rentiva'),
 				);
+			case AccountPaymentSummary::AT_PICKUP:
+				return array(
+					'label'       => __('Due at pickup', 'mhm-rentiva'),
+					'amount_html' => esc_html(\MHMRentiva\Admin\Payment\Pickup\PickupView::due_text($booking_id)),
+					'note'        => null,
+				);
 			case AccountPaymentSummary::PAID:
 				return array(
 					'label'       => __('Paid in full', 'mhm-rentiva'),

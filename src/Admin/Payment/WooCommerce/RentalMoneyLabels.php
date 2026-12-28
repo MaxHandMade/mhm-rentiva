@@ -261,7 +261,11 @@ final class RentalMoneyLabels {
 	private static function thankyou_total_label(int $order_id): string
 	{
 		$order = $order_id > 0 ? wc_get_order($order_id) : null;
-		if (! ( $order instanceof \WC_Order ) || ! CheckoutJourney::is_rental_order($order)) {
+		if (! ( $order instanceof \WC_Order )) {
+			return '';
+		}
+		$is_request = array() !== RequestPages::order_requests($order);
+		if (! $is_request && ! CheckoutJourney::is_rental_order($order)) {
 			return '';
 		}
 
@@ -272,6 +276,9 @@ final class RentalMoneyLabels {
 			case self::STATE_TO_SEND:
 				return $is_deposit ? __('Deposit to send:', 'mhm-rentiva') : __('To send:', 'mhm-rentiva');
 			case self::STATE_AT_PICKUP:
+				if ($is_request) {
+					return RequestPages::order_total_label($order);
+				}
 				$due = \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::due_label(CheckoutJourney::booking_id_of($order));
 				if (null !== $due) {
 					return $due . ':';
