@@ -28,6 +28,9 @@ final class PriceDisplay {
 	/** Booking product id found earlier in this request (0 = not looked up / none). */
 	private static int $product_id = 0;
 
+	/** The product_changes() count at which no product had the SKU; -1 = one has it, or not looked up. */
+	private static int $absent_at = -1;
+
 	/**
 	 * @return array{amount: float, html: string, suffix: string, tax_label: string}
 	 */
@@ -202,7 +205,15 @@ final class PriceDisplay {
 				}
 			}
 
+			// The first booking creates the product. Until then a list of vehicles
+			// asked for it once per price.
+			$changes = self::product_changes();
+			if (self::$absent_at === $changes) {
+				return new \WC_Product_Simple();
+			}
+
 			self::$product_id = (int) wc_get_product_id_by_sku(WooCommerceBridge::PRODUCT_SKU);
+			self::$absent_at  = self::$product_id > 0 ? -1 : $changes;
 			if (self::$product_id > 0) {
 				$product = wc_get_product(self::$product_id);
 				if ($product instanceof \WC_Product) {
@@ -212,6 +223,12 @@ final class PriceDisplay {
 		}
 
 		return new \WC_Product_Simple();
+	}
+
+	/** How many products were saved in this request: a "none" from before the last one is stale. */
+	private static function product_changes(): int
+	{
+		return did_action('woocommerce_new_product') + did_action('woocommerce_update_product');
 	}
 
 	/**
