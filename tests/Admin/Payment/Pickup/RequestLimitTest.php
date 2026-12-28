@@ -500,12 +500,14 @@ final class RequestLimitTest extends WP_UnitTestCase
 		$this->assertStringContainsString('A rental request was refused', get_post($refusal)->post_content);
 		$this->assertStringNotContainsString($ip, get_post($refusal)->post_content);
 		$this->assertStringNotContainsString('User ID', get_post($refusal)->post_content);
+		$this->assertSame('0', (string) get_post($refusal)->post_author);
 		foreach (array( 'user_id', 'ip_address', 'user_agent' ) as $key) {
 			$this->assertSame('', get_post_meta($refusal, '_mhmrentiva_log_' . $key, true), $key);
 		}
 
 		// Every other entry still says who.
 		$this->assertStringContainsString('IP Address: ' . $ip, get_post($other)->post_content);
+		$this->assertSame((string) $user, (string) get_post($other)->post_author);
 		$this->assertSame($ip, get_post_meta($other, '_mhmrentiva_log_ip_address', true));
 		$this->assertSame($agent, get_post_meta($other, '_mhmrentiva_log_user_agent', true));
 		$this->assertSame((string) $user, get_post_meta($other, '_mhmrentiva_log_user_id', true));

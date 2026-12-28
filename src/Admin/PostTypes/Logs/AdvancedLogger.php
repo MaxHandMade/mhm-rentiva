@@ -75,7 +75,7 @@ final class AdvancedLogger {
 	 *  anonymous?: bool
 	 * } $args
 	 *
-	 * With `anonymous` the entry holds no user id, address or browser of the
+	 * With `anonymous` the entry holds no user, address or browser of the
 	 * visitor: for events where the site says it does not keep them.
 	 *
 	 * Note: log entries no longer carry a PHP stack trace. debug_backtrace()
@@ -178,6 +178,10 @@ final class AdvancedLogger {
 			'post_title'   => $title,
 			'post_content' => $content,
 		);
+
+		if ( $anonymous ) {
+			$post_arr['post_author'] = 0;
+		}
 
 		// Check the raw return BEFORE casting. (int) on a WP_Error object
 		// yields 1 (with a PHP warning), which is a valid-looking post ID:
