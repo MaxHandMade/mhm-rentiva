@@ -969,5 +969,15 @@ final class PrefixMigrationMap {
         // Pay at pickup: how many requests the brake refused each day
         // (RequestLimit). No legacy spelling; swept by the `mhmrentiva%` LIKE.
         'mhmrentiva_pickup_request_refusals',
+        // Pay at pickup: the three customer e-mails of a request. No legacy spelling.
+        'mhmrentiva_request_received_enabled',
+        'mhmrentiva_request_received_subject',
+        'mhmrentiva_request_received_body',
+        'mhmrentiva_request_approved_enabled',
+        'mhmrentiva_request_approved_subject',
+        'mhmrentiva_request_approved_body',
+        'mhmrentiva_request_declined_enabled',
+        'mhmrentiva_request_declined_subject',
+        'mhmrentiva_request_declined_body',
     ];
 }
