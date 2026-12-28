@@ -26,6 +26,7 @@ use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
+use MHMRentiva\Admin\Payment\Pickup\RequestOrder;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\WooCommerce\RemainingPaymentHandler;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
@@ -643,6 +644,15 @@ final class DepositManagementAjax {
 		$result = PickupPayment::withdraw( $booking_id );
 		if ( ! $result['ok'] ) {
 			wp_send_json_error( array( 'message' => $result['message'] ) );
+		}
+
+		if ( RequestOrder::still_says_paid( $booking_id ) ) {
+			wp_send_json_success(
+				array(
+					'message' => __( 'The payment mark was taken back, but the order still reads as paid. Set the order to "On hold" by hand.', 'mhm-rentiva' ),
+					'level'   => 'warning',
+				)
+			);
 		}
 
 		wp_send_json_success( array( 'message' => __( 'The payment mark was taken back. The booking is waiting for payment again.', 'mhm-rentiva' ) ) );

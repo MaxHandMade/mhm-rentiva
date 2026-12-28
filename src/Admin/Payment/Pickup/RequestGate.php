@@ -180,6 +180,26 @@ final class RequestGate {
 		}
 	}
 
+	/**
+	 * A change the table of statuses does not know: say so wherever a refusal
+	 * is shown. Asking for the status the booking has is no change to refuse.
+	 */
+	public static function refuse_by_table(int $booking_id, string $from, string $to): void
+	{
+		unset(self::$refusals[ $booking_id ]);
+		if ($from !== $to) {
+			self::refuse(
+				$booking_id,
+				sprintf(
+					/* translators: 1: the status the booking has, 2: the status that was asked for. */
+					__('A booking that is "%1$s" cannot be set to "%2$s".', 'mhm-rentiva'),
+					Status::get_label($from),
+					Status::get_label($to)
+				)
+			);
+		}
+	}
+
 	/** Why the latest change of this booking was refused in this request; '' when it was not. */
 	public static function refusal(int $booking_id): string
 	{

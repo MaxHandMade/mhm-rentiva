@@ -128,7 +128,8 @@ final class RequestExpiry {
 		}
 		$order = SharedUnpaidOrder::stored($order_id, array(), $booking_id);
 
-		return null === $order || null === $order->get_date_paid();
+		// Staff can empty the date of a payment; a paid status still says the money is here.
+		return null === $order || ( null === $order->get_date_paid() && ! RequestOrder::is_paid_status($order) );
 	}
 
 	/**

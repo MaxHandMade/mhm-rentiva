@@ -730,6 +730,11 @@ final class AccountController {
 			return false;
 		}
 
+		// Paid when the vehicle is handed over: there is no transfer to prove.
+		if (\MHMRentiva\Admin\Payment\Pickup\PayAtPickup::is_marked($booking_id)) {
+			return false;
+		}
+
 		// A remainder collected online is paid through the site, never by a slip.
 		if (\MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE === \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::of_booking($booking_id)) {
 			return false;

@@ -395,12 +395,20 @@ final class PrepaymentNotice {
 
 	/**
 	 * With the tick box, a booking cart is not placed unticked.
+	 *
+	 * A page opened as a request paid at pickup had no box. When that mode was
+	 * turned off meanwhile, RequestCheckout::refuse_at_checkout() stops the
+	 * order and says why; a second reason would ask for a box nobody saw.
 	 */
 	public static function validate_checkout(): void {
 		if ( ! self::enabled() || 'checkbox' !== self::mode() || ! WooCommerceBridge::cart_has_booking() || PayAtPickup::covers_cart() ) {
 			return;
 		}
-		if ( ! self::ticked( self::current_checkout() ) ) {
+		$request = self::current_checkout();
+		if ( PayAtPickup::released() && PayAtPickup::GATEWAY_ID === $request->text( 'payment_method' ) ) {
+			return;
+		}
+		if ( ! self::ticked( $request ) ) {
 			wc_add_notice( self::refusal_message(), 'error' );
 		}
 	}

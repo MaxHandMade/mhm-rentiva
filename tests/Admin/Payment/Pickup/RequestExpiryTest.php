@@ -435,6 +435,26 @@ final class RequestExpiryTest extends WP_UnitTestCase
 		$this->assertSame('pending', $this->meta($id, '_mhmrentiva_status'));
 	}
 
+	/** Staff can remove the date of a payment; the status still says the money is here. */
+	public function test_a_request_whose_order_has_a_paid_status_without_a_date_does_not_lapse(): void
+	{
+		foreach (array( 'processing', 'completed' ) as $status) {
+			list( $id ) = $this->request($this->rental_data($this->pickup_vehicle($status)));
+			$order      = $this->order_of($id);
+			$order->update_status($status);
+			$order->set_date_paid(null);
+			$order->save();
+			$this->put($id, array( '_mhmrentiva_status' => 'pending', '_mhmrentiva_payment_status' => 'pending' ));
+			delete_post_meta($id, RequestOrder::CATCH_UP_META);
+			$this->let_lapse($id);
+			$this->assertNull($this->order_of($id)->get_date_paid(), 'Fixture.');
+
+			$this->assertFalse(RequestExpiry::is_due($id), $status);
+			$this->assertSame(0, RequestExpiry::sweep());
+			$this->assertSame('pending', $this->meta($id, '_mhmrentiva_status'));
+		}
+	}
+
 	public function test_a_no_show_line_keeps_the_order_open(): void
 	{
 		foreach (array( false, true ) as $with_product) {
