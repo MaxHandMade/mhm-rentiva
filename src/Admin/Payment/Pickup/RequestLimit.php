@@ -353,15 +353,19 @@ final class RequestLimit {
 		$refusals[ $today ] = ( $refusals[ $today ] ?? 0 ) + 1;
 		update_option(self::REFUSALS_OPTION, $refusals, false);
 
-		AdvancedLogger::error(
-			'A rental request was refused: too many are waiting for an answer or were not answered in time this week, or it holds too many vehicles',
+		AdvancedLogger::log(
 			array(
-				'limit'   => $limit,
-				'allowed' => $allowed,
-				'count'   => $count,
-				'lapsed'  => $lapsed,
-			),
-			AdvancedLogger::CATEGORY_BOOKING
+				'level'     => AdvancedLogger::LEVEL_ERROR,
+				'category'  => AdvancedLogger::CATEGORY_BOOKING,
+				'message'   => 'A rental request was refused: too many are waiting for an answer or were not answered in time this week, or it holds too many vehicles',
+				'context'   => array(
+					'limit'   => $limit,
+					'allowed' => $allowed,
+					'count'   => $count,
+					'lapsed'  => $lapsed,
+				),
+				'anonymous' => true,
+			)
 		);
 	}
 

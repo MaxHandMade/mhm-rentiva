@@ -1,5 +1,24 @@
 [
   {
+    "version": "6.9.0",
+    "date": "2026-12-29",
+    "type": "minor",
+    "title": "Pay at pickup: rental requests without a payment on the site",
+    "summary": "6.9.0 adds a third payment type for businesses that take the whole amount when they hand over the vehicle: the visitor sends a rental request, staff approve or reject it, and nothing is paid on the site. It is off until you choose it, and a site that does not use it keeps working as before. No database step runs when you update from 6.7.x or 6.8.x. MHM Rentiva Pro users: update Pro to 6.9.1 before you turn it on; an older Pro counts requests nobody has paid as revenue.",
+    "changes": [
+      "New: \"Pay at pickup\" under Settings > Payment > Rental Payment Type. The checkout then asks for no card, bank transfer or deposit: the visitor sends a rental request, for one vehicle or several, and the whole amount is due at pickup. It applies to the site's own vehicles; a rental request and a product that is paid online cannot share a cart.",
+      "New: staff approve or reject a request in the bookings list or in the Payment Management box. A request nobody approves in time (24 hours by default, 1 to 720) is cancelled by itself and the vehicle can be rented again. A request whose dates were taken meanwhile is not approved; the screen says why.",
+      "New: \"Mark Payment Received\" records what was collected at pickup, and \"Take the payment mark back\" undoes it. The booking counts as revenue once it is marked.",
+      "New: three customer e-mails for a request (received, approved, declined), editable under Notification Templates while the payment type is chosen.",
+      "New: a limit on requests nobody has answered, per customer, internet address and number of vehicles. The address is stored only as a scrambled value and is deleted once the request is answered, or seven days after it ran out. Developers can change the limits with the mhmrentiva_pickup_request_limits filter.",
+      "Fixed: cancelling one vehicle of an unpaid order that holds several no longer cancels the others. Its line leaves the order, and the total, deposit and discount are worked out again. The same applies when only one booking's payment time runs out.",
+      "Fixed: a refund the payment method had already sent is no longer deleted from the order when the booking could not be read at that moment.",
+      "Fixed: \"Approve\" on a bookings list left open no longer confirms a booking that was cancelled meanwhile.",
+      "Fixed: a booking that is opened again no longer carries the data of its earlier cancellation.",
+      "Changed: the plugin's description no longer says that every rental document is off until you turn it on: the \"Handover and return\" box is on every booking, and you can leave it empty."
+    ]
+  },
+  {
     "version": "6.8.0",
     "date": "2026-12-27",
     "type": "minor",
