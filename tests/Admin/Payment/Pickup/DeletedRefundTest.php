@@ -54,6 +54,7 @@ final class DeletedRefundTest extends \WP_UnitTestCase
 		$this->somebody_elses = false;
 		PickupPayment::run_deferred();
 		RequestOrder::run_deferred();
+		wp_unschedule_hook(PickupPayment::RETRY_HOOK);
 		$GLOBALS['wpdb']->query("DELETE FROM {$GLOBALS['wpdb']->options} WHERE option_name LIKE 'mhmrentiva_refund_lock_%'");
 		$this->tear_down_requests();
 		parent::tearDown();
@@ -339,6 +340,7 @@ final class DeletedRefundTest extends \WP_UnitTestCase
 		list( $id ) = $this->over();
 		$refund     = $this->on_the_order($id, '100');
 		$kept       = $this->on_the_order($id = $this->over()[0], '30');
+		$number     = $refund->get_id();
 		$first      = (int) $refund->get_parent_id();
 		$booking    = (int) current(wc_get_order($first)->get_items())->get_meta('_mhmrentiva_booking_id');
 
@@ -349,6 +351,7 @@ final class DeletedRefundTest extends \WP_UnitTestCase
 		$this->assertSame(array( 'refunded', 'refunded', 10000 ), $this->record($booking));
 		PickupPayment::run_deferred();
 		$this->assertSame(array( 'refunded', 'refunded', 10000 ), $this->record($booking), 'Still open.');
+		$this->assertNotFalse(wp_next_scheduled(PickupPayment::RETRY_HOOK, array( $number, 0 )), 'Nor is it forgotten with the request.');
 		$this->somebody_elses = false;
 
 		$this->assertNotFalse(has_action('shutdown', array( PickupPayment::class, 'run_deferred' )));
@@ -362,6 +365,7 @@ final class DeletedRefundTest extends \WP_UnitTestCase
 	{
 		list( $id ) = $this->over();
 		$refund     = $this->on_the_order($id, '100');
+		$refund_id  = $refund->get_id();
 		$fail       = static fn ($check, $post, $key) => '_mhmrentiva_status' === $key ? false : $check;
 		add_filter('update_post_metadata', $fail, 10, 3);
 		$refund->delete(true);
@@ -370,6 +374,73 @@ final class DeletedRefundTest extends \WP_UnitTestCase
 		$this->assertSame(array( 'refunded', 'refunded', 10000 ), $this->record($id), 'All of it or nothing.');
 		$this->assertCount(1, $this->rows($id));
 		$this->assertCount(1, $this->notes_about($id, 'still counts it'));
+
+		$again = array( $refund_id, 1 );
+		$this->assertNotFalse(wp_next_scheduled(PickupPayment::RETRY_HOOK, $again), 'It is tried again.');
+		wp_clear_scheduled_hook(PickupPayment::RETRY_HOOK, $again);
+		do_action(PickupPayment::RETRY_HOOK, ...$again);
+
+		$this->assertSame(array( 'completed', 'paid', 0 ), $this->record($id));
+		$this->assertSame(array(), $this->rows($id));
+		$this->assertCount(1, $this->notes_about($id, self::GONE . ', so'));
+		$this->assertFalse(wp_next_scheduled(PickupPayment::RETRY_HOOK, array( $refund_id, 2 )), 'Done.');
+	}
+
+	public function test_a_deletion_that_never_holds_is_given_up_after_a_while(): void
+	{
+		list( $id ) = $this->over();
+		$refund     = $this->on_the_order($id, '100');
+		$number     = $refund->get_id();
+		$fail       = static fn ($check, $post, $key) => '_mhmrentiva_status' === $key ? false : $check;
+		add_filter('update_post_metadata', $fail, 10, 3);
+		$refund->delete(true);
+		$tries = 0;
+		while ($tries < 20 && false !== wp_next_scheduled(PickupPayment::RETRY_HOOK, array( $number, $tries + 1 ))) {
+			++$tries;
+			wp_unschedule_hook(PickupPayment::RETRY_HOOK);
+			do_action(PickupPayment::RETRY_HOOK, $number, $tries);
+		}
+		remove_filter('update_post_metadata', $fail, 10);
+
+		$this->assertSame(5, $tries);
+		$this->assertCount(1, $this->notes_about($id, 'still counts it'), 'Staff is told once.');
+		$this->assertSame(array( 'refunded', 'refunded', 10000 ), $this->record($id));
+	}
+
+	public function test_the_next_refund_opens_a_rental_the_deleted_one_had_closed(): void
+	{
+		list( $id ) = $this->over();
+		$refund     = $this->on_the_order($id, '100');
+		$fail       = static fn ($check, $post, $key) => '_mhmrentiva_status' === $key ? false : $check;
+		add_filter('update_post_metadata', $fail, 10, 3);
+		$refund->delete(true);
+		remove_filter('update_post_metadata', $fail, 10);
+		$this->assertSame(array( 'refunded', 'refunded', 10000 ), $this->record($id), 'Fixture.');
+
+		$changes = $this->changes_during(fn () => $this->on_the_order($id, '40'));
+
+		$this->assertSame(array( 'completed', 'partially_refunded', 4000 ), $this->record($id));
+		$this->assertSame(array( array( $id, 'refunded', 'completed' ) ), $changes);
+		$this->assertTrue($this->earns($id));
+	}
+
+	public function test_a_rental_staff_closed_as_refunded_is_not_opened_by_a_deleted_part(): void
+	{
+		foreach (array( 'deleted', 'next refund' ) as $by) {
+			list( $id ) = $this->over();
+			$refund     = $this->on_the_order($id, '30');
+			$this->assertTrue(Status::update_status($id, Status::REFUNDED), 'Fixture: by hand.');
+			if ('deleted' === $by) {
+				$refund->delete(true);
+			} else {
+				remove_action('woocommerce_delete_order_refund', array( PickupPayment::class, 'on_refund_deleted' ), 10);
+				$refund->delete(true);
+				PickupPayment::register();
+				$this->on_the_order($id, '20');
+			}
+
+			$this->assertSame('refunded', $this->record($id)[0], $by);
+		}
 	}
 
 	public function test_an_unmarked_booking_is_not_touched(): void

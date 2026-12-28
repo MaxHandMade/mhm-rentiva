@@ -64,6 +64,13 @@ final class PickupPayment {
 
 	private const SAVEPOINT = 'mhmrentiva_pickup_refund';
 
+	/** One event per deleted refund a booking still counts: its id on the order, and which attempt it is. */
+	public const RETRY_HOOK = 'mhmrentiva_pickup_refund_retry';
+
+	private const RETRY_CAP = 5;
+
+	private const RETRY_DELAY = 5 * MINUTE_IN_SECONDS;
+
 	private const AWAITING_PAYMENT = array( 'pending', 'unpaid', 'pending_verification', '' );
 
 	/** Approved, and not closed without a rental. */
@@ -83,6 +90,7 @@ final class PickupPayment {
 		add_action('woocommerce_delete_order', array( self::class, 'on_order_gone' ), 10, 1);
 		// Before RequestOrder::run_deferred(): the order is asked after its bookings.
 		add_action('shutdown', array( self::class, 'run_deferred' ), 5);
+		add_action(self::RETRY_HOOK, array( self::class, 'on_refund_deleted' ), 10, 2);
 	}
 
 	/**
@@ -337,8 +345,9 @@ final class PickupPayment {
 	/**
 	 * Money was given back, by hand or on the order: added to what is recorded
 	 * now, never above what was collected. A refund that was deleted from the
-	 * order since no longer counts. The amount, the status and the ids are
-	 * stored together or not at all.
+	 * order since no longer counts, and a rental that it alone had closed is
+	 * completed again. The amount, the status and the ids are stored together or
+	 * not at all.
 	 *
 	 * @param string[] $txn_ids   Ids of this refund; one that is recorded already adds nothing.
 	 * @param int      $refund_id The refund on the order; 0 for one given back by hand.
@@ -346,7 +355,8 @@ final class PickupPayment {
 	 */
 	public static function add_refund(int $booking_id, int $minor, array $txn_ids, int $refund_id = 0): bool
 	{
-		$write = static function () use ($booking_id, $minor, $txn_ids, $refund_id): bool {
+		$reopened = false;
+		$write    = static function () use ($booking_id, $minor, $txn_ids, $refund_id, &$reopened): bool {
 			BookingMetaReader::lockBookingRow($booking_id);
 			if (! in_array(BookingMetaReader::one($booking_id, '_mhmrentiva_payment_status', true), array( 'paid', 'partially_refunded', 'refunded' ), true)) {
 				// The mark was taken back meanwhile: nothing was collected.
@@ -362,12 +372,15 @@ final class PickupPayment {
 			$minor     = max(0, $minor);
 			$deleted   = self::deleted_order_refunds($booking_id);
 			$refunded  = self::refunded_after($booking_id, $deleted, $minor);
+			$payment   = $refunded >= $collected ? 'refunded' : 'partially_refunded';
+			$reopened  = array() !== $deleted && self::reopens($booking_id, $payment);
 			RequestGate::store(
 				$booking_id,
 				array(
 					'_mhmrentiva_refunded_amount' => $refunded,
-					'_mhmrentiva_payment_status'  => $refunded >= $collected ? 'refunded' : 'partially_refunded',
+					'_mhmrentiva_payment_status'  => $payment,
 				)
+				+ ( $reopened ? array( '_mhmrentiva_status' => Status::COMPLETED ) : array() )
 			);
 			self::delete_rows($booking_id, $deleted);
 			foreach ($new as $id) {
@@ -386,15 +399,45 @@ final class PickupPayment {
 
 		$scope = PaymentView::begin($booking_id);
 		try {
-			return self::write_whole($booking_id, $write);
+			$done = self::write_whole($booking_id, $write);
 		} catch (\Throwable $e) {
-			return false;
+			$done = false;
 		} finally {
 			wp_cache_delete($booking_id, 'post_meta');
 			PaymentView::end($scope);
 			// What the customer spent changes, and the booking's status may not.
 			Hooks::invalidate_customer_figures();
 		}
+		if ($done && $reopened) {
+			self::announce_reopened($booking_id);
+		}
+
+		return $done;
+	}
+
+	/**
+	 * Did a refund that is gone close this rental? Only the refund of everything
+	 * does. Status::can_transition() ends at "refunded", for every booking; only
+	 * a deleted refund leads back.
+	 *
+	 * @param string $payment What its payment status is about to be.
+	 */
+	private static function reopens(int $booking_id, string $payment): bool
+	{
+		return 'refunded' !== $payment
+			&& 'refunded' === BookingMetaReader::one($booking_id, '_mhmrentiva_payment_status', true)
+			&& Status::REFUNDED === BookingMetaReader::one($booking_id, '_mhmrentiva_status', true);
+	}
+
+	/** The customer heard of the refund, not of the mistake. */
+	private static function announce_reopened(int $booking_id): void
+	{
+		BookingNotifications::without_customer_mail(
+			$booking_id,
+			static function () use ($booking_id): void {
+				do_action('mhmrentiva_booking_status_changed', $booking_id, Status::REFUNDED, Status::COMPLETED);
+			}
+		);
 	}
 
 	/**
@@ -513,10 +556,12 @@ final class PickupPayment {
 	 * A refund was deleted from an order, on whatever screen or route.
 	 *
 	 * @param mixed $refund_id
+	 * @param mixed $attempt   0 when it was deleted just now, else which retry this is.
 	 */
-	public static function on_refund_deleted($refund_id): void
+	public static function on_refund_deleted($refund_id, $attempt = 0): void
 	{
 		$refund_id = is_numeric($refund_id) ? (int) $refund_id : 0;
+		$attempt   = is_numeric($attempt) ? (int) $attempt : 0;
 		$bookings  = $refund_id > 0 ? self::bookings_with_refund($refund_id) : array();
 		if (array() !== $bookings && Locker::isTransactionOpen()) {
 			// It may still be rolled back, and then the refund stands.
@@ -525,14 +570,30 @@ final class PickupPayment {
 			return;
 		}
 		foreach ($bookings as $booking_id) {
-			self::drop_refund($booking_id, $refund_id);
+			self::drop_refund($booking_id, $refund_id, $attempt);
+		}
+	}
+
+	private static function retry_later(int $refund_id, int $attempt): void
+	{
+		$args = array( $refund_id, $attempt );
+		if (false === wp_next_scheduled(self::RETRY_HOOK, $args)) {
+			wp_schedule_single_event(time() + self::RETRY_DELAY, self::RETRY_HOOK, $args);
 		}
 	}
 
 	/** What was deleted inside a transaction, now that it has ended. */
 	public static function run_deferred(): void
 	{
-		if (array() === self::$deferred || Locker::isTransactionOpen()) {
+		if (array() === self::$deferred) {
+			return;
+		}
+		if (Locker::isTransactionOpen()) {
+			// Written inside it: the event stands or falls with the deletion.
+			foreach (array_keys(self::$deferred) as $refund_id) {
+				self::retry_later($refund_id, 0);
+			}
+
 			return;
 		}
 		$waiting        = array_keys(self::$deferred);
@@ -565,9 +626,10 @@ final class PickupPayment {
 	 * refund cancelled stays cancelled, its vehicle may be somebody else's by
 	 * now. The order keeps its status, as WooCommerce leaves it.
 	 *
+	 * @param int $attempt 0 for the first; one that fails is followed by a retry, up to RETRY_CAP.
 	 * @return bool Whether the booking's record is free of this refund.
 	 */
-	public static function drop_refund(int $booking_id, int $refund_id): bool
+	public static function drop_refund(int $booking_id, int $refund_id, int $attempt = 0): bool
 	{
 		$minor    = 0;
 		$payment  = '';
@@ -589,7 +651,7 @@ final class PickupPayment {
 				$refunded = self::refunded_after($booking_id, $gone, 0);
 				$payment  = 0 === $refunded ? 'paid' : ( $refunded < self::collected($booking_id) ? 'partially_refunded' : 'refunded' );
 				$status   = BookingMetaReader::one($booking_id, '_mhmrentiva_status', true);
-				$reopened = 'refunded' !== $payment && Status::REFUNDED === $status;
+				$reopened = self::reopens($booking_id, $payment);
 				$closed   = 'refunded' !== $payment && Status::CANCELLED === $status
 					&& 'refunded' === BookingMetaReader::one($booking_id, '_mhmrentiva_payment_status', true);
 				RequestGate::store(
@@ -599,7 +661,6 @@ final class PickupPayment {
 						'_mhmrentiva_payment_status'  => $payment,
 					)
 					+ ( 0 === $refunded ? array( '_mhmrentiva_refund_reason' => null ) : array() )
-					// Status::can_transition() ends at "refunded", for every booking; only a deleted refund leads back.
 					+ ( $reopened ? array( '_mhmrentiva_status' => Status::COMPLETED ) : array() )
 				);
 				self::delete_rows($booking_id, $gone);
@@ -612,7 +673,12 @@ final class PickupPayment {
 			}
 		);
 		if (self::FAILED === $answer['outcome']) {
-			self::tell_refund_stands($booking_id, $refund_id);
+			if (0 === $attempt) {
+				self::tell_refund_stands($booking_id, $refund_id);
+			}
+			if ($attempt < self::RETRY_CAP) {
+				self::retry_later($refund_id, $attempt + 1);
+			}
 		}
 		if (self::RECORDED !== $answer['outcome']) {
 			return self::ALREADY === $answer['outcome'];
@@ -639,19 +705,13 @@ final class PickupPayment {
 		self::note_both($booking_id, $order, $note);
 
 		if ($reopened) {
-			// The customer heard of the refund, not of the mistake.
-			BookingNotifications::without_customer_mail(
-				$booking_id,
-				static function () use ($booking_id): void {
-					do_action('mhmrentiva_booking_status_changed', $booking_id, Status::REFUNDED, Status::COMPLETED);
-				}
-			);
+			self::announce_reopened($booking_id);
 		}
 
 		return true;
 	}
 
-	/** The booking still counts a refund that is gone; the next refund corrects it (add_refund()). */
+	/** The booking still counts a refund that is gone; a retry or the next refund (add_refund()) corrects it. */
 	private static function tell_refund_stands(int $booking_id, int $refund_id): void
 	{
 		$order = self::order_of($booking_id);

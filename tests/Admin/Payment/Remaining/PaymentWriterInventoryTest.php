@@ -186,7 +186,7 @@ final class PaymentWriterInventoryTest extends TestCase
 	 */
 	private const NEVER_PAID_EXPRESSIONS = array(
 		'PickupPayment::add_refund' => array(
-			"\$refunded >= \$collected ? 'refunded' : 'partially_refunded'" => 'refunded or partially refunded',
+			'$payment' => "refunded or partially refunded: \$refunded >= \$collected ? 'refunded' : 'partially_refunded'",
 		),
 		'Service::finish' => array(
 			"\$state->isFullyRefunded() ? 'refunded' : 'partially_refunded'" => 'refunded or partially refunded',
