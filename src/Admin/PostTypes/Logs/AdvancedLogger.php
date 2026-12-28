@@ -71,8 +71,12 @@ final class AdvancedLogger {
 	 *  vehicle_id?: int,
 	 *  customer_id?: int,
 	 *  execution_time?: float,
-	 *  memory_usage?: int
+	 *  memory_usage?: int,
+	 *  anonymous?: bool
 	 * } $args
+	 *
+	 * With `anonymous` the entry holds no user id, address or browser of the
+	 * visitor: for events where the site says it does not keep them.
 	 *
 	 * Note: log entries no longer carry a PHP stack trace. debug_backtrace()
 	 * ran on every error()/critical() call, including on production installs,
@@ -115,6 +119,7 @@ final class AdvancedLogger {
 			return 0;
 		}
 
+		$anonymous      = ! empty( $args['anonymous'] );
 		$context        = (array) ( $args['context'] ?? array() );
 		$user_id        = isset( $args['user_id'] ) ? (int) $args['user_id'] : get_current_user_id();
 		$ip_address     = ClientUtilities::get_client_ip();
@@ -137,9 +142,12 @@ final class AdvancedLogger {
 		$content_parts = array(
 			'Message: ' . $message,
 			'Timestamp: ' . current_time( 'Y-m-d H:i:s' ),
-			'User ID: ' . $user_id,
-			'IP Address: ' . $ip_address,
 		);
+
+		if ( ! $anonymous ) {
+			$content_parts[] = 'User ID: ' . $user_id;
+			$content_parts[] = 'IP Address: ' . $ip_address;
+		}
 
 		if ( $booking_id > 0 ) {
 			$content_parts[] = 'Booking ID: ' . $booking_id;
@@ -192,9 +200,11 @@ final class AdvancedLogger {
 		// Save meta data.
 		update_post_meta( $post_id, '_mhmrentiva_log_level', $level );
 		update_post_meta( $post_id, '_mhmrentiva_log_category', $category );
-		update_post_meta( $post_id, '_mhmrentiva_log_user_id', $user_id );
-		update_post_meta( $post_id, '_mhmrentiva_log_ip_address', $ip_address );
-		update_post_meta( $post_id, '_mhmrentiva_log_user_agent', wp_slash( $user_agent ) );
+		if ( ! $anonymous ) {
+			update_post_meta( $post_id, '_mhmrentiva_log_user_id', $user_id );
+			update_post_meta( $post_id, '_mhmrentiva_log_ip_address', $ip_address );
+			update_post_meta( $post_id, '_mhmrentiva_log_user_agent', wp_slash( $user_agent ) );
+		}
 
 		if ( $booking_id > 0 ) {
 			update_post_meta( $post_id, '_mhmrentiva_log_booking_id', $booking_id );

@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\RequestExpiry;
 use MHMRentiva\Admin\Payment\Pickup\RequestLimit;
+use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 use MHMRentiva\Tests\Support\RequestFixtures;
 use WP_UnitTestCase;
 
@@ -476,6 +477,40 @@ final class RequestLimitTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString($hash, $log);
 	}
 
+	/** The site promises the visitor's address is stored only scrambled. */
+	public function test_the_log_of_a_refusal_does_not_say_who_was_refused(): void
+	{
+		$user = self::factory()->user->create();
+		wp_set_current_user($user);
+		$kept   = $_SERVER;
+		$ip     = $this->network() . '7';
+		$agent  = 'RefusedBrowser/1.0';
+		$_SERVER['REMOTE_ADDR']     = $ip;
+		$_SERVER['HTTP_USER_AGENT'] = $agent;
+		try {
+			$this->waiting(10, array( '_mhmrentiva_customer_email' => $this->customer_email ));
+			$this->ask(array( $this->customer_email ), $user);
+			$refusal = $this->latest_log_id();
+			AdvancedLogger::error('Some other entry');
+			$other = $this->latest_log_id();
+		} finally {
+			$_SERVER = $kept;
+		}
+
+		$this->assertStringContainsString('A rental request was refused', get_post($refusal)->post_content);
+		$this->assertStringNotContainsString($ip, get_post($refusal)->post_content);
+		$this->assertStringNotContainsString('User ID', get_post($refusal)->post_content);
+		foreach (array( 'user_id', 'ip_address', 'user_agent' ) as $key) {
+			$this->assertSame('', get_post_meta($refusal, '_mhmrentiva_log_' . $key, true), $key);
+		}
+
+		// Every other entry still says who.
+		$this->assertStringContainsString('IP Address: ' . $ip, get_post($other)->post_content);
+		$this->assertSame($ip, get_post_meta($other, '_mhmrentiva_log_ip_address', true));
+		$this->assertSame($agent, get_post_meta($other, '_mhmrentiva_log_user_agent', true));
+		$this->assertSame((string) $user, get_post_meta($other, '_mhmrentiva_log_user_id', true));
+	}
+
 	public function test_nothing_is_asked_with_the_mode_off(): void
 	{
 		$this->turn_off();
@@ -504,9 +539,14 @@ final class RequestLimitTest extends WP_UnitTestCase
 
 	private function latest_log(): string
 	{
+		return (string) get_post($this->latest_log_id())->post_content;
+	}
+
+	private function latest_log_id(): int
+	{
 		$logs = get_posts(array( 'post_type' => 'mhmrentiva_app_log', 'post_status' => 'any', 'numberposts' => 1, 'orderby' => 'ID', 'order' => 'DESC' ));
 
-		return (string) $logs[0]->post_content;
+		return (int) $logs[0]->ID;
 	}
 
 	/** A public network no other test run used. */
