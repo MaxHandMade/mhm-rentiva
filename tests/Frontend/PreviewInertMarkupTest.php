@@ -235,6 +235,8 @@ final class PreviewInertMarkupTest extends WP_UnitTestCase
 
 	public function test_block_editor_path_is_inert(): void
 	{
+		// An earlier Elementor render can leave a REST server without the core routes behind.
+		$GLOBALS['wp_rest_server'] = null;
 		RenderContext::register();
 		wp_set_current_user((int) self::factory()->user->create(array( 'role' => 'administrator' )));
 		$request = new \WP_REST_Request('GET', '/wp/v2/block-renderer/mhm-rentiva/contact');
