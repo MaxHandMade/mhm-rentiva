@@ -160,6 +160,10 @@ final class PickupBoxTest extends WP_UnitTestCase
 		$this->put($closed, array( '_mhmrentiva_status' => 'cancelled', '_mhmrentiva_payment_status' => 'cancelled' ));
 		$html = $this->assert_box($closed, PickupView::CLOSED, 'Cancelled', 'Total Amount', array());
 		$this->assertStringNotContainsString('To collect at pickup', $html);
+
+		$this->put($closed, array( '_mhmrentiva_payment_status' => 'pending' ));
+		$html = $this->assert_box($closed, PickupView::CLOSED, 'Cancelled', 'Total Amount', array());
+		$this->assertStringContainsString('payment-status-indicator cancelled', $html);
 	}
 
 	public function test_whoever_may_not_cancel_is_not_offered_to_reject(): void

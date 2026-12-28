@@ -19106,97 +19106,97 @@ msgstr "À encaisser à la prise en charge"
 msgid "Received"
 msgstr "Reçu"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:100
+#: src/Admin/Payment/Pickup/PickupBox.php:101
 msgid "This request is waiting for your approval"
 msgstr "Cette demande attend votre approbation"
 
 #. translators: %s: date and time.
-#: src/Admin/Payment/Pickup/PickupBox.php:107
+#: src/Admin/Payment/Pickup/PickupBox.php:108
 #, php-format
 msgid "Answer by: %s. If it is not approved by then, the request is cancelled, the vehicle can be rented again and the customer gets an e-mail."
 msgstr "Répondre avant le : %s. Si elle n’est pas approuvée d’ici là, la demande est annulée, le véhicule peut de nouveau être loué et le client reçoit un e-mail."
 
 #. translators: %s: amount with currency.
-#: src/Admin/Payment/Pickup/PickupBox.php:117
+#: src/Admin/Payment/Pickup/PickupBox.php:118
 #, php-format
 msgid "Take %s from the customer when you hand over the vehicle, then mark it here. The booking is not cancelled because it is unpaid."
 msgstr "Encaissez %s auprès du client lors de la remise du véhicule, puis marquez-le ici. La réservation n’est pas annulée parce qu’elle est impayée."
 
 #. translators: 1: date and time of the pickup, 2: amount with currency.
-#: src/Admin/Payment/Pickup/PickupBox.php:126
+#: src/Admin/Payment/Pickup/PickupBox.php:127
 #, php-format
 msgid "The pickup was planned for %1$s and %2$s is not marked as received yet. If you received the money, mark it; it does not count as revenue until you do."
 msgstr "La prise en charge était prévue le %1$s et %2$s n’est pas encore marqué comme reçu. Si vous avez reçu l’argent, marquez-le ; il ne compte pas dans le chiffre d’affaires d’ici là."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:134
+#: src/Admin/Payment/Pickup/PickupBox.php:135
 msgid "The payment was received, but the request could not be approved: its dates may be taken. Change the dates or the vehicle for the same price and approve it, or reject it and give the money back by hand."
 msgstr "Le paiement a été reçu, mais la demande n’a pas pu être approuvée : ses dates sont peut-être déjà prises. Changez les dates ou le véhicule au même prix et approuvez-la, ou refusez-la et rendez l’argent manuellement."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:139
+#: src/Admin/Payment/Pickup/PickupBox.php:140
 msgid "This booking is closed, but its payment is still with you. Give it back by hand if it is owed."
 msgstr "Cette réservation est close, mais vous avez toujours son paiement. Rendez-le manuellement s’il est dû."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:179
+#: src/Admin/Payment/Pickup/PickupBox.php:180
 msgid "Approve request"
 msgstr "Approuver la demande"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:181
+#: src/Admin/Payment/Pickup/PickupBox.php:182
 msgid "Reject request"
 msgstr "Refuser la demande"
 
 #. translators: %s: amount with currency.
-#: src/Admin/Payment/Pickup/PickupBox.php:197
+#: src/Admin/Payment/Pickup/PickupBox.php:198
 #, php-format
 msgid "Did you receive %s from the customer?"
 msgstr "Avez-vous reçu %s du client ?"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:207
+#: src/Admin/Payment/Pickup/PickupBox.php:208
 msgid "Take the payment mark back? The booking stays closed and no longer reads as paid."
 msgstr "Retirer la marque de paiement ? La réservation reste close et n’apparaît plus comme payée."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:208
+#: src/Admin/Payment/Pickup/PickupBox.php:209
 msgid "Take the payment mark back? The booking waits for its payment again and leaves the revenue."
 msgstr "Retirer la marque de paiement ? La réservation attend de nouveau son paiement et sort du chiffre d’affaires."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:210
+#: src/Admin/Payment/Pickup/PickupBox.php:211
 msgid "Take the payment mark back"
 msgstr "Retirer la marque de paiement"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:221
+#: src/Admin/Payment/Pickup/PickupBox.php:222
 msgid "Reject this request? It is cancelled and the customer gets an e-mail."
 msgstr "Refuser cette demande ? Elle est annulée et le client reçoit un e-mail."
 
-#: src/Admin/Payment/Pickup/PickupView.php:91
+#: src/Admin/Payment/Pickup/PickupView.php:92
 msgid "Payment not marked"
 msgstr "Paiement non marqué"
 
-#: src/Admin/Payment/Pickup/PickupView.php:148
+#: src/Admin/Payment/Pickup/PickupView.php:151
 msgid "The answer time is over, but the order reads as paid. Approve or reject the request."
 msgstr "Le délai de réponse est écoulé, mais la commande apparaît comme payée. Approuvez ou refusez la demande."
 
-#: src/Admin/Payment/Pickup/PickupView.php:213
+#: src/Admin/Payment/Pickup/PickupView.php:216
 msgid "We have received your payment."
 msgstr "Nous avons bien reçu votre paiement."
 
-#: src/Admin/Payment/Pickup/PickupView.php:214
+#: src/Admin/Payment/Pickup/PickupView.php:217
 msgid "We will contact you about the refund of your payment."
 msgstr "Nous vous contacterons au sujet du remboursement de votre paiement."
 
-#: src/Admin/Payment/Pickup/PickupView.php:218
+#: src/Admin/Payment/Pickup/PickupView.php:221
 #: src/Admin/Payment/Pickup/RequestPages.php:383
 msgid "There is nothing to pay now."
 msgstr "Vous n’avez rien à payer maintenant."
 
-#: src/Admin/Payment/Pickup/PickupView.php:219
+#: src/Admin/Payment/Pickup/PickupView.php:222
 msgid "You pay the whole amount when you pick up the vehicle."
 msgstr "Vous réglez la totalité du montant lorsque vous prenez le véhicule en charge."
 
-#: src/Admin/Payment/Pickup/PickupView.php:220
+#: src/Admin/Payment/Pickup/PickupView.php:223
 msgid "No payment was taken from you."
 msgstr "Aucun paiement ne vous a été demandé."
 
 #. translators: %s: date and time.
-#: src/Admin/Payment/Pickup/PickupView.php:226
+#: src/Admin/Payment/Pickup/PickupView.php:229
 #: templates/partials/rvs/request-received.php:27
 #, php-format
 msgid "You will have our answer by %s."
@@ -19465,6 +19465,6 @@ msgctxt "take this vehicle out of the rental request"
 msgid "Remove"
 msgstr "Retirer"
 
-#: src/Admin/Payment/Pickup/PickupView.php:204
+#: src/Admin/Payment/Pickup/PickupView.php:207
 msgid "No payment is needed for this booking."
 msgstr "Aucun paiement n’est nécessaire pour cette réservation."

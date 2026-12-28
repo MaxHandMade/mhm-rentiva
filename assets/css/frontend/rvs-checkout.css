@@ -1579,6 +1579,14 @@ body.rvs-request.woocommerce-checkout #customer_details .woocommerce-additional-
 	display: none;
 }
 
+/* The general textarea rule above loses to `.input-text`, and a classic theme
+   then leaves the note one line high with no padding. */
+body.rvs-request.woocommerce-checkout .woocommerce textarea.input-text {
+	min-height: 96px;
+	padding: 12px;
+	line-height: 1.4;
+}
+
 /* The subtotal says the total again, unless something stands between them. */
 body.rvs-request.woocommerce-checkout .woocommerce-checkout-review-order-table tr.cart-subtotal:not(:has(~ .cart-discount, ~ .fee, ~ .tax-total, ~ .tax-rate:not(.mhm-custom-tax-row), ~ .shipping)) {
 	display: none;

@@ -98,7 +98,8 @@ final class PickupViewTest extends WP_UnitTestCase
 		$this->assertSame('Due at pickup', PickupView::payment_label(PickupView::WAITING));
 		$this->assertSame('Due at pickup', PickupView::payment_label(PickupView::DUE));
 		$this->assertSame('Payment not marked', PickupView::payment_label(PickupView::UNMARKED));
-		foreach (array( PickupView::STUCK, PickupView::KEPT, PickupView::COLLECTED, PickupView::CLOSED, PickupView::REFUNDED, '' ) as $state) {
+		$this->assertSame('Cancelled', PickupView::payment_label(PickupView::CLOSED), 'One vehicle of several was rejected: the order goes on, and its payment status with it.');
+		foreach (array( PickupView::STUCK, PickupView::KEPT, PickupView::COLLECTED, PickupView::REFUNDED, '' ) as $state) {
 			$this->assertSame('', PickupView::payment_label($state), $state);
 		}
 	}

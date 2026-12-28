@@ -13,6 +13,7 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
+use MHMRentiva\Admin\Booking\Core\PaymentView;
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Core\CurrencyHelper;
 use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
@@ -89,6 +90,8 @@ final class PickupView {
 		return match ($state) {
 			self::WAITING, self::DUE => __('Due at pickup', 'mhm-rentiva'),
 			self::UNMARKED => __('Payment not marked', 'mhm-rentiva'),
+			// One vehicle of several may be closed while the payment of the order waits.
+			self::CLOSED => PaymentView::label('cancelled'),
 			default => '',
 		};
 	}

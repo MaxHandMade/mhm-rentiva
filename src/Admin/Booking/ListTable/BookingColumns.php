@@ -658,8 +658,12 @@ final class BookingColumns {
 				$pickup_label = PickupView::payment_label( $pickup_state );
 				if ( '' !== $pickup_label ) {
 					$label       = $pickup_label;
-					$status_slug = PickupView::UNMARKED === $pickup_state ? 'not_marked' : 'at_pickup';
-					$amount      = PickupPayment::due_minor( $post_id );
+					$status_slug = match ( $pickup_state ) {
+						PickupView::UNMARKED => 'not_marked',
+						PickupView::CLOSED => 'cancelled',
+						default => 'at_pickup',
+					};
+					$amount = PickupView::CLOSED === $pickup_state ? 0 : PickupPayment::due_minor( $post_id );
 				}
 				echo '<span class="badge payment-status-' . esc_attr( $status_slug ) . '">' . esc_html( $label ) . '</span>';
 

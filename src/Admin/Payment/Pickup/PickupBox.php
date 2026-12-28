@@ -80,6 +80,7 @@ final class PickupBox {
 		$look  = match ($state) {
 			PickupView::WAITING, PickupView::DUE => 'pending',
 			PickupView::UNMARKED => 'failed',
+			PickupView::CLOSED => 'cancelled',
 			default => $view,
 		};
 

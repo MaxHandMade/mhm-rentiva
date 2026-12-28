@@ -23072,15 +23072,15 @@ msgstr "Rezervasyon talebi onaylanmadı"
 
 #: src/Admin/Emails/Core/Templates.php:174
 msgid "Rental Request Received (Customer)"
-msgstr "Rezervasyon talebi alındı (Müşteri)"
+msgstr "Rezervasyon talebi alındı (müşteri)"
 
 #: src/Admin/Emails/Core/Templates.php:175
 msgid "Rental Request Approved (Customer)"
-msgstr "Rezervasyon talebi onaylandı (Müşteri)"
+msgstr "Rezervasyon talebi onaylandı (müşteri)"
 
 #: src/Admin/Emails/Core/Templates.php:176
 msgid "Rental Request Declined (Customer)"
-msgstr "Rezervasyon talebi onaylanmadı (Müşteri)"
+msgstr "Rezervasyon talebi onaylanmadı (müşteri)"
 
 #: src/Admin/Emails/Templates/BookingNotifications.php:283
 msgid "Sent instead of the new booking e-mail when a customer sends a rental request."
@@ -23121,97 +23121,97 @@ msgstr "Teslimde alınacak"
 msgid "Received"
 msgstr "Alınan"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:100
+#: src/Admin/Payment/Pickup/PickupBox.php:101
 msgid "This request is waiting for your approval"
 msgstr "Talep onayınızı bekliyor"
 
 #. translators: %s: date and time.
-#: src/Admin/Payment/Pickup/PickupBox.php:107
+#: src/Admin/Payment/Pickup/PickupBox.php:108
 #, php-format
 msgid "Answer by: %s. If it is not approved by then, the request is cancelled, the vehicle can be rented again and the customer gets an e-mail."
 msgstr "Son tarih: %s. O zamana kadar onaylanmazsa talep iptal edilir, araç yeniden kiraya açılır ve müşteriye e-posta gider."
 
 #. translators: %s: amount with currency.
-#: src/Admin/Payment/Pickup/PickupBox.php:117
+#: src/Admin/Payment/Pickup/PickupBox.php:118
 #, php-format
 msgid "Take %s from the customer when you hand over the vehicle, then mark it here. The booking is not cancelled because it is unpaid."
 msgstr "Aracı teslim ederken müşteriden %s alın, sonra buradan işaretleyin. Ödeme alınmadığı için rezervasyon iptal edilmez."
 
 #. translators: 1: date and time of the pickup, 2: amount with currency.
-#: src/Admin/Payment/Pickup/PickupBox.php:126
+#: src/Admin/Payment/Pickup/PickupBox.php:127
 #, php-format
 msgid "The pickup was planned for %1$s and %2$s is not marked as received yet. If you received the money, mark it; it does not count as revenue until you do."
 msgstr "Teslim saati %1$s idi ve %2$s henüz alındı olarak işaretlenmedi. Parayı aldıysanız işaretleyin; işaretlenene kadar gelire sayılmaz."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:134
+#: src/Admin/Payment/Pickup/PickupBox.php:135
 msgid "The payment was received, but the request could not be approved: its dates may be taken. Change the dates or the vehicle for the same price and approve it, or reject it and give the money back by hand."
 msgstr "Ödeme alındı ama talep onaylanamadı, tarihleri dolmuş olabilir. Tarihi ya da aracı aynı tutarla değiştirip onaylayın ya da reddedip parayı elle iade edin."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:139
+#: src/Admin/Payment/Pickup/PickupBox.php:140
 msgid "This booking is closed, but its payment is still with you. Give it back by hand if it is owed."
 msgstr "Bu rezervasyon kapandı ama ödemesi hâlâ sizde. Gerekiyorsa parayı elle iade edin."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:179
+#: src/Admin/Payment/Pickup/PickupBox.php:180
 msgid "Approve request"
 msgstr "Talebi onayla"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:181
+#: src/Admin/Payment/Pickup/PickupBox.php:182
 msgid "Reject request"
 msgstr "Talebi reddet"
 
 #. translators: %s: amount with currency.
-#: src/Admin/Payment/Pickup/PickupBox.php:197
+#: src/Admin/Payment/Pickup/PickupBox.php:198
 #, php-format
 msgid "Did you receive %s from the customer?"
 msgstr "Müşteriden %s aldınız mı?"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:207
+#: src/Admin/Payment/Pickup/PickupBox.php:208
 msgid "Take the payment mark back? The booking stays closed and no longer reads as paid."
 msgstr "Ödeme işareti geri alınsın mı? Rezervasyon kapalı kalır, artık ödenmiş görünmez."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:208
+#: src/Admin/Payment/Pickup/PickupBox.php:209
 msgid "Take the payment mark back? The booking waits for its payment again and leaves the revenue."
 msgstr "Ödeme işareti geri alınsın mı? Rezervasyon yeniden ödeme bekler ve gelirden düşer."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:210
+#: src/Admin/Payment/Pickup/PickupBox.php:211
 msgid "Take the payment mark back"
 msgstr "Ödeme işaretini geri al"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:221
+#: src/Admin/Payment/Pickup/PickupBox.php:222
 msgid "Reject this request? It is cancelled and the customer gets an e-mail."
 msgstr "Bu talep reddedilsin mi? Kayıt iptal edilir ve müşteriye e-posta gider."
 
-#: src/Admin/Payment/Pickup/PickupView.php:91
+#: src/Admin/Payment/Pickup/PickupView.php:92
 msgid "Payment not marked"
 msgstr "Ödeme işaretlenmedi"
 
-#: src/Admin/Payment/Pickup/PickupView.php:148
+#: src/Admin/Payment/Pickup/PickupView.php:151
 msgid "The answer time is over, but the order reads as paid. Approve or reject the request."
 msgstr "Yanıt süresi doldu ama sipariş ödenmiş görünüyor. Talebi onaylayın ya da reddedin."
 
-#: src/Admin/Payment/Pickup/PickupView.php:213
+#: src/Admin/Payment/Pickup/PickupView.php:216
 msgid "We have received your payment."
 msgstr "Ödemeniz alındı."
 
-#: src/Admin/Payment/Pickup/PickupView.php:214
+#: src/Admin/Payment/Pickup/PickupView.php:217
 msgid "We will contact you about the refund of your payment."
 msgstr "Ödemenizin iadesi için sizinle görüşeceğiz."
 
-#: src/Admin/Payment/Pickup/PickupView.php:218
+#: src/Admin/Payment/Pickup/PickupView.php:221
 #: src/Admin/Payment/Pickup/RequestPages.php:383
 msgid "There is nothing to pay now."
 msgstr "Şimdi ödemeniz gereken bir tutar yok."
 
-#: src/Admin/Payment/Pickup/PickupView.php:219
+#: src/Admin/Payment/Pickup/PickupView.php:222
 msgid "You pay the whole amount when you pick up the vehicle."
 msgstr "Tutarın tamamını aracı teslim alırken ödersiniz."
 
-#: src/Admin/Payment/Pickup/PickupView.php:220
+#: src/Admin/Payment/Pickup/PickupView.php:223
 msgid "No payment was taken from you."
 msgstr "Sizden bir ödeme alınmadı."
 
 #. translators: %s: date and time.
-#: src/Admin/Payment/Pickup/PickupView.php:226
+#: src/Admin/Payment/Pickup/PickupView.php:229
 #: templates/partials/rvs/request-received.php:27
 #, php-format
 msgid "You will have our answer by %s."
@@ -23480,6 +23480,6 @@ msgctxt "take this vehicle out of the rental request"
 msgid "Remove"
 msgstr "Çıkar"
 
-#: src/Admin/Payment/Pickup/PickupView.php:204
+#: src/Admin/Payment/Pickup/PickupView.php:207
 msgid "No payment is needed for this booking."
 msgstr "Bu rezervasyon için ödeme gerekmiyor."

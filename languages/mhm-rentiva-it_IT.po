@@ -19106,97 +19106,97 @@ msgstr "Da incassare al ritiro"
 msgid "Received"
 msgstr "Ricevuto"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:100
+#: src/Admin/Payment/Pickup/PickupBox.php:101
 msgid "This request is waiting for your approval"
 msgstr "Questa richiesta attende la tua approvazione"
 
 #. translators: %s: date and time.
-#: src/Admin/Payment/Pickup/PickupBox.php:107
+#: src/Admin/Payment/Pickup/PickupBox.php:108
 #, php-format
 msgid "Answer by: %s. If it is not approved by then, the request is cancelled, the vehicle can be rented again and the customer gets an e-mail."
 msgstr "Rispondi entro: %s. Se per allora non viene approvata, la richiesta viene annullata, il veicolo può essere noleggiato di nuovo e il cliente riceve un'email."
 
 #. translators: %s: amount with currency.
-#: src/Admin/Payment/Pickup/PickupBox.php:117
+#: src/Admin/Payment/Pickup/PickupBox.php:118
 #, php-format
 msgid "Take %s from the customer when you hand over the vehicle, then mark it here. The booking is not cancelled because it is unpaid."
 msgstr "Incassa %s dal cliente quando consegni il veicolo, poi segnalo qui. La prenotazione non viene annullata perché non è pagata."
 
 #. translators: 1: date and time of the pickup, 2: amount with currency.
-#: src/Admin/Payment/Pickup/PickupBox.php:126
+#: src/Admin/Payment/Pickup/PickupBox.php:127
 #, php-format
 msgid "The pickup was planned for %1$s and %2$s is not marked as received yet. If you received the money, mark it; it does not count as revenue until you do."
 msgstr "Il ritiro era previsto per il %1$s e %2$s non risulta ancora ricevuto. Se hai ricevuto il denaro, segnalo; fino ad allora non conta come ricavo."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:134
+#: src/Admin/Payment/Pickup/PickupBox.php:135
 msgid "The payment was received, but the request could not be approved: its dates may be taken. Change the dates or the vehicle for the same price and approve it, or reject it and give the money back by hand."
 msgstr "Il pagamento è stato ricevuto, ma non è stato possibile approvare la richiesta: le sue date potrebbero essere occupate. Cambia le date o il veicolo allo stesso prezzo e approvala, oppure rifiutala e restituisci il denaro manualmente."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:139
+#: src/Admin/Payment/Pickup/PickupBox.php:140
 msgid "This booking is closed, but its payment is still with you. Give it back by hand if it is owed."
 msgstr "Questa prenotazione è chiusa, ma il pagamento è ancora in tuo possesso. Restituiscilo manualmente se dovuto."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:179
+#: src/Admin/Payment/Pickup/PickupBox.php:180
 msgid "Approve request"
 msgstr "Approva richiesta"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:181
+#: src/Admin/Payment/Pickup/PickupBox.php:182
 msgid "Reject request"
 msgstr "Rifiuta richiesta"
 
 #. translators: %s: amount with currency.
-#: src/Admin/Payment/Pickup/PickupBox.php:197
+#: src/Admin/Payment/Pickup/PickupBox.php:198
 #, php-format
 msgid "Did you receive %s from the customer?"
 msgstr "Hai ricevuto %s dal cliente?"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:207
+#: src/Admin/Payment/Pickup/PickupBox.php:208
 msgid "Take the payment mark back? The booking stays closed and no longer reads as paid."
 msgstr "Annullare il segno di pagamento? La prenotazione resta chiusa e non risulta più pagata."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:208
+#: src/Admin/Payment/Pickup/PickupBox.php:209
 msgid "Take the payment mark back? The booking waits for its payment again and leaves the revenue."
 msgstr "Annullare il segno di pagamento? La prenotazione torna in attesa del pagamento ed esce dai ricavi."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:210
+#: src/Admin/Payment/Pickup/PickupBox.php:211
 msgid "Take the payment mark back"
 msgstr "Annulla il segno di pagamento"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:221
+#: src/Admin/Payment/Pickup/PickupBox.php:222
 msgid "Reject this request? It is cancelled and the customer gets an e-mail."
 msgstr "Rifiutare questa richiesta? Viene annullata e il cliente riceve un'email."
 
-#: src/Admin/Payment/Pickup/PickupView.php:91
+#: src/Admin/Payment/Pickup/PickupView.php:92
 msgid "Payment not marked"
 msgstr "Pagamento non segnato"
 
-#: src/Admin/Payment/Pickup/PickupView.php:148
+#: src/Admin/Payment/Pickup/PickupView.php:151
 msgid "The answer time is over, but the order reads as paid. Approve or reject the request."
 msgstr "Il tempo per rispondere è scaduto, ma l'ordine risulta pagato. Approva o rifiuta la richiesta."
 
-#: src/Admin/Payment/Pickup/PickupView.php:213
+#: src/Admin/Payment/Pickup/PickupView.php:216
 msgid "We have received your payment."
 msgstr "Abbiamo ricevuto il tuo pagamento."
 
-#: src/Admin/Payment/Pickup/PickupView.php:214
+#: src/Admin/Payment/Pickup/PickupView.php:217
 msgid "We will contact you about the refund of your payment."
 msgstr "Ti contatteremo per il rimborso del tuo pagamento."
 
-#: src/Admin/Payment/Pickup/PickupView.php:218
+#: src/Admin/Payment/Pickup/PickupView.php:221
 #: src/Admin/Payment/Pickup/RequestPages.php:383
 msgid "There is nothing to pay now."
 msgstr "Ora non devi pagare nulla."
 
-#: src/Admin/Payment/Pickup/PickupView.php:219
+#: src/Admin/Payment/Pickup/PickupView.php:222
 msgid "You pay the whole amount when you pick up the vehicle."
 msgstr "Paghi l'intero importo quando ritiri il veicolo."
 
-#: src/Admin/Payment/Pickup/PickupView.php:220
+#: src/Admin/Payment/Pickup/PickupView.php:223
 msgid "No payment was taken from you."
 msgstr "Non ti è stato addebitato alcun pagamento."
 
 #. translators: %s: date and time.
-#: src/Admin/Payment/Pickup/PickupView.php:226
+#: src/Admin/Payment/Pickup/PickupView.php:229
 #: templates/partials/rvs/request-received.php:27
 #, php-format
 msgid "You will have our answer by %s."
@@ -19465,6 +19465,6 @@ msgctxt "take this vehicle out of the rental request"
 msgid "Remove"
 msgstr "Rimuovi"
 
-#: src/Admin/Payment/Pickup/PickupView.php:204
+#: src/Admin/Payment/Pickup/PickupView.php:207
 msgid "No payment is needed for this booking."
 msgstr "Per questa prenotazione non è richiesto alcun pagamento."

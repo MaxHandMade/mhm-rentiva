@@ -19105,97 +19105,97 @@ msgstr "A cobrar en la recogida"
 msgid "Received"
 msgstr "Recibido"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:100
+#: src/Admin/Payment/Pickup/PickupBox.php:101
 msgid "This request is waiting for your approval"
 msgstr "Esta solicitud espera tu aprobación"
 
 #. translators: %s: date and time.
-#: src/Admin/Payment/Pickup/PickupBox.php:107
+#: src/Admin/Payment/Pickup/PickupBox.php:108
 #, php-format
 msgid "Answer by: %s. If it is not approved by then, the request is cancelled, the vehicle can be rented again and the customer gets an e-mail."
 msgstr "Responde antes de: %s. Si para entonces no se aprueba, la solicitud se cancela, el vehículo puede volver a alquilarse y el cliente recibe un correo electrónico."
 
 #. translators: %s: amount with currency.
-#: src/Admin/Payment/Pickup/PickupBox.php:117
+#: src/Admin/Payment/Pickup/PickupBox.php:118
 #, php-format
 msgid "Take %s from the customer when you hand over the vehicle, then mark it here. The booking is not cancelled because it is unpaid."
 msgstr "Cobra %s al cliente cuando le entregues el vehículo y márcalo aquí después. La reserva no se cancela por no estar pagada."
 
 #. translators: 1: date and time of the pickup, 2: amount with currency.
-#: src/Admin/Payment/Pickup/PickupBox.php:126
+#: src/Admin/Payment/Pickup/PickupBox.php:127
 #, php-format
 msgid "The pickup was planned for %1$s and %2$s is not marked as received yet. If you received the money, mark it; it does not count as revenue until you do."
 msgstr "La recogida estaba prevista para el %1$s y %2$s aún no figura como recibido. Si has recibido el dinero, márcalo; hasta entonces no cuenta como ingreso."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:134
+#: src/Admin/Payment/Pickup/PickupBox.php:135
 msgid "The payment was received, but the request could not be approved: its dates may be taken. Change the dates or the vehicle for the same price and approve it, or reject it and give the money back by hand."
 msgstr "Se ha recibido el pago, pero no se ha podido aprobar la solicitud: puede que sus fechas estén ocupadas. Cambia las fechas o el vehículo por el mismo precio y apruébala, o recházala y devuelve el dinero manualmente."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:139
+#: src/Admin/Payment/Pickup/PickupBox.php:140
 msgid "This booking is closed, but its payment is still with you. Give it back by hand if it is owed."
 msgstr "Esta reserva está cerrada, pero todavía tienes su pago. Devuélvelo manualmente si corresponde."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:179
+#: src/Admin/Payment/Pickup/PickupBox.php:180
 msgid "Approve request"
 msgstr "Aprobar solicitud"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:181
+#: src/Admin/Payment/Pickup/PickupBox.php:182
 msgid "Reject request"
 msgstr "Rechazar solicitud"
 
 #. translators: %s: amount with currency.
-#: src/Admin/Payment/Pickup/PickupBox.php:197
+#: src/Admin/Payment/Pickup/PickupBox.php:198
 #, php-format
 msgid "Did you receive %s from the customer?"
 msgstr "¿Has recibido %s del cliente?"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:207
+#: src/Admin/Payment/Pickup/PickupBox.php:208
 msgid "Take the payment mark back? The booking stays closed and no longer reads as paid."
 msgstr "¿Retirar la marca de pago? La reserva sigue cerrada y deja de figurar como pagada."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:208
+#: src/Admin/Payment/Pickup/PickupBox.php:209
 msgid "Take the payment mark back? The booking waits for its payment again and leaves the revenue."
 msgstr "¿Retirar la marca de pago? La reserva vuelve a esperar su pago y sale de los ingresos."
 
-#: src/Admin/Payment/Pickup/PickupBox.php:210
+#: src/Admin/Payment/Pickup/PickupBox.php:211
 msgid "Take the payment mark back"
 msgstr "Retirar la marca de pago"
 
-#: src/Admin/Payment/Pickup/PickupBox.php:221
+#: src/Admin/Payment/Pickup/PickupBox.php:222
 msgid "Reject this request? It is cancelled and the customer gets an e-mail."
 msgstr "¿Rechazar esta solicitud? Se cancela y el cliente recibe un correo electrónico."
 
-#: src/Admin/Payment/Pickup/PickupView.php:91
+#: src/Admin/Payment/Pickup/PickupView.php:92
 msgid "Payment not marked"
 msgstr "Pago sin marcar"
 
-#: src/Admin/Payment/Pickup/PickupView.php:148
+#: src/Admin/Payment/Pickup/PickupView.php:151
 msgid "The answer time is over, but the order reads as paid. Approve or reject the request."
 msgstr "El plazo de respuesta ha terminado, pero el pedido figura como pagado. Aprueba o rechaza la solicitud."
 
-#: src/Admin/Payment/Pickup/PickupView.php:213
+#: src/Admin/Payment/Pickup/PickupView.php:216
 msgid "We have received your payment."
 msgstr "Hemos recibido tu pago."
 
-#: src/Admin/Payment/Pickup/PickupView.php:214
+#: src/Admin/Payment/Pickup/PickupView.php:217
 msgid "We will contact you about the refund of your payment."
 msgstr "Nos pondremos en contacto contigo para el reembolso de tu pago."
 
-#: src/Admin/Payment/Pickup/PickupView.php:218
+#: src/Admin/Payment/Pickup/PickupView.php:221
 #: src/Admin/Payment/Pickup/RequestPages.php:383
 msgid "There is nothing to pay now."
 msgstr "Ahora no tienes que pagar nada."
 
-#: src/Admin/Payment/Pickup/PickupView.php:219
+#: src/Admin/Payment/Pickup/PickupView.php:222
 msgid "You pay the whole amount when you pick up the vehicle."
 msgstr "Pagas el importe completo cuando recojas el vehículo."
 
-#: src/Admin/Payment/Pickup/PickupView.php:220
+#: src/Admin/Payment/Pickup/PickupView.php:223
 msgid "No payment was taken from you."
 msgstr "No se te ha cobrado nada."
 
 #. translators: %s: date and time.
-#: src/Admin/Payment/Pickup/PickupView.php:226
+#: src/Admin/Payment/Pickup/PickupView.php:229
 #: templates/partials/rvs/request-received.php:27
 #, php-format
 msgid "You will have our answer by %s."
@@ -19464,6 +19464,6 @@ msgctxt "take this vehicle out of the rental request"
 msgid "Remove"
 msgstr "Quitar"
 
-#: src/Admin/Payment/Pickup/PickupView.php:204
+#: src/Admin/Payment/Pickup/PickupView.php:207
 msgid "No payment is needed for this booking."
 msgstr "Esta reserva no requiere ningún pago."

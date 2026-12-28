@@ -96,6 +96,16 @@ final class PickupListTest extends WP_UnitTestCase
 		$this->assertSame('Refunded', $this->text($this->cell('remaining', $returned)));
 	}
 
+	public function test_the_payment_cell_of_a_rejected_vehicle_does_not_wait(): void
+	{
+		// The rest of the order goes on, so the payment status stays pending.
+		list( $id ) = $this->request();
+		$this->put($id, array( '_mhmrentiva_status' => 'cancelled', '_mhmrentiva_payment_status' => 'pending' ));
+
+		$this->assertSame('Cancelled Pay at pickup', $this->text($this->cell('payment', $id)));
+		$this->assertStringContainsString('payment-status-cancelled', $this->cell('payment', $id));
+	}
+
 	public function test_the_payment_cell_says_due_unmarked_or_paid(): void
 	{
 		list( $id ) = $this->request();
