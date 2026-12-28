@@ -458,7 +458,10 @@ jobs:
     # işleri "Run PHPUnit multisite (…)" adıyla gelir ve merge'den sonra zorunlu kontrollere eklenir.
     name: Run PHPUnit${{ matrix.mode == 'multisite' && ' multisite' || '' }} (PHP ${{ matrix.php }}${{ matrix.os != 'ubuntu-latest' && format(', {0}', matrix.os) || '' }}${{ matrix.wp && matrix.wp != 'latest' && format(', WP {0}', matrix.wp) || '' }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # The whole suite takes 9 to 20 minutes depending on the runner. Measured 2026-12-28
+    # (run 52346616613): the same multisite job was cut at 20 minutes twice, at 96% and 94%,
+    # with no failed test. A hung run still ends here.
+    timeout-minutes: 30
 
     strategy:
       fail-fast: false
