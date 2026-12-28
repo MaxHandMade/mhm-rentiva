@@ -68,6 +68,9 @@ final class CancellationHandler {
 	 *                       regardless of this flag. Kept on the signature
 	 *                       so a caller can still say who it is without that
 	 *                       declaration becoming a bypass.
+	 * @param string $surface The screen that asked, for the money step and the record.
+	 * @param string $only_from Cancel only a booking in this status ('' for any that can be
+	 *                       cancelled): one that was approved since the screen was drawn stays.
 	 *
 	 * @return array{cancelled: bool, problems: array<int, string>}|\WP_Error
 	 *               An array on success -- 'cancelled' is always true past
@@ -96,7 +99,7 @@ final class CancellationHandler {
 	 *               either way. Removed before anything could depend on it;
 	 *               $refund is still used internally to build 'problems'.
 	 */
-	public static function cancel_booking( int $booking_id, int $user_id = 0, string $reason = '', bool $force = false, bool $system = false, string $surface = '' ) {
+	public static function cancel_booking( int $booking_id, int $user_id = 0, string $reason = '', bool $force = false, bool $system = false, string $surface = '', string $only_from = '' ) {
 		// Validate booking exists
 		$booking = get_post( $booking_id );
 		if ( ! $booking || $booking->post_type !== 'mhmrentiva_booking' ) {
@@ -114,6 +117,9 @@ final class CancellationHandler {
 			$before = self::decisive_state( $booking_id, false );
 		} catch ( \RuntimeException $e ) {
 			return self::unreadable_error();
+		}
+		if ( '' !== $only_from && $only_from !== $before['status'] ) {
+			return self::changed_error();
 		}
 
 		// Check if booking can be cancelled

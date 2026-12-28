@@ -515,3 +515,80 @@ body.post-php.post-type-mhmrentiva_booking .deposit-timeline-date {
 	font-style: normal;
 	color: #50575e;
 }
+
+/* ------------------------------------------------------------------
+   Paid at pickup: facts, the payment's state on one line, and what the
+   business does next.
+   ------------------------------------------------------------------ */
+.mhm-pickup-box .deposit-info-value {
+	font-weight: 600;
+}
+
+.mhm-pickup-status {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin: 0 0 16px;
+}
+
+.mhm-pickup-status h4,
+.mhm-pickup-next h4 {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 600;
+	color: #1d2327;
+}
+
+.mhm-pickup-next {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 0 0 16px;
+	padding: 16px 0 0;
+	border-top: 1px solid #dcdcde;
+}
+
+.mhm-pickup-next.is-alert {
+	padding: 14px 16px;
+	border: 1px solid #d63638;
+	background: #fcf0f1;
+}
+
+.mhm-pickup-next h4 {
+	font-size: 14px;
+}
+
+.mhm-pickup-next p {
+	max-width: 88ch;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.55;
+}
+
+.mhm-pickup-next .deposit-action-btn {
+	min-height: 40px;
+	padding: 0 16px;
+	border: 1px solid transparent;
+	font-weight: 600;
+}
+
+/* The admin's own accent, as on the Update button of the same screen. */
+.mhm-pickup-next .deposit-action-btn.primary {
+	background: var(--wp-admin-theme-color, #2271b1);
+}
+
+.mhm-pickup-next .deposit-action-btn.primary:hover {
+	background: var(--wp-admin-theme-color-darker-10, #135e96);
+}
+
+.mhm-pickup-next .deposit-action-btn.outline,
+.mhm-pickup-next .deposit-action-btn.danger-outline {
+	border-color: currentColor;
+	background: #fff;
+	color: #1d2327;
+}
+
+.mhm-pickup-next .deposit-action-btn.danger-outline {
+	color: #b32d2e;
+}

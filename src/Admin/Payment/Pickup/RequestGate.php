@@ -23,13 +23,11 @@ use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Booking\Meta\BookingEditNotice;
 use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
-use MHMRentiva\Admin\Emails\Notifications\BookingNotifications;
 use MHMRentiva\Admin\Payment\Core\PaymentDeadline;
 use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 use MHMRentiva\Admin\PostTypes\Maintenance\AutoCancel;
-use MHMRentiva\Helpers\NotificationHelper;
 
 /**
  * The one place that approves or reopens a marked booking, whatever screen
@@ -159,16 +157,10 @@ final class RequestGate {
 	/** Listeners and the customer hear of it. The booking is closed whatever they do. */
 	private static function announce_lapse(int $booking_id, string $reason): void
 	{
-		$changed = static function () use ($booking_id): void {
-			do_action('mhmrentiva_booking_status_changed', $booking_id, Status::PENDING, Status::CANCELLED);
-		};
 		try {
-			if (NotificationHelper::is_auto_cancel_email_enabled()) {
-				BookingNotifications::with_customer_cancel_notice_owned($booking_id, $changed);
-				NotificationHelper::send_auto_cancel_email($booking_id);
-			} else {
-				$changed();
-			}
+			// The customer's one e-mail comes from this change (RequestMails), whether
+			// or not unpaid bookings have an automatic cancellation e-mail.
+			do_action('mhmrentiva_booking_status_changed', $booking_id, Status::PENDING, Status::CANCELLED);
 			AutoCancel::announce_cancelled($booking_id, $reason);
 		} catch (\Throwable $e) {
 			AdvancedLogger::error_linked(

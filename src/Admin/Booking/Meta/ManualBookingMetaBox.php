@@ -524,7 +524,7 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 			$price_float = \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::get_price_per_day( $vehicle->ID );
 			$price_text  = $price_float > 0 ? ' (' . self::format_addon_price( $price_float ) . '/' . __( 'day', 'mhm-rentiva' ) . ')' : '';
 			$remaining_policy = \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::for_vehicle( (int) $vehicle->ID );
-			echo '<option value="' . esc_attr( $vehicle->ID ) . '" data-price="' . esc_attr( $price_float ) . '" data-remaining-policy="' . esc_attr( $remaining_policy ) . '">';
+			echo '<option value="' . esc_attr( $vehicle->ID ) . '" data-price="' . esc_attr( $price_float ) . '" data-remaining-policy="' . esc_attr( $remaining_policy ) . '"' . ( PayAtPickup::applies_to_vehicle( (int) $vehicle->ID ) ? ' data-at-pickup="1"' : '' ) . '>';
 			echo esc_html( $vehicle->post_title . $price_text );
 			echo '</option>';
 		}
@@ -724,6 +724,15 @@ final class ManualBookingMetaBox extends AbstractMetaBox {
 		echo '</select>';
 		echo '<span id="mhmrentiva_manual_payment_method_note" class="description">' . esc_html__( 'Online: the payment link is sent separately.', 'mhm-rentiva' ) . '</span>';
 		echo '</div>';
+
+		// Shown by the script in place of the two fields above for a vehicle that
+		// is paid at pickup; the amount follows the calculated price.
+		if ( PayAtPickup::active() ) {
+			echo '<div class="mhm-field-group mhm-at-pickup mhm-hidden" aria-live="polite">';
+			echo '<span class="mhm-field-label">' . esc_html__( 'Due at pickup', 'mhm-rentiva' ) . '</span>';
+			echo '<strong class="mhm-at-pickup-amount"></strong>';
+			echo '</div>';
+		}
 
 		$initial_statuses = self::initial_statuses();
 		echo '<div class="mhm-field-group">';

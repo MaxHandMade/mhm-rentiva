@@ -163,7 +163,9 @@ body.rvs-rental .woocommerce textarea {
 	line-height: 1.4;
 }
 
-body.rvs-rental .woocommerce .select2-container .select2-selection__rendered {
+/* WooCommerce's sheet for block themes pads the text of a select in a form row
+   (`.woocommerce-page form .form-row .select2-container ...`, five classes). */
+body.rvs-rental .woocommerce .select2-container .select2-selection--single .select2-selection__rendered:not(#rvs-none) {
 	padding: 0;
 	color: var(--rvs-text);
 	line-height: 46px;
@@ -779,6 +781,7 @@ body.rvs-rental.woocommerce-cart .cart_totals .wc-proceed-to-checkout {
 }
 
 body.rvs-rental.woocommerce-cart .cart_totals a.checkout-button {
+	box-sizing: border-box;
 	display: flex;
 	width: 100%;
 	margin: 0;
@@ -1483,5 +1486,380 @@ body.rvs-rental.woocommerce-order-pay #order_review table.shop_table tr > :last-
 	body.rvs-rental.woocommerce-checkout .woocommerce-billing-fields__field-wrapper {
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--rvs-s3);
+	}
+}
+
+/* 9 · A rental request (pay at pickup) ---------------------------------------
+   `body.rvs-request` -- the cart or checkout of a request (RequestPages), one
+   vehicle or several. On top of the rules above, for that page only. */
+
+/* The summary: the vehicles under each other, one total at the end. */
+.rvs-shell .rvs-journey__summary--request {
+	gap: 16px;
+}
+
+.rvs-shell .rvs-journey__item {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.rvs-shell .rvs-journey__item + .rvs-journey__item {
+	padding-top: 16px;
+	border-top: 1px solid var(--rvs-line);
+}
+
+.rvs-shell .rvs-journey__summary--request .rvs-journey__about {
+	flex: 1;
+}
+
+.rvs-shell .rvs-journey__summary--request .rvs-journey__vehicle-title {
+	font-size: 16px;
+}
+
+.rvs-shell .rvs-journey__remove {
+	flex: none;
+	align-self: center;
+	font-size: 14px;
+	line-height: 44px;
+	white-space: nowrap;
+}
+
+.rvs-shell .rvs-journey__summary--request .rvs-breakdown__row {
+	color: var(--rvs-muted);
+}
+
+.rvs-shell .rvs-journey__summary--request .rvs-breakdown__row dt,
+.rvs-shell .rvs-journey__summary--request .rvs-breakdown__row dd {
+	color: inherit;
+	font-size: 14px;
+}
+
+.rvs-shell .rvs-journey__summary--request .rvs-breakdown__total {
+	margin: 0;
+	padding-top: 12px;
+	border-top: 1px solid var(--rvs-line);
+}
+
+.rvs-shell .rvs-journey__summary--request .rvs-breakdown__total-label {
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.rvs-shell .rvs-journey__summary--request .rvs-breakdown__amount {
+	font-size: 24px;
+}
+
+body.rvs-request.woocommerce-checkout form.checkout {
+	grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+	column-gap: 48px;
+}
+
+body.rvs-request.woocommerce-checkout form.checkout #order_review_heading:not(#rvs-none),
+body.rvs-request.woocommerce-checkout #customer_details .woocommerce-billing-fields > h3 {
+	font-size: 24px;
+}
+
+/* A vehicle is always one. */
+body.rvs-request.woocommerce-checkout .woocommerce-checkout-review-order-table .product-quantity {
+	display: none;
+}
+
+body.rvs-request.woocommerce-checkout table.woocommerce-checkout-review-order-table tr > * {
+	padding-block: 12px;
+}
+
+body.rvs-request.woocommerce-checkout .woocommerce-checkout-review-order-table tbody td {
+	color: var(--rvs-muted);
+	font-size: 14px;
+}
+
+/* One field, with its own label: no heading above it. */
+body.rvs-request.woocommerce-checkout #customer_details .woocommerce-additional-fields > h3 {
+	display: none;
+}
+
+/* The general textarea rule above loses to `.input-text`, and a classic theme
+   then leaves the note one line high with no padding. */
+body.rvs-request.woocommerce-checkout .woocommerce textarea.input-text {
+	min-height: 96px;
+	padding: 12px;
+	line-height: 1.4;
+}
+
+/* The subtotal says the total again, unless something stands between them. */
+body.rvs-request.woocommerce-checkout .woocommerce-checkout-review-order-table tr.cart-subtotal:not(:has(~ .cart-discount, ~ .fee, ~ .tax-total, ~ .tax-rate:not(.mhm-custom-tax-row), ~ .shipping)) {
+	display: none;
+}
+
+body.rvs-request.woocommerce-checkout .woocommerce-checkout-review-order-table tfoot tr.order-total th {
+	font-size: 14px;
+	font-weight: 600;
+}
+
+body.rvs-request.woocommerce-checkout .woocommerce-checkout-review-order-table tfoot tr.order-total .amount {
+	font-size: 17px;
+	font-weight: 600;
+}
+
+/* The link's 44 px target does not push the table away from its heading. */
+body.rvs-request.woocommerce-checkout form.checkout .mhm-return-cart-wrapper {
+	margin-block: -8px;
+}
+
+/* The only way to pay is the box itself: its radio and name stay for screen
+   readers and WooCommerce's script. */
+body.rvs-request .woocommerce #payment ul.payment_methods li.payment_method_mhmrentiva_pay_at_pickup:has(> input) {
+	display: block;
+	padding: 18px;
+	border-color: var(--rvs-line);
+	background: var(--rvs-n-100);
+	box-shadow: none;
+}
+
+body.rvs-request .woocommerce #payment ul.payment_methods li.payment_method_mhmrentiva_pay_at_pickup:only-child > input,
+body.rvs-request .woocommerce #payment ul.payment_methods li.payment_method_mhmrentiva_pay_at_pickup:only-child > label {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+body.rvs-request .woocommerce #payment .payment_box.payment_method_mhmrentiva_pay_at_pickup {
+	margin: 0;
+}
+
+.rvs-request-box {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	color: var(--rvs-text);
+	font-size: 14px;
+	line-height: 1.55;
+}
+
+body.rvs-request .woocommerce .rvs-request-box__title {
+	margin: 0;
+	padding: 0;
+	font-size: 17px;
+}
+
+.rvs-request-box__text {
+	margin: 0;
+}
+
+.rvs-request-box__text .amount {
+	white-space: nowrap;
+}
+
+.rvs-request-box__steps {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	padding-inline-start: 20px;
+	color: var(--rvs-muted);
+	list-style: decimal;
+}
+
+/* They stand inside a payment method's own `li`, whose rule above reaches them. */
+body.rvs-request .woocommerce #payment ul.payment_methods .rvs-request-box__steps li {
+	display: list-item;
+	margin: 0;
+	padding: 0;
+	padding-inline-start: 4px;
+	border: 0;
+	background: transparent;
+	line-height: inherit;
+	list-style: inherit;
+}
+
+/* WooCommerce's clearfix on every `li` in there would push the text a line down. */
+body.rvs-request .woocommerce #payment ul.payment_methods .rvs-request-box__steps li::before,
+body.rvs-request .woocommerce #payment ul.payment_methods .rvs-request-box__steps li::after {
+	display: none;
+}
+
+body.rvs-request .woocommerce #payment div.form-row.place-order::before,
+body.rvs-request .woocommerce #payment div.form-row.place-order::after,
+body.rvs-request .woocommerce #payment .woocommerce-terms-and-conditions-wrapper:not(:has(> :not(:empty))) {
+	display: none;
+}
+
+body.rvs-request .woocommerce #payment #place_order {
+	min-height: 52px;
+	font-size: 16px;
+}
+
+@media (max-width: 900px) {
+	body.rvs-request.woocommerce-checkout form.checkout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 480px) {
+	.rvs-shell .rvs-journey__summary--request {
+		padding: 16px;
+	}
+
+	.rvs-shell .rvs-journey__summary--request .rvs-journey__media {
+		flex-basis: 84px;
+		aspect-ratio: 84 / 64;
+	}
+}
+
+/* The page after the request was sent. WooCommerce's sentence and order facts
+   would say the same again, so they go; its order table stays. For a failed
+   order the status block asks to pay again: nothing of a request is paid online. */
+.rvs-journey--received ~ .woocommerce-thankyou-order-received,
+.rvs-journey--received ~ ul.woocommerce-order-overview,
+.wc-block-order-confirmation-status > .rvs-journey--received ~ h1,
+.wc-block-order-confirmation-status > .rvs-journey--received ~ p,
+.wp-block-woocommerce-order-confirmation-status:has(.rvs-journey--received) ~ .wp-block-woocommerce-order-confirmation-summary,
+.wc-block-order-confirmation-status > .rvs-journey--request:has(~ .wc-block-order-confirmation-status__actions) ~ * {
+	display: none;
+}
+
+body.rvs-rental.woocommerce-order-received .woocommerce-order > .rvs-journey--received ~ .woocommerce-thankyou-order-received,
+body.rvs-rental.woocommerce-order-received .woocommerce-order > .rvs-journey--received ~ ul.woocommerce-order-overview {
+	display: none;
+}
+
+.rvs-shell.rvs-journey--received {
+	gap: 22px;
+}
+
+.rvs-shell.rvs-journey--received .rvs-journey__headline {
+	margin-top: 8px;
+	font-size: 34px;
+	line-height: 1.2;
+	letter-spacing: -0.01em;
+}
+
+.rvs-shell .rvs-received__intro {
+	max-width: 60ch;
+	margin: 0;
+	font-size: 16px;
+	line-height: 1.6;
+}
+
+.rvs-shell .rvs-received__cards,
+.rvs-shell .rvs-received__total {
+	max-width: 800px;
+}
+
+.rvs-shell .rvs-received__cards {
+	display: grid;
+	gap: 16px;
+}
+
+.rvs-shell .rvs-received__cards--several {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+
+.rvs-shell .rvs-received__card {
+	padding: 8px 20px;
+	border-radius: var(--rvs-r);
+	background: var(--rvs-raised);
+	box-shadow: var(--rvs-shadow);
+}
+
+.rvs-shell .rvs-received__cards--several .rvs-received__card {
+	padding: 16px 20px 6px;
+}
+
+.rvs-shell .rvs-received__vehicle {
+	margin: 0 0 12px;
+	font-size: 17px;
+	font-weight: 600;
+}
+
+.rvs-shell .rvs-received__facts {
+	margin: 0;
+}
+
+.rvs-shell .rvs-received__facts > div {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 12px 0;
+	border-top: 1px solid var(--rvs-line);
+}
+
+.rvs-shell .rvs-received__cards:not(.rvs-received__cards--several) .rvs-received__facts > div:first-child {
+	border-top: 0;
+}
+
+.rvs-shell .rvs-received__cards--several .rvs-received__facts > div {
+	flex-direction: column;
+	gap: 2px;
+	padding: 11px 0;
+}
+
+.rvs-shell .rvs-received__facts dt {
+	margin: 0;
+	color: var(--rvs-muted);
+	font-size: 14px;
+	font-weight: 400;
+}
+
+.rvs-shell .rvs-received__facts dd {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.rvs-shell .rvs-received__total {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 0;
+	border-block: 1px solid var(--rvs-line);
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.rvs-shell .rvs-received__total strong {
+	font-size: 22px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.rvs-shell .rvs-received__note {
+	max-width: 64ch;
+	margin: 0;
+	color: var(--rvs-muted);
+	font-size: 14px;
+	line-height: 1.6;
+}
+
+.rvs-shell .rvs-received__link {
+	align-self: flex-start;
+	min-height: 52px;
+	padding-inline: 24px;
+}
+
+@media (max-width: 480px) {
+	.rvs-shell.rvs-journey--received {
+		gap: 20px;
+	}
+
+	.rvs-shell.rvs-journey--received .rvs-journey__headline {
+		font-size: 28px;
+	}
+
+	.rvs-shell .rvs-received__facts > div {
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.rvs-shell .rvs-received__link {
+		align-self: stretch;
 	}
 }

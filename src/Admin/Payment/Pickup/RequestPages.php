@@ -1,0 +1,511 @@
+<?php
+/**
+ * Pay at pickup: the pages a rental request is sent from.
+ *
+ * @package MHMRentiva
+ */
+
+declare(strict_types=1);
+
+namespace MHMRentiva\Admin\Payment\Pickup;
+
+if (! defined('ABSPATH')) {
+	exit;
+}
+
+use MHMRentiva\Admin\Booking\Helpers\CancellationWindow;
+use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
+use MHMRentiva\Admin\Core\Utilities\Templates;
+use MHMRentiva\Admin\Frontend\Account\BookingPlaces;
+use MHMRentiva\Admin\Frontend\Account\BookingTimeline;
+use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown;
+use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsSteps;
+use MHMRentiva\Admin\Payment\Core\Money;
+use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney;
+use MHMRentiva\Admin\Payment\WooCommerce\RentalMoneyLabels;
+use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
+
+/**
+ * WooCommerce's cart, checkout and thank-you page, in the words of a request:
+ * nothing is paid now, the whole amount at pickup. Only while the cart is a
+ * request (cart_rentals()) or the order holds one (order_requests()); every
+ * other cart and order keeps what CheckoutJourney and RentalMoneyLabels draw.
+ *
+ * WooCommerce's templates carry their headings as plain texts, so those change
+ * inside a window RentalMoneyLabels opens right before them and closes right
+ * after; it also closes what a theme's own template left open.
+ */
+final class RequestPages {
+
+	/** The body class of a cart or checkout page that holds a request. */
+	public const BODY_CLASS = 'rvs-request';
+
+	/** The order whose thank-you page is being drawn (ask_for_no_payment()). */
+	private static int $thanked = 0;
+
+	public static function register(): void
+	{
+		add_filter('body_class', array( self::class, 'body_class' ), 11, 1);
+
+		add_action('woocommerce_checkout_before_customer_details', array( self::class, 'open_details_heading' ), 10, 0);
+		add_action('woocommerce_before_checkout_billing_form', array( self::class, 'close_heading' ), 0, 0);
+		add_action('woocommerce_checkout_before_order_review_heading', array( self::class, 'open_order_heading' ), 10, 0);
+		add_action('woocommerce_checkout_before_order_review', array( self::class, 'close_heading' ), 0, 0);
+
+		// After the tax row (WooCommerceBridge, 10), next to the total.
+		add_action('woocommerce_review_order_before_order_total', array( self::class, 'render_due_now_row' ), 20, 0);
+
+		add_filter('woocommerce_order_button_text', array( self::class, 'button_text' ), 20, 1);
+		add_filter('woocommerce_checkout_fields', array( self::class, 'checkout_fields' ), 30, 1);
+
+		add_action('woocommerce_before_thankyou', array( self::class, 'ask_for_no_payment' ), 99, 1);
+		add_action('woocommerce_thankyou', array( self::class, 'payment_may_be_asked' ), 0, 0);
+	}
+
+	/**
+	 * The rentals of a cart that is a request; none for any other cart.
+	 *
+	 * @return array<string, array<string, mixed>> The rental's snapshot by cart key.
+	 */
+	public static function cart_rentals(): array
+	{
+		if (! PayAtPickup::covers_cart()) {
+			return array();
+		}
+		$rentals = array();
+		foreach (WC()->cart->get_cart() as $key => $line) {
+			$rentals[ (string) $key ] = (array) $line['mhmrentiva_booking_data'];
+		}
+
+		return $rentals;
+	}
+
+	/**
+	 * @param mixed $classes The body classes.
+	 * @return mixed
+	 */
+	public static function body_class($classes)
+	{
+		$on_page = CheckoutJourney::is_checkout_form() || ( function_exists('is_cart') && is_cart() );
+		if (is_array($classes) && $on_page && array() !== self::cart_rentals()) {
+			$classes[] = self::BODY_CLASS;
+		}
+
+		return $classes;
+	}
+
+	/** The step bar and the summary above the checkout form. False when the cart is no request. */
+	public static function render_checkout(): bool
+	{
+		if (array() === self::cart_rentals()) {
+			return false;
+		}
+		echo '<div class="rvs-shell rvs-journey">';
+		Templates::render('partials/rvs/steps', array( 'items' => RvsSteps::items(2, true) ));
+		self::render_cart_summary();
+		echo '</div>';
+
+		return true;
+	}
+
+	/**
+	 * The vehicles of the request under each other, with one total. One element:
+	 * WooCommerce replaces it when the checkout is refreshed.
+	 *
+	 * @param bool $return Give it back instead of printing it ('' when printed).
+	 */
+	public static function render_cart_summary(bool $return = false): string
+	{
+		$rentals = self::cart_rentals();
+		if (array() === $rentals) {
+			return '';
+		}
+
+		$several  = count($rentals) > 1;
+		$vehicles = array();
+		$amount   = 0.0;
+		foreach ($rentals as $key => $data) {
+			$vehicle    = CheckoutJourney::cart_summary_vars($data)['summary'];
+			$amount    += (float) $vehicle['breakdown']['total']['amount'];
+			$vehicles[] = $vehicle + array( 'remove_url' => $several ? wc_get_cart_remove_url($key) : '' );
+		}
+		$total = PriceDisplay::for_cart($amount);
+
+		return trim(
+			(string) Templates::render(
+				'partials/rvs/request-summary',
+				array(
+					'vehicles'    => $vehicles,
+					'total_label' => $several
+						/* translators: %d: number of vehicles in the request. */
+						? sprintf(__('Total, %d vehicles', 'mhm-rentiva'), count($rentals))
+						: __('Total', 'mhm-rentiva'),
+					'total'       => $total,
+				),
+				$return
+			)
+		);
+	}
+
+	/** The box under the order: what happens to the request, and when it is paid. */
+	public static function render_method_box(): void
+	{
+		$rentals = self::cart_rentals();
+		if (array() === $rentals) {
+			return;
+		}
+
+		$count  = count($rentals);
+		$total  = (float) WC()->cart->get_total('edit');
+		$amount = wc_price($total);
+		if (1 === $count) {
+			/* translators: %s: the whole amount, with its currency. */
+			$sentence = __('No payment is taken on this page. You pay the whole %s when you pick up the vehicle.', 'mhm-rentiva');
+			$steps    = array(
+				self::hold_sentence($rentals),
+				__('We get in touch with you and approve the request.', 'mhm-rentiva'),
+				__('When it is approved, you get an e-mail and your booking is confirmed.', 'mhm-rentiva'),
+			);
+		} else {
+			/* translators: %s: the whole amount, with its currency. */
+			$sentence = __('No payment is taken on this page. You pay the whole %s when you pick up the vehicles.', 'mhm-rentiva');
+			$steps    = array(
+				self::hold_sentence($rentals),
+				__('We get in touch with you and approve each vehicle separately.', 'mhm-rentiva'),
+				__('You get an e-mail for each vehicle that is approved. If you cancel one of them, the others are not affected.', 'mhm-rentiva'),
+			);
+		}
+
+		if (0 >= Money::toMinor($total)) {
+			$sentence = PickupView::free_text();
+		}
+
+		echo '<div class="rvs-request-box">';
+		echo '<h3 class="rvs-request-box__title">' . esc_html__('Payment at pickup', 'mhm-rentiva') . '</h3>';
+		echo '<p class="rvs-request-box__text">' . wp_kses(sprintf(esc_html($sentence), $amount), PriceDisplay::allowed_html()) . '</p>';
+		echo '<ol class="rvs-request-box__steps">';
+		foreach ($steps as $step) {
+			echo '<li>' . esc_html($step) . '</li>';
+		}
+		echo '</ol></div>';
+	}
+
+	/**
+	 * How long the vehicles are held. No hours when one of them is picked up
+	 * before the time to answer is over: the request waits only until then.
+	 *
+	 * @param array<string, array<string, mixed>> $rentals cart_rentals().
+	 */
+	private static function hold_sentence(array $rentals): string
+	{
+		$count = count($rentals);
+		$hours = RequestExpiry::hours();
+		$until = time() + $hours * HOUR_IN_SECONDS;
+		foreach ($rentals as $data) {
+			$pickup = CancellationWindow::pickup_ts( (string) ( $data['pickup_date'] ?? '' ), (string) ( $data['pickup_time'] ?? '' ));
+			if (null === $pickup || $pickup < $until) {
+				return 1 === $count
+					? __('Your request reaches us; the vehicle is held for you until it is answered.', 'mhm-rentiva')
+					/* translators: %d: number of vehicles in the request. */
+					: sprintf(__('Your request reaches us; the %d vehicles are held for you until it is answered.', 'mhm-rentiva'), $count);
+			}
+		}
+
+		if (1 === $count) {
+			/* translators: %d: number of hours. */
+			return sprintf(_n('Your request reaches us and the vehicle is held for you for %d hour.', 'Your request reaches us and the vehicle is held for you for %d hours.', $hours, 'mhm-rentiva'), $hours);
+		}
+
+		/* translators: 1: number of vehicles in the request, 2: number of hours. */
+		return sprintf(_n('Your request reaches us and the %1$d vehicles are held for you for %2$d hour.', 'Your request reaches us and the %1$d vehicles are held for you for %2$d hours.', $hours, 'mhm-rentiva'), $count, $hours);
+	}
+
+	/** "Billing details": nothing is billed here. */
+	public static function open_details_heading(): void
+	{
+		if (array() !== self::cart_rentals()) {
+			RentalMoneyLabels::open('Billing details', __('Your details', 'mhm-rentiva'));
+		}
+	}
+
+	public static function open_order_heading(): void
+	{
+		if (array() !== self::cart_rentals()) {
+			RentalMoneyLabels::open('Your order', __('Your request', 'mhm-rentiva'));
+		}
+	}
+
+	public static function close_heading(): void
+	{
+		if (array() !== self::cart_rentals()) {
+			RentalMoneyLabels::close_window();
+		}
+	}
+
+	/** Nothing, in the order table's own words; the total below it is due at pickup. */
+	public static function render_due_now_row(): void
+	{
+		if (array() === self::cart_rentals()) {
+			return;
+		}
+		echo '<tr class="rvs-due-now"><th>' . esc_html__('Due now', 'mhm-rentiva') . '</th><td>' . wp_kses(wc_price(0), PriceDisplay::allowed_html()) . '</td></tr>';
+	}
+
+	/**
+	 * @param mixed $text "Place order".
+	 * @return mixed
+	 */
+	public static function button_text($text)
+	{
+		return array() === self::cart_rentals() ? $text : self::send_label();
+	}
+
+	public static function send_label(): string
+	{
+		return __('Send rental request', 'mhm-rentiva');
+	}
+
+	/**
+	 * @param mixed $fields WooCommerce's checkout fields, by section.
+	 * @return mixed
+	 */
+	public static function checkout_fields($fields)
+	{
+		if (is_array($fields) && isset($fields['order']['order_comments']) && is_array($fields['order']['order_comments']) && array() !== self::cart_rentals()) {
+			$fields['order']['order_comments']['label']       = __('Your note', 'mhm-rentiva');
+			$fields['order']['order_comments']['placeholder'] = __('Flight time, hotel name and the like', 'mhm-rentiva');
+		}
+
+		return $fields;
+	}
+
+	/**
+	 * The requests of an order, by order line; none when a line is something
+	 * else than a rental sent as a request.
+	 *
+	 * @return list<int> Booking ids.
+	 */
+	public static function order_requests(\WC_Order $order): array
+	{
+		$ids = array();
+		foreach (CheckoutJourney::order_rentals($order) as $rental) {
+			$booking_id = (int) $rental['item']->get_meta('_mhmrentiva_booking_id', true);
+			if (! PayAtPickup::is_marked($booking_id)) {
+				return array();
+			}
+			$ids[] = $booking_id;
+		}
+
+		return $ids;
+	}
+
+	/** Does the rental of one of these bookings still stand, whatever its order says? */
+	public static function one_stands(\WC_Order $order): bool
+	{
+		foreach (self::order_requests($order) as $booking_id) {
+			if (! in_array(PickupView::state($booking_id), array( PickupView::CLOSED, PickupView::KEPT, PickupView::REFUNDED ), true)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * What the total of an order that waits for its money is. A request priced
+	 * anew leaves the order as it was, and one of several may be paid or closed
+	 * already: the order's figure is then neither what is due nor what was paid.
+	 */
+	public static function order_total_label(\WC_Order $order): string
+	{
+		$due  = 0;
+		$paid = 0;
+		foreach (self::order_requests($order) as $booking_id) {
+			$due  += PickupView::owes($booking_id) ? PickupPayment::due_minor($booking_id) : 0;
+			$paid += self::is_paid($booking_id) ? PaymentState::forBooking($booking_id)->ownPaid() : 0;
+		}
+		$total = Money::toMinor($order->get_total());
+		if ($total === $due) {
+			return __('Due at pickup:', 'mhm-rentiva');
+		}
+
+		return 0 === $due && $total === $paid ? __('Paid:', 'mhm-rentiva') : __('Total recorded on the order:', 'mhm-rentiva');
+	}
+
+	private static function is_paid(int $booking_id): bool
+	{
+		return in_array(PickupView::state($booking_id), array( PickupView::COLLECTED, PickupView::STUCK ), true);
+	}
+
+	/**
+	 * What the page says right after a request was sent. Null when the order
+	 * is no request, or when one of its vehicles was answered: the page then
+	 * reads as for any booking.
+	 *
+	 * @return array{sentences: list<string>, deadline: string, note: string, vehicles: list<array{title: string, rows: list<array{label: string, value: string}>}>, total_label: string, total: string, link: string}|null
+	 */
+	public static function received(\WC_Order $order): ?array
+	{
+		$ids = self::order_requests($order);
+		foreach ($ids as $booking_id) {
+			if (PickupView::WAITING !== PickupView::state($booking_id)) {
+				return null;
+			}
+		}
+		if (array() === $ids) {
+			return null;
+		}
+
+		$several   = count($ids) > 1;
+		$deadlines = array_map(PickupView::deadline_text(...), $ids);
+		$same      = 1 === count(array_unique($deadlines));
+		$sum       = 0;
+		$vehicles  = array();
+		foreach ($ids as $i => $booking_id) {
+			$sum  += PickupPayment::due_minor($booking_id);
+			$name  = PickupView::vehicle_among($booking_id, $ids);
+			$rows  = array( self::fact(__('Request no', 'mhm-rentiva'), '#' . mhmrentiva_get_display_id($booking_id)) );
+			$when  = BookingTimeline::planned($booking_id);
+			$where = BookingPlaces::for_booking($booking_id);
+			if (! $several) {
+				$rows[] = self::fact(__('Vehicle', 'mhm-rentiva'), $name);
+			}
+			$rows[] = self::fact(__('Pickup', 'mhm-rentiva'), self::moment_and_place($when['pickup'], $where['pickup']));
+			$rows[] = self::fact(__('Return', 'mhm-rentiva'), self::moment_and_place($when['return'], $where['return']));
+			$rows[] = self::fact(__('Due at pickup', 'mhm-rentiva'), PickupView::due_text($booking_id));
+			if (! $same) {
+				$rows[] = self::fact(__('Answer by', 'mhm-rentiva'), $deadlines[ $i ]);
+			}
+			$vehicles[] = array(
+				'title' => $several ? $name : '',
+				'rows'  => array_values(array_filter($rows, static fn (array $row): bool => '' !== $row['value'])),
+			);
+		}
+
+		$note = __('There is nothing to pay now.', 'mhm-rentiva');
+		if (array() !== array_filter($deadlines)) {
+			$note .= ' ' . ( $several
+				? __('A vehicle that is not approved in this time is cancelled by itself and we let you know.', 'mhm-rentiva')
+				: __('If the request is not approved in this time, it is cancelled by itself and we let you know.', 'mhm-rentiva') );
+		}
+
+		return array(
+			'sentences'   => $several
+				? array(
+					/* translators: %d: number of vehicles in the request. */
+					sprintf(__('The %d vehicles are held for you until your request is answered.', 'mhm-rentiva'), count($ids)),
+					__('We send a separate e-mail for each vehicle we approve.', 'mhm-rentiva'),
+				)
+				: array(
+					__('The vehicle is held for you until your request is answered.', 'mhm-rentiva'),
+					__('When it is approved, we send you an e-mail and your booking is confirmed.', 'mhm-rentiva'),
+				),
+			'deadline'    => $same ? $deadlines[0] : '',
+			'note'        => $note,
+			'vehicles'    => $vehicles,
+			/* translators: %d: number of vehicles in the request. */
+			'total_label' => $several ? sprintf(__('Due at pickup, %d vehicles', 'mhm-rentiva'), count($ids)) : '',
+			'total'       => $several ? PickupView::amount($sum, $order->get_currency()) : '',
+			'link'        => CheckoutJourney::bookings_link($order),
+		);
+	}
+
+	/** @return array{label: string, value: string} */
+	private static function fact(string $label, string $value): array
+	{
+		return array(
+			'label' => $label,
+			'value' => $value,
+		);
+	}
+
+	public static function moment_and_place(?int $time, ?string $place): string
+	{
+		return implode(' · ', array_filter(array( null === $time ? '' : PickupView::moment($time), (string) $place )));
+	}
+
+	/** @param array<string, mixed> $view received(). */
+	public static function render_received(array $view): void
+	{
+		$steps                         = RvsSteps::items(RvsSteps::TOTAL, true);
+		$steps[ RvsSteps::TOTAL - 1 ] += array( 'finished' => true );
+		echo '<div class="rvs-shell rvs-journey rvs-journey--received">';
+		Templates::render('partials/rvs/steps', array( 'items' => $steps ));
+		Templates::render('partials/rvs/request-received', array( 'received' => $view ));
+		echo '</div>';
+	}
+
+	/**
+	 * The line's booking data as the booking is now: staff may have moved it to
+	 * other dates or another vehicle since the order was written.
+	 *
+	 * @param array<string, mixed> $data The order line's snapshot.
+	 * @return array<string, mixed>
+	 */
+	public static function as_booked(array $data, int $booking_id): array
+	{
+		foreach (array( 'vehicle_id', 'pickup_date', 'pickup_time', 'dropoff_date', 'dropoff_time', 'rental_days' ) as $key) {
+			$now = (string) get_post_meta($booking_id, '_mhmrentiva_' . $key, true);
+			if ('' !== $now) {
+				$data[ $key ] = $now;
+			}
+		}
+
+		return $data;
+	}
+
+	/**
+	 * The money of one request on the thank-you page: what it owes, or what was
+	 * paid, or neither once it is closed. In the shape of
+	 * RvsBreakdown::from_booking(); a payment stands in its deposit row.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function breakdown_of(int $booking_id): array
+	{
+		$breakdown            = RvsBreakdown::from_booking($booking_id);
+		$breakdown['deposit'] = null;
+		if (self::is_paid($booking_id)) {
+			$money                = PaymentState::forBooking($booking_id);
+			$breakdown['deposit'] = array(
+				'label' => _x('Paid', 'payment box label', 'mhm-rentiva'),
+				'html'  => BookingTimeline::recorded_html($money->ownPaid(), $money->currency()),
+			);
+		}
+
+		return $breakdown;
+	}
+
+	/**
+	 * For a failed order WooCommerce's template prints "Pay" without asking
+	 * whether the order can be paid. Nothing about a request is paid online, so
+	 * the template is told that the order is none of the failed ones.
+	 *
+	 * @param mixed $order_id The order WooCommerce is thanking for.
+	 */
+	public static function ask_for_no_payment($order_id): void
+	{
+		$order = wc_get_order( (int) $order_id);
+		if ($order instanceof \WC_Order && $order->has_status('failed') && array() !== self::order_requests($order)) {
+			self::$thanked = $order->get_id();
+			add_filter('woocommerce_order_has_status', array( self::class, 'not_failed' ), 10, 3);
+		}
+	}
+
+	public static function payment_may_be_asked(): void
+	{
+		remove_filter('woocommerce_order_has_status', array( self::class, 'not_failed' ), 10);
+	}
+
+	/**
+	 * @param mixed $has    Whether the order has the status.
+	 * @param mixed $order  The order.
+	 * @param mixed $status What was asked.
+	 * @return mixed
+	 */
+	public static function not_failed($has, $order = null, $status = '')
+	{
+		return 'failed' === $status && $order instanceof \WC_Order && self::$thanked === $order->get_id() ? false : $has;
+	}
+}

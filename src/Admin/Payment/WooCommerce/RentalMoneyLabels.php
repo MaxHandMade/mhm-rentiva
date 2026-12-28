@@ -5,6 +5,8 @@ namespace MHMRentiva\Admin\Payment\WooCommerce;
 
 use MHMRentiva\Admin\Core\CurrencyHelper;
 use MHMRentiva\Admin\Core\Utilities\Templates;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\RequestPages;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -100,7 +102,9 @@ final class RentalMoneyLabels {
 
 	public static function open_cart_window(): void
 	{
-		if (null !== WooCommerceBridge::rental_cart_data()) {
+		if (array() !== RequestPages::cart_rentals()) {
+			self::open('Total', __('Due at pickup', 'mhm-rentiva'));
+		} elseif (null !== WooCommerceBridge::rental_cart_data()) {
 			self::open('Total', __('Due now', 'mhm-rentiva'));
 		}
 	}
@@ -205,7 +209,7 @@ final class RentalMoneyLabels {
 		if (in_array($method, array( 'bacs', 'cheque' ), true)) {
 			return self::STATE_TO_SEND;
 		}
-		if ('cod' === $method) {
+		if ('cod' === $method || PayAtPickup::is_request_method($method)) {
 			return self::STATE_AT_PICKUP;
 		}
 
@@ -257,7 +261,11 @@ final class RentalMoneyLabels {
 	private static function thankyou_total_label(int $order_id): string
 	{
 		$order = $order_id > 0 ? wc_get_order($order_id) : null;
-		if (! ( $order instanceof \WC_Order ) || ! CheckoutJourney::is_rental_order($order)) {
+		if (! ( $order instanceof \WC_Order )) {
+			return '';
+		}
+		$is_request = array() !== RequestPages::order_requests($order);
+		if (! $is_request && ! CheckoutJourney::is_rental_order($order)) {
 			return '';
 		}
 
@@ -268,6 +276,9 @@ final class RentalMoneyLabels {
 			case self::STATE_TO_SEND:
 				return $is_deposit ? __('Deposit to send:', 'mhm-rentiva') : __('To send:', 'mhm-rentiva');
 			case self::STATE_AT_PICKUP:
+				if ($is_request) {
+					return RequestPages::order_total_label($order);
+				}
 				$due = \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::due_label(CheckoutJourney::booking_id_of($order));
 				if (null !== $due) {
 					return $due . ':';
@@ -279,7 +290,8 @@ final class RentalMoneyLabels {
 		}
 	}
 
-	private static function open(string $from, string $to): void
+	/** One of WooCommerce's texts reads differently until close_window(). */
+	public static function open(string $from, string $to): void
 	{
 		self::$from = $from;
 		self::$to   = $to;

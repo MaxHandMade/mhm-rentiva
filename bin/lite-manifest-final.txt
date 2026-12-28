@@ -244,13 +244,17 @@ src/Admin/Payment/Core/RefundReview.php
 src/Admin/Payment/Notice/PrepaymentNotice.php
 src/Admin/Payment/Pickup/PayAtPickup.php
 src/Admin/Payment/Pickup/PayAtPickupGateway.php
+src/Admin/Payment/Pickup/PickupBox.php
 src/Admin/Payment/Pickup/PickupPayment.php
+src/Admin/Payment/Pickup/PickupView.php
 src/Admin/Payment/Pickup/RequestCartRule.php
 src/Admin/Payment/Pickup/RequestCheckout.php
 src/Admin/Payment/Pickup/RequestExpiry.php
 src/Admin/Payment/Pickup/RequestGate.php
 src/Admin/Payment/Pickup/RequestLimit.php
+src/Admin/Payment/Pickup/RequestMails.php
 src/Admin/Payment/Pickup/RequestOrder.php
+src/Admin/Payment/Pickup/RequestPages.php
 src/Admin/Payment/Refunds/RefundValidator.php
 src/Admin/Payment/Remaining/RemainingCartRule.php
 src/Admin/Payment/Remaining/RemainingCopy.php
@@ -306,6 +310,7 @@ src/Admin/Settings/Groups/GeneralSettings.php
 src/Admin/Settings/Groups/LogsSettings.php
 src/Admin/Settings/Groups/MaintenanceSettings.php
 src/Admin/Settings/Groups/PaymentSettings.php
+src/Admin/Settings/Groups/PickupSettingsFields.php
 src/Admin/Settings/Groups/VehicleManagementSettings.php
 src/Admin/Settings/Services/SettingsService.php
 src/Admin/Settings/Settings.php

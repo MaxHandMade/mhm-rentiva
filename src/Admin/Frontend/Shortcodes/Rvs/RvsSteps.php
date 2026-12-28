@@ -21,16 +21,17 @@ final class RvsSteps {
 	public const TOTAL = 3;
 
 	/**
-	 * @param int $current The step the customer is on, 1..3; out-of-range values are clamped.
+	 * @param int  $current The step the customer is on, 1..3; out-of-range values are clamped.
+	 * @param bool $request A rental request (pay at pickup): nothing is paid on the way.
 	 * @return list<array{num: int, label: string, state: 'done'|'current'|'todo'}>
 	 */
-	public static function items(int $current): array
+	public static function items(int $current, bool $request = false): array
 	{
 		$current = max(1, min(self::TOTAL, $current));
 		$labels  = array(
 			1 => __('Dates and extras', 'mhm-rentiva'),
-			2 => __('Details and payment', 'mhm-rentiva'),
-			3 => __('Confirmation', 'mhm-rentiva'),
+			2 => $request ? __('Your details', 'mhm-rentiva') : __('Details and payment', 'mhm-rentiva'),
+			3 => $request ? __('Request received', 'mhm-rentiva') : __('Confirmation', 'mhm-rentiva'),
 		);
 
 		$items = array();

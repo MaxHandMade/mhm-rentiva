@@ -39,7 +39,6 @@ final class PayAtPickupRateTest extends WP_UnitTestCase
 
 	public function tearDown(): void
 	{
-		PayAtPickup::release_for_tests(null);
 		parent::tearDown();
 	}
 
@@ -81,14 +80,5 @@ final class PayAtPickupRateTest extends WP_UnitTestCase
 		$this->mode_on();
 		$this->assertSame(RemainingPolicy::PICKUP, RemainingPolicy::for_vehicle($this->site));
 		$this->assertSame(RemainingPolicy::ONLINE, RemainingPolicy::for_vehicle($this->vendor));
-	}
-
-	public function test_switch_off_leaves_every_rate_as_before(): void
-	{
-		$this->store_pickup_mode();
-		$this->pickup_settings[ RemainingPolicy::OPTION ] = RemainingPolicy::ONLINE;
-
-		$this->assertSame(array( 0.0, 40.0, 0.0, 40.0 ), $this->rates(), '6.8.0 reads an unknown type as full payment.');
-		$this->assertSame(RemainingPolicy::ONLINE, RemainingPolicy::for_vehicle($this->site));
 	}
 }

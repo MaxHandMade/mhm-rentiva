@@ -126,6 +126,7 @@ assets/js/admin/handover.js
 assets/js/admin/legal-documents.js
 assets/js/admin/log-metabox.js
 assets/js/admin/manual-booking-meta.js
+assets/js/admin/pickup-settings.js
 assets/js/admin/rest-integration.js
 assets/js/admin/settings-accent-color.js
 assets/js/admin/settings-media-field.js
@@ -621,13 +622,17 @@ src/Admin/Payment/Core/RefundStatus.php
 src/Admin/Payment/Notice/PrepaymentNotice.php
 src/Admin/Payment/Pickup/PayAtPickup.php
 src/Admin/Payment/Pickup/PayAtPickupGateway.php
+src/Admin/Payment/Pickup/PickupBox.php
 src/Admin/Payment/Pickup/PickupPayment.php
+src/Admin/Payment/Pickup/PickupView.php
 src/Admin/Payment/Pickup/RequestCartRule.php
 src/Admin/Payment/Pickup/RequestCheckout.php
 src/Admin/Payment/Pickup/RequestExpiry.php
 src/Admin/Payment/Pickup/RequestGate.php
 src/Admin/Payment/Pickup/RequestLimit.php
+src/Admin/Payment/Pickup/RequestMails.php
 src/Admin/Payment/Pickup/RequestOrder.php
+src/Admin/Payment/Pickup/RequestPages.php
 src/Admin/Payment/Refunds/RefundValidator.php
 src/Admin/Payment/Refunds/Service.php
 src/Admin/Payment/Remaining/LatePayment.php
@@ -699,6 +704,7 @@ src/Admin/Settings/Groups/GeneralSettings.php
 src/Admin/Settings/Groups/LogsSettings.php
 src/Admin/Settings/Groups/MaintenanceSettings.php
 src/Admin/Settings/Groups/PaymentSettings.php
+src/Admin/Settings/Groups/PickupSettingsFields.php
 src/Admin/Settings/Groups/VehicleManagementSettings.php
 src/Admin/Settings/Services/SettingsService.php
 src/Admin/Settings/Settings.php
@@ -844,6 +850,8 @@ templates/partials/rvs/cart-empty.php
 templates/partials/rvs/checkout-bank-transfer.php
 templates/partials/rvs/compare-vehicle.php
 templates/partials/rvs/journey-summary.php
+templates/partials/rvs/request-received.php
+templates/partials/rvs/request-summary.php
 templates/partials/rvs/review-card.php
 templates/partials/rvs/review-delete-dialog.php
 templates/partials/rvs/review-stars.php

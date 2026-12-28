@@ -7,7 +7,7 @@
  * general empty state, and the pager. The search box and status select of the
  * old list are not drawn; their query vars still narrow the list.
  *
- * @var list<array{id:int, number:string, vehicle:string, image:string, dates:string, amount_html:string, status:array{modifier:string,label:string}, url:string}> $rows AccountBookingsView::rows().
+ * @var list<array{id:int, number:string, vehicle:string, image:string, dates:string, amount_html:string, amount_note?:string, status:array{modifier:string,label:string}, url:string}> $rows AccountBookingsView::rows().
  * @var array{upcoming:int, past:int, cancelled:int}      $counts       Section sizes (AccountBookingsQuery::counts()).
  * @var bool                                              $show_segments Section control drawn (off when the list is fixed to a status).
  * @var string                                            $segment      The section shown: 'upcoming'|'past'|'cancelled', '' for none.
@@ -110,7 +110,7 @@ $mhmrentiva_bl_col_action = __('Action', 'mhm-rentiva');
 							<td role="cell" class="rvs-account-bookings__dates" data-label="<?php echo esc_attr($mhmrentiva_bl_col_dates); ?>"><?php echo esc_html($mhmrentiva_bl_row['dates']); ?></td>
 						<?php endif; ?>
 						<?php if (! empty($show_price)) : ?>
-							<td role="cell" class="rvs-account-bookings__amount" data-label="<?php echo esc_attr($mhmrentiva_bl_col_amount); ?>"><?php echo wp_kses($mhmrentiva_bl_row['amount_html'], \MHMRentiva\Admin\Booking\Pricing\PriceDisplay::allowed_html()); ?></td>
+							<td role="cell" class="rvs-account-bookings__amount" data-label="<?php echo esc_attr($mhmrentiva_bl_col_amount); ?>"><?php echo wp_kses($mhmrentiva_bl_row['amount_html'], \MHMRentiva\Admin\Booking\Pricing\PriceDisplay::allowed_html()), '' === (string) ( $mhmrentiva_bl_row['amount_note'] ?? '' ) ? '' : ' <span class="rvs-account-bookings__amount-note">' . esc_html($mhmrentiva_bl_row['amount_note']) . '</span>'; ?></td>
 						<?php endif; ?>
 						<?php if (! empty($show_status)) : ?>
 							<td role="cell" class="rvs-account-bookings__status" data-label="<?php echo esc_attr($mhmrentiva_bl_col_status); ?>"><?php Templates::render('partials/rvs/status-tag', array( 'status' => $mhmrentiva_bl_row['status'] )); ?></td>

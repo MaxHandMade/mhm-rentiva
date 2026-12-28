@@ -22,15 +22,8 @@ final class PayAtPickupSettingsTest extends WP_UnitTestCase
 	private const BASE  = 'mhmrentiva_rental_deposit_type_base';
 	private const HOURS = 'mhmrentiva_booking_approval_hours';
 
-	public function setUp(): void
-	{
-		parent::setUp();
-		PayAtPickup::release_for_tests(true);
-	}
-
 	public function tearDown(): void
 	{
-		PayAtPickup::release_for_tests(null);
 		delete_option('mhmrentiva_settings');
 		parent::tearDown();
 	}
@@ -63,40 +56,6 @@ final class PayAtPickupSettingsTest extends WP_UnitTestCase
 		$defaults = SettingsCore::get_defaults();
 		$this->assertSame('percentage', $defaults[ self::BASE ] ?? null);
 		$this->assertSame(24, $defaults[ self::HOURS ] ?? null);
-	}
-
-	public function test_the_value_is_refused_while_the_switch_is_off(): void
-	{
-		PayAtPickup::release_for_tests(null);
-		$this->stored('full_payment', 'percentage', 10, 24);
-
-		$this->save_tab(array( self::TYPE => PayAtPickup::VALUE, self::RATE => '35' ));
-		$this->assertSame('percentage', $this->four()[0]);
-
-		$this->stored('full_payment', 'percentage', 10, 24);
-		update_option('mhmrentiva_settings', array( self::TYPE => PayAtPickup::VALUE ) + (array) get_option('mhmrentiva_settings'));
-		$this->assertSame('full_payment', $this->four()[0], 'A write from code: the site keeps what it charges today.');
-
-		$this->stored('full_payment', 'percentage', 10, 24);
-		update_option('mhmrentiva_settings', array( self::TYPE => PayAtPickup::VALUE, self::BASE => 'percentage' ) + (array) get_option('mhmrentiva_settings'));
-		$this->assertSame('full_payment', $this->four()[0], 'Its own stored row, sent back.');
-
-		$this->stored('percentage', 'percentage', 10, 24);
-		update_option('mhmrentiva_settings', array( self::TYPE => PayAtPickup::VALUE, self::BASE => 'full_payment' ) + (array) get_option('mhmrentiva_settings'));
-		$this->assertSame('full_payment', $this->four()[0], 'Settings brought from a site in the mode: what that site had before it.');
-	}
-
-	public function test_switch_off_saves_as_before(): void
-	{
-		PayAtPickup::release_for_tests(null);
-		$this->stored('full_payment', 'percentage', 35, 48);
-
-		$this->save_tab(array( 'mhmrentiva_classic_cart' => '1' ));
-		$this->assertSame(array( 'percentage', 'percentage', 10, 48 ), $this->four(), '6.8.0: a form without the two fields writes their defaults.');
-
-		$this->stored('full_payment', 'percentage', 35, 48);
-		update_option('mhmrentiva_settings', array( self::TYPE => 'full_payment', self::RATE => '50' ));
-		$this->assertSame('50', get_option('mhmrentiva_settings')[ self::RATE ], '6.8.0: a write from code is only cleaned as text.');
 	}
 
 	public function test_entering_the_mode_remembers_the_type_it_left(): void

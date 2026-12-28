@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Admin\Payment\Pickup;
 
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickupGateway;
+use MHMRentiva\Admin\Payment\Pickup\RequestMails;
+use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Tests\Support\PickupFixtures;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use WP_UnitTestCase;
@@ -35,7 +38,6 @@ final class PayAtPickupTest extends WP_UnitTestCase
 
 	public function tearDown(): void
 	{
-		PayAtPickup::release_for_tests(null);
 		WC()->cart->empty_cart();
 		wc_clear_notices();
 		parent::tearDown();
@@ -80,29 +82,26 @@ final class PayAtPickupTest extends WP_UnitTestCase
 		return $id;
 	}
 
-	public function test_the_shipped_switch_is_off(): void
-	{
-		$this->assertFalse(PayAtPickup::released());
-	}
-
-	public function test_the_stored_setting_does_nothing_while_the_code_switch_is_off(): void
+	/** Whoever installs or updates gets what the site has today, until the owner picks the mode. */
+	public function test_a_fresh_site_and_an_upgraded_one_keep_todays_payment_type(): void
 	{
 		$vehicle = $this->pickup_vehicle();
-		$this->store_pickup_mode();
-		$this->cart($this->line($this->rental_data($vehicle)));
+		foreach (array( 'fresh' => array(), 'upgraded, deposit' => array( 'mhmrentiva_rental_deposit_type' => 'percentage' ), 'upgraded, full' => array( 'mhmrentiva_rental_deposit_type' => 'full_payment' ) ) as $site => $stored) {
+			$this->pickup_settings = $stored;
+			WC()->cart->empty_cart();
+			$this->cart($this->line($this->rental_data($vehicle)));
 
-		$this->assertFalse(PayAtPickup::active());
-		$this->assertFalse(PayAtPickup::applies_to_vehicle($vehicle));
-		$this->assertFalse(PayAtPickup::covers_cart());
+			$this->assertFalse(PayAtPickup::active(), $site);
+			$this->assertFalse(PayAtPickup::applies_to_vehicle($vehicle), $site);
+			$this->assertFalse(PayAtPickup::covers_cart(), $site);
+			$this->assertNotContains(PayAtPickupGateway::class, apply_filters('woocommerce_payment_gateways', array()), $site);
+			$this->assertSame('', RequestMails::template_for($this->booking(false), '', 'pending'), $site);
+		}
+		$this->assertSame('percentage', SettingsCore::get_defaults()['mhmrentiva_rental_deposit_type']);
 
-		PayAtPickup::release_for_tests(true);
-		$this->assertTrue(PayAtPickup::covers_cart(), 'Sanity: only the switch stood between.');
-	}
-
-	public function test_the_switch_alone_is_not_the_mode(): void
-	{
-		PayAtPickup::release_for_tests(true);
-		$this->assertFalse(PayAtPickup::active());
+		$this->mode_on();
+		$this->assertContains(PayAtPickupGateway::class, apply_filters('woocommerce_payment_gateways', array()), 'Sanity: the setting alone turns it on.');
+		$this->assertTrue(PayAtPickup::covers_cart());
 	}
 
 	public function test_a_vendor_vehicle_is_outside_the_mode(): void
@@ -212,17 +211,5 @@ final class PayAtPickupTest extends WP_UnitTestCase
 
 		$this->expectException(\InvalidArgumentException::class);
 		PayAtPickup::marked_sql("p.ID) OR (1=1");
-	}
-
-	public function test_nothing_in_src_opens_the_switch(): void
-	{
-		$found = array();
-		$files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(dirname(__DIR__, 4) . '/src', \FilesystemIterator::SKIP_DOTS));
-		foreach ($files as $file) {
-			if ('php' === $file->getExtension() && str_contains( (string) file_get_contents($file->getPathname()), 'release_for_tests')) {
-				$found[] = $file->getFilename();
-			}
-		}
-		$this->assertSame(array( 'PayAtPickup.php' ), $found);
 	}
 }

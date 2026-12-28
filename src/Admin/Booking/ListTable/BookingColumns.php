@@ -16,6 +16,10 @@ use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Core\Utilities\OccupancyMapService;
 use MHMRentiva\Admin\Core\ListTable\ListScreenLayout;
 use MHMRentiva\Admin\Payment\Core\Money;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupBox;
+use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
+use MHMRentiva\Admin\Payment\Pickup\PickupView;
 use MHMRentiva\Admin\Customers\CustomerIdentity;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -213,7 +217,8 @@ final class BookingColumns {
 
 	/**
 	 * `post_row_actions` filter callback -- adds the "Approve" link
-	 * for `pending` bookings only. Styling (green pill/button
+	 * for `pending` bookings only, and "Reject" beside it when the booking is a
+	 * rental request that waits for an answer. Styling (green pill/button
 	 * look) lives in the stylesheet; this emits plain markup: `rv-bkl-approve` class
 	 * + `data-booking-id`, consumed by assets/js/admin/booking-approve.js.
 	 *
@@ -262,6 +267,13 @@ final class BookingColumns {
 				esc_html__( 'Approve', 'mhm-rentiva' )
 			),
 		);
+		if ( PayAtPickup::is_marked( $post->ID ) && PickupBox::may_reject( $post->ID ) ) {
+			$approve['mhmrentiva_reject'] = sprintf(
+				'<a href="#" class="rv-bkl-reject" data-booking-id="%d">%s</a>',
+				absint( $post->ID ),
+				esc_html__( 'Reject', 'mhm-rentiva' )
+			);
+		}
 
 		return $approve + $actions;
 	}
@@ -444,13 +456,19 @@ final class BookingColumns {
 				'mhm-rentiva-booking-approve',
 				'mhmBookingApprove',
 				array(
-					'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-					'nonce'   => wp_create_nonce( 'mhmrentiva_approve_booking' ),
-					'i18n'    => array(
-						'approve'   => __( 'Approve', 'mhm-rentiva' ),
-						'approving' => __( 'Approving…', 'mhm-rentiva' ),
-						'approved'  => __( 'Booking approved.', 'mhm-rentiva' ),
-						'failed'    => __( 'This booking could not be approved. It may have changed — reload the list.', 'mhm-rentiva' ),
+					'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
+					'nonce'       => wp_create_nonce( 'mhmrentiva_approve_booking' ),
+					'rejectNonce' => wp_create_nonce( 'mhmrentiva_reject_request' ),
+					'i18n'        => array(
+						'approve'       => __( 'Approve', 'mhm-rentiva' ),
+						'approving'     => __( 'Approving…', 'mhm-rentiva' ),
+						'approved'      => __( 'Booking approved.', 'mhm-rentiva' ),
+						'failed'        => __( 'This booking could not be approved. It may have changed — reload the list.', 'mhm-rentiva' ),
+						'reject'        => __( 'Reject', 'mhm-rentiva' ),
+						'rejecting'     => __( 'Rejecting…', 'mhm-rentiva' ),
+						'rejected'      => __( 'Request rejected.', 'mhm-rentiva' ),
+						'rejectFailed'  => \MHMRentiva\Admin\Booking\Actions\BookingApproveAjax::reject_failed_message(),
+						'confirmReject' => PickupBox::reject_question(),
 					),
 				)
 			);
@@ -572,6 +590,11 @@ final class BookingColumns {
 				break;
 
 			case 'mhmrentiva_booking_remaining':
+				if ( PayAtPickup::is_marked( $post_id ) ) {
+					self::render_pickup_debt( $post_id );
+					break;
+				}
+
 				// Check payment type and amounts
 				$payment_type = get_post_meta( $post_id, '_mhmrentiva_payment_type', true );
 
@@ -600,6 +623,15 @@ final class BookingColumns {
 				$status = Status::get( $post_id );
 				$label  = Status::get_label( $status );
 				echo '<span class="badge status-' . esc_attr( $status ) . '">' . esc_html( $label ) . '</span>';
+				if ( PickupView::WAITING === PickupView::state( $post_id ) ) {
+					$answer_by = PickupView::deadline_text( $post_id );
+					if ( PickupView::lapsed_but_paid( $post_id ) ) {
+						echo '<span class="mhm-answer-by is-late">' . esc_html( PickupView::lapsed_but_paid_text() ) . '</span>';
+					} elseif ( '' !== $answer_by ) {
+						/* translators: %s: date and time a rental request is to be answered by. */
+						echo '<span class="mhm-answer-by">' . esc_html( sprintf( __( 'until %s', 'mhm-rentiva' ), $answer_by ) ) . '</span>';
+					}
+				}
 				break;
 
 			case 'mhmrentiva_booking_payment':
@@ -620,6 +652,19 @@ final class BookingColumns {
 				echo '<div class="payment-info">';
 				$label       = \MHMRentiva\Admin\Booking\Core\PaymentView::label( $status );
 				$status_slug = sanitize_html_class( $status );
+
+				// Paid at pickup: what is still to be collected, and since when.
+				$pickup_state = PickupView::state( $post_id );
+				$pickup_label = PickupView::payment_label( $pickup_state );
+				if ( '' !== $pickup_label ) {
+					$label       = $pickup_label;
+					$status_slug = match ( $pickup_state ) {
+						PickupView::UNMARKED => 'not_marked',
+						PickupView::CLOSED => 'cancelled',
+						default => 'at_pickup',
+					};
+					$amount = PickupView::CLOSED === $pickup_state ? 0 : PickupPayment::due_minor( $post_id );
+				}
 				echo '<span class="badge payment-status-' . esc_attr( $status_slug ) . '">' . esc_html( $label ) . '</span>';
 
 				if ( $amount > 0 ) {
@@ -628,7 +673,7 @@ final class BookingColumns {
 				}
 
 				$gw = $gateway !== '' ? $gateway : ( $receiptId ? 'offline' : '' );
-				if ( \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::reference_order_id( (int) $post_id ) > 0 ) {
+				if ( '' !== $pickup_state || \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::reference_order_id( (int) $post_id ) > 0 ) {
 					// Same words as the payment box: the order's own method.
 					$gateway_label = \MHMRentiva\Admin\Payment\Core\PaymentMethodLabel::for_booking( (int) $post_id )['label'];
 					if ( '' !== $gateway_label ) {
@@ -655,6 +700,20 @@ final class BookingColumns {
 					echo '<span class="booking-type-manual-badge" title="' . esc_attr__( 'Manual entry', 'mhm-rentiva' ) . '">M</span>';
 				}
 				break;
+		}
+	}
+
+	/** The Remaining Amount of a booking paid at pickup: all of it, until it was received. */
+	private static function render_pickup_debt( int $post_id ): void {
+		$state = PickupView::state( $post_id );
+		if ( PickupView::REFUNDED === $state ) {
+			echo '<span class="remaining-amount refunded">' . esc_html__( 'Refunded', 'mhm-rentiva' ) . '</span>';
+		} elseif ( PickupView::CLOSED === $state ) {
+			echo '<span class="remaining-amount is-void">' . esc_html( PickupView::due_text( $post_id ) ) . '</span>';
+		} elseif ( PickupView::owes( $post_id ) ) {
+			echo '<span class="remaining-amount at-pickup">' . esc_html( PickupView::due_text( $post_id ) ) . '</span>';
+		} else {
+			echo '<span class="remaining-amount paid">' . esc_html__( 'Paid', 'mhm-rentiva' ) . '</span>';
 		}
 	}
 

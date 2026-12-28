@@ -540,7 +540,6 @@ final class BookingForm extends AbstractShortcode {
 			// The site's booking page is this form: its heading is the page's h1, as
 			// the vehicle's name is on the vehicle page. Elsewhere it is a section.
 			'is_booking_page'       => self::is_booking_page(),
-			'steps'                 => \MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsSteps::items(1),
 			'user_data'             => $user_data,
 			'validation_error'      => $validation_result['error'] ?? null,
 			'customer_settings'     => self::get_customer_settings(),
@@ -574,6 +573,8 @@ final class BookingForm extends AbstractShortcode {
 			}
 		}
 
+		$data['steps'] = \MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsSteps::items(1, self::sends_a_request($data));
+
 		// Without a time select the form posts 12:00 both ways (hidden fields), so
 		// the summary names that window, not the time the URL carried.
 		$window_time = $data['show_time_select'] ? $data['prefill_pickup_time'] : '12:00';
@@ -596,6 +597,24 @@ final class BookingForm extends AbstractShortcode {
 		);
 
 		return $data;
+	}
+
+	/**
+	 * Does this form end in a rental request (pay at pickup)? With the vehicle
+	 * still to be chosen, when every vehicle on the list is one.
+	 *
+	 * @param array<string, mixed> $data The form's data, its vehicle or its list filled in.
+	 */
+	private static function sends_a_request(array $data): bool
+	{
+		$ids = null !== $data['selected_vehicle'] ? array( (int) $data['atts']['vehicle_id'] ) : array_column($data['vehicles'], 'id');
+		foreach ($ids as $id) {
+			if (! \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::applies_to_vehicle( (int) $id)) {
+				return false;
+			}
+		}
+
+		return array() !== $ids;
 	}
 
 	/**

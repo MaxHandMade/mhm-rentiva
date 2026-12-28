@@ -95,9 +95,9 @@ final class RequestCheckoutTest extends WP_UnitTestCase
 		$this->assertSame(array(), $this->offered());
 	}
 
-	public function test_switch_off_leaves_the_list_and_cod_refusal_as_before(): void
+	public function test_mode_off_leaves_the_list_and_cod_refusal_as_before(): void
 	{
-		$this->raw_setting();
+		$this->turn_off();
 		$this->choose($this->rental_data($this->site_vehicle));
 
 		$with = $this->offered();
@@ -465,15 +465,13 @@ final class RequestCheckoutTest extends WP_UnitTestCase
 	}
 
 	/**
-	 * A vehicle with a rate of its own: 6.8.0 reads the unknown setting as "no deposit" for the others.
-	 *
 	 * @dataProvider routes
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled
 	 */
-	public function test_switch_off_places_a_deposit_order_as_before(string $route): void
+	public function test_mode_off_places_a_deposit_order_as_before(string $route): void
 	{
-		$this->raw_setting();
+		$this->turn_off();
 		update_post_meta($this->site_vehicle, '_mhmrentiva_deposit', '10');
 		$this->choose($this->deposit_data($this->site_vehicle));
 		$this->assertStringEndsNotWith('-pickup', WC()->cart->get_cart_hash());
@@ -496,9 +494,9 @@ final class RequestCheckoutTest extends WP_UnitTestCase
 	 * @runInSeparateProcess
 	 * @preserveGlobalState disabled
 	 */
-	public function test_switch_off_completes_a_free_order_as_before(string $route): void
+	public function test_mode_off_completes_a_free_order_as_before(string $route): void
 	{
-		$this->raw_setting();
+		$this->turn_off();
 		$this->choose($this->rental_data($this->site_vehicle));
 		$this->free_coupon();
 
@@ -506,30 +504,6 @@ final class RequestCheckoutTest extends WP_UnitTestCase
 
 		$this->assertContains($order->get_status(), array( 'processing', 'completed' ));
 		$this->assertNotNull($order->get_date_paid());
-	}
-
-	/**
-	 * WooCommerce checks the method only when the cart needs payment, and writes
-	 * what was sent: with the switch off the name means nothing.
-	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
-	 */
-	public function test_switch_off_a_free_order_naming_the_method_is_no_request(): void
-	{
-		$_SERVER['REMOTE_ADDR'] = '8.8.8.8';
-		$this->raw_setting();
-		$this->choose($this->rental_data($this->site_vehicle));
-		$this->free_coupon();
-
-		$order = $this->classic(self::OURS);
-
-		$this->assertSame(self::OURS, $order->get_payment_method(), 'Fixture: WooCommerce keeps the name.');
-		$this->assertNotNull($order->get_date_paid());
-		list( $booking_id ) = $this->all_bookings();
-		$this->assertFalse(metadata_exists('post', $booking_id, PayAtPickup::META));
-		$this->assertFalse(metadata_exists('post', $booking_id, PayAtPickup::IP_META));
-		$this->assertSame('confirmed', get_post_meta($booking_id, '_mhmrentiva_status', true));
 	}
 
 	/**

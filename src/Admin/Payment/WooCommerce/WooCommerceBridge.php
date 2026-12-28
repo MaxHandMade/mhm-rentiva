@@ -893,6 +893,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// Add Payment Type info
 			$payment_type = $booking_data['payment_type'] ?? 'deposit';
 			$type_label   = $payment_type === 'deposit' ? esc_html__('Deposit Payment', 'mhm-rentiva') : esc_html__('Full Payment', 'mhm-rentiva');
+			if (PayAtPickup::is_request_line($cart_item)) {
+				$type_label = esc_html__('Pay at pickup', 'mhm-rentiva');
+			}
 
 			$item_data[] = array(
 				'key'   => esc_html__('Payment Type', 'mhm-rentiva'),
@@ -2102,6 +2105,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			$payment_type_label = $payment_type === 'deposit'
 				? __('Deposit Payment', 'mhm-rentiva')
 				: __('Full Payment', 'mhm-rentiva');
+			if (PayAtPickup::is_request_line($values)) {
+				$payment_type_label = __('Pay at pickup', 'mhm-rentiva');
+			}
 			$item->add_meta_data(__('Payment Type', 'mhm-rentiva'), $payment_type_label);
 
 			// 4. Remaining Amount (only for deposit payments)
@@ -8216,8 +8222,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	public static function add_return_to_cart_link(): void
 	{
-		// One rental: beside the "Your order" heading, placed by rvs-checkout.css.
-		if (null !== self::rental_cart_data()) {
+		// One rental or a request: beside the "Your order" heading, placed by rvs-checkout.css.
+		if (CheckoutJourney::cart_is_rentals()) {
 			self::print_return_to_cart_link();
 		}
 	}
@@ -8229,7 +8235,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	public static function add_return_to_cart_link_in_review(): void
 	{
-		if (self::cart_has_booking() && null === self::rental_cart_data()) {
+		if (self::cart_has_booking() && ! CheckoutJourney::cart_is_rentals()) {
 			self::print_return_to_cart_link();
 		}
 	}
@@ -8243,7 +8249,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	public static function add_custom_tax_row_checkout(): void
 	{
-		if (!isset(\WC()->cart) || null === self::rental_cart_data()) {
+		if (!isset(\WC()->cart) || ! CheckoutJourney::cart_is_rentals()) {
 			return;
 		}
 
@@ -8289,7 +8295,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	{
 		// Only where add_custom_tax_row_checkout() says the same thing in a row:
 		// on the cart page the suffix is the customer's only mention of tax.
-		if (! function_exists('is_checkout') || ! \is_checkout() || null === self::rental_cart_data()) {
+		if (! function_exists('is_checkout') || ! \is_checkout() || ! CheckoutJourney::cart_is_rentals()) {
 			return $value;
 		}
 

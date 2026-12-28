@@ -509,6 +509,27 @@ final class SharedUnpaidOrder {
 	}
 
 	/**
+	 * The bookings that were taken off this order when they closed.
+	 *
+	 * @internal
+	 *
+	 * @return int[]
+	 * @throws \RuntimeException When they could not be read.
+	 */
+	public static function taken_off(int $order_id): array
+	{
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The booking may have left a moment ago, in this request.
+		$ids = $wpdb->get_col($wpdb->prepare("SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value = %s", self::DETACHED_ORDER_META, (string) $order_id));
+		if ('' !== (string) $wpdb->last_error) {
+			throw new \RuntimeException('mhmrentiva_booking_read_failed');
+		}
+
+		return array_map('intval', $ids);
+	}
+
+	/**
 	 * Was this booking taken off this order for good? Its own side says so and
 	 * is enough: a line that still names it (its order could not be saved) does
 	 * not bring it back.

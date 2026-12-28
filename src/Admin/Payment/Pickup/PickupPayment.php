@@ -285,6 +285,15 @@ final class PickupPayment {
 		return $answer;
 	}
 
+	/** Would withdraw() take the mark back? For the screen; withdraw() asks again under the lock. */
+	public static function can_withdraw(int $booking_id): bool
+	{
+		return PayAtPickup::is_marked($booking_id)
+			&& 'paid' === get_post_meta($booking_id, '_mhmrentiva_payment_status', true)
+			&& 0 >= (int) get_post_meta($booking_id, '_mhmrentiva_refunded_amount', true)
+			&& '' === (string) get_post_meta($booking_id, RefundStatus::META_KEY, true);
+	}
+
 	/**
 	 * Take the mark back: the money is owed again. The booking keeps its status.
 	 *

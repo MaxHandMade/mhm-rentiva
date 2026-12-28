@@ -5,6 +5,7 @@ namespace MHMRentiva\Admin\Frontend\Account;
 
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Pickup\PickupView;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -28,7 +29,9 @@ final class AccountPaymentSummary {
 	public const DEPOSIT  = 'deposit';
 	public const PAID     = 'paid';
 	public const AWAITING = 'awaiting';
-	public const NONE     = 'none';
+	/** Nothing paid yet: the whole amount is due at pickup (PickupView::due_text()). */
+	public const AT_PICKUP = 'at_pickup';
+	public const NONE      = 'none';
 
 	/**
 	 * @return array{kind: string, money_received: bool, paid_minor: int, order_ids: list<int>, refunded_minor: int, remaining: float, currency: string}
@@ -44,7 +47,9 @@ final class AccountPaymentSummary {
 			$kind = self::REFUNDED;
 		} elseif ($money_received) {
 			$kind = $remaining > 0 ? self::DEPOSIT : self::PAID;
-		} elseif (! $closed) {
+		} elseif (PickupView::owes($booking_id)) {
+			$kind = self::AT_PICKUP;
+		} elseif (! $closed && '' === PickupView::state($booking_id)) {
 			$kind = self::AWAITING;
 		} else {
 			$kind = self::NONE;

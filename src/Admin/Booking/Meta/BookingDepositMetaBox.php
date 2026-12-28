@@ -12,6 +12,8 @@ use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Core\MetaBoxes\AbstractMetaBox;
 use MHMRentiva\Admin\Payment\Core\MoneyAuthorization;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupBox;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -109,9 +111,12 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 				'mhm-rentiva-deposit-management',
 				'mhmDepositManagement',
 				array(
-					'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-					'nonce'   => wp_create_nonce( 'mhmrentiva_deposit_management_action' ),
-					'strings' => array(
+					'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
+					'nonce'        => wp_create_nonce( 'mhmrentiva_deposit_management_action' ),
+					// The answers to a rental request, each under its endpoint's own action.
+					'approveNonce' => wp_create_nonce( 'mhmrentiva_approve_booking' ),
+					'rejectNonce'  => wp_create_nonce( 'mhmrentiva_reject_request' ),
+					'strings'      => array(
 						'confirmRefund'                => __( 'Do you confirm this action?', 'mhm-rentiva' ),
 						'confirmRemainingPayment'      => __( 'Confirm receipt of remaining payment?', 'mhm-rentiva' ),
 						'confirmApprovePayment'        => __( 'Confirm receipt of deposit payment?', 'mhm-rentiva' ),
@@ -122,6 +127,8 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 						'confirmReviewCancelAndRefund' => __( 'Cancel this booking and start the refund?', 'mhm-rentiva' ),
 						'confirmLatePaymentRefund'     => __( 'Refund the payment that arrived after the cancellation? Earlier payments of this booking are not refunded.', 'mhm-rentiva' ),
 						'confirmLatePaymentReopen'     => __( 'Reopen this booking and keep the payment that arrived after the cancellation?', 'mhm-rentiva' ),
+						'requestApproved'              => __( 'Request approved.', 'mhm-rentiva' ),
+						'requestRejected'              => __( 'Request rejected.', 'mhm-rentiva' ),
 						'dismiss'                      => __( 'Dismiss this notice', 'mhm-rentiva' ),
 						'processing'                   => __( 'Processing...', 'mhm-rentiva' ),
 						'success'                      => __( 'Operation successful!', 'mhm-rentiva' ),
@@ -192,6 +199,11 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 	}
 
 	public static function render_deposit_management( \WP_Post $post ): void {
+		if ( PayAtPickup::is_marked( (int) $post->ID ) ) {
+			PickupBox::render( $post );
+			return;
+		}
+
 		// Fetch deposit details
 		$payment_type     = get_post_meta( $post->ID, '_mhmrentiva_payment_type', true );
 		$payment_method   = get_post_meta( $post->ID, '_mhmrentiva_payment_method', true );
@@ -200,12 +212,7 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		$remaining_amount = floatval( get_post_meta( $post->ID, '_mhmrentiva_remaining_amount', true ) );
 		$deposit_type     = get_post_meta( $post->ID, '_mhmrentiva_deposit_type', true );
 		$payment_display  = get_post_meta( $post->ID, '_mhmrentiva_payment_display', true );
-		// The deadline the customer is shown and refused by, from pickup
-		// (CancellationWindow::moment()). The stored meta this read
-		// was "booking time + 24 h" and no longer exists (#20, 2026-11-10).
-		$cancellation_info     = \MHMRentiva\Admin\Booking\Helpers\CancellationHandler::get_cancellation_info( $post->ID );
-		$cancellation_deadline = $cancellation_info['deadline_ts'];
-		$payment_deadline      = get_post_meta( $post->ID, '_mhmrentiva_payment_deadline', true );
+		$payment_deadline = get_post_meta( $post->ID, '_mhmrentiva_payment_deadline', true );
 
 		// Booking/payment status
 		$booking_status = get_post_meta( $post->ID, '_mhmrentiva_status', true );
@@ -305,26 +312,8 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		echo '</div>';
 		echo '</div>';
 
-		// Both deadline sections below end in a sentence that only an open
-		// booking can be asked ("can be cancelled", "period expired, can be
-		// cancelled"). A cancelled, completed or refunded booking keeps the
-		// deadline lines and drops the sentences: both were measured on a
-		// cancelled booking, 10595 (2026-11-10).
-		$is_open = ! in_array( Status::get( $post->ID ), array( Status::CANCELLED, Status::COMPLETED, Status::REFUNDED ), true );
-
-		// Cancellation policy
-		if ( null !== $cancellation_deadline ) {
-			echo '<div class="cancellation-policy-section">';
-			echo '<h4>' . esc_html__( 'Cancellation Policy', 'mhm-rentiva' ) . '</h4>';
-			echo '<p><strong>' . esc_html__( 'Cancellation Deadline:', 'mhm-rentiva' ) . '</strong> ' . esc_html( wp_date( 'd.m.Y H:i', $cancellation_deadline ) ) . '</p>';
-
-			if ( $is_open && $cancellation_info['can_cancel'] ) {
-				echo '<p class="cancellation-available">' . esc_html__( 'This booking can be cancelled.', 'mhm-rentiva' ) . '</p>';
-			} elseif ( $is_open ) {
-				echo '<p class="cancellation-expired">' . esc_html__( 'Cancellation period expired.', 'mhm-rentiva' ) . '</p>';
-			}
-			echo '</div>';
-		}
+		$is_open = self::is_open( $post->ID );
+		self::render_cancellation_policy( (int) $post->ID );
 
 		// On a booking whose remainder is paid online, the first payment's
 		// deadline means nothing once that payment is in; the remainder's
@@ -365,6 +354,43 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		// Deposit actions
 		self::render_deposit_actions( $post->ID, $payment_type, $remaining_amount, $payment_status, $booking_status );
 
+		echo '</div>';
+	}
+
+	/**
+	 * Both deadline sections of the box end in a sentence that only an open
+	 * booking can be asked ("can be cancelled", "period expired, can be
+	 * cancelled"). A cancelled, completed or refunded booking keeps the
+	 * deadline lines and drops the sentences: both were measured on a
+	 * cancelled booking, 10595 (2026-11-10).
+	 */
+	private static function is_open( int $post_id ): bool {
+		return ! in_array( Status::get( $post_id ), array( Status::CANCELLED, Status::COMPLETED, Status::REFUNDED ), true );
+	}
+
+	/**
+	 * The cancellation policy, with the deadline the customer is shown and
+	 * refused by, from pickup (CancellationWindow::moment()). The stored meta
+	 * this read was "booking time + 24 h" and no longer exists (#20, 2026-11-10).
+	 *
+	 * @internal Shared with PickupBox.
+	 */
+	public static function render_cancellation_policy( int $post_id ): void {
+		$info = \MHMRentiva\Admin\Booking\Helpers\CancellationHandler::get_cancellation_info( $post_id );
+		if ( null === $info['deadline_ts'] ) {
+			return;
+		}
+
+		echo '<div class="cancellation-policy-section">';
+		echo '<h4>' . esc_html__( 'Cancellation Policy', 'mhm-rentiva' ) . '</h4>';
+		echo '<p><strong>' . esc_html__( 'Cancellation Deadline:', 'mhm-rentiva' ) . '</strong> ' . esc_html( wp_date( 'd.m.Y H:i', $info['deadline_ts'] ) ) . '</p>';
+
+		$is_open = self::is_open( $post_id );
+		if ( $is_open && $info['can_cancel'] ) {
+			echo '<p class="cancellation-available">' . esc_html__( 'This booking can be cancelled.', 'mhm-rentiva' ) . '</p>';
+		} elseif ( $is_open ) {
+			echo '<p class="cancellation-expired">' . esc_html__( 'Cancellation period expired.', 'mhm-rentiva' ) . '</p>';
+		}
 		echo '</div>';
 	}
 
@@ -583,7 +609,8 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		return (bool) get_post_meta( $post_id, '_mhmrentiva_payment_type', true );
 	}
 
-	private static function format_price( float $price ): string {
+	/** @internal Shared with PickupBox. */
+	public static function format_price( float $price ): string {
 		// Canonical currency formatting (WC-aware symbol/position/separators).
 		// Reading mhmrentiva_currency_position here pinned this to `right_space`
 		// whenever that option was unset, which is its normal state.

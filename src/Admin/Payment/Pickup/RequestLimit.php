@@ -109,7 +109,7 @@ final class RequestLimit {
 			if ($waiting[ $limit ] + $lapsed >= $limits[ $limit ]) {
 				self::record($limit, $limits[ $limit ], $waiting[ $limit ] + $lapsed, $lapsed);
 
-				return __('Several of your recent requests were not confirmed in time. Please contact us to book.', 'mhm-rentiva');
+				return __('An earlier request of yours could not be confirmed in time. Please contact us to book.', 'mhm-rentiva');
 			}
 		}
 

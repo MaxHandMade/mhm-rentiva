@@ -23,7 +23,7 @@ final class RequestLimitTest extends WP_UnitTestCase
 
 	private const WAIT = 'Please wait until your pending requests are answered before sending another one.';
 
-	private const LAPSED = 'Several of your recent requests were not confirmed in time. Please contact us to book.';
+	private const LAPSED = 'An earlier request of yours could not be confirmed in time. Please contact us to book.';
 
 	private const TOO_MANY = 'You can request up to 10 vehicles at once.';
 
@@ -476,9 +476,9 @@ final class RequestLimitTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString($hash, $log);
 	}
 
-	public function test_nothing_is_asked_with_the_switch_as_shipped(): void
+	public function test_nothing_is_asked_with_the_mode_off(): void
 	{
-		$this->raw_setting();
+		$this->turn_off();
 		add_filter('mhmrentiva_pickup_request_limits', function (): array {
 			$this->fail('The brake was asked.');
 		});

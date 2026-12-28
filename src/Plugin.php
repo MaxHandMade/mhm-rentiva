@@ -656,8 +656,10 @@ final class Plugin {
 			Admin\Payment\WooCommerce\WooCommerceBridge::register();
 			Admin\Payment\Pickup\RequestCartRule::register();
 			Admin\Payment\Pickup\RequestCheckout::register();
+			Admin\Payment\Pickup\RequestPages::register();
 			Admin\Payment\Pickup\RequestLimit::register();
 			Admin\Payment\Pickup\RequestOrder::register();
+			Admin\Payment\Pickup\RequestMails::register();
 			Admin\Payment\Pickup\PickupPayment::register();
 			Admin\Payment\Remaining\RemainingCartRule::register();
 			Admin\Payment\Remaining\RemainingSchedule::register();

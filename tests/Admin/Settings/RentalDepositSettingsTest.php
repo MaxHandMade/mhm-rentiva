@@ -104,7 +104,7 @@ final class RentalDepositSettingsTest extends WP_UnitTestCase
 		$stored['mhmrentiva_offline_accounts']     = 'IBAN TR00';
 		update_option(SettingsCore::OPTION_NAME, $stored);
 
-		$saved = $this->save_payment_tab(array( 'mhmrentiva_rental_deposit_rate' => '25' ));
+		$saved = $this->save_payment_tab(array( 'mhmrentiva_rental_deposit_type' => 'percentage', 'mhmrentiva_rental_deposit_rate' => '25' ));
 
 		$this->assertSame('Pay at the desk.', $saved['mhmrentiva_offline_instructions'] ?? null);
 		$this->assertSame('IBAN TR00', $saved['mhmrentiva_offline_accounts'] ?? null);

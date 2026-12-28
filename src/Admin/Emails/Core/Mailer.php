@@ -13,6 +13,8 @@ if (!defined('ABSPATH')) {
 
 
 
+use MHMRentiva\Admin\Payment\Pickup\PickupView;
+use MHMRentiva\Admin\Payment\Pickup\RequestMails;
 use MHMRentiva\Admin\Settings\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -89,6 +91,9 @@ final class Mailer {
 		'remaining_expired_customer'      => 'mhmrentiva_remaining_expired_enabled',
 		'remaining_hold_customer'         => 'mhmrentiva_remaining_hold_enabled',
 		'remaining_late_payment_customer' => 'mhmrentiva_remaining_late_payment_enabled',
+		RequestMails::RECEIVED            => 'mhmrentiva_request_received_enabled',
+		RequestMails::APPROVED            => 'mhmrentiva_request_approved_enabled',
+		RequestMails::DECLINED            => 'mhmrentiva_request_declined_enabled',
 	);
 
 	/**
@@ -104,6 +109,9 @@ final class Mailer {
 		'booking_reminder_customer',
 		'booking_cancelled',
 		'auto_cancel',
+		RequestMails::RECEIVED,
+		RequestMails::APPROVED,
+		RequestMails::DECLINED,
 	);
 
 	/**
@@ -504,6 +512,8 @@ final class Mailer {
 				'featured_image' => $vehicle_info['featured_image'] ?? '',
 			),
 			'transfer' => $transfer_context,
+			// A rental request paid at pickup; empty for any other booking.
+			'request'  => PickupView::mail_context( $booking_id ),
 			// /panel/ was retired (it now redirects to the account page); custom
 			// bodies that still read panel.url get the account URL directly.
 			'panel'    => array(
@@ -838,7 +848,7 @@ final class Mailer {
 		return \MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_customer_welcome_email', '1' ) === '1';
 	}
 
-	private static function is_booking_notifications_enabled(): bool {
+	public static function is_booking_notifications_enabled(): bool {
 		return \MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_customer_booking_notifications', '1' ) === '1';
 	}
 

@@ -628,6 +628,14 @@
 	font-variant-numeric: tabular-nums;
 }
 
+.rvs-shell .rvs-account-bookings__amount-note {
+	display: block;
+	margin-top: 2px;
+	color: var(--rvs-muted);
+	font-size: 12px;
+	white-space: nowrap;
+}
+
 .rvs-shell .rvs-account-bookings__action {
 	text-align: right;
 }

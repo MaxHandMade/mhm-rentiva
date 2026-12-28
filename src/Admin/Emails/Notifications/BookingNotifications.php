@@ -13,6 +13,7 @@ use MHMRentiva\Admin\Settings\Groups\EmailSettings;
 use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
 use MHMRentiva\Admin\Core\Utilities\SiteLocaleString;
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Payment\Pickup\RequestMails;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -207,7 +208,8 @@ final class BookingNotifications {
 		// Customer email (confirmation)
 		$send_customer = SettingsCore::get( 'mhmrentiva_booking_send_confirmation_emails', '1' ) === '1';
 		if ( $send_customer ) {
-			Mailer::sendBookingEmail( 'booking_created_customer', $booking_id, 'customer' );
+			$request_template = RequestMails::template_for( $booking_id, '', Status::get( $booking_id ) );
+			Mailer::sendBookingEmail( '' !== $request_template ? $request_template : 'booking_created_customer', $booking_id, 'customer' );
 		}
 
 		// Welcome email (send once per user/email)
@@ -267,6 +269,9 @@ final class BookingNotifications {
 
 		$send_customer = SettingsCore::get( 'mhmrentiva_booking_send_confirmation_emails', '1' ) === '1';
 		if ( $send_customer && ! isset( self::$customer_not_told[ $booking_id ] ) ) {
+			// A rental request is told in its own words, also when that template
+			// is switched off: then nothing goes out.
+			$request_template = RequestMails::template_for( $booking_id, $old_status, $new_status );
 			if ( $new_status === Status::CANCELLED ) {
 				// A cancellation gets its own template INSTEAD of "status
 				// updated" (product decision 2026-10-20): one e-mail, never
@@ -274,10 +279,10 @@ final class BookingNotifications {
 				// nothing for this transition -- Mailer::send() refuses it and
 				// there is deliberately no fallback to the generic one.
 				if ( ! isset( self::$customer_cancel_notice_owned[ $booking_id ] ) ) {
-					Mailer::sendBookingEmail( 'booking_cancelled', $booking_id, 'customer', $additional_context );
+					Mailer::sendBookingEmail( '' !== $request_template ? $request_template : 'booking_cancelled', $booking_id, 'customer', $additional_context );
 				}
 			} else {
-				Mailer::sendBookingEmail( 'booking_status_changed_customer', $booking_id, 'customer', $additional_context );
+				Mailer::sendBookingEmail( '' !== $request_template ? $request_template : 'booking_status_changed_customer', $booking_id, 'customer', $additional_context );
 			}
 		}
 

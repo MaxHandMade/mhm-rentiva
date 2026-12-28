@@ -49,49 +49,25 @@ final class PayAtPickup {
 	/** Hours the business has to answer a request. */
 	public const HOURS_OPTION_KEY = 'mhmrentiva_booking_approval_hours';
 
-	/**
-	 * The mode is built over several releases' worth of changes. Until the last
-	 * of them the setting is refused and a stored value does nothing.
-	 */
-	private const RELEASED = false;
-
 	/** A request whose rental stands is revenue in all of these, on every screen. */
 	private const REVENUE_STATUSES = array( Status::CONFIRMED, Status::IN_PROGRESS, Status::COMPLETED );
 
 	/** What a refund took back is not deducted, as for every other booking. */
 	private const REVENUE_PAYMENTS = array( 'paid', 'partially_refunded' );
 
-	private static ?bool $released = null;
-
-	public static function released(): bool
-	{
-		return self::$released ?? self::RELEASED;
-	}
-
 	/**
-	 * @internal Tests and the development site only.
-	 *
-	 * @param bool|null $on Null for the shipped state.
-	 */
-	public static function release_for_tests(?bool $on): void
-	{
-		self::$released = $on;
-	}
-
-	/**
-	 * Whether an order says it is a request. WooCommerce checks the method only
-	 * when the cart needs payment and writes what was sent: until the mode is
-	 * released the name means nothing.
+	 * Whether an order says it is a request. By the name alone, whatever
+	 * the setting is now: it may have changed since the order was placed.
 	 */
 	public static function is_request_method(string $method): bool
 	{
-		return self::released() && self::GATEWAY_ID === $method;
+		return self::GATEWAY_ID === $method;
 	}
 
 	/** Whether the site takes new rentals of its own vehicles as requests. */
 	public static function active(): bool
 	{
-		return self::released() && self::VALUE === (string) SettingsCore::get(self::TYPE_OPTION_KEY, 'percentage');
+		return self::VALUE === (string) SettingsCore::get(self::TYPE_OPTION_KEY, 'percentage');
 	}
 
 	/** Whether a new rental of this vehicle is a request: the site's own vehicles only. */

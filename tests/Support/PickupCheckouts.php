@@ -63,7 +63,6 @@ trait PickupCheckouts
 
 	protected function tear_down_checkouts(): void
 	{
-		PayAtPickup::release_for_tests(null);
 		WC()->cart->empty_cart();
 		WC()->session->set('order_awaiting_payment', null);
 		WC()->session->set('store_api_draft_order', null);
@@ -83,13 +82,6 @@ trait PickupCheckouts
 	protected function turn_off(): void
 	{
 		$this->mode_off();
-		WC()->payment_gateways()->init();
-	}
-
-	/** The raw setting with the code switch as shipped. */
-	protected function raw_setting(): void
-	{
-		$this->store_pickup_mode();
 		WC()->payment_gateways()->init();
 	}
 

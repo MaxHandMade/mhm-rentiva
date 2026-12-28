@@ -57,6 +57,7 @@ final class SettingsCore {
 
 		// AJAX Handlers
 		add_action('wp_ajax_mhmrentiva_save_dark_mode', array( self::class, 'ajax_save_dark_mode' ));
+		\MHMRentiva\Admin\Settings\Groups\PickupSettingsFields::register();
 
 		// Service Initializers (Delegated to specialized managers)
 		add_action('init', array( self::class, 'initialize_services' ));
@@ -677,6 +678,7 @@ final class SettingsCore {
 
 			// Colors section: color picker, palette twin and preview styles (Frontend tab only).
 			\MHMRentiva\Admin\Settings\Groups\FrontendColorsSection::enqueue_assets();
+			\MHMRentiva\Admin\Settings\Groups\PickupSettingsFields::enqueue_assets();
 
 			wp_localize_script(
 				'mhm-rentiva-settings-media-field',

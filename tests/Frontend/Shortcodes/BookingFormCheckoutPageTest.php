@@ -52,7 +52,6 @@ final class BookingFormCheckoutPageTest extends WP_Ajax_UnitTestCase
 
 	public function tearDown(): void
 	{
-		PayAtPickup::release_for_tests(null);
 		WC()->cart->empty_cart();
 		wc_clear_notices();
 		parent::tearDown();
@@ -102,9 +101,8 @@ final class BookingFormCheckoutPageTest extends WP_Ajax_UnitTestCase
 		$this->assertTrue($this->submit($this->vehicle_id)['success'] ?? false);
 	}
 
-	public function test_switch_off_submits_as_before_without_a_page(): void
+	public function test_mode_off_submits_as_before_without_a_page(): void
 	{
-		$this->store_pickup_mode();
 		$this->page('trash');
 
 		$this->assertTrue($this->submit($this->vehicle_id)['success'] ?? false);

@@ -14,6 +14,8 @@ if (! defined('ABSPATH')) {
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Core\ShortcodeUrlManager;
 use MHMRentiva\Admin\Payment\Core\Money;
+use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
+use MHMRentiva\Admin\Payment\Pickup\PickupView;
 
 
 
@@ -405,7 +407,7 @@ final class AccountRenderer {
 	 * falls back to the placeholder); `view_url` is '' for a row without a
 	 * details page (preview samples).
 	 *
-	 * @return array{id:int,display_id:int,vehicle_title:?string,vehicle_image:string,status:mixed,pickup_date:mixed,pickup_time:mixed,dropoff_date:mixed,return_day:string,total_price:mixed,view_url:string}
+	 * @return array{id:int,display_id:int,vehicle_title:?string,vehicle_image:string,status:mixed,pickup_date:mixed,pickup_time:mixed,dropoff_date:mixed,return_day:string,total_price:mixed,due_at_pickup:string,view_url:string}
 	 */
 	public static function booking_view_row(\WP_Post $booking): array
 	{
@@ -435,6 +437,8 @@ final class AccountRenderer {
 			// The return day the list's section rule reads (AccountBookingsQuery chain).
 			'return_day'    => AccountBookingsQuery::return_day( (int) $booking->ID),
 			'total_price'   => get_post_meta($booking->ID, '_mhmrentiva_total_price', true),
+			// What is paid when the vehicle is handed over; '' for every other booking.
+			'due_at_pickup' => PickupView::owes( (int) $booking->ID) ? PickupView::due_text( (int) $booking->ID) : '',
 			'view_url'      => AccountController::get_booking_view_url( (int) $booking->ID),
 		);
 	}
@@ -962,6 +966,7 @@ final class AccountRenderer {
 			$booking_status = \MHMRentiva\Admin\Booking\Core\Status::get($booking->ID);
 			$payment_state  = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( (int) $booking->ID);
 			$summary        = AccountPaymentSummary::for_booking($booking->ID, $booking_status, $payment_state);
+			$due_at_pickup  = AccountPaymentSummary::AT_PICKUP === $summary['kind'];
 			if (AccountPaymentSummary::REFUNDED === $summary['kind'] || 'cancelled' === $payment_status) {
 				$payment_status = 'cancelled';
 			} elseif ($summary['money_received']) {
@@ -989,6 +994,8 @@ final class AccountRenderer {
 				// A refunded row keeps the cancelled colour but says what happened.
 				if (AccountPaymentSummary::REFUNDED === $summary['kind'] || \MHMRentiva\Admin\Booking\Core\Status::REFUNDED === $booking_status || 'refunded' === $status_key) {
 					$status_label = \MHMRentiva\Admin\Booking\Core\Status::get_label(\MHMRentiva\Admin\Booking\Core\Status::REFUNDED);
+				} elseif ($due_at_pickup) {
+					$status_label = __('Due at pickup', 'mhm-rentiva');
 				}
 
 				// Format Gateway/Method
@@ -1038,6 +1045,10 @@ final class AccountRenderer {
 					$amount_html = BookingTimeline::recorded_orders_html($summary['order_ids']);
 					$sort_amount = 0.0;
 					$has_amount  = false;
+				} elseif ($due_at_pickup) {
+					$amount_html = esc_html(PickupView::due_text( (int) $booking->ID));
+					$sort_amount = (float) Money::toMajor(PickupPayment::due_minor( (int) $booking->ID));
+					$has_amount  = true;
 				} elseif ($has_expected) {
 					$shown       = \MHMRentiva\Admin\Booking\Pricing\PriceDisplay::for_cart($expected);
 					$amount_html = $shown['html'];

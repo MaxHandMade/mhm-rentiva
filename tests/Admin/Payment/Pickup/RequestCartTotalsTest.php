@@ -51,7 +51,6 @@ final class RequestCartTotalsTest extends WP_UnitTestCase
 
 	public function tearDown(): void
 	{
-		PayAtPickup::release_for_tests(null);
 		unset($_POST['payment_type'], $_POST['nonce'], $_REQUEST['nonce']);
 		WC()->cart->empty_cart();
 		wc_clear_notices();
@@ -149,12 +148,10 @@ final class RequestCartTotalsTest extends WP_UnitTestCase
 		$this->assertSame(20.0, $this->total());
 	}
 
-	/** The vehicle has a rate of its own: 6.8.0 reads an unknown setting value as "no deposit" for the others. */
-	public function test_switch_off_keeps_the_deposit_and_the_choice(): void
+	public function test_mode_off_keeps_the_deposit_and_the_choice(): void
 	{
 		update_post_meta($this->site_vehicle, '_mhmrentiva_deposit', '10');
 		$key = $this->add_deposit($this->site_vehicle);
-		$this->store_pickup_mode();
 
 		$this->assertSame(20.0, $this->total());
 		$this->assertSame('deposit', $this->data($key)['payment_type']);

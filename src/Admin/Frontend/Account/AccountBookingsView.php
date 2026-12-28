@@ -64,7 +64,7 @@ final class AccountBookingsView {
 	 * sample rows, which have the same shape).
 	 *
 	 * @param array<int, array<string, mixed>> $booking_rows
-	 * @return list<array{id:int, number:string, vehicle:string, image:string, dates:string, amount_html:string, status:array{modifier:string,label:string}, url:string}>
+	 * @return list<array{id:int, number:string, vehicle:string, image:string, dates:string, amount_html:string, amount_note:string, status:array{modifier:string,label:string}, url:string}>
 	 */
 	public static function rows(array $booking_rows): array
 	{
@@ -74,6 +74,7 @@ final class AccountBookingsView {
 
 			$vehicle = $row['vehicle_title'] ?? null;
 			$total   = $row['total_price'] ?? '';
+			$due     = (string) ( $row['due_at_pickup'] ?? '' );
 
 			$rows[] = array(
 				'id'          => $id,
@@ -82,7 +83,8 @@ final class AccountBookingsView {
 				'vehicle'     => is_string($vehicle) && '' !== $vehicle ? $vehicle : __('N/A', 'mhm-rentiva'),
 				'image'       => (string) ( $row['vehicle_image'] ?? '' ),
 				'dates'       => self::dates( (string) ( $row['pickup_date'] ?? '' ), (string) ( $row['return_day'] ?? $row['dropoff_date'] ?? '' )),
-				'amount_html' => is_numeric($total) ? PriceDisplay::for_cart( (float) $total)['html'] : '',
+				'amount_html' => '' !== $due ? esc_html($due) : ( is_numeric($total) ? PriceDisplay::for_cart( (float) $total)['html'] : '' ),
+				'amount_note' => '' !== $due ? __('Due at pickup', 'mhm-rentiva') : '',
 				'status'      => RvsStatus::for( (string) ( $row['status'] ?? '' )),
 				'url'         => (string) ( $row['view_url'] ?? '' ),
 			);

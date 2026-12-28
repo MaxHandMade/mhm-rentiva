@@ -39,7 +39,6 @@ final class PayAtPickupGatewayTest extends WP_UnitTestCase
 
 	public function tearDown(): void
 	{
-		PayAtPickup::release_for_tests(null);
 		WC()->cart->empty_cart();
 		wc_clear_notices();
 		parent::tearDown();
@@ -192,10 +191,6 @@ final class PayAtPickupGatewayTest extends WP_UnitTestCase
 
 		$this->mode_off();
 		$this->assertFalse(( new PayAtPickupGateway() )->is_available());
-
-		$this->store_pickup_mode();
-		PayAtPickup::release_for_tests(null);
-		$this->assertFalse(( new PayAtPickupGateway() )->is_available(), 'The code switch is off.');
 	}
 
 	public function test_it_says_what_it_is(): void
@@ -204,7 +199,7 @@ final class PayAtPickupGatewayTest extends WP_UnitTestCase
 
 		$this->assertSame('mhmrentiva_pay_at_pickup', $gateway->id);
 		$this->assertSame('Pay at pickup', $gateway->get_title());
-		$this->assertFalse($gateway->has_fields());
+		$this->assertTrue($gateway->has_fields(), 'WooCommerce draws its box, where the terms of the request stand.');
 		$this->assertFalse($gateway->supports('refunds'));
 		$this->assertTrue($gateway->supports('products'));
 	}

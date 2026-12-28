@@ -7,7 +7,7 @@
  * screen) shows only the current step as "1 / 3 · label" with "Next: …" and the
  * progress bar under it. rvs-forms.css switches between them.
  *
- * @var list<array{num: int, label: string, state: string}> $items   RvsSteps::items().
+ * @var list<array{num: int, label: string, state: string}> $items   RvsSteps::items(); `finished` marks a last step with nothing left to do.
  * @var bool                                                $compact The compact layout at every width (no caller sets it today).
  */
 
@@ -52,7 +52,7 @@ foreach ($mhmrentiva_steps as $mhmrentiva_steps_i => $mhmrentiva_steps_item) {
 		<li class="rvs-steps__item is-<?php echo esc_attr($mhmrentiva_steps_state); ?>"<?php echo 'current' === $mhmrentiva_steps_state ? ' aria-current="step"' : ''; ?>>
 			<span class="rvs-steps__num">
 				<?php
-				if ('done' === $mhmrentiva_steps_state) {
+				if ('done' === $mhmrentiva_steps_state || ! empty($mhmrentiva_steps_item['finished'])) {
 					/* translators: %d: the step's number. */
 					echo esc_html(sprintf(__('Step %d · Done', 'mhm-rentiva'), (int) $mhmrentiva_steps_item['num']));
 				} else {
