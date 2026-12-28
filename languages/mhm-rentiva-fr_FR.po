@@ -19090,7 +19090,7 @@ msgid "%s is a sentence that follows the payment. Also available: {request_deadl
 msgstr "%s est une phrase qui dépend du paiement. Également disponibles : {request_deadline}, {request_due_label}, {request_due}, {request_reference}."
 
 #: src/Admin/Frontend/Shortcodes/Rvs/RvsSteps.php:33
-#: src/Admin/Payment/Pickup/RequestPages.php:220
+#: src/Admin/Payment/Pickup/RequestPages.php:225
 msgid "Your details"
 msgstr "Vos coordonnées"
 
@@ -19174,29 +19174,29 @@ msgstr "Paiement non marqué"
 msgid "The answer time is over, but the order reads as paid. Approve or reject the request."
 msgstr "Le délai de réponse est écoulé, mais la commande apparaît comme payée. Approuvez ou refusez la demande."
 
-#: src/Admin/Payment/Pickup/PickupView.php:207
+#: src/Admin/Payment/Pickup/PickupView.php:213
 msgid "We have received your payment."
 msgstr "Nous avons bien reçu votre paiement."
 
-#: src/Admin/Payment/Pickup/PickupView.php:208
+#: src/Admin/Payment/Pickup/PickupView.php:214
 msgid "We will contact you about the refund of your payment."
 msgstr "Nous vous contacterons au sujet du remboursement de votre paiement."
 
-#: src/Admin/Payment/Pickup/PickupView.php:212
-#: src/Admin/Payment/Pickup/RequestPages.php:378
+#: src/Admin/Payment/Pickup/PickupView.php:218
+#: src/Admin/Payment/Pickup/RequestPages.php:383
 msgid "There is nothing to pay now."
 msgstr "Vous n’avez rien à payer maintenant."
 
-#: src/Admin/Payment/Pickup/PickupView.php:213
+#: src/Admin/Payment/Pickup/PickupView.php:219
 msgid "You pay the whole amount when you pick up the vehicle."
 msgstr "Vous réglez la totalité du montant lorsque vous prenez le véhicule en charge."
 
-#: src/Admin/Payment/Pickup/PickupView.php:214
+#: src/Admin/Payment/Pickup/PickupView.php:220
 msgid "No payment was taken from you."
 msgstr "Aucun paiement ne vous a été demandé."
 
 #. translators: %s: date and time.
-#: src/Admin/Payment/Pickup/PickupView.php:220
+#: src/Admin/Payment/Pickup/PickupView.php:226
 #: templates/partials/rvs/request-received.php:27
 #, php-format
 msgid "You will have our answer by %s."
@@ -19225,49 +19225,49 @@ msgid "Total, %d vehicles"
 msgstr "Total, %d véhicules"
 
 #. translators: %s: the whole amount, with its currency.
-#: src/Admin/Payment/Pickup/RequestPages.php:160
+#: src/Admin/Payment/Pickup/RequestPages.php:161
 #, php-format
 msgid "No payment is taken on this page. You pay the whole %s when you pick up the vehicle."
 msgstr "Aucun paiement n’est demandé sur cette page. Vous réglez la totalité, soit %s, lorsque vous prenez le véhicule en charge."
 
-#: src/Admin/Payment/Pickup/RequestPages.php:163
+#: src/Admin/Payment/Pickup/RequestPages.php:164
 msgid "We get in touch with you and approve the request."
 msgstr "Nous prenons contact avec vous et approuvons la demande."
 
-#: src/Admin/Payment/Pickup/RequestPages.php:164
+#: src/Admin/Payment/Pickup/RequestPages.php:165
 msgid "When it is approved, you get an e-mail and your booking is confirmed."
 msgstr "Une fois la demande approuvée, vous recevez un e-mail et votre réservation est confirmée."
 
 #. translators: %s: the whole amount, with its currency.
-#: src/Admin/Payment/Pickup/RequestPages.php:168
+#: src/Admin/Payment/Pickup/RequestPages.php:169
 #, php-format
 msgid "No payment is taken on this page. You pay the whole %s when you pick up the vehicles."
 msgstr "Aucun paiement n’est demandé sur cette page. Vous réglez la totalité, soit %s, lorsque vous prenez les véhicules en charge."
 
-#: src/Admin/Payment/Pickup/RequestPages.php:171
+#: src/Admin/Payment/Pickup/RequestPages.php:172
 msgid "We get in touch with you and approve each vehicle separately."
 msgstr "Nous prenons contact avec vous et approuvons chaque véhicule séparément."
 
-#: src/Admin/Payment/Pickup/RequestPages.php:172
+#: src/Admin/Payment/Pickup/RequestPages.php:173
 msgid "You get an e-mail for each vehicle that is approved. If you cancel one of them, the others are not affected."
 msgstr "Vous recevez un e-mail pour chaque véhicule approuvé. Si vous en annulez un, les autres ne sont pas concernés."
 
-#: src/Admin/Payment/Pickup/RequestPages.php:177
+#: src/Admin/Payment/Pickup/RequestPages.php:182
 msgid "Payment at pickup"
 msgstr "Paiement à la prise en charge"
 
-#: src/Admin/Payment/Pickup/RequestPages.php:201
+#: src/Admin/Payment/Pickup/RequestPages.php:206
 msgid "Your request reaches us; the vehicle is held for you until it is answered."
 msgstr "Votre demande nous parvient ; le véhicule vous est réservé jusqu’à notre réponse."
 
 #. translators: %d: number of vehicles in the request.
-#: src/Admin/Payment/Pickup/RequestPages.php:203
+#: src/Admin/Payment/Pickup/RequestPages.php:208
 #, php-format
 msgid "Your request reaches us; the %d vehicles are held for you until it is answered."
 msgstr "Votre demande nous parvient ; les %d véhicules vous sont réservés jusqu’à notre réponse."
 
 #. translators: %d: number of hours.
-#: src/Admin/Payment/Pickup/RequestPages.php:209
+#: src/Admin/Payment/Pickup/RequestPages.php:214
 #, php-format
 msgid "Your request reaches us and the vehicle is held for you for %d hour."
 msgid_plural "Your request reaches us and the vehicle is held for you for %d hours."
@@ -19275,69 +19275,69 @@ msgstr[0] "Votre demande nous parvient et le véhicule vous est réservé pendan
 msgstr[1] "Votre demande nous parvient et le véhicule vous est réservé pendant %d heures."
 
 #. translators: 1: number of vehicles in the request, 2: number of hours.
-#: src/Admin/Payment/Pickup/RequestPages.php:213
+#: src/Admin/Payment/Pickup/RequestPages.php:218
 #, php-format
 msgid "Your request reaches us and the %1$d vehicles are held for you for %2$d hour."
 msgid_plural "Your request reaches us and the %1$d vehicles are held for you for %2$d hours."
 msgstr[0] "Votre demande nous parvient et les %1$d véhicules vous sont réservés pendant %2$d heure."
 msgstr[1] "Votre demande nous parvient et les %1$d véhicules vous sont réservés pendant %2$d heures."
 
-#: src/Admin/Payment/Pickup/RequestPages.php:227
+#: src/Admin/Payment/Pickup/RequestPages.php:232
 msgid "Your request"
 msgstr "Votre demande"
 
-#: src/Admin/Payment/Pickup/RequestPages.php:258
+#: src/Admin/Payment/Pickup/RequestPages.php:263
 msgid "Send rental request"
 msgstr "Envoyer la demande de location"
 
-#: src/Admin/Payment/Pickup/RequestPages.php:268
+#: src/Admin/Payment/Pickup/RequestPages.php:273
 msgid "Your note"
 msgstr "Votre note"
 
-#: src/Admin/Payment/Pickup/RequestPages.php:269
+#: src/Admin/Payment/Pickup/RequestPages.php:274
 msgid "Flight time, hotel name and the like"
 msgstr "Heure de vol, nom de l’hôtel, etc."
 
-#: src/Admin/Payment/Pickup/RequestPages.php:325
+#: src/Admin/Payment/Pickup/RequestPages.php:330
 msgid "Total recorded on the order:"
 msgstr "Total enregistré sur la commande :"
 
-#: src/Admin/Payment/Pickup/RequestPages.php:360
+#: src/Admin/Payment/Pickup/RequestPages.php:365
 msgid "Request no"
 msgstr "N° de demande"
 
-#: src/Admin/Payment/Pickup/RequestPages.php:370
+#: src/Admin/Payment/Pickup/RequestPages.php:375
 msgid "Answer by"
 msgstr "Réponse avant le"
 
-#: src/Admin/Payment/Pickup/RequestPages.php:381
+#: src/Admin/Payment/Pickup/RequestPages.php:386
 msgid "A vehicle that is not approved in this time is cancelled by itself and we let you know."
 msgstr "Un véhicule qui n’est pas approuvé dans ce délai est annulé automatiquement et nous vous en informons."
 
-#: src/Admin/Payment/Pickup/RequestPages.php:382
+#: src/Admin/Payment/Pickup/RequestPages.php:387
 msgid "If the request is not approved in this time, it is cancelled by itself and we let you know."
 msgstr "Si la demande n’est pas approuvée dans ce délai, elle est annulée automatiquement et nous vous en informons."
 
 #. translators: %d: number of vehicles in the request.
-#: src/Admin/Payment/Pickup/RequestPages.php:389
+#: src/Admin/Payment/Pickup/RequestPages.php:394
 #, php-format
 msgid "The %d vehicles are held for you until your request is answered."
 msgstr "Les %d véhicules vous sont réservés jusqu’à notre réponse à votre demande."
 
-#: src/Admin/Payment/Pickup/RequestPages.php:390
+#: src/Admin/Payment/Pickup/RequestPages.php:395
 msgid "We send a separate e-mail for each vehicle we approve."
 msgstr "Nous envoyons un e-mail distinct pour chaque véhicule approuvé."
 
-#: src/Admin/Payment/Pickup/RequestPages.php:393
+#: src/Admin/Payment/Pickup/RequestPages.php:398
 msgid "The vehicle is held for you until your request is answered."
 msgstr "Le véhicule vous est réservé jusqu’à notre réponse à votre demande."
 
-#: src/Admin/Payment/Pickup/RequestPages.php:394
+#: src/Admin/Payment/Pickup/RequestPages.php:399
 msgid "When it is approved, we send you an e-mail and your booking is confirmed."
 msgstr "Une fois la demande approuvée, nous vous envoyons un e-mail et votre réservation est confirmée."
 
 #. translators: %d: number of vehicles in the request.
-#: src/Admin/Payment/Pickup/RequestPages.php:400
+#: src/Admin/Payment/Pickup/RequestPages.php:405
 #, php-format
 msgid "Due at pickup, %d vehicles"
 msgstr "À régler à la prise en charge, %d véhicules"
@@ -19464,3 +19464,7 @@ msgstr "Retirer %s de la demande"
 msgctxt "take this vehicle out of the rental request"
 msgid "Remove"
 msgstr "Retirer"
+
+#: src/Admin/Payment/Pickup/PickupView.php:204
+msgid "No payment is needed for this booking."
+msgstr "Aucun paiement n’est nécessaire pour cette réservation."

@@ -191,7 +191,8 @@ final class RequestPagesTest extends WP_UnitTestCase
 
 		$this->assertSame($this->text($this->summary($this->checkout())), $this->text($fragments[ CheckoutJourney::SUMMARY_SELECTOR ]));
 		$this->assertSame($fragments[ CheckoutJourney::SUMMARY_SELECTOR ], $this->summary($fragments[ CheckoutJourney::SUMMARY_SELECTOR ]), 'One element, nothing around it.');
-		$this->assertStringContainsString('You pay the whole ' . $this->money(0) . ' when you pick up the vehicles.', $payment, 'The amount follows the coupon.');
+		$this->assertStringContainsString('No payment is needed for this booking.', $payment, 'The sentence follows the coupon.');
+		$this->assertStringNotContainsString('You pay the whole', $payment);
 	}
 
 	public function test_a_pickup_sooner_than_the_answer_time_promises_no_hours(): void

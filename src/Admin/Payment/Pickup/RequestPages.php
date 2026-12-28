@@ -154,7 +154,8 @@ final class RequestPages {
 		}
 
 		$count  = count($rentals);
-		$amount = wc_price( (float) WC()->cart->get_total('edit'));
+		$total  = (float) WC()->cart->get_total('edit');
+		$amount = wc_price($total);
 		if (1 === $count) {
 			/* translators: %s: the whole amount, with its currency. */
 			$sentence = __('No payment is taken on this page. You pay the whole %s when you pick up the vehicle.', 'mhm-rentiva');
@@ -171,6 +172,10 @@ final class RequestPages {
 				__('We get in touch with you and approve each vehicle separately.', 'mhm-rentiva'),
 				__('You get an e-mail for each vehicle that is approved. If you cancel one of them, the others are not affected.', 'mhm-rentiva'),
 			);
+		}
+
+		if (0 >= Money::toMinor($total)) {
+			$sentence = PickupView::free_text();
 		}
 
 		echo '<div class="rvs-request-box">';

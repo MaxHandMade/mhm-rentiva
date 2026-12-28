@@ -184,7 +184,7 @@ final class PickupView {
 		}
 
 		return SiteLocaleString::in_site_locale(
-			static fn (): array => self::texts($state, self::deadline_text($booking_id), self::due_text($booking_id), self::reference($booking_id))
+			static fn (): array => self::texts($state, self::deadline_text($booking_id), self::due_text($booking_id), self::reference($booking_id), 0 === PickupPayment::due_minor($booking_id))
 		);
 	}
 
@@ -198,8 +198,14 @@ final class PickupView {
 		return self::texts(self::WAITING, self::moment(time() + DAY_IN_SECONDS), self::amount(Money::toMinor($amount)), $reference);
 	}
 
+	/** Told instead of "you pay the whole amount" when a coupon covers it all. */
+	public static function free_text(): string
+	{
+		return __('No payment is needed for this booking.', 'mhm-rentiva');
+	}
+
 	/** @return array<string, string> */
-	private static function texts(string $state, string $deadline, string $due, string $reference): array
+	private static function texts(string $state, string $deadline, string $due, string $reference, bool $free = false): array
 	{
 		$notes = array( '', '', '' );
 		$label = '';
@@ -209,8 +215,8 @@ final class PickupView {
 			$label    = __('Paid', 'mhm-rentiva');
 		} elseif (self::REFUNDED !== $state) {
 			$notes = array(
-				__('There is nothing to pay now.', 'mhm-rentiva'),
-				__('You pay the whole amount when you pick up the vehicle.', 'mhm-rentiva'),
+				$free ? self::free_text() : __('There is nothing to pay now.', 'mhm-rentiva'),
+				$free ? self::free_text() : __('You pay the whole amount when you pick up the vehicle.', 'mhm-rentiva'),
 				__('No payment was taken from you.', 'mhm-rentiva'),
 			);
 			$label = self::CLOSED === $state ? '' : __('Due at pickup', 'mhm-rentiva');

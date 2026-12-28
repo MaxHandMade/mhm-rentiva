@@ -151,4 +151,22 @@ final class PickupViewTest extends WP_UnitTestCase
 			}
 		}
 	}
+
+	public function test_a_free_request_promises_no_payment_at_pickup(): void
+	{
+		list( $id ) = $this->request();
+		$order      = $this->order_of($id);
+		foreach ($order->get_items() as $item) {
+			$item->set_total('0');
+			$item->save();
+		}
+		$order->calculate_totals(false);
+		$order->save();
+
+		$context = PickupView::mail_context($id);
+
+		$this->assertStringContainsString('No payment is needed for this booking.', $context['note_received']);
+		$this->assertSame('No payment is needed for this booking.', $context['note_approved']);
+		$this->assertSame('No payment was taken from you.', $context['note_declined']);
+	}
 }
