@@ -78,7 +78,7 @@ final class RequestCheckout {
 	 */
 	public static function offered_methods($gateways)
 	{
-		if (! is_array($gateways) || ! PayAtPickup::released()) {
+		if (! is_array($gateways)) {
 			return $gateways;
 		}
 		$ours = array_intersect_key($gateways, array( PayAtPickup::GATEWAY_ID => true ));
@@ -110,7 +110,7 @@ final class RequestCheckout {
 	 */
 	public static function refuse_at_checkout($data, $errors): void
 	{
-		if (! $errors instanceof \WP_Error || ! is_array($data) || ! PayAtPickup::released()) {
+		if (! $errors instanceof \WP_Error || ! is_array($data)) {
 			return;
 		}
 		$is_ours = PayAtPickup::GATEWAY_ID === (string) ( $data['payment_method'] ?? '' );
@@ -254,7 +254,7 @@ final class RequestCheckout {
 	public static function guard_order(\WC_Order $order, bool $placing): void
 	{
 		$refusal = self::refusal_for_order($order, $placing);
-		if ('' === $refusal && PayAtPickup::released() && PayAtPickup::GATEWAY_ID === $order->get_payment_method()) {
+		if ('' === $refusal && PayAtPickup::GATEWAY_ID === $order->get_payment_method()) {
 			$refusal = self::brake(
 				array_map(static fn (\WC_Order_Item $item) => $item->get_meta('_mhmrentiva_booking_data', true), $order->get_items()),
 				(string) $order->get_billing_email(),
@@ -284,9 +284,6 @@ final class RequestCheckout {
 	 */
 	public static function is_mixed_up(\WC_Order $order): bool
 	{
-		if (! PayAtPickup::released()) {
-			return false;
-		}
 		if (PayAtPickup::GATEWAY_ID !== $order->get_payment_method()) {
 			return self::is_paid_at_pickup($order);
 		}
@@ -307,9 +304,6 @@ final class RequestCheckout {
 
 	private static function refusal(\WC_Order $order, string $method, bool $placing): string
 	{
-		if (! PayAtPickup::released()) {
-			return '';
-		}
 		if (PayAtPickup::GATEWAY_ID !== $method) {
 			return self::is_paid_at_pickup($order) ? self::request_only_notice() : '';
 		}

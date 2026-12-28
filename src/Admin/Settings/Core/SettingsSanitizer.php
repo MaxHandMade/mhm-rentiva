@@ -293,21 +293,6 @@ final class SettingsSanitizer {
 				: \MHMRentiva\Admin\Core\Helpers\Sanitizer::line( $value );
 		}
 
-		if ( ! PayAtPickup::released() ) {
-			if ( PayAtPickup::VALUE === ( $out[ PayAtPickup::TYPE_OPTION_KEY ] ?? null ) ) {
-				// Refused, and what the site charges stays what it was. A row from
-				// a site in the mode brings the type that site had before it.
-				$normal = array( 'full_payment', 'percentage' );
-				$stored = self::validate_enum( is_scalar( $current[ PayAtPickup::TYPE_OPTION_KEY ] ?? null ) ? (string) $current[ PayAtPickup::TYPE_OPTION_KEY ] : '', $normal, 'percentage' );
-				$base   = (string) ( $out[ PayAtPickup::BASE_OPTION_KEY ] ?? '' );
-				$known  = (string) ( is_scalar( $current[ PayAtPickup::BASE_OPTION_KEY ] ?? null ) ? $current[ PayAtPickup::BASE_OPTION_KEY ] : 'percentage' );
-
-				$out[ PayAtPickup::TYPE_OPTION_KEY ] = $base !== $known ? self::validate_enum( $base, $normal, $stored ) : $stored;
-			}
-
-			return $out;
-		}
-
 		// The same rules as on the Payment tab.
 		unset( $out[ PayAtPickup::TYPE_OPTION_KEY ], $out[ PayAtPickup::BASE_OPTION_KEY ], $out['mhmrentiva_rental_deposit_rate'], $out[ PayAtPickup::HOURS_OPTION_KEY ] );
 
@@ -797,21 +782,13 @@ final class SettingsSanitizer {
 	 * @return array<string, mixed>
 	 */
 	private static function sanitize_rental_deposit_settings( array $input, array $current ): array {
-		if ( PayAtPickup::released() ) {
-			return self::pay_at_pickup_values( $input, $current, true ) + array(
-				'mhmrentiva_classic_cart' => '1' === (string) ( $input['mhmrentiva_classic_cart'] ?? '' ) ? '1' : '0',
-			);
-		}
-
-		return array(
-			'mhmrentiva_rental_deposit_type' => self::validate_enum( (string) ( $input['mhmrentiva_rental_deposit_type'] ?? '' ), array( 'full_payment', 'percentage' ), 'percentage' ),
-			'mhmrentiva_rental_deposit_rate' => self::get_int( $input, 'mhmrentiva_rental_deposit_rate', 10, 1, 100 ),
-			'mhmrentiva_classic_cart'        => '1' === (string) ( $input['mhmrentiva_classic_cart'] ?? '' ) ? '1' : '0',
+		return self::pay_at_pickup_values( $input, $current, true ) + array(
+			'mhmrentiva_classic_cart' => '1' === (string) ( $input['mhmrentiva_classic_cart'] ?? '' ) ? '1' : '0',
 		);
 	}
 
 	/**
-	 * The rental deposit once "pay at pickup" can be chosen: the type, the type
+	 * The rental deposit with "pay at pickup": the type, the type
 	 * the site had before it, the rate and the hours to answer a request.
 	 *
 	 * The four stand together. A save that does not send the type changes none of

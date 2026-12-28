@@ -7,7 +7,6 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Settings\Core\SettingsHelper;
 
@@ -88,11 +87,7 @@ final class PaymentSettings {
 			'percentage'   => __( 'Deposit (Percentage)', 'mhm-rentiva' ),
 		);
 		$usual = __( 'How customers pay for rentals. A vehicle with its own deposit rate uses that rate instead of this setting.', 'mhm-rentiva' );
-		if ( PayAtPickup::released() ) {
-			PickupSettingsFields::add_type_field( $page_slug, self::SECTION_GENERAL, $types, $usual );
-		} else {
-			SettingsHelper::select_field( $page_slug, 'mhmrentiva_rental_deposit_type', __( 'Rental Payment Type', 'mhm-rentiva' ), $types, $usual, self::SECTION_GENERAL );
-		}
+		PickupSettingsFields::add_type_field( $page_slug, self::SECTION_GENERAL, $types, $usual );
 
 		SettingsHelper::number_field(
 			$page_slug,
@@ -104,9 +99,7 @@ final class PaymentSettings {
 			self::SECTION_GENERAL
 		);
 
-		if ( PayAtPickup::released() ) {
-			PickupSettingsFields::add_request_fields( $page_slug, self::SECTION_GENERAL );
-		}
+		PickupSettingsFields::add_request_fields( $page_slug, self::SECTION_GENERAL );
 
 		SettingsHelper::checkbox_field(
 			$page_slug,

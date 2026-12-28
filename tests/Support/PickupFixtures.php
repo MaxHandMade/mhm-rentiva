@@ -30,17 +30,10 @@ trait PickupFixtures
 		add_filter('pre_option_mhmrentiva_settings', fn () => $this->pickup_settings + array( 'mhmrentiva_vehicle_advance_booking_days' => 0 ));
 	}
 
-	/** The raw setting only; the code switch stays where it is. */
-	protected function store_pickup_mode(string $base = 'percentage'): void
+	protected function mode_on(string $base = 'percentage'): void
 	{
 		$this->pickup_settings['mhmrentiva_rental_deposit_type']      = PayAtPickup::VALUE;
 		$this->pickup_settings['mhmrentiva_rental_deposit_type_base'] = $base;
-	}
-
-	protected function mode_on(string $base = 'percentage'): void
-	{
-		PayAtPickup::release_for_tests(true);
-		$this->store_pickup_mode($base);
 	}
 
 	protected function mode_off(): void

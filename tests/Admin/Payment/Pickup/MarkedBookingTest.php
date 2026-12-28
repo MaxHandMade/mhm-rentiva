@@ -46,7 +46,6 @@ final class MarkedBookingTest extends WP_UnitTestCase
 	public function tearDown(): void
 	{
 		$this->unnest_transactions();
-		PayAtPickup::release_for_tests(null);
 		WC()->cart->empty_cart();
 		wc_clear_notices();
 		WooCommerceBridge::reset_request_state();
@@ -85,24 +84,10 @@ final class MarkedBookingTest extends WP_UnitTestCase
 		$this->assertNotSame(RemainingPolicy::ONLINE, RemainingPolicy::of_booking($booking_id));
 	}
 
-	/** @return array<string, array{0: bool}> */
-	public function switches(): array
+	public function test_any_other_method_leaves_no_mark_and_no_address_hash(): void
 	{
-		return array(
-			'switch on, setting off' => array( true ),
-			'switch off, raw value'  => array( false ),
-		);
-	}
-
-	/** @dataProvider switches */
-	public function test_any_other_method_leaves_no_mark_and_no_address_hash(bool $released): void
-	{
-		if ($released) {
-			$this->mode_on();
-			$this->mode_off();
-		} else {
-			$this->store_pickup_mode();
-		}
+		$this->mode_on();
+		$this->mode_off();
 		$order = $this->rental_order(array( $this->rental_data($this->vehicle_id, array( 'deposit_amount' => 200.0 )) ), 'bacs');
 
 		list( $booking_id ) = $this->place($order);

@@ -93,17 +93,13 @@ final class PrivacyRegistryTest extends WP_UnitTestCase
 		$this->assertStringContainsString('IP', $html);
 	}
 
-	/** Nothing is said about a request's address while no site can receive one. */
+	/** Nothing is said about a request's address while the site takes none. */
 	public function test_policy_text_names_how_long_the_address_of_a_request_is_kept(): void
 	{
 		$this->assertStringNotContainsString('paid at pickup', PolicyText::html());
 
-		PayAtPickup::release_for_tests(true);
-		try {
-			$html = PolicyText::html();
-		} finally {
-			PayAtPickup::release_for_tests(null);
-		}
+		update_option('mhmrentiva_settings', array( PayAtPickup::TYPE_OPTION_KEY => PayAtPickup::VALUE ));
+		$html = PolicyText::html();
 
 		$this->assertStringContainsString('or 7 days after the request ran out unanswered', $html);
 	}

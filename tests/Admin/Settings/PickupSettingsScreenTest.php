@@ -28,7 +28,6 @@ final class PickupSettingsScreenTest extends \WP_Ajax_UnitTestCase
 	public function setUp(): void
 	{
 		parent::setUp();
-		PayAtPickup::release_for_tests(true);
 		PickupSettingsFields::register();
 		foreach (get_posts(array( 'post_type' => 'page', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' )) as $page) {
 			wp_delete_post($page, true);
@@ -39,7 +38,6 @@ final class PickupSettingsScreenTest extends \WP_Ajax_UnitTestCase
 
 	public function tearDown(): void
 	{
-		PayAtPickup::release_for_tests(null);
 		delete_option('mhmrentiva_settings');
 		parent::tearDown();
 	}
@@ -121,15 +119,6 @@ final class PickupSettingsScreenTest extends \WP_Ajax_UnitTestCase
 
 		$this->assertStringContainsString('reaches you as a request', $this->text('mhm-pickup-about'));
 		$this->assertCount(1, $tab->query('//input[@name="mhmrentiva_settings[mhmrentiva_rental_deposit_rate]"]'), 'The rate is sent, too, so its value stays.');
-	}
-
-	public function test_nothing_new_is_drawn_while_the_mode_cannot_be_chosen(): void
-	{
-		PayAtPickup::release_for_tests(false);
-		$tab = $this->tab();
-
-		$this->assertCount(2, $tab->query('//select[@name="mhmrentiva_settings[mhmrentiva_rental_deposit_type]"]/option'));
-		$this->assertCount(0, $tab->query('//*[contains(@class, "mhm-pickup-")]'));
 	}
 
 	public function test_the_scope_line_needs_a_listener(): void

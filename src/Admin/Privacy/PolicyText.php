@@ -45,7 +45,7 @@ final class PolicyText {
 			. '<h2>' . esc_html__( 'Bookings', 'mhm-rentiva' ) . '</h2>'
 			. $p( esc_html__( 'When you book a vehicle we store your name, e-mail address, phone number, the rental dates, the vehicle, any notes you add and your payment status. Payments are taken through our WooCommerce payment provider; we do not store card details.', 'mhm-rentiva' ) )
 			. $p( esc_html__( 'Bookings are kept for our accounts. When you ask us to erase your data, your name, contact details and notes are removed from completed, cancelled and refunded bookings; dates, vehicle and amounts stay. Bookings that are still pending, confirmed or in progress are kept until they end.', 'mhm-rentiva' ) )
-			. ( \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::released()
+			. ( \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::active()
 				? $p(
 					sprintf(
 						/* translators: %d: number of days. */

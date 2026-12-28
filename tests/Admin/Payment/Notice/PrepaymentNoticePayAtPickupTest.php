@@ -42,7 +42,6 @@ final class PrepaymentNoticePayAtPickupTest extends WP_UnitTestCase
 
 	public function tearDown(): void
 	{
-		PayAtPickup::release_for_tests(null);
 		PrepaymentNotice::reset_for_tests();
 		WC()->cart->empty_cart();
 		wc_clear_notices();
@@ -69,9 +68,7 @@ final class PrepaymentNoticePayAtPickupTest extends WP_UnitTestCase
 	public function card_rentals(): array
 	{
 		return array(
-			'the mode is off'               => array( 'off' ),
-			'the switch is off, raw value'  => array( 'raw' ),
-			'the switch is off, our method' => array( 'named' ),
+			'the mode is off'              => array( 'off' ),
 			'a vendor vehicle in the mode'  => array( 'vendor' ),
 		);
 	}
@@ -79,14 +76,12 @@ final class PrepaymentNoticePayAtPickupTest extends WP_UnitTestCase
 	/** @dataProvider card_rentals */
 	public function test_a_card_rental_still_is(string $case): void
 	{
-		if (in_array($case, array( 'raw', 'named' ), true)) {
-			$this->store_pickup_mode();
-		} elseif ('vendor' === $case) {
+		if ('vendor' === $case) {
 			$this->mode_on();
 			$this->vendor_vehicles($this->vehicle_id);
 		}
 		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->rental_data($this->vehicle_id), 200.0));
-		$order = $this->rental_order(array( $this->rental_data($this->vehicle_id) ), 'named' === $case ? PayAtPickup::GATEWAY_ID : 'bacs');
+		$order = $this->rental_order(array( $this->rental_data($this->vehicle_id) ), 'bacs');
 
 		$this->assertStringContainsString('name="mhmrentiva_prepayment_accepted"', $this->html());
 		$this->submit_unticked();
@@ -114,12 +109,6 @@ final class PrepaymentNoticePayAtPickupTest extends WP_UnitTestCase
 
 		// Any other method is a rental that is paid for now.
 		$this->submit_unticked('bacs');
-		$this->assertSame(1, wc_notice_count('error'));
-
-		// With the code switch off nothing else stops the order, so the box is asked for.
-		wc_clear_notices();
-		PayAtPickup::release_for_tests(false);
-		$this->submit_unticked(PayAtPickup::GATEWAY_ID);
 		$this->assertSame(1, wc_notice_count('error'));
 	}
 

@@ -39,7 +39,6 @@ final class PayAtPickupGatewayTest extends WP_UnitTestCase
 
 	public function tearDown(): void
 	{
-		PayAtPickup::release_for_tests(null);
 		WC()->cart->empty_cart();
 		wc_clear_notices();
 		parent::tearDown();
@@ -192,10 +191,6 @@ final class PayAtPickupGatewayTest extends WP_UnitTestCase
 
 		$this->mode_off();
 		$this->assertFalse(( new PayAtPickupGateway() )->is_available());
-
-		$this->store_pickup_mode();
-		PayAtPickup::release_for_tests(null);
-		$this->assertFalse(( new PayAtPickupGateway() )->is_available(), 'The code switch is off.');
 	}
 
 	public function test_it_says_what_it_is(): void

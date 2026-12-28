@@ -476,9 +476,9 @@ final class RequestLimitTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString($hash, $log);
 	}
 
-	public function test_nothing_is_asked_with_the_switch_as_shipped(): void
+	public function test_nothing_is_asked_with_the_mode_off(): void
 	{
-		$this->raw_setting();
+		$this->turn_off();
 		add_filter('mhmrentiva_pickup_request_limits', function (): array {
 			$this->fail('The brake was asked.');
 		});

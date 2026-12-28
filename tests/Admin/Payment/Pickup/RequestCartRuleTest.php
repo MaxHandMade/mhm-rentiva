@@ -53,7 +53,6 @@ final class RequestCartRuleTest extends WP_UnitTestCase
 
 	public function tearDown(): void
 	{
-		PayAtPickup::release_for_tests(null);
 		WC()->cart->empty_cart();
 		wc_clear_notices();
 		WooCommerceBridge::reset_request_state();
@@ -204,10 +203,8 @@ final class RequestCartRuleTest extends WP_UnitTestCase
 		$this->assertStringContainsString('woocommerce', $drawn);
 	}
 
-	public function test_switch_off_leaves_mixed_carts_alone(): void
+	public function test_mode_off_leaves_mixed_carts_alone(): void
 	{
-		$this->store_pickup_mode();
-
 		$this->assertTrue($this->request($this->site_vehicle));
 		$this->assertTrue($this->add('product'));
 		$this->assertTrue($this->add('vendor'));

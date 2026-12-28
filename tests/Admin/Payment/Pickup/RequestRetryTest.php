@@ -117,8 +117,7 @@ final class RequestRetryTest extends WP_UnitTestCase
 		$this->choose_product();
 		$this->assertStringEndsNotWith('-pickup', WC()->cart->get_cart_hash());
 
-		$this->raw_setting();
-		PayAtPickup::release_for_tests(null);
+		$this->turn_off();
 		WC()->cart->empty_cart();
 		$this->choose($this->rental_data($this->site_vehicle));
 		$this->assertStringEndsNotWith('-pickup', WC()->cart->get_cart_hash());

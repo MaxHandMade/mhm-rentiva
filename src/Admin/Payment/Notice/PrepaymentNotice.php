@@ -405,7 +405,7 @@ final class PrepaymentNotice {
 			return;
 		}
 		$request = self::current_checkout();
-		if ( PayAtPickup::released() && PayAtPickup::GATEWAY_ID === $request->text( 'payment_method' ) ) {
+		if ( PayAtPickup::GATEWAY_ID === $request->text( 'payment_method' ) ) {
 			return;
 		}
 		if ( ! self::ticked( $request ) ) {

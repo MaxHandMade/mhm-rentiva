@@ -371,6 +371,5 @@ final class RequestPagesTest extends WP_UnitTestCase
 
 		$this->turn_off();
 		$this->assertStringContainsString('Step 2 Details and payment', $this->text(BookingForm::render(array( 'vehicle_id' => (string) $this->site_vehicle ))));
-		$this->assertTrue(PayAtPickup::released(), 'Fixture: only the setting was changed.');
 	}
 }

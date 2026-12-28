@@ -229,7 +229,7 @@ final class PickupSettingsFields {
 
 	/** Called by SettingsCore::enqueue_assets(), which has already checked the screen. */
 	public static function enqueue_assets(): void {
-		if ( 'payment' !== Settings::current_tab() || ! PayAtPickup::released() ) {
+		if ( 'payment' !== Settings::current_tab() ) {
 			return;
 		}
 
