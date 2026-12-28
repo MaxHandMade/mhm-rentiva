@@ -8,6 +8,8 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+
 /**
  * The words a customer reads for a stored payment method or gateway key.
  *
@@ -39,12 +41,20 @@ final class PaymentMethodLabel {
 	 * How a booking was paid, as the admin screens show it: the order's own
 	 * payment method title when it has a WooCommerce order ("Direct bank
 	 * transfer"), the stored key's label otherwise. Offline means paid by
-	 * hand -- a bank transfer method, or an offline key.
+	 * hand -- a bank transfer method, or an offline key. A booking whose money
+	 * is taken when the vehicle is picked up says so, with an order or without.
 	 *
 	 * @return array{label: string, offline: bool}
 	 */
 	public static function for_booking(int $booking_id): array
 	{
+		if (PayAtPickup::is_marked($booking_id)) {
+			return array(
+				'label'   => __('Pay at pickup', 'mhm-rentiva'),
+				'offline' => true,
+			);
+		}
+
 		$order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::reference_order_id($booking_id);
 		$order    = ( $order_id > 0 && function_exists('wc_get_order') ) ? wc_get_order($order_id) : false;
 		if ($order instanceof \WC_Order) {

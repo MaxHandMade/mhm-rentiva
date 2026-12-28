@@ -25,6 +25,10 @@
             // Paid at pickup: take back the mark that the payment was received
             $(document).on('click', '#withdraw-pickup-payment', (e) => this.handleWithdrawPickupPayment(e));
 
+            // Paid at pickup: answer the request that waits
+            $(document).on('click', '#approve-request', (e) => this.answerRequest(e, 'mhmrentiva_approve_booking', mhmDepositManagement.approveNonce, mhmDepositManagement.strings.requestApproved));
+            $(document).on('click', '#reject-request', (e) => this.answerRequest(e, 'mhmrentiva_reject_request', mhmDepositManagement.rejectNonce, mhmDepositManagement.strings.requestRejected));
+
             // Rezervasyon iptal etme
             $(document).on('click', '#cancel-booking', (e) => this.handleCancelBooking(e));
 
@@ -159,7 +163,8 @@
             const $button = $(e.currentTarget);
             const bookingId = $button.data('booking-id');
 
-            if (!this.confirmAction(mhmDepositManagement.strings.confirmApprovePayment)) {
+            // Paid at pickup, the button carries the question: it names the amount.
+            if (!this.confirmAction($button.data('confirm') || mhmDepositManagement.strings.confirmApprovePayment)) {
                 return;
             }
 
@@ -226,6 +231,47 @@
                     this.hideLoading($button);
                     this.showMessage('error', mhmDepositManagement.strings.error, $button);
                 }
+            });
+        }
+
+        answerRequest(e, action, nonce, done) {
+            e.preventDefault();
+
+            const $button = $(e.currentTarget);
+            const question = $button.data('confirm');
+
+            if (question && !this.confirmAction(question)) {
+                return;
+            }
+
+            this.showLoading($button);
+
+            // The endpoint's own reason: the dates may be somebody else's by now.
+            const refused = (response) => {
+                this.hideLoading($button);
+                this.showMessage('error', (response && response.data && response.data.message) || mhmDepositManagement.strings.error, $button, true);
+            };
+
+            $.ajax({
+                url: mhmDepositManagement.ajaxUrl,
+                type: 'POST',
+                data: { action: action, nonce: nonce, booking_id: $button.data('booking-id') },
+                success: (response) => {
+                    if (!response.success) {
+                        refused(response);
+                        return;
+                    }
+                    this.hideLoading($button);
+                    if (response.data.level === 'warning') {
+                        // Something is left to do by hand: read before anything reloads.
+                        this.showMessage('warning', response.data.message, $button);
+                        $button.closest('.deposit-actions').find('button').prop('disabled', true);
+                    } else {
+                        this.showMessage('success', done, $button);
+                        this.refreshPage();
+                    }
+                },
+                error: (xhr) => refused(xhr && xhr.responseJSON)
             });
         }
 
@@ -526,7 +572,8 @@
         // The notice lands in the box of the button that asked: the cancel
         // button sits in Booking Status and the refund button in Refund,
         // not in the deposit box any more.
-        showMessage(type, message, $from) {
+        // `stay` keeps an error on the screen: its reason is a sentence to act on.
+        showMessage(type, message, $from, stay) {
             const dismissText = (mhmDepositManagement.strings && mhmDepositManagement.strings.dismiss) || 'Dismiss this notice';
             // Text, never markup: the message can carry a payment gateway's
             // own error text.
@@ -539,7 +586,7 @@
             ($home.length ? $home : $('.deposit-management-metabox')).prepend($notice);
 
             // Otomatik kapatma -- not a warning, which waits to be read.
-            if (type !== 'warning') {
+            if (type !== 'warning' && !stay) {
                 setTimeout(() => {
                     $notice.fadeOut();
                 }, 5000);

@@ -601,6 +601,13 @@
 	color: #07500f;
 }
 
+.mhm-booking-list .rv-bkl-reject,
+.mhm-booking-list .rv-bkl-reject:hover,
+.mhm-booking-list .rv-bkl-reject:focus {
+	color: #a02222;
+}
+
+.mhm-booking-list .rv-bkl-reject.is-busy,
 .mhm-booking-list .rv-bkl-approve.is-busy {
 	color: #8a8f98;
 	cursor: default;

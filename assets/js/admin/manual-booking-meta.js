@@ -39,6 +39,7 @@
 		init: function () {
 			this.bindEvents();
 			this.syncPaymentOptions();
+			this.syncAtPickup();
 			this.setupDateDefaults();
 			this.calculateAddonTotal();
 		},
@@ -49,6 +50,9 @@
 
 			// Rezervasyon oluşturma butonu
 			$( document ).on( 'click', '#mhm-create-booking', this.createBooking );
+
+			// Before the price is asked for: a vehicle paid at pickup has no payment choice.
+			$( document ).on( 'change', '#mhmrentiva_manual_vehicle_id', this.syncAtPickup );
 
 			// Araç seçimi değiştiğinde
 			$( document ).on( 'change', '#mhmrentiva_manual_vehicle_id', this.onVehicleChange );
@@ -81,7 +85,7 @@
 		// payment link: the deposit and offline options are off, and a value
 		// already chosen moves to the one that is left.
 		syncPaymentOptions: function () {
-			const onlineOnly = 'online' === $( '#mhmrentiva_manual_vehicle_id option:selected' ).data( 'remaining-policy' );
+			const onlineOnly = ! ManualBooking.atPickup() && 'online' === $( '#mhmrentiva_manual_vehicle_id option:selected' ).data( 'remaining-policy' );
 
 			$( '#mhmrentiva_manual_payment_type, #mhmrentiva_manual_payment_method' ).each( function () {
 				const $select = $( this );
@@ -90,6 +94,20 @@
 					$select.val( $select.find( 'option:not(:disabled)' ).first().val() ).trigger( 'change' );
 				}
 			} );
+		},
+
+		// Does the customer pay for the chosen vehicle when picking it up?
+		atPickup: function () {
+			return $( '#mhmrentiva_manual_vehicle_id option:selected' ).is( '[data-at-pickup]' );
+		},
+
+		// The amount takes the place of the two payment fields. They keep what
+		// was chosen in them for the next vehicle.
+		syncAtPickup: function () {
+			const atPickup = ManualBooking.atPickup();
+
+			$( '#mhmrentiva_manual_payment_type, #mhmrentiva_manual_payment_method' ).closest( '.mhm-field-group' ).toggleClass( 'mhm-hidden', atPickup );
+			$( '.mhm-at-pickup' ).toggleClass( 'mhm-hidden', ! atPickup );
 		},
 
 		setupDateDefaults: function () {
@@ -344,7 +362,7 @@
 			const pickupTime  = $( '#mhmrentiva_manual_pickup_time' ).val();
 			const dropoffDate = $( '#mhmrentiva_manual_dropoff_date' ).val();
 			const dropoffTime = $( '#mhmrentiva_manual_dropoff_time' ).val();
-			const paymentType = $( '#mhmrentiva_manual_payment_type' ).val();
+			const paymentType = ManualBooking.atPickup() ? 'full' : $( '#mhmrentiva_manual_payment_type' ).val();
 
 			if ( ! vehicleId || ! pickupDate || ! dropoffDate) {
 				ManualBooking.invalidatePriceCalculation();
@@ -449,6 +467,7 @@
 			$( '.mhm-manual-booking-form' ).removeClass( 'mhm-calculating' );
 
 			$( '.mhm-price-details' ).empty();
+			$( '.mhm-at-pickup-amount' ).text( '' );
 			$( '.mhm-price-calculation' ).addClass( 'mhm-hidden' );
 			$( '#mhm-create-booking' ).addClass( 'mhm-hidden' );
 		},
@@ -501,6 +520,7 @@
 			`;
 
 			$( '.mhm-price-details' ).html( priceHtml );
+			$( '.mhm-at-pickup-amount' ).text( ManualBooking.atPickup() ? money( data.final_total || data.total_amount ) : '' );
 
 			// The rental rule the dates break (server text, shown as text): the
 			// booking can still be created with "Save outside the rental rules".
@@ -541,8 +561,8 @@
 				pickup_time: $( '#mhmrentiva_manual_pickup_time' ).val(),
 				dropoff_date: $( '#mhmrentiva_manual_dropoff_date' ).val(),
 				dropoff_time: $( '#mhmrentiva_manual_dropoff_time' ).val(),
-				payment_type: $( '#mhmrentiva_manual_payment_type' ).val(),
-				payment_method: $( '#mhmrentiva_manual_payment_method' ).val(),
+				payment_type: ManualBooking.atPickup() ? 'full' : $( '#mhmrentiva_manual_payment_type' ).val(),
+				payment_method: ManualBooking.atPickup() ? 'offline' : $( '#mhmrentiva_manual_payment_method' ).val(),
 				// The element's id, not its name. Reading the name here matched
 				// nothing, and jQuery.param() encodes a missing value as an
 				// empty string rather than dropping the key -- so the booking

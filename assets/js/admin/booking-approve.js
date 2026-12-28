@@ -1,10 +1,12 @@
 /**
- * "Approve" row action on the Bookings list.
+ * "Approve" row action on the Bookings list, and "Reject" on a rental request.
  *
  * Fires the mhmrentiva_approve_booking AJAX endpoint from the row action
  * BookingColumns::add_approve_row_action() renders (post_row_actions, class
  * rv-bkl-approve). On success it swaps the row's own status pill text/class
- * and removes the Approve link -- nothing outside that one row is touched.
+ * and removes both links and the "until ..." line under the status; a rejected
+ * request also stops reading as due. Nothing outside that one row is touched. "Reject" (rv-bkl-reject) asks first and
+ * fires mhmrentiva_reject_request.
  * Deliberately NO optimistic KPI/chip count update: those come from a full
  * page load and stay that way until the next one -- a
  * single-row AJAX response is not the shape those aggregates are computed
@@ -81,56 +83,101 @@ jQuery( document ).ready( function ( $ ) {
 		);
 	}
 
-	$( document ).on( 'click', '.rv-bkl-approve', function ( e ) {
-		e.preventDefault();
-
-		var $link       = $( this );
-		var $actionSpan = $link.closest( '.mhmrentiva_approve' );
+	/**
+	 * Send one answer for a pending booking and bring its row up to date.
+	 *
+	 * @param {Object} $link The row action that was clicked.
+	 * @param {Object} act   Its endpoint, nonce and words.
+	 */
+	function answer( $link, act ) {
+		var $actionSpan = $link.closest( 'span' );
 		var $row        = $link.closest( 'tr' );
 		var $table      = $row.closest( 'table' );
 		var bookingId   = parseInt( $link.data( 'booking-id' ), 10 ) || 0;
 
-		if ( ! bookingId || $link.hasClass( 'is-busy' ) ) {
+		// One answer at a time: the other link of the row waits, too.
+		if ( ! bookingId || $row.find( '.rv-bkl-approve.is-busy, .rv-bkl-reject.is-busy' ).length ) {
+			return;
+		}
+		if ( act.question && ! window.confirm( act.question ) ) {
 			return;
 		}
 
 		clearRowError( $row );
-		$link.addClass( 'is-busy' ).text( i18n.approving || '' );
+		$link.addClass( 'is-busy' ).text( act.busy || '' );
+
+		// The endpoint's own reason ("the dates are taken") before the general one.
+		function refused( response ) {
+			$link.removeClass( 'is-busy' ).text( act.idle || '' );
+			showRowError( $actionSpan, $row, ( response && response.data && response.data.message ) || act.failed || '' );
+		}
 
 		$.post(
 			cfg.ajaxUrl,
 			{
-				action:     'mhmrentiva_approve_booking',
+				action:     act.action,
 				booking_id: bookingId,
-				nonce:      cfg.nonce
+				nonce:      act.nonce
 			}
 		).done( function ( response ) {
-			if ( response && response.success ) {
-				var status = ( response.data && response.data.status ) || 'confirmed';
-				var label  = ( response.data && response.data.label ) || i18n.approve || '';
-
-				// Targeted swap, not attr('class', ...): this row action only
-				// ever appears on a `pending` booking (BookingColumns::
-				// add_approve_row_action()), so the pill's status class is
-				// always exactly `status-pending` going in -- but wiping the
-				// whole class list would silently drop any class a later
-				// styling pass adds to the badge later.
-				$row.find( '.column-mhmrentiva_booking_status .badge' )
-					.removeClass( 'status-pending' )
-					.addClass( 'status-' + status )
-					.text( label );
-
-				$actionSpan.remove();
-				announce( $table, i18n.approved || '' );
+			if ( ! response || ! response.success ) {
+				refused( response );
 				return;
 			}
 
-			var message = ( response && response.data && response.data.message ) || i18n.failed || '';
-			$link.removeClass( 'is-busy' ).text( i18n.approve || '' );
-			showRowError( $actionSpan, $row, message );
-		} ).fail( function () {
-			$link.removeClass( 'is-busy' ).text( i18n.approve || '' );
-			showRowError( $actionSpan, $row, i18n.failed || '' );
+			var data = response.data || {};
+			// Targeted swap, not attr('class', ...): these row actions only
+			// ever appear on a `pending` booking (BookingColumns::
+			// add_approve_row_action()), so the pill's status class is
+			// always exactly `status-pending` going in -- but wiping the
+			// whole class list would silently drop any class a later
+			// styling pass adds to the badge later.
+			var $status = $row.find( '.column-mhmrentiva_booking_status' );
+			$status.find( '.badge' )
+				.removeClass( 'status-pending' )
+				.addClass( 'status-' + ( data.status || act.status ) )
+				.text( data.label || act.idle || '' );
+			$status.find( '.mhm-answer-by' ).remove();
+			if ( 'cancelled' === ( data.status || act.status ) ) {
+				// Nothing is owed any more; the next page load says the same.
+				$row.find( '.remaining-amount.at-pickup' ).removeClass( 'at-pickup' ).addClass( 'is-void' );
+				$row.find( '.payment-status-at_pickup' ).nextAll( '.amount' ).addBack().remove();
+			}
+
+			if ( data.message ) {
+				showRowError( $actionSpan, $row, data.message );
+			}
+			$row.find( '.mhmrentiva_approve, .mhmrentiva_reject' ).remove();
+			announce( $table, act.done || '' );
+		} ).fail( function ( xhr ) {
+			refused( xhr && xhr.responseJSON );
+		} );
+	}
+
+	$( document ).on( 'click', '.rv-bkl-approve', function ( e ) {
+		e.preventDefault();
+		answer( $( this ), {
+			action: 'mhmrentiva_approve_booking',
+			nonce:  cfg.nonce,
+			status: 'confirmed',
+			idle:   i18n.approve,
+			busy:   i18n.approving,
+			done:   i18n.approved,
+			failed: i18n.failed
+		} );
+	} );
+
+	$( document ).on( 'click', '.rv-bkl-reject', function ( e ) {
+		e.preventDefault();
+		answer( $( this ), {
+			action:   'mhmrentiva_reject_request',
+			nonce:    cfg.rejectNonce,
+			question: i18n.confirmReject,
+			status:   'cancelled',
+			idle:     i18n.reject,
+			busy:     i18n.rejecting,
+			done:     i18n.rejected,
+			failed:   i18n.rejectFailed
 		} );
 	} );
 } );

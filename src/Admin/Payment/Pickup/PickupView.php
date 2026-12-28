@@ -96,10 +96,56 @@ final class PickupView {
 	/** What is paid at pickup, in the order's currency. Plain text. */
 	public static function due_text(int $booking_id): string
 	{
+		return self::amount(PickupPayment::due_minor($booking_id), self::currency_of($booking_id));
+	}
+
+	/** What was received at pickup. Plain text. */
+	public static function received_text(int $booking_id): string
+	{
+		return self::amount( (int) get_post_meta($booking_id, PickupPayment::COLLECTED_META, true), self::currency_of($booking_id));
+	}
+
+	/** What was given back since; '' when nothing was. Plain text. */
+	public static function refunded_text(int $booking_id): string
+	{
+		$minor = (int) get_post_meta($booking_id, '_mhmrentiva_refunded_amount', true);
+
+		return $minor > 0 ? self::amount($minor, self::currency_of($booking_id)) : '';
+	}
+
+	private static function currency_of(int $booking_id): ?string
+	{
+		$order = self::order_of($booking_id);
+
+		return null === $order ? null : $order->get_currency();
+	}
+
+	private static function order_of(int $booking_id): ?\WC_Order
+	{
 		$order_id = BookingQueryHelper::reference_order_id($booking_id);
 		$order    = $order_id > 0 && function_exists('wc_get_order') ? wc_get_order($order_id) : null;
 
-		return self::amount(PickupPayment::due_minor($booking_id), $order instanceof \WC_Order ? $order->get_currency() : null);
+		return $order instanceof \WC_Order ? $order : null;
+	}
+
+	/**
+	 * Is the time to answer this request over while its order reads as paid?
+	 * It is not closed by itself then (RequestExpiry::is_due()).
+	 */
+	public static function lapsed_but_paid(int $booking_id): bool
+	{
+		$deadline = (string) get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
+		if ('' === $deadline || $deadline > gmdate('Y-m-d H:i:s') || self::WAITING !== self::state($booking_id)) {
+			return false;
+		}
+		$order = self::order_of($booking_id);
+
+		return null !== $order && ( null !== $order->get_date_paid() || RequestOrder::is_paid_status($order) );
+	}
+
+	public static function lapsed_but_paid_text(): string
+	{
+		return __('The answer time is over, but the order reads as paid. Approve or reject the request.', 'mhm-rentiva');
 	}
 
 	/** An amount as the screens and e-mails of a request print it. Plain text. */
@@ -223,13 +269,12 @@ final class PickupView {
 	/** @return int[] */
 	private static function sent_together(int $booking_id): array
 	{
-		$order_id = BookingQueryHelper::reference_order_id($booking_id);
-		$order    = $order_id > 0 && function_exists('wc_get_order') ? wc_get_order($order_id) : null;
-		if (! $order instanceof \WC_Order) {
+		$order = self::order_of($booking_id);
+		if (null === $order) {
 			return array();
 		}
 		try {
-			return array_values(array_unique(array_merge(SharedUnpaidOrder::bookings_on($order), SharedUnpaidOrder::taken_off($order_id))));
+			return array_values(array_unique(array_merge(SharedUnpaidOrder::bookings_on($order), SharedUnpaidOrder::taken_off($order->get_id()))));
 		} catch (\RuntimeException $e) {
 			// Not read: the number alone is still right.
 			return array();

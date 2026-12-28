@@ -59,6 +59,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 
 	/** @var array<string, array{0: string, 1: int}> */
 	private const LITE = array(
+		'Admin/Booking/Actions/BookingApproveAjax::reject'                              => array( self::SETTLED, 1 ), // A refund_status, not a booking's: is the refund of a rejected request done.
 		'Admin/Booking/Actions/DepositManagementAjax::(file scope)'                    => array( self::LIFECYCLE, 1 ), // REMAINING_FROM: the booking statuses whose balance may be settled by hand.
 		'Admin/Booking/Actions/DepositManagementAjax::may_approve_payment'              => array( self::LIFECYCLE, 1 ), // PAYABLE: the statuses in which a booking paid at pickup may be marked paid.
 		'Admin/Booking/Actions/DepositManagementAjax::may_settle_remaining'            => array( self::LIFECYCLE, 1 ), // REMAINING_FROM for the screen: may the balance be settled by hand.
@@ -92,8 +93,8 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Booking/ListTable/BookingColumns::payment_status_by_booking'            => array( self::META, 1 ),
 		'Admin/Booking/ListTable/BookingColumns::render_calendar_view'                 => array( self::DISPLAY, 1 ), // PAINTED_STATUSES: the calendar filter.
 		'Admin/Booking/ListTable/BookingColumns::status_chips'                         => array( self::DISPLAY, 1 ),
+		'Admin/Booking/Meta/BookingDepositMetaBox::is_open'                             => array( self::DISPLAY, 1 ), // Closed booking: no deadline lines.
 		'Admin/Booking/Meta/BookingDepositMetaBox::render_deposit_actions'             => array( self::ORDER, 1 ), // Handed over or returned: online_due_minor() still shown as owed.
-		'Admin/Booking/Meta/BookingDepositMetaBox::render_deposit_management'          => array( self::DISPLAY, 1 ), // Closed booking: no deadline lines.
 		'Admin/Booking/Meta/BookingEditMetaBox::render'                                => array( self::DISPLAY, 2 ),
 		'Admin/Booking/Meta/BookingMeta::auto_add_status_change_note'                  => array( self::DISPLAY, 1 ),
 		'Admin/Booking/Meta/BookingMeta::edit_availability_verdict'                    => array( self::LIFECYCLE, 1 ), // A "completed" the gate will refuse: the dates are checked for the status that stays.

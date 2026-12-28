@@ -426,3 +426,12 @@
 		position: static;
 	}
 }
+
+/* What is due at pickup, in place of the payment type and method. */
+.mhm-at-pickup .mhm-field-label {
+	display: block;
+}
+
+.mhm-at-pickup-amount {
+	font-size: 16px;
+}
