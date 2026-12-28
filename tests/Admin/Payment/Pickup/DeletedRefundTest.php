@@ -351,7 +351,7 @@ final class DeletedRefundTest extends \WP_UnitTestCase
 		$this->assertSame(array( 'refunded', 'refunded', 10000 ), $this->record($booking));
 		PickupPayment::run_deferred();
 		$this->assertSame(array( 'refunded', 'refunded', 10000 ), $this->record($booking), 'Still open.');
-		$this->assertNotFalse(wp_next_scheduled(PickupPayment::RETRY_HOOK, array( $number, 0 )), 'Nor is it forgotten with the request.');
+		$this->assertNotFalse(wp_next_scheduled(PickupPayment::RETRY_HOOK, array( $number, 1 )), 'Nor is it forgotten with the request.');
 		$this->somebody_elses = false;
 
 		$this->assertNotFalse(has_action('shutdown', array( PickupPayment::class, 'run_deferred' )));
@@ -403,8 +403,47 @@ final class DeletedRefundTest extends \WP_UnitTestCase
 		remove_filter('update_post_metadata', $fail, 10);
 
 		$this->assertSame(5, $tries);
-		$this->assertCount(1, $this->notes_about($id, 'still counts it'), 'Staff is told once.');
+		$this->assertCount(2, $this->notes_about($id, 'still counts it'), 'Staff is told at first and at last.');
 		$this->assertSame(array( 'refunded', 'refunded', 10000 ), $this->record($id));
+	}
+
+	public function test_a_retry_that_meets_an_open_transaction_keeps_its_count(): void
+	{
+		list( $id ) = $this->over();
+		$refund     = $this->on_the_order($id, '100');
+		$number     = $refund->get_id();
+		$next       = static fn (int $attempt): bool => false !== wp_next_scheduled(PickupPayment::RETRY_HOOK, array( $number, $attempt ));
+
+		$this->somebody_elses = true;
+		$refund->delete(true);
+		PickupPayment::on_refund_deleted($number, 3);
+		PickupPayment::run_deferred();
+		$this->assertTrue($next(4) && ! $next(1) && ! $next(0));
+
+		wp_unschedule_hook(PickupPayment::RETRY_HOOK);
+		PickupPayment::on_refund_deleted($number, 5);
+		PickupPayment::run_deferred();
+		$this->assertFalse($next(6) || $next(1) || $next(0), 'It ends here too.');
+	}
+
+	public function test_bookings_that_could_not_be_read_are_asked_for_again(): void
+	{
+		global $wpdb;
+		list( $id ) = $this->over();
+		$refund     = $this->on_the_order($id, '100');
+		$number     = $refund->get_id();
+		$break      = static fn ($query) => str_contains( (string) $query, 'SELECT DISTINCT post_id' ) ? 'SELECT nonsense FROM nowhere_at_all' : $query;
+		$shown      = $wpdb->suppress_errors(true);
+		add_filter('query', $break, 5);
+		$refund->delete(true);
+		remove_filter('query', $break, 5);
+		$wpdb->suppress_errors($shown);
+		$this->assertSame(array( 'refunded', 'refunded', 10000 ), $this->record($id), 'PREMISE');
+
+		$this->assertNotFalse(wp_next_scheduled(PickupPayment::RETRY_HOOK, array( $number, 1 )));
+		do_action(PickupPayment::RETRY_HOOK, $number, 1);
+
+		$this->assertSame(array( 'completed', 'paid', 0 ), $this->record($id));
 	}
 
 	public function test_the_next_refund_opens_a_rental_the_deleted_one_had_closed(): void

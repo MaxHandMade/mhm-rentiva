@@ -79,7 +79,7 @@ final class PickupPayment {
 	/** @var array<int, true> Orders WooCommerce is deleting right now, their refunds first. */
 	private static array $orders_going = array();
 
-	/** @var array<int, true> Refunds deleted while somebody's transaction was open. */
+	/** @var array<int, int> Refunds deleted while somebody's transaction was open => which attempt that was. */
 	private static array $deferred = array();
 
 	public static function register(): void
@@ -563,9 +563,14 @@ final class PickupPayment {
 		$refund_id = is_numeric($refund_id) ? (int) $refund_id : 0;
 		$attempt   = is_numeric($attempt) ? (int) $attempt : 0;
 		$bookings  = $refund_id > 0 ? self::bookings_with_refund($refund_id) : array();
+		if (null === $bookings) {
+			self::retry_later($refund_id, $attempt + 1);
+
+			return;
+		}
 		if (array() !== $bookings && Locker::isTransactionOpen()) {
 			// It may still be rolled back, and then the refund stands.
-			self::$deferred[ $refund_id ] = true;
+			self::$deferred[ $refund_id ] = $attempt;
 
 			return;
 		}
@@ -574,10 +579,11 @@ final class PickupPayment {
 		}
 	}
 
+	/** @param int $attempt Which retry this will be; none after RETRY_CAP. */
 	private static function retry_later(int $refund_id, int $attempt): void
 	{
 		$args = array( $refund_id, $attempt );
-		if (false === wp_next_scheduled(self::RETRY_HOOK, $args)) {
+		if ($attempt <= self::RETRY_CAP && false === wp_next_scheduled(self::RETRY_HOOK, $args)) {
 			wp_schedule_single_event(time() + self::RETRY_DELAY, self::RETRY_HOOK, $args);
 		}
 	}
@@ -590,19 +596,21 @@ final class PickupPayment {
 		}
 		if (Locker::isTransactionOpen()) {
 			// Written inside it: the event stands or falls with the deletion.
-			foreach (array_keys(self::$deferred) as $refund_id) {
-				self::retry_later($refund_id, 0);
+			foreach (self::$deferred as $refund_id => $attempt) {
+				self::retry_later($refund_id, $attempt + 1);
 			}
 
 			return;
 		}
-		$waiting        = array_keys(self::$deferred);
+		$waiting        = self::$deferred;
 		self::$deferred = array();
-		array_map(array( self::class, 'on_refund_deleted' ), $waiting);
+		foreach ($waiting as $refund_id => $attempt) {
+			self::on_refund_deleted($refund_id, $attempt);
+		}
 	}
 
-	/** @return list<int> The bookings that count this refund. */
-	private static function bookings_with_refund(int $refund_id): array
+	/** @return list<int>|null The bookings that count this refund; null when they could not be read. */
+	private static function bookings_with_refund(int $refund_id): ?array
 	{
 		global $wpdb;
 
@@ -615,6 +623,8 @@ final class PickupPayment {
 				array( 'refund_id' => $refund_id ),
 				AdvancedLogger::CATEGORY_PAYMENT
 			);
+
+			return null;
 		}
 
 		return array_values(array_map('intval', (array) $ids));
@@ -673,12 +683,11 @@ final class PickupPayment {
 			}
 		);
 		if (self::FAILED === $answer['outcome']) {
-			if (0 === $attempt) {
+			// Said at first, and once more when nothing will try again.
+			if (0 === $attempt || $attempt >= self::RETRY_CAP) {
 				self::tell_refund_stands($booking_id, $refund_id);
 			}
-			if ($attempt < self::RETRY_CAP) {
-				self::retry_later($refund_id, $attempt + 1);
-			}
+			self::retry_later($refund_id, $attempt + 1);
 		}
 		if (self::RECORDED !== $answer['outcome']) {
 			return self::ALREADY === $answer['outcome'];
