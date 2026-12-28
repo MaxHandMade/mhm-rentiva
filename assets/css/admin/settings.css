@@ -933,3 +933,23 @@ input:checked+.mhm-toggle-slider:before {
 /* Frontend > Colors field styles: assets/css/admin/accent-field.css. */
 
 /* End of general settings */
+/* ── Payment tab: pay at pickup ── */
+.mhm-pickup-alert {
+	box-sizing: border-box;
+	max-width: 100%;
+	margin: 14px 0 0;
+	padding: 14px 16px;
+	border: 1px solid #dba617;
+	background: #fcf9e8;
+}
+
+.form-table .mhm-pickup-alert p {
+	margin: 0 0 10px;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.form-table .mhm-pickup-alert .mhm-pickup-error {
+	margin: 10px 0 0;
+	color: #b32d2e;
+}

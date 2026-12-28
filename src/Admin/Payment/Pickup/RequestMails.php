@@ -14,6 +14,8 @@ if (! defined('ABSPATH')) {
 }
 
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Emails\Core\Mailer;
+use MHMRentiva\Admin\Settings\Groups\EmailSettings;
 
 /**
  * A customer who sent a request hears three things: it arrived, it is
@@ -83,6 +85,21 @@ final class RequestMails {
 		}
 
 		return Status::PENDING === $from && Status::CANCELLED === $to && ! self::is_cancelled_by_customer($booking_id) ? self::DECLINED : '';
+	}
+
+	/**
+	 * Which of the three the settings stop. A customer's own preference is not
+	 * asked: that is one customer, not the site.
+	 *
+	 * @return list<string>
+	 */
+	public static function silenced(): array
+	{
+		if (! EmailSettings::is_send_enabled() || ! EmailSettings::is_auto_send_enabled() || ! Mailer::is_booking_notifications_enabled()) {
+			return self::KEYS;
+		}
+
+		return array_values(array_filter(self::KEYS, static fn (string $key): bool => ! Mailer::is_template_enabled($key)));
 	}
 
 	private static function is_made_by_hand(int $booking_id): bool

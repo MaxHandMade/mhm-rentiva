@@ -848,7 +848,7 @@ final class Mailer {
 		return \MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_customer_welcome_email', '1' ) === '1';
 	}
 
-	private static function is_booking_notifications_enabled(): bool {
+	public static function is_booking_notifications_enabled(): bool {
 		return \MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_customer_booking_notifications', '1' ) === '1';
 	}
 
