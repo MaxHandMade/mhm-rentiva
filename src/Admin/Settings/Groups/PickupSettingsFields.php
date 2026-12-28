@@ -14,7 +14,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use MHMRentiva\Admin\Core\AssetManager;
-use MHMRentiva\Admin\Emails\Core\Mailer;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\RequestLimit;
 use MHMRentiva\Admin\Payment\Pickup\RequestMails;
@@ -175,8 +174,8 @@ final class PickupSettingsFields {
 		if ( 0 === $silenced ) {
 			return;
 		}
-		$own_box = array_filter( RequestMails::KEYS, static fn ( string $key ): bool => ! Mailer::is_template_enabled( $key ) );
-		$tab     = count( $own_box ) === $silenced ? 'email-templates&type=booking_notifications' : 'email';
+		$tab = RequestMails::silencing_tab();
+		$tab = '' === $tab ? 'email-templates&type=booking_notifications' : $tab;
 
 		printf(
 			'<div class="mhm-pickup-alert mhm-pickup-silenced"><p>%s</p><a class="button" href="%s">%s</a></div>',
@@ -201,7 +200,7 @@ final class PickupSettingsFields {
 	}
 
 	private static function may_create_page(): bool {
-		return function_exists( 'WC' ) && current_user_can( 'manage_options' ) && current_user_can( 'edit_pages' );
+		return function_exists( 'WC' ) && current_user_can( 'manage_options' ) && current_user_can( 'publish_pages' );
 	}
 
 	/**

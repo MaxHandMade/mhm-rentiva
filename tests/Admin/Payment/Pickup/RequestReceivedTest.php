@@ -342,7 +342,21 @@ final class RequestReceivedTest extends WP_UnitTestCase
 		$this->assertTrue($order->has_status('failed'), 'Fixture.');
 		$this->assertSame(PickupView::WAITING, PickupView::state($id), 'Fixture: the request still waits.');
 
+		// While that page is drawn, another failed order still is one.
+		$other = wc_create_order();
+		$other->update_status('failed');
+		$seen = array();
+		add_filter(
+			'woocommerce_thankyou_order_received_text',
+			static function ($text) use ($other, $order, &$seen) {
+				$seen = array( $order->has_status('failed'), $other->has_status('failed') );
+
+				return $text;
+			}
+		);
+
 		$html = $this->html($order);
+		$this->assertSame(array( false, true ), $seen);
 		$this->assertStringContainsString('We have received your request', $html);
 		$this->assertStringNotContainsString('woocommerce-thankyou-order-failed', $html);
 		$this->assertStringNotContainsString($order->get_checkout_payment_url(), html_entity_decode($html));

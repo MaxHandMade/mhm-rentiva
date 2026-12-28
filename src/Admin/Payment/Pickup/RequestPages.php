@@ -41,6 +41,9 @@ final class RequestPages {
 	/** The body class of a cart or checkout page that holds a request. */
 	public const BODY_CLASS = 'rvs-request';
 
+	/** The order whose thank-you page is being drawn (ask_for_no_payment()). */
+	private static int $thanked = 0;
+
 	public static function register(): void
 	{
 		add_filter('body_class', array( self::class, 'body_class' ), 11, 1);
@@ -485,6 +488,7 @@ final class RequestPages {
 	{
 		$order = wc_get_order( (int) $order_id);
 		if ($order instanceof \WC_Order && $order->has_status('failed') && array() !== self::order_requests($order)) {
+			self::$thanked = $order->get_id();
 			add_filter('woocommerce_order_has_status', array( self::class, 'not_failed' ), 10, 3);
 		}
 	}
@@ -502,6 +506,6 @@ final class RequestPages {
 	 */
 	public static function not_failed($has, $order = null, $status = '')
 	{
-		return 'failed' === $status ? false : $has;
+		return 'failed' === $status && $order instanceof \WC_Order && self::$thanked === $order->get_id() ? false : $has;
 	}
 }

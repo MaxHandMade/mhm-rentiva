@@ -193,6 +193,12 @@ final class PickupSettingsScreenTest extends \WP_Ajax_UnitTestCase
 		$this->sign_in('editor');
 		$this->assertFalse($this->press()['success']);
 
+		// A role that may write pages but not publish them: the button publishes one.
+		$this->sign_in('administrator');
+		wp_get_current_user()->add_cap('publish_pages', false);
+		$this->assertFalse($this->press()['success']);
+		$this->assertCount(0, $this->tab()->query('//button[@id="mhm-create-checkout-page"]'));
+
 		$this->assertSame(0, (int) get_option(self::PAGE_KEY));
 	}
 
@@ -209,17 +215,26 @@ final class PickupSettingsScreenTest extends \WP_Ajax_UnitTestCase
 		$this->assertSame(array(), RequestMails::silenced());
 		$this->assertSame('', $this->text('mhm-pickup-silenced'));
 
-		foreach (array( 'mhmrentiva_email_send_enabled', 'mhmrentiva_email_auto_send', 'mhmrentiva_customer_booking_notifications' ) as $switch) {
+		// Each switch that stops all three, and the settings tab it is on.
+		$switches = array(
+			'mhmrentiva_email_send_enabled'               => 'email',
+			'mhmrentiva_email_auto_send'                  => 'email',
+			'mhmrentiva_customer_booking_notifications'   => 'email',
+			'mhmrentiva_booking_send_confirmation_emails' => 'booking',
+		);
+		foreach ($switches as $switch => $tab) {
 			$this->mode(PayAtPickup::VALUE, array( $switch => '0' ));
 			$this->assertSame(RequestMails::KEYS, RequestMails::silenced(), $switch);
+			$this->assertStringStartsWith('3 of the 3 customer e-mails', $this->text('mhm-pickup-silenced'));
+			$this->assertStringEndsWith('&tab=' . $tab, $this->tab()->query('//div[contains(@class, "mhm-pickup-silenced")]//a')->item(0)->getAttribute('href'), $switch);
 		}
-		$this->assertStringStartsWith('3 of the 3 customer e-mails', $this->text('mhm-pickup-silenced'));
 		$this->mode(PayAtPickup::VALUE);
 
 		foreach (array( 'received', 'approved', 'declined' ) as $index => $mail) {
 			update_option('mhmrentiva_request_' . $mail . '_enabled', '0');
 			$this->assertSame(array( RequestMails::KEYS[ $index ] ), RequestMails::silenced());
 			$this->assertStringStartsWith('1 of the 3 customer e-mails', $this->text('mhm-pickup-silenced'));
+			$this->assertStringContainsString('&tab=email-templates', $this->tab()->query('//div[contains(@class, "mhm-pickup-silenced")]//a')->item(0)->getAttribute('href'));
 			delete_option('mhmrentiva_request_' . $mail . '_enabled');
 		}
 	}

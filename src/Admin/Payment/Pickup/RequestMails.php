@@ -15,6 +15,7 @@ if (! defined('ABSPATH')) {
 
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Emails\Core\Mailer;
+use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Settings\Groups\EmailSettings;
 
 /**
@@ -95,11 +96,25 @@ final class RequestMails {
 	 */
 	public static function silenced(): array
 	{
-		if (! EmailSettings::is_send_enabled() || ! EmailSettings::is_auto_send_enabled() || ! Mailer::is_booking_notifications_enabled()) {
+		if ('' !== self::silencing_tab()) {
 			return self::KEYS;
 		}
 
 		return array_values(array_filter(self::KEYS, static fn (string $key): bool => ! Mailer::is_template_enabled($key)));
+	}
+
+	/**
+	 * The settings tab that holds the switch stopping all three, '' when none
+	 * does. The last one is what BookingNotifications asks before every
+	 * customer e-mail of a booking, whatever its label says.
+	 */
+	public static function silencing_tab(): string
+	{
+		if (! EmailSettings::is_send_enabled() || ! EmailSettings::is_auto_send_enabled() || ! Mailer::is_booking_notifications_enabled()) {
+			return 'email';
+		}
+
+		return '1' === SettingsCore::get('mhmrentiva_booking_send_confirmation_emails', '1') ? '' : 'booking';
 	}
 
 	private static function is_made_by_hand(int $booking_id): bool

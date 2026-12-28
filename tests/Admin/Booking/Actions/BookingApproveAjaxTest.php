@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Booking\Actions\BookingApproveAjax;
 use MHMRentiva\Admin\Booking\Core\Hooks;
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Core\Utilities\OccupancyMapService;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use WP_Ajax_UnitTestCase;
 
 /**
@@ -197,6 +198,33 @@ final class BookingApproveAjaxTest extends WP_Ajax_UnitTestCase {
 		$response = $this->response();
 		$this->assertFalse( $response['success'] );
 		$this->assertSame( Status::CONFIRMED, Status::get( $this->booking_id ) );
+	}
+
+	/**
+	 * The page was opened while the booking waited; it was cancelled since then
+	 * (by its deadline or by somebody else). A cancelled booking may be opened
+	 * again from its own screen, but not by the "Approve" of a stale page.
+	 */
+	public function test_rejects_a_booking_that_was_cancelled_since_the_page_was_opened(): void {
+		$admin_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin_id );
+
+		foreach ( array( '', PayAtPickup::VALUE ) as $mark ) {
+			if ( '' !== $mark ) {
+				update_post_meta( $this->booking_id, PayAtPickup::META, PayAtPickup::VALUE );
+			}
+			update_post_meta( $this->booking_id, '_mhmrentiva_status', Status::CANCELLED );
+			$fired = did_action( 'mhmrentiva_booking_status_changed' );
+
+			$this->_last_response = '';
+			$this->post_approve( $this->booking_id, wp_create_nonce( 'mhmrentiva_approve_booking' ) );
+
+			$response = $this->response();
+			$this->assertFalse( $response['success'], 'Marked: ' . $mark );
+			$this->assertStringContainsString( 'may have changed', $response['data']['message'] );
+			$this->assertSame( Status::CANCELLED, Status::get( $this->booking_id ) );
+			$this->assertSame( $fired, did_action( 'mhmrentiva_booking_status_changed' ), 'Nobody is told of an approval.' );
+		}
 	}
 
 	public function test_does_not_touch_payment_status(): void {

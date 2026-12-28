@@ -129,7 +129,11 @@ final class BookingApproveAjax {
 			return;
 		}
 
-		$updated = Status::update_status( $booking_id, Status::CONFIRMED );
+		// "Approve" answers a booking that waits. One that was cancelled since the
+		// page was opened may be opened again, but only from its own screen: the
+		// customer was already told it is off. A request is compared with this
+		// same reading once more under its lock (RequestGate::decide_locked()).
+		$updated = Status::PENDING === Status::get( $booking_id ) && Status::update_status( $booking_id, Status::CONFIRMED );
 		if ( ! $updated ) {
 			$refusal = RequestGate::refusal( $booking_id );
 			wp_send_json_error(
