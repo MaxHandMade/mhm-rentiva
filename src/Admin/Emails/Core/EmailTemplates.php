@@ -16,6 +16,8 @@ use MHMRentiva\Admin\Emails\Templates\EmailPreview;
 use MHMRentiva\Admin\Core\CurrencyHelper;
 use MHMRentiva\Admin\Emails\Ajax\EmailAjaxHandler;
 use MHMRentiva\Admin\Payment\Core\Money;
+use MHMRentiva\Admin\Payment\Pickup\PickupView;
+use MHMRentiva\Admin\Payment\Pickup\RequestMails;
 use MHMRentiva\Admin\Settings\Groups\EmailSettings;
 
 
@@ -263,7 +265,23 @@ final class EmailTemplates {
 			'mhmrentiva_remaining_late_payment_enabled' => 'checkbox',
 		);
 
-		self::save_email_fields(array_merge($fields, $remaining_fields), $req);
+		// Only from a form that drew them: it does so while pay at pickup is on,
+		// and a box that is missing from the POST would be stored as unticked.
+		$request_fields = $req->has(RequestMails::SHOWN_FIELD)
+			? array(
+				'mhmrentiva_request_received_enabled' => 'checkbox',
+				'mhmrentiva_request_received_subject' => 'text',
+				'mhmrentiva_request_received_body'    => 'html',
+				'mhmrentiva_request_approved_enabled' => 'checkbox',
+				'mhmrentiva_request_approved_subject' => 'text',
+				'mhmrentiva_request_approved_body'    => 'html',
+				'mhmrentiva_request_declined_enabled' => 'checkbox',
+				'mhmrentiva_request_declined_subject' => 'text',
+				'mhmrentiva_request_declined_body'    => 'html',
+			)
+			: array();
+
+		self::save_email_fields(array_merge($fields, $remaining_fields, $request_fields), $req);
 	}
 
 
@@ -518,6 +536,8 @@ final class EmailTemplates {
 				'body'    => __('This is a sample message content for preview purposes. It demonstrates how long text will appear in the email body.', 'mhm-rentiva'),
 				'reply'   => __('This is a sample reply content from the administrator.', 'mhm-rentiva'),
 			),
+			// A rental request that waits (PickupView::mail_context()).
+			'request'       => PickupView::sample_context('9999', 1500.0),
 			// Status change context (for status emails)
 			'status_change' => array(
 				'old_status'       => 'pending',

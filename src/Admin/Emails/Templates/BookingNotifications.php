@@ -9,6 +9,8 @@ if (!defined('ABSPATH')) {
 
 use MHMRentiva\Admin\Emails\Core\EmailFormRenderer;
 use MHMRentiva\Admin\Emails\Core\Templates;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\RequestMails;
 use MHMRentiva\Admin\Settings\Groups\EmailSettings;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -238,6 +240,10 @@ final class BookingNotifications {
 			$welcome_fields
 		);
 
+		if ( PayAtPickup::active() ) {
+			self::render_request_mails( $get_val );
+		}
+
 		// Online remainder e-mails: each has its own text and can only be
 		// switched on or off here.
 		$remaining_options = array(
@@ -258,6 +264,57 @@ final class BookingNotifications {
 						'name'  => $option,
 						'label' => __( 'Enabled', 'mhm-rentiva' ),
 						'value' => get_option( $option, '1' ),
+					),
+				)
+			);
+		}
+	}
+
+	/**
+	 * The three e-mails of a rental request that is paid at pickup. The hidden
+	 * field says they were on the form: see EmailTemplates::save_booking_notifications().
+	 *
+	 * @param callable(string, callable): string $get_val The saved value, or the default.
+	 */
+	private static function render_request_mails( callable $get_val ): void {
+		echo '<input type="hidden" name="' . esc_attr( RequestMails::SHOWN_FIELD ) . '" value="1" />';
+
+		$sections = array(
+			RequestMails::RECEIVED => array( 'mhmrentiva_request_received', __( 'Sent instead of the new booking e-mail when a customer sends a rental request.', 'mhm-rentiva' ) ),
+			RequestMails::APPROVED => array( 'mhmrentiva_request_approved', __( 'Sent when you approve a rental request.', 'mhm-rentiva' ) ),
+			RequestMails::DECLINED => array( 'mhmrentiva_request_declined', __( 'Sent when you decline a rental request or do not answer it in time.', 'mhm-rentiva' ) ),
+		);
+		$labels   = Templates::labels();
+		foreach ( $sections as $template_key => $section ) {
+			list( $option, $description ) = $section;
+			EmailFormRenderer::render_form(
+				Templates::label( $template_key, $labels ),
+				$description,
+				array(
+					array(
+						'type'  => 'checkbox',
+						'name'  => $option . '_enabled',
+						'label' => __( 'Enabled', 'mhm-rentiva' ),
+						'value' => get_option( $option . '_enabled', '1' ),
+					),
+					array(
+						'type'        => 'text',
+						'name'        => $option . '_subject',
+						'label'       => __( 'Subject', 'mhm-rentiva' ),
+						'value'       => $get_val( $option . '_subject', static fn() => EmailSettings::default_subject( $template_key ) ),
+						'description' => __( '{request_reference} is the booking number, with the name of the vehicle when several were requested together.', 'mhm-rentiva' ),
+					),
+					array(
+						'type'        => 'textarea',
+						'name'        => $option . '_body',
+						'label'       => __( 'Content (HTML)', 'mhm-rentiva' ),
+						'value'       => $get_val( $option . '_body', static fn() => EmailSettings::get_default_request_body( $template_key ) ),
+						'rows'        => 12,
+						'description' => sprintf(
+							/* translators: %s: a placeholder such as {request_note_received}. */
+							__( '%s is a sentence that follows the payment. Also available: {request_deadline}, {request_due_label}, {request_due}, {request_reference}.', 'mhm-rentiva' ),
+							'{' . str_replace( 'mhmrentiva_request_', 'request_note_', $option ) . '}'
+						),
 					),
 				)
 			);

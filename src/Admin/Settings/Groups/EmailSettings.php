@@ -7,6 +7,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+use MHMRentiva\Admin\Payment\Pickup\RequestMails;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Settings\Core\SettingsHelper;
 
@@ -105,6 +106,14 @@ final class EmailSettings {
 			// Booking Reminder
 			'mhmrentiva_booking_reminder_subject'       => static fn(): string => (string) self::default_subject( 'booking_reminder_customer' ),
 			'mhmrentiva_booking_reminder_body'          => static fn(): string => self::get_default_booking_reminder_body(),
+
+			// Rental request paid at pickup
+			'mhmrentiva_request_received_subject'       => static fn(): string => (string) self::default_subject( RequestMails::RECEIVED ),
+			'mhmrentiva_request_received_body'          => static fn(): string => self::get_default_request_body( RequestMails::RECEIVED ),
+			'mhmrentiva_request_approved_subject'       => static fn(): string => (string) self::default_subject( RequestMails::APPROVED ),
+			'mhmrentiva_request_approved_body'          => static fn(): string => self::get_default_request_body( RequestMails::APPROVED ),
+			'mhmrentiva_request_declined_subject'       => static fn(): string => (string) self::default_subject( RequestMails::DECLINED ),
+			'mhmrentiva_request_declined_body'          => static fn(): string => self::get_default_request_body( RequestMails::DECLINED ),
 
 			// Refund Emails
 			'mhmrentiva_refund_customer_subject'        => static fn(): string => (string) self::default_subject( 'refund_customer' ),
@@ -234,6 +243,37 @@ final class EmailSettings {
 	 */
 	public static function get_default_booking_cancelled_body(): string {
 		return '<p>' . __( 'Dear {salutation_name},', 'mhm-rentiva' ) . '</p><p>' . __( 'Your booking #{booking_id} has been cancelled.', 'mhm-rentiva' ) . '</p><table style="width: 100%; border-collapse: collapse; margin: 15px 0; background: #f8f9fa; border-radius: 8px;"><tr><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; color: #555;"><strong>' . __( 'Booking ID:', 'mhm-rentiva' ) . '</strong></td><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; text-align: right;">#{booking_id}</td></tr><tr><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; color: #555;"><strong>' . __( 'Vehicle:', 'mhm-rentiva' ) . '</strong></td><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; text-align: right;">{vehicle_title}</td></tr><tr><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; color: #555;"><strong>' . __( 'Pickup Date:', 'mhm-rentiva' ) . '</strong></td><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; text-align: right;">{pickup_datetime}</td></tr><tr><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; color: #555;"><strong>' . __( 'Return Date:', 'mhm-rentiva' ) . '</strong></td><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; text-align: right;">{return_datetime}</td></tr><tr><td style="padding: 10px 15px; color: #555;"><strong>' . __( 'Status:', 'mhm-rentiva' ) . '</strong></td><td style="padding: 10px 15px; text-align: right; color: #dc3545; font-weight: bold;">' . __( 'Cancelled', 'mhm-rentiva' ) . '</td></tr></table>';
+	}
+
+	/**
+	 * The three e-mails of a rental request that is paid at pickup. The
+	 * sentence that depends on the payment is a placeholder
+	 * (PickupView::mail_context()), so an edited body keeps following it.
+	 *
+	 * @param string $key One of RequestMails::KEYS.
+	 */
+	public static function get_default_request_body( string $key ): string {
+		$text = match ( $key ) {
+			RequestMails::RECEIVED => __( 'Your request reached us and the vehicle is held for you. {request_note_received}', 'mhm-rentiva' ),
+			RequestMails::APPROVED => __( 'Your booking is confirmed. {request_note_approved} Please bring your driving licence and your ID with you.', 'mhm-rentiva' ),
+			default                => __( 'We could not approve your request for these dates, and your booking is cancelled. {request_note_declined} You can send a new request for other dates or another vehicle.', 'mhm-rentiva' ),
+		};
+		$rows = array(
+			array( __( 'Vehicle', 'mhm-rentiva' ), '{vehicle_title}' ),
+			array( __( 'Pickup', 'mhm-rentiva' ), '{pickup_datetime}' ),
+			array( _x( 'Return', 'handover box tab: the vehicle coming back', 'mhm-rentiva' ), '{return_datetime}' ),
+		);
+		if ( RequestMails::DECLINED !== $key ) {
+			$rows[] = array( '{request_due_label}', '{request_due}' );
+		}
+
+		$cell = 'border: 0; border-top: 1px solid #dcdcde; padding: 9px 0; background: #ffffff;';
+		$html = '<p>' . __( 'Hello {salutation_name},', 'mhm-rentiva' ) . '</p><p>' . $text . '</p><table style="width: 100%; border-collapse: collapse; margin: 16px 0;">';
+		foreach ( $rows as $row ) {
+			$html .= '<tr><td style="' . $cell . ' color: #50575e;">' . $row[0] . '</td><td style="' . $cell . ' text-align: right; font-weight: 600;">' . $row[1] . '</td></tr>';
+		}
+
+		return $html . '</table><p style="color: #50575e;">{site_name}</p>';
 	}
 
 	/**
@@ -466,6 +506,12 @@ final class EmailSettings {
 				return __( 'Booking Cancelled (Payment Timeout): #{booking_id}', 'mhm-rentiva' );
 			case 'booking_cancelled':
 				return __( 'Booking Cancelled: #{booking_id}', 'mhm-rentiva' );
+			case RequestMails::RECEIVED:
+				return __( 'We received your rental request (#{request_reference})', 'mhm-rentiva' );
+			case RequestMails::APPROVED:
+				return __( 'Your booking is confirmed (#{request_reference})', 'mhm-rentiva' );
+			case RequestMails::DECLINED:
+				return __( 'We could not approve your rental request (#{request_reference})', 'mhm-rentiva' );
 			case 'booking_reminder_customer':
 				return __( 'Reminder: Your Booking #{booking_id} Starts Soon', 'mhm-rentiva' );
 			case 'welcome_customer':

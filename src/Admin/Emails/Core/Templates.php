@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use MHMRentiva\Admin\Payment\Pickup\RequestMails;
 use MHMRentiva\Admin\Settings\Groups\EmailSettings;
 
 final class Templates {
@@ -81,6 +82,19 @@ final class Templates {
 			'remaining_late_payment_customer' => array(
 				'subject' => __( 'We received your payment after your booking was cancelled', 'mhm-rentiva' ),
 				'file'    => 'remaining-late-payment-customer',
+			),
+			// A rental request that is paid at pickup.
+			RequestMails::RECEIVED            => array(
+				'subject' => (string) EmailSettings::default_subject( RequestMails::RECEIVED ),
+				'file'    => '',
+			),
+			RequestMails::APPROVED            => array(
+				'subject' => (string) EmailSettings::default_subject( RequestMails::APPROVED ),
+				'file'    => '',
+			),
+			RequestMails::DECLINED            => array(
+				'subject' => (string) EmailSettings::default_subject( RequestMails::DECLINED ),
+				'file'    => '',
 			),
 			// Welcome Email (One-time)
 			'welcome_customer'                => array(
@@ -157,6 +171,9 @@ final class Templates {
 			'remaining_expired_customer'      => __( 'Cancelled: Remaining Payment Not Received (Customer)', 'mhm-rentiva' ),
 			'remaining_hold_customer'         => __( 'Booking Changed: Remaining Payment (Customer)', 'mhm-rentiva' ),
 			'remaining_late_payment_customer' => __( 'Payment Received After Cancellation (Customer)', 'mhm-rentiva' ),
+			RequestMails::RECEIVED            => __( 'Rental Request Received (Customer)', 'mhm-rentiva' ),
+			RequestMails::APPROVED            => __( 'Rental Request Approved (Customer)', 'mhm-rentiva' ),
+			RequestMails::DECLINED            => __( 'Rental Request Declined (Customer)', 'mhm-rentiva' ),
 			'rental_agreement_copy_customer'  => __( 'Rental Agreement Copy (Customer)', 'mhm-rentiva' ),
 			'handover_pickup_customer'        => __( 'Vehicle Handover Record (Customer)', 'mhm-rentiva' ),
 			'handover_return_customer'        => __( 'Vehicle Return Record (Customer)', 'mhm-rentiva' ),
@@ -276,21 +293,32 @@ final class Templates {
 </div>';
 	}
 
+	/**
+	 * What is added under the body, whoever wrote it.
+	 *
+	 * @param array<string, mixed> $context Template context.
+	 */
+	private static function notices( string $key, array $context ): string {
+		return self::transfer_deadline_notice( $key, $context ) . RequestMails::notice( $key, $context );
+	}
+
+	/** Add the notices: inside the body, last, when the HTML is a full document. */
+	private static function with_notices( string $html, string $notice ): string {
+		$end = '' === $notice ? false : strripos( $html, '</body>' );
+
+		return false === $end ? $html . $notice : substr( $html, 0, $end ) . $notice . substr( $html, $end );
+	}
+
 	public static function render_body( string $key, array $context ): string {
 		// Body override from settings if available (HTML)
 		$override = self::getBodyOverride( $key, $context );
 		if ( $override !== null && $override !== '' ) {
 			$html = (string) $override;
+			$html     = self::with_notices( $html, self::notices( $key, $context ) );
 			// If override is only a fragment (no full HTML), wrap with standard layout
-			$notice = self::transfer_deadline_notice( $key, $context );
 			if ( stripos( $html, '<html' ) === false && stripos( $html, '<body' ) === false ) {
-				$html   .= $notice;
 				$subject = self::compile_subject( $key, $context );
 				$html    = self::wrapWithLayout( $context, $subject, $html );
-			} elseif ( '' !== $notice ) {
-				// A full document the operator saved: inside its body, last.
-				$end  = strripos( $html, '</body>' );
-				$html = false === $end ? $html . $notice : substr( $html, 0, $end ) . $notice . substr( $html, $end );
 			}
 			$html = apply_filters( 'mhmrentiva_email_body', $html, $key, $context );
 			$html = apply_filters( 'mhmrentiva_email_body_' . $key, $html, $context );
@@ -320,6 +348,8 @@ final class Templates {
 			}
 		}
 
+		$html = self::with_notices( (string) $html, self::notices( $key, $ctx ) );
+
 		// Filter valid HTML
 		$html = apply_filters( 'mhmrentiva_email_body', $html, $key, $ctx );
 
@@ -347,7 +377,7 @@ final class Templates {
 	public static function editable_body( string $key, array $context ): string {
 		// The transfer deadline is part of the fragment the operator edits, as
 		// render_body() adds it to the automatic send: kept unless they take it out.
-		$notice   = self::transfer_deadline_notice( $key, $context );
+		$notice   = self::notices( $key, $context );
 		$override = self::getBodyOverride( $key, $context );
 		if ( $override !== null && $override !== '' ) {
 			return self::inner_html( (string) $override ) . $notice;
@@ -653,6 +683,15 @@ final class Templates {
 			case 'booking_cancelled':
 				$opt = 'mhmrentiva_booking_cancelled_subject';
 				break;
+			case RequestMails::RECEIVED:
+				$opt = 'mhmrentiva_request_received_subject';
+				break;
+			case RequestMails::APPROVED:
+				$opt = 'mhmrentiva_request_approved_subject';
+				break;
+			case RequestMails::DECLINED:
+				$opt = 'mhmrentiva_request_declined_subject';
+				break;
 			default:
 				$opt = '';
 		}
@@ -706,6 +745,15 @@ final class Templates {
 			case 'booking_cancelled':
 				$opt = 'mhmrentiva_booking_cancelled_body';
 				break;
+			case RequestMails::RECEIVED:
+				$opt = 'mhmrentiva_request_received_body';
+				break;
+			case RequestMails::APPROVED:
+				$opt = 'mhmrentiva_request_approved_body';
+				break;
+			case RequestMails::DECLINED:
+				$opt = 'mhmrentiva_request_declined_body';
+				break;
 			default:
 				$opt = '';
 		}
@@ -746,6 +794,10 @@ final class Templates {
 				return EmailSettings::get_default_refund_admin_body();
 			case 'booking_cancelled':
 				return EmailSettings::get_default_booking_cancelled_body();
+			case RequestMails::RECEIVED:
+			case RequestMails::APPROVED:
+			case RequestMails::DECLINED:
+				return EmailSettings::get_default_request_body( $key );
 			// The body the Settings screen shows for the reminder; the sender
 			// used to fall back to the .html.php file instead.
 			case 'booking_reminder_customer':
@@ -825,6 +877,11 @@ final class Templates {
 			'mode_text'        => 'mode_text',
 			'admin_mode_text'  => 'admin_mode_text',
 		);
+		// A rental request paid at pickup (PickupView::mail_context()): the
+		// fallback below would split these names at every "_".
+		foreach ( array( 'note_received', 'note_approved', 'note_declined', 'deadline', 'due_label', 'due', 'reference' ) as $part ) {
+			$map[ 'request_' . $part ] = 'request.' . $part;
+		}
 
 		$out = preg_replace_callback(
 			'/\{\s*([a-zA-Z0-9_\.\-]+)\s*\}/',

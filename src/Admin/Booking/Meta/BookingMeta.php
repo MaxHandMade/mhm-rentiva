@@ -15,6 +15,7 @@ use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 use MHMRentiva\Admin\Payment\Pickup\RequestGate;
+use MHMRentiva\Admin\Payment\Pickup\RequestMails;
 use MHMRentiva\Admin\Settings\Settings;
 use MHMRentiva\Admin\Core\MetaBoxes\AbstractMetaBox;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
@@ -812,7 +813,7 @@ final class BookingMeta extends AbstractMetaBox {
 		echo '<div class="mhm-email-row">';
 		echo '<p class="mhm-email-field"><label for="email_type">' . esc_html__('Email type', 'mhm-rentiva') . '</label>';
 		echo '<select id="email_type" class="widefat">';
-		foreach (self::customer_email_type_labels() as $type => $label) {
+		foreach (self::customer_email_type_labels( (int) $post->ID) as $type => $label) {
 			echo '<option value="' . esc_attr($type) . '">' . esc_html($label) . '</option>';
 		}
 		echo '</select></p>';
@@ -854,9 +855,17 @@ final class BookingMeta extends AbstractMetaBox {
 	 *
 	 * @return array<string, string>
 	 */
-	private static function customer_email_type_labels(): array
+	private static function customer_email_type_labels(int $booking_id): array
 	{
-		return array(
+		$request = PayAtPickup::is_marked($booking_id)
+			? array(
+				RequestMails::RECEIVED => __('Rental request received', 'mhm-rentiva'),
+				RequestMails::APPROVED => __('Rental request approved', 'mhm-rentiva'),
+				RequestMails::DECLINED => __('Rental request declined', 'mhm-rentiva'),
+			)
+			: array();
+
+		return $request + array(
 			'booking_created_customer'  => __('Booking confirmation', 'mhm-rentiva'),
 			'booking_reminder_customer' => __('Booking reminder', 'mhm-rentiva'),
 			'booking_cancelled'         => __('Booking cancellation', 'mhm-rentiva'),
@@ -2095,7 +2104,7 @@ final class BookingMeta extends AbstractMetaBox {
 
 		$email_type = $req->text('email_type');
 
-		if (! $booking_id || ! self::is_customer_email_type($email_type)) {
+		if (! $booking_id || ! self::is_customer_email_type($email_type, $booking_id)) {
 			wp_send_json_error(__('Missing required fields.', 'mhm-rentiva'));
 			return;
 		}
@@ -2157,7 +2166,7 @@ final class BookingMeta extends AbstractMetaBox {
 		// rich-text field and its HTML formatting has to survive into the email.
 		$message = wp_kses_post( (string) ( $req->raw('email_message') ?? '' ) );
 
-		if (! self::is_customer_email_type($email_type)) {
+		if (! self::is_customer_email_type($email_type, $booking_id)) {
 			wp_send_json_error(__('Missing required fields.', 'mhm-rentiva'));
 			return;
 		}
@@ -2215,9 +2224,11 @@ final class BookingMeta extends AbstractMetaBox {
 		wp_send_json_success(__('Email sent successfully!', 'mhm-rentiva'));
 	}
 
-	private static function is_customer_email_type(string $type): bool
+	private static function is_customer_email_type(string $type, int $booking_id): bool
 	{
-		return 'custom' === $type || in_array($type, self::CUSTOMER_EMAIL_TEMPLATES, true);
+		return 'custom' === $type
+			|| in_array($type, self::CUSTOMER_EMAIL_TEMPLATES, true)
+			|| ( in_array($type, RequestMails::KEYS, true) && PayAtPickup::is_marked($booking_id) );
 	}
 
 	/**
