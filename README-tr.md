@@ -14,7 +14,7 @@
   <img src=".wordpress-org/banner-1544x500.png" alt="MHM Rentiva — WordPress için Araç Kiralama Rezervasyon Sistemi" width="800">
 </p>
 
-![Version](https://img.shields.io/badge/version-6.8.0-blue.svg)
+![Version](https://img.shields.io/badge/version-6.9.0-blue.svg)
 ![WordPress](https://img.shields.io/badge/WordPress-7.0%2B-blue.svg)
 ![PHP](https://img.shields.io/badge/PHP-8.2%2B-purple.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0%2B-green.svg)
@@ -187,7 +187,7 @@ Kılavuz: [Türkçe](https://maxhandmade.github.io/mhm-rentiva-docs/tr/docs/feat
 
 ### 📄 Kiralama Belgeleri
 
-Hepsi siz açana kadar kapalıdır (`MHM Rentiva > Ayarlar > Rezervasyon yönetimi`). Yasal yükümlülükleri yerine getirmek işletmenizin sorumluluğundadır.
+Sözleşme, ön ödeme bildirimi ve saklama süresi siz açana kadar kapalıdır (`MHM Rentiva > Ayarlar > Rezervasyon yönetimi`). Teslim ve iade kayıtlarının kutusu her rezervasyonda vardır, boş bırakabilirsiniz. Yasal yükümlülükleri yerine getirmek işletmenizin sorumluluğundadır.
 
 - Rezervasyon belgelerinde yer alan **işletme bilgileri**
 - **Kiralama sözleşmesi**: müşterinin rezervasyon formunda onayladığı metin, parmak iziyle rezervasyona mühürlenir
@@ -202,7 +202,12 @@ Hepsi siz açana kadar kapalıdır (`MHM Rentiva > Ayarlar > Rezervasyon yöneti
 - **Ödeme Yöntemleri**: WooCommerce tarafından desteklenen tüm yöntemleri (Kredi Kartı, Banka Havalesi, PayPal, Kapıda Ödeme, vb.) kabul edin.
 - **Otomatik Durum Güncellemeleri**: Rezervasyon durumları, WooCommerce sipariş durumuna göre otomatik güncellenir.
 
-**2. Manuel Ödemeler (Sadece Yönetici)**
+**2. Teslimde Ödeme (isteğe bağlı)**
+- **Kiralama talebi**: `Ayarlar > Ödeme > Kiralama ödeme türü > Teslimde ödeme` seçilince ziyaretçi talep gönderir, sitede ödeme yapmaz. Personel talebi onaylar ya da reddeder, ödemeyi aracı teslim ederken işaretler.
+- **Onay süresi**: süresinde onaylanmayan talep kendiliğinden iptal olur (varsayılan 24 saat) ve araç yeniden kiralanabilir.
+- **Kendi araçlarınız**: bayi araçları ve transferler (Pro) her zamanki gibi ödenir.
+
+**3. Manuel Ödemeler (Sadece Yönetici)**
 - **Manuel Ödeme Kaydı**: Yöneticiler manuel oluşturulan rezervasyonlar için ödemeleri (Nakit/Havale) sisteme işleyebilir.
 - **Makbuz Yönetimi**: Yöneticiler manuel rezervasyonlara ödeme kanıtı ekleyebilir.
 

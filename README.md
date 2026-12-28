@@ -14,7 +14,7 @@
   <img src=".wordpress-org/banner-1544x500.png" alt="MHM Rentiva — Car Rental Booking for WordPress" width="800">
 </p>
 
-![Version](https://img.shields.io/badge/version-6.8.0-blue.svg)
+![Version](https://img.shields.io/badge/version-6.9.0-blue.svg)
 ![WordPress](https://img.shields.io/badge/WordPress-7.0%2B-blue.svg)
 ![PHP](https://img.shields.io/badge/PHP-8.2%2B-purple.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0%2B-green.svg)
@@ -36,6 +36,7 @@ Everything documented here works in full. There are no vehicle, booking or listi
 | Fleet & vehicle management — unlimited | ✅ | ✅ |
 | Availability, booking engine & admin calendar | ✅ | ✅ |
 | Pricing calendar — yearly seasons, special periods, weekday multipliers | ✅ | ✅ |
+| Pay at pickup — rental requests that staff approve, nothing paid on the site | ✅ | ✅ |
 | Rental documents — sealed agreement, pickup and return records, retention period | ✅ | ✅ |
 | Customers, booking history, customer CSV | ✅ | ✅ |
 | WooCommerce checkout + offline manual bookings | ✅ | ✅ |
@@ -185,7 +186,7 @@ Guide: [English](https://maxhandmade.github.io/mhm-rentiva-docs/docs/features-us
 
 ### 📄 Rental Documents
 
-All of it is off until you turn it on, under `MHM Rentiva > Settings > Booking Management`. Meeting your legal obligations remains your business's responsibility.
+The agreement, the prepayment notice and the retention period are off until you turn them on, under `MHM Rentiva > Settings > Booking Management`. The box for pickup and return records is on every booking; you can leave it empty. Meeting your legal obligations remains your business's responsibility.
 
 - **Business details** that the booking documents name
 - **Rental agreement**: the text the customer accepts on the booking form is sealed on the booking with a fingerprint
@@ -200,7 +201,12 @@ All of it is off until you turn it on, under `MHM Rentiva > Settings > Booking M
 - **Payment Methods**: Accept any payment method supported by WooCommerce (Credit Card, Bank Transfer, PayPal, Cash on Delivery, etc.).
 - **Automatic Status Updates**: Booking statuses are automatically updated based on WooCommerce order status.
 
-**2. Manual Payments (Admin Only)**
+**2. Pay at Pickup (optional)**
+- **Rental requests**: with `Settings > Payment > Rental Payment Type > Pay at pickup` the visitor sends a request and pays nothing on the site. Staff approve or reject it, and mark the payment when the vehicle is handed over.
+- **Time to approve**: a request nobody approves in time is cancelled by itself (24 hours by default) and the vehicle can be rented again.
+- **Your own vehicles**: vendor vehicles and transfers (Pro) are paid as usual.
+
+**3. Manual Payments (Admin Only)**
 - **Manual Payment Recording**: Administrators can manually record payments (Cash/Transfer) for bookings created in the backend.
 - **Receipt Management**: Admins can attach receipt proofs to manual bookings.
 

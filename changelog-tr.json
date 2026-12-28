@@ -1,5 +1,24 @@
 [
   {
+    "version": "6.9.0",
+    "date": "2026-12-29",
+    "type": "minor",
+    "title": "Teslimde ödeme: sitede ödeme almadan kiralama talebi",
+    "summary": "6.9.0, bütün tutarı aracı teslim ederken alan işletmeler için üçüncü bir ödeme türü ekler: ziyaretçi kiralama talebi gönderir, personel onaylar ya da reddeder, sitede ödeme yapılmaz. Siz seçene kadar kapalıdır; kullanmayan site eskisi gibi çalışır. 6.7.x ya da 6.8.x'ten güncellerken veritabanı adımı çalışmaz. MHM Rentiva Pro kullananlar: açmadan önce Pro'yu 6.9.1'e güncelleyin; daha eski Pro, kimsenin ödemediği talepleri gelir sayar.",
+    "changes": [
+      "Yeni: Ayarlar > Ödeme > Kiralama ödeme türü altında \"Teslimde ödeme\". Ödeme sayfası kart, havale ya da kapora istemez: ziyaretçi bir ya da birkaç araç için kiralama talebi gönderir, tutarın tamamı teslimde ödenir. Sitenin kendi araçlarında geçerlidir; kiralama talebi ile çevrimiçi ödenen bir ürün aynı sepette olamaz.",
+      "Yeni: personel talebi rezervasyon listesinden ya da Ödeme yönetimi kutusundan onaylar veya reddeder. Süresinde onaylanmayan talep (varsayılan 24 saat, 1-720 arası) kendiliğinden iptal olur ve araç yeniden kiralanabilir. Tarihleri bu arada dolan talep onaylanmaz; ekran nedenini yazar.",
+      "Yeni: \"Ödeme alındı olarak işaretle\" teslimde alınan tutarı kaydeder, \"Ödeme işaretini geri al\" bunu geri alır. Rezervasyon, işaretlenince gelir sayılır.",
+      "Yeni: talep için üç müşteri e-postası (alındı, onaylandı, reddedildi). Bu ödeme türü seçiliyken Bildirim Şablonları altında düzenlenir.",
+      "Yeni: yanıtlanmamış taleplere sınır; müşteri, internet adresi ve araç sayısı başına. Adres yalnız karıştırılmış bir değer olarak saklanır; talep yanıtlanınca ya da süresi dolduktan yedi gün sonra silinir. Geliştiriciler sınırları mhmrentiva_pickup_request_limits süzgeciyle değiştirebilir.",
+      "Düzeltildi: birkaç araçlı ödenmemiş bir siparişte bir aracın iptali artık ötekileri iptal etmez. Yalnız onun satırı siparişten çıkar; toplam, kapora ve indirim yeniden hesaplanır. Yalnız bir rezervasyonun ödeme süresi dolduğunda da böyledir.",
+      "Düzeltildi: ödeme yönteminin gönderdiği bir iade, rezervasyon o anda okunamazsa artık siparişten silinmez.",
+      "Düzeltildi: açık kalmış bir rezervasyon listesindeki \"Onayla\", bu arada iptal edilmiş rezervasyonu artık onaylamaz.",
+      "Düzeltildi: yeniden açılan rezervasyon, önceki iptalinin bilgilerini artık taşımaz.",
+      "Değişti: eklenti açıklaması artık bütün kiralama belgelerinin siz açana kadar kapalı olduğunu söylemiyor: \"Teslim ve iade\" kutusu her rezervasyonda vardır, boş bırakabilirsiniz."
+    ]
+  },
+  {
     "version": "6.8.0",
     "date": "2026-12-27",
     "type": "minor",

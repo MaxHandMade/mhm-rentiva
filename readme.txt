@@ -5,7 +5,7 @@ Requires at least: 7.0
 Tested up to:      7.2
 Requires PHP:      8.2
 Requires Plugins:  woocommerce
-Stable tag:        6.8.0
+Stable tag:        6.9.0
 License:           GPLv2 or later
 License URI:       http://www.gnu.org/licenses/gpl-2.0.html
 Plugin URI:        https://wpalemi.com/rentiva/
@@ -25,13 +25,14 @@ Everything described below works in full. There are no vehicle, booking or listi
 *   **Booking System:** Booking engine with calendar view, availability checking and automatic price calculation.
 *   **Pricing calendar:** Set yearly seasons to the day, one-off special periods such as Christmas or Easter, and a multiplier for each weekday on one screen, with a twelve-month preview. A rental that runs from one season into another is priced day by day, and search, booking form, cart and order show the same total.
 *   **Payment via WooCommerce:** Frontend payments go through WooCommerce, so you keep whatever payment gateways you already use. Native offline payment is supported for admin-created manual bookings.
+*   **Pay at pickup (optional):** For businesses that take the whole amount when they hand over the vehicle. Visitors send a rental request without paying on the site; you approve or reject it and mark the payment at pickup. Off until you choose it under Settings > Payment.
 *   **Customer Management:** Customer records, booking history, and CSV export of your customer list.
 *   **Email Notifications:** Editable email templates for booking confirmations, cancellations, refunds and reminders.
 *   **Customer Account Pages:** Bookings, favourites and payment history in the customer's WooCommerce account area.
 *   **16 Shortcodes:** (one of them, the customer dashboard, retired in 6.2.0 and now only points to My Account) Search, results, vehicle grids and lists, vehicle details, booking form, availability calendar, comparison, testimonials, ratings, contact form, and the customer account views.
 *   **16 Gutenberg Blocks:** One for each frontend shortcode, built on a Render Parity architecture — a block, its Elementor widget and its shortcode all delegate to the same renderer, so they produce identical output.
 *   **17 Elementor Widgets:** The same components as Elementor widgets, with Elementor's own controls and live preview. (Two of the seventeen — Vehicle Card and Vehicles List — render the same underlying component with different presets, so the seventeen widgets cover sixteen distinct components.)
-*   **Rental documents and record keeping:** Record your business details, show an optional prepayment notice at checkout, seal the rental agreement the customer accepts, issue pickup and return records from the booking screen and keep a booking's documents for a retention period you set. All of it is off until you turn it on. These tools give you fields, settings and documents; meeting your legal obligations remains your business's responsibility.
+*   **Rental documents and record keeping:** Record your business details, show an optional prepayment notice at checkout, seal the rental agreement the customer accepts, issue pickup and return records from the booking screen and keep a booking's documents for a retention period you set. The agreement, the notice and the retention period are off until you turn them on; the box for pickup and return records is on every booking and can stay empty. These tools give you fields, settings and documents; meeting your legal obligations remains your business's responsibility.
 *   **REST API:** Endpoints under `mhm-rentiva/v1` for availability checks, customer records and admin dashboard data.
 *   **Translations:** Ships fully translated into Turkish, German, Spanish, French, Italian and Brazilian Portuguese; translation-ready for any other language.
 
@@ -221,6 +222,14 @@ ordinary visitors can also send re-opens the bypass this default closes.
 
 WordPress.org shows at most 5,000 characters of this section, so it lists what a site owner needs for the release since the version in the directory. The complete history, in English and Turkish, ships with the plugin as changelog.json and changelog-tr.json.
 
+= 6.9.0 =
+* MHM Rentiva Pro users: update Pro to 6.9.1 before you turn on "Pay at pickup"; an older Pro counts requests nobody has paid as revenue. No database step runs when you update from 6.7.x or 6.8.x.
+* New: Settings > Payment > Rental Payment Type > "Pay at pickup". Visitors send a rental request without paying on the site, staff approve or reject it, and the whole amount is due at pickup. Off until you choose it.
+* New: a request nobody approves in time is cancelled by itself, the payment is marked in the booking, and three customer e-mails go with a request (received, approved, declined).
+* Fixed: cancelling one vehicle of an unpaid order that holds several no longer cancels the others.
+* Fixed: a refund the payment method had already sent is no longer deleted from the order when the booking could not be read at that moment.
+* Fixed: "Approve" on a bookings list left open no longer confirms a booking that was cancelled meanwhile.
+
 = 6.8.0 =
 * MHM Rentiva Pro needs no update: Pro 6.9.0 works with this release. No database step runs when you update from 6.7.x.
 * Fixed: cancelling one of several bookings paid in the same order no longer refunds the whole order or cancels the others. The cancelled booking waits for a refund review; refund its own order line in WooCommerce.
@@ -250,14 +259,10 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 * MHM Rentiva Pro needs no update: Pro 6.8.1 works with this release. No database step runs on this update.
 * Fixed: on the booking screen, "Update" did not save a booking without an agreement copy, for example one entered by staff, until both reason fields of the "Handover and return" box were filled in, one of them in the hidden Return tab. Empty fields in that box no longer stop it.
 
-= 6.6.2 =
-* MHM Rentiva Pro needs no update: Pro 6.8.1 works with this release. No database step runs on this update.
-* Changed: the booking form's calendars (once a vehicle is chosen) and the vehicle page's booking card show the days another booking holds as unavailable, and a return date cannot cross a booked day.
-* Changed: the search bar groups pickup locations under their city (locations without a city under "Other"; with a single group the list stays flat); damage and fault notes in the pickup and return record are multi-line.
-* Fixed: the notice for a payment through a replaced remaining-payment link says that money recorded by hand is no longer counted and a refund on that order replaces a refund recorded by hand.
-* Removed: the "Require Confirmation" option in Additional Services Settings; it was saved but never applied.
-
 == Upgrade Notice ==
+
+= 6.9.0 =
+Adds "Pay at pickup": rental requests without a payment on the site, off until you choose it. MHM Rentiva Pro: update Pro to 6.9.1 before you turn it on. Coming from 6.6.x or older, this also moves season prices into the pricing calendar.
 
 = 6.8.0 =
 Cancelling one of several bookings paid in one order no longer refunds the whole order. Date rules are checked by the server too. Coming from 6.6.x or older, it also moves season prices into the pricing calendar; then update MHM Rentiva Pro to 6.9.0.
@@ -278,7 +283,7 @@ Shows booked days in the booking form's and the vehicle page's date pickers, gro
 Stops payment buttons from re-confirming cancelled bookings, counts money paid through a replaced remaining-payment link and stops the agreement print page from saving. MHM Rentiva Pro: update Pro to 6.8.1 as well.
 
 = 6.6.0 =
-Adds optional rental documents: business details, a prepayment notice, the sealed rental agreement, pickup and return records and a retention period, all off until you turn them on. MHM Rentiva Pro: update Pro to 6.8.0 together with this.
+Adds optional rental documents: business details, a prepayment notice, the sealed rental agreement, pickup and return records and a retention period. MHM Rentiva Pro: update Pro to 6.8.0 together with this.
 
 = 6.5.2 =
 Prints e-mail placeholder values as text (security), shows bank-transfer customers the time to pay by, groups the pickup location filter by city and fixes several booking and account details. MHM Rentiva Pro: update Pro to 6.7.2 together with this.
