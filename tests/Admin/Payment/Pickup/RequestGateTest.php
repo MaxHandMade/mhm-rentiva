@@ -141,6 +141,7 @@ final class RequestGateTest extends \WP_Ajax_UnitTestCase
 			'_mhmrentiva_payment_status'        => 'cancelled',
 			'_mhmrentiva_auto_cancelled'        => time(),
 			'_mhmrentiva_auto_cancelled_reason' => 'x',
+			'_mhmrentiva_cancellation_data'     => array( 'cancelled_by' => 7, 'cancellation_reason' => 'Changed plans' ),
 		));
 
 		$this->assertTrue(Status::update_status($id, $to));
@@ -148,6 +149,7 @@ final class RequestGateTest extends \WP_Ajax_UnitTestCase
 		$this->assertSame('pending', $this->meta($id, '_mhmrentiva_payment_status'));
 		$this->assertFalse(metadata_exists('post', $id, '_mhmrentiva_auto_cancelled'));
 		$this->assertFalse(metadata_exists('post', $id, '_mhmrentiva_auto_cancelled_reason'));
+		$this->assertFalse(metadata_exists('post', $id, '_mhmrentiva_cancellation_data'), 'The next refusal is not the customer\'s cancellation.');
 		$rows = array_filter( (array) get_post_meta($id, '_mhmrentiva_booking_history', true), static fn ($row): bool => 'cancelled' === ( $row['payment_from'] ?? '' ));
 		$this->assertCount(1, $rows, 'The payment history says it once.');
 		$this->assertSame('pending', array_values($rows)[0]['payment_to']);

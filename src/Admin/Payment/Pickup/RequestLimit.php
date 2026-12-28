@@ -22,6 +22,9 @@ use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
  * answered, so one visitor could hold the whole fleet. This slows that down; it
  * is no wall. The count takes no lock: requests sent at the same instant may
  * pass a limit by a few.
+ *
+ * A request nobody answered in time counts for a week more. Otherwise the same
+ * visitor could hold the same dates again every time their requests ran out.
  */
 final class RequestLimit {
 
@@ -36,6 +39,20 @@ final class RequestLimit {
 		'ip'       => 10,
 		'vehicles' => 10,
 	);
+
+	/** Days a request that was not answered in time still counts, and its address is kept. */
+	public const LAPSED_DAYS = 7;
+
+	/** SQL on `p`: it waits for an answer. */
+	private const IS_WAITING = "EXISTS ( SELECT 1 FROM %i s WHERE s.post_id = p.ID AND s.meta_key = '_mhmrentiva_status' AND s.meta_value = 'pending' )
+				AND EXISTS ( SELECT 1 FROM %i m WHERE m.post_id = p.ID AND m.meta_key = '_mhmrentiva_payment_status' AND m.meta_value = 'pending' )";
+
+	/** SQL on `p`: it was closed because nobody answered it in time. */
+	private const IS_LAPSED = "EXISTS ( SELECT 1 FROM %i s WHERE s.post_id = p.ID AND s.meta_key = '_mhmrentiva_status' AND s.meta_value = 'cancelled' )
+				AND EXISTS ( SELECT 1 FROM %i r WHERE r.post_id = p.ID AND r.meta_key = '_mhmrentiva_auto_cancelled_reason' AND r.meta_value = %s )";
+
+	/** SQL on `p`: and that was after this moment. */
+	private const LAPSED_SINCE = "EXISTS ( SELECT 1 FROM %i t WHERE t.post_id = p.ID AND t.meta_key = '_mhmrentiva_auto_cancelled' AND CAST( t.meta_value AS SIGNED ) >= %d )";
 
 	/** Headers a proxy names the visitor in. */
 	private const PROXY_HEADERS = array( 'HTTP_CF_CONNECTING_IP', 'HTTP_TRUE_CLIENT_IP', 'HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_FORWARDED' );
@@ -70,15 +87,29 @@ final class RequestLimit {
 			);
 		}
 
-		$waiting = array(
-			'contact' => $limits['contact'] > 0 ? self::waiting_of_contact($emails, $user_id, $ignore) : 0,
-			'ip'      => $limits['ip'] > 0 && '' !== $ip_hash ? self::count_waiting('EXISTS ( SELECT 1 FROM %i a WHERE a.post_id = p.ID AND a.meta_key = %s AND a.meta_value = %s )', array( $GLOBALS['wpdb']->postmeta, PayAtPickup::IP_META, $ip_hash ), $ignore) : 0,
+		$whose = array_filter(
+			array(
+				'contact' => $limits['contact'] > 0 ? self::of_contact($emails, $user_id) : array(),
+				'ip'      => $limits['ip'] > 0 && '' !== $ip_hash ? array( 'EXISTS ( SELECT 1 FROM %i a WHERE a.post_id = p.ID AND a.meta_key = %s AND a.meta_value = %s )', array( $GLOBALS['wpdb']->postmeta, PayAtPickup::IP_META, $ip_hash ) ) : array(),
+			)
 		);
-		foreach ($waiting as $limit => $count) {
-			if ($limits[ $limit ] > 0 && $count >= $limits[ $limit ]) {
-				self::record($limit, $limits[ $limit ], $count);
+
+		$waiting = array();
+		foreach ($whose as $limit => $condition) {
+			$waiting[ $limit ] = self::count_waiting($condition, $ignore);
+			if ($waiting[ $limit ] >= $limits[ $limit ]) {
+				self::record($limit, $limits[ $limit ], $waiting[ $limit ]);
 
 				return __('Please wait until your pending requests are answered before sending another one.', 'mhm-rentiva');
+			}
+		}
+		// Whoever has nothing, or little, waiting is not told to wait for an answer.
+		foreach ($whose as $limit => $condition) {
+			$lapsed = self::count_lapsed($condition, $ignore);
+			if ($waiting[ $limit ] + $lapsed >= $limits[ $limit ]) {
+				self::record($limit, $limits[ $limit ], $waiting[ $limit ] + $lapsed, $lapsed);
+
+				return __('Several of your recent requests were not confirmed in time. Please contact us to book.', 'mhm-rentiva');
 			}
 		}
 
@@ -157,8 +188,8 @@ final class RequestLimit {
 	}
 
 	/**
-	 * The address is kept only while the request waits: an answered one is not
-	 * counted any more.
+	 * The address is kept only while the request counts: an answered one does
+	 * not. One nobody answered in time keeps it until forget_old_addresses().
 	 *
 	 * @param mixed $booking_id
 	 * @param mixed $old_status
@@ -166,7 +197,36 @@ final class RequestLimit {
 	 */
 	public static function forget_address($booking_id, $old_status = '', $new_status = ''): void
 	{
-		if (Status::PENDING !== $new_status && PayAtPickup::is_marked( (int) $booking_id)) {
+		$booking_id = (int) $booking_id;
+		if (Status::PENDING === $new_status || ! PayAtPickup::is_marked($booking_id)) {
+			return;
+		}
+		if (Status::CANCELLED === $new_status && RequestExpiry::LAPSED_REASON === (string) get_post_meta($booking_id, '_mhmrentiva_auto_cancelled_reason', true)) {
+			return;
+		}
+		delete_post_meta($booking_id, PayAtPickup::IP_META);
+	}
+
+	/** The scheduled task: requests that ran out unanswered and no longer count let go of their address. */
+	public static function forget_old_addresses(): void
+	{
+		global $wpdb;
+
+		$marked = PayAtPickup::marked_sql('p.ID');
+		$lapsed = self::IS_LAPSED;
+		$since  = self::LAPSED_SINCE;
+
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $lapsed and $since are constants of this class with one placeholder per value; $marked was prepared by marked_sql().
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Asked by the scheduled task only.
+		$booking_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT p.ID FROM %i p INNER JOIN %i a ON a.post_id = p.ID AND a.meta_key = %s
+				WHERE p.post_type = 'mhmrentiva_booking' AND {$marked} AND {$lapsed} AND NOT {$since}",
+				array( $wpdb->posts, $wpdb->postmeta, PayAtPickup::IP_META, $wpdb->postmeta, $wpdb->postmeta, RequestExpiry::LAPSED_REASON, $wpdb->postmeta, self::oldest_lapse() )
+			)
+		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		foreach ($booking_ids as $booking_id) {
 			delete_post_meta( (int) $booking_id, PayAtPickup::IP_META);
 		}
 	}
@@ -197,11 +257,19 @@ final class RequestLimit {
 		return $known;
 	}
 
+	/** Since when a lapse counts, in the site's own time: that is how RequestGate::lapse() stores it. */
+	private static function oldest_lapse(): int
+	{
+		return (int) current_time('timestamp') - self::LAPSED_DAYS * DAY_IN_SECONDS; // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- Compared with a value stored the same way.
+	}
+
 	/**
+	 * The requests of one customer.
+	 *
 	 * @param array<int, string> $emails
-	 * @param array<int, int>    $ignore
+	 * @return array{}|array{0: string, 1: array<int, mixed>} SQL on `p` and its values; nothing when no contact is known.
 	 */
-	private static function waiting_of_contact(array $emails, int $user_id, array $ignore): int
+	private static function of_contact(array $emails, int $user_id): array
 	{
 		global $wpdb;
 
@@ -217,17 +285,43 @@ final class RequestLimit {
 			$values = array_merge($values, array( $wpdb->postmeta, '_mhmrentiva_customer_user_id', (string) $user_id ));
 		}
 
-		return array() === $any ? 0 : self::count_waiting('( ' . implode(' OR ', $any) . ' )', $values, $ignore);
+		return array() === $any ? array() : array( '( ' . implode(' OR ', $any) . ' )', $values );
 	}
 
 	/**
-	 * Requests waiting for an answer that meet a condition, each counted once.
-	 *
-	 * @param string            $condition SQL on `p`, with placeholders for $values.
-	 * @param array<int, mixed> $values
-	 * @param array<int, int>   $ignore
+	 * @param array{0: string, 1: array<int, mixed>} $whose  SQL on `p` and its values.
+	 * @param array<int, int>                        $ignore
 	 */
-	private static function count_waiting(string $condition, array $values, array $ignore): int
+	private static function count_waiting(array $whose, array $ignore): int
+	{
+		global $wpdb;
+
+		return self::count_requests(array( self::IS_WAITING, array( $wpdb->postmeta, $wpdb->postmeta ) ), $whose, $ignore);
+	}
+
+	/**
+	 * @param array{0: string, 1: array<int, mixed>} $whose  SQL on `p` and its values.
+	 * @param array<int, int>                        $ignore
+	 */
+	private static function count_lapsed(array $whose, array $ignore): int
+	{
+		global $wpdb;
+
+		return self::count_requests(
+			array( self::IS_LAPSED . ' AND ' . self::LAPSED_SINCE, array( $wpdb->postmeta, $wpdb->postmeta, RequestExpiry::LAPSED_REASON, $wpdb->postmeta, self::oldest_lapse() ) ),
+			$whose,
+			$ignore
+		);
+	}
+
+	/**
+	 * Requests that meet both conditions, each counted once.
+	 *
+	 * @param array{0: string, 1: array<int, mixed>} $state  SQL on `p` and its values.
+	 * @param array{0: string, 1: array<int, mixed>} $whose  SQL on `p` and its values.
+	 * @param array<int, int>                        $ignore
+	 */
+	private static function count_requests(array $state, array $whose, array $ignore): int
 	{
 		global $wpdb;
 
@@ -235,24 +329,23 @@ final class RequestLimit {
 		$except = array() === $ignore ? '' : ' AND p.ID NOT IN ( ' . implode(', ', array_fill(0, count($ignore), '%d')) . ' )';
 		$marked = PayAtPickup::marked_sql('p.ID');
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $condition and $except hold only SQL written in this class with one placeholder per value; $marked was prepared by marked_sql().
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $state[0], $whose[0] and $except hold only SQL written in this class with one placeholder per value; $marked was prepared by marked_sql().
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One count per request sent; a cached one would let the next request through.
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(*) FROM %i p
 				WHERE p.post_type = 'mhmrentiva_booking' AND p.post_status NOT IN ( 'trash', 'auto-draft' )
 				AND {$marked}
-				AND EXISTS ( SELECT 1 FROM %i s WHERE s.post_id = p.ID AND s.meta_key = '_mhmrentiva_status' AND s.meta_value = 'pending' )
-				AND EXISTS ( SELECT 1 FROM %i m WHERE m.post_id = p.ID AND m.meta_key = '_mhmrentiva_payment_status' AND m.meta_value = 'pending' )
-				AND {$condition}{$except}",
-				array_merge(array( $wpdb->posts, $wpdb->postmeta, $wpdb->postmeta ), $values, $ignore)
+				AND {$state[0]}
+				AND {$whose[0]}{$except}",
+				array_merge(array( $wpdb->posts ), $state[1], $whose[1], $ignore)
 			)
 		);
-		// phpcs:enable
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	}
 
 	/** The log names the limit and the count, never the customer or the address. */
-	private static function record(string $limit, int $allowed, int $count): void
+	private static function record(string $limit, int $allowed, int $count, int $lapsed = 0): void
 	{
 		$refusals = self::refusals_since(self::REFUSALS_DAYS);
 		$today    = gmdate('Y-m-d');
@@ -261,11 +354,12 @@ final class RequestLimit {
 		update_option(self::REFUSALS_OPTION, $refusals, false);
 
 		AdvancedLogger::error(
-			'A rental request was refused: too many are waiting for an answer, or it holds too many vehicles',
+			'A rental request was refused: too many are waiting for an answer or were not answered in time this week, or it holds too many vehicles',
 			array(
 				'limit'   => $limit,
 				'allowed' => $allowed,
 				'count'   => $count,
+				'lapsed'  => $lapsed,
 			),
 			AdvancedLogger::CATEGORY_BOOKING
 		);

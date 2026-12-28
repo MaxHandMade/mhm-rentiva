@@ -654,6 +654,8 @@ final class RequestExpiryTest extends WP_UnitTestCase
 		$this->let_lapse($a, $b);
 		RequestExpiry::sweep();
 		$this->take_dates_of($b);
+		$cancellation = array( 'cancelled_by' => 7, 'cancellation_reason' => 'Changed "plans"' );
+		update_post_meta($a, '_mhmrentiva_cancellation_data', wp_slash($cancellation));
 		$keys   = array( '_mhmrentiva_status', '_mhmrentiva_payment_status', '_mhmrentiva_auto_cancelled', '_mhmrentiva_auto_cancelled_reason', '_mhmrentiva_payment_deadline' );
 		$read   = fn (): array => array_map(fn (string $key): string => $this->meta($a, $key), array_combine($keys, $keys));
 		$before = $read();
@@ -663,5 +665,6 @@ final class RequestExpiryTest extends WP_UnitTestCase
 		$this->assertNotSame('', $claim->invoke(null, $order, array( $a, $b )), 'Fixture: refused.');
 
 		$this->assertSame($before, $read());
+		$this->assertSame($cancellation, get_post_meta($a, '_mhmrentiva_cancellation_data', true));
 	}
 }

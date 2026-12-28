@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Admin\Privacy;
 
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Privacy\PolicyText;
 use MHMRentiva\Admin\Privacy\PrivacyRegistry;
 use WP_UnitTestCase;
@@ -90,5 +91,20 @@ final class PrivacyRegistryTest extends WP_UnitTestCase
 		$html = implode('', array_column($content, 'policy_text'));
 		$this->assertStringContainsString('privacy-policy-tutorial', $html);
 		$this->assertStringContainsString('IP', $html);
+	}
+
+	/** Nothing is said about a request's address while no site can receive one. */
+	public function test_policy_text_names_how_long_the_address_of_a_request_is_kept(): void
+	{
+		$this->assertStringNotContainsString('paid at pickup', PolicyText::html());
+
+		PayAtPickup::release_for_tests(true);
+		try {
+			$html = PolicyText::html();
+		} finally {
+			PayAtPickup::release_for_tests(null);
+		}
+
+		$this->assertStringContainsString('or 7 days after the request ran out unanswered', $html);
 	}
 }

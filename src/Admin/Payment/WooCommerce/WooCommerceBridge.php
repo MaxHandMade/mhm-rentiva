@@ -3680,7 +3680,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 						self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_deadline', $revival['deadline'], $revival['wrote_deadline']);
 						self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_window_minutes', $revival['window'] ?? '', $revival['wrote_window'] ?? '');
 					}
-					RequestGate::store($booking_id, array_map(static fn(string $value): ?string => '' === $value ? null : $value, $revival['closed'] ?? array()));
+					// Read as stored: the data of a cancellation is a serialized array.
+					RequestGate::store($booking_id, array_map(static fn(string $value) => '' === $value ? null : maybe_unserialize($value), $revival['closed'] ?? array()));
 
 					return array( 'undone' );
 				}
