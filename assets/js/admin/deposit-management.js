@@ -22,6 +22,9 @@
             // Ödeme onaylama
             $(document).on('click', '#approve-payment', (e) => this.handleApprovePayment(e));
 
+            // Paid at pickup: take back the mark that the payment was received
+            $(document).on('click', '#withdraw-pickup-payment', (e) => this.handleWithdrawPickupPayment(e));
+
             // Rezervasyon iptal etme
             $(document).on('click', '#cancel-booking', (e) => this.handleCancelBooking(e));
 
@@ -173,6 +176,46 @@
                 success: (response) => {
                     this.hideLoading($button);
                     if (response.success) {
+                        this.showMessage('success', response.data.message, $button);
+                        this.refreshPage();
+                    } else {
+                        this.showMessage('error', response.data.message || mhmDepositManagement.strings.error, $button);
+                    }
+                },
+                error: () => {
+                    this.hideLoading($button);
+                    this.showMessage('error', mhmDepositManagement.strings.error, $button);
+                }
+            });
+        }
+
+        handleWithdrawPickupPayment(e) {
+            e.preventDefault();
+
+            const $button = $(e.currentTarget);
+
+            // The button carries the question: it names the amount.
+            if (!this.confirmAction($button.data('confirm'))) {
+                return;
+            }
+
+            this.showLoading($button);
+
+            $.ajax({
+                url: mhmDepositManagement.ajaxUrl,
+                type: 'POST',
+                data: {
+                    action: 'mhmrentiva_withdraw_pickup_payment',
+                    nonce: mhmDepositManagement.nonce,
+                    booking_id: $button.data('booking-id')
+                },
+                success: (response) => {
+                    this.hideLoading($button);
+                    if (response.success && response.data.level === 'warning') {
+                        // The order still has to be set right by hand: the
+                        // operator reads this before anything reloads.
+                        this.showMessage('warning', response.data.message, $button);
+                    } else if (response.success) {
                         this.showMessage('success', response.data.message, $button);
                         this.refreshPage();
                     } else {

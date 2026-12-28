@@ -6,9 +6,9 @@ namespace MHMRentiva\Tests\Admin\Payment\Pickup;
 
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\RequestExpiry;
 use MHMRentiva\Admin\Payment\Pickup\RequestLimit;
-use MHMRentiva\Tests\Support\PickupCheckouts;
-use MHMRentiva\Tests\Support\SharedUnpaidOrderFixtures;
+use MHMRentiva\Tests\Support\RequestFixtures;
 use WP_UnitTestCase;
 
 /**
@@ -19,10 +19,11 @@ use WP_UnitTestCase;
  */
 final class RequestLimitTest extends WP_UnitTestCase
 {
-	use PickupCheckouts;
-	use SharedUnpaidOrderFixtures;
+	use RequestFixtures;
 
 	private const WAIT = 'Please wait until your pending requests are answered before sending another one.';
+
+	private const LAPSED = 'Several of your recent requests were not confirmed in time. Please contact us to book.';
 
 	private const TOO_MANY = 'You can request up to 10 vehicles at once.';
 
@@ -286,6 +287,126 @@ final class RequestLimitTest extends WP_UnitTestCase
 		$this->assertSame(self::WAIT, $this->ask(array( $this->customer_email )));
 	}
 
+	// --------------------------------------------- not answered in time
+
+	public function test_requests_that_lapsed_this_week_count_with_the_waiting_ones(): void
+	{
+		$hash = RequestLimit::ip_hash($this->network() . '5');
+		$mine = array( '_mhmrentiva_customer_email' => $this->customer_email );
+		$this->waiting(3, $mine);
+		$this->lapsed(1, $mine);
+		$this->lapsed(3, $mine, 7 * DAY_IN_SECONDS + HOUR_IN_SECONDS);
+		$this->assertSame('', $this->ask(array( $this->customer_email )), 'Four; the three older than a week do not count.');
+
+		$this->lapsed(1, $mine, 7 * DAY_IN_SECONDS - HOUR_IN_SECONDS);
+		$this->assertSame(self::LAPSED, $this->ask(array( $this->customer_email )));
+
+		$this->waiting(6, array( PayAtPickup::IP_META => $hash ));
+		$this->lapsed(3, array( PayAtPickup::IP_META => $hash ));
+		$this->assertSame('', $this->ask(array( 'somebody-else@example.com' ), 0, $hash));
+		$this->lapsed(1, array( PayAtPickup::IP_META => $hash ));
+		$this->assertSame(self::LAPSED, $this->ask(array( 'somebody-else@example.com' ), 0, $hash));
+	}
+
+	/** The time of a lapse is stored in the site's own time. */
+	public function test_the_week_is_the_same_in_every_time_zone(): void
+	{
+		foreach (array( -11, 14 ) as $offset) {
+			$zone = static fn (): int => $offset;
+			add_filter('pre_option_gmt_offset', $zone);
+			$mail = $offset . '-' . $this->customer_email;
+			$this->lapsed(5, array( '_mhmrentiva_customer_email' => $mail ), 7 * DAY_IN_SECONDS + HOUR_IN_SECONDS);
+			$this->assertSame('', $this->ask(array( $mail )), "UTC{$offset}");
+			$this->lapsed(5, array( '_mhmrentiva_customer_email' => $mail ), 7 * DAY_IN_SECONDS - HOUR_IN_SECONDS);
+			$this->assertSame(self::LAPSED, $this->ask(array( $mail )), "UTC{$offset}");
+			remove_filter('pre_option_gmt_offset', $zone);
+		}
+	}
+
+	public function test_the_refusal_names_the_right_reason(): void
+	{
+		$this->waiting(5, array( '_mhmrentiva_customer_email' => $this->customer_email ));
+		$this->lapsed(2, array( '_mhmrentiva_customer_email' => $this->customer_email ));
+		$this->assertSame(self::WAIT, $this->ask(array( $this->customer_email )));
+
+		$other = 'second-' . $this->customer_email;
+		$this->waiting(1, array( '_mhmrentiva_customer_email' => $other ));
+		$this->lapsed(4, array( '_mhmrentiva_customer_email' => $other ));
+		$this->assertSame(self::LAPSED, $this->ask(array( $other )));
+
+		$log = $this->latest_log();
+		$this->assertStringContainsString('"limit": "contact"', $log);
+		$this->assertStringContainsString('"count": 5', $log);
+		$this->assertStringContainsString('"lapsed": 4', $log);
+		$this->assertStringNotContainsString($other, $log);
+	}
+
+	public function test_a_request_refused_or_cancelled_by_someone_does_not_count(): void
+	{
+		$mine = array( '_mhmrentiva_customer_email' => $this->customer_email );
+		$this->lapsed(4, $mine);
+		$this->waiting(3, $mine + array( '_mhmrentiva_status' => 'cancelled' ));
+		// Cancelled automatically for another reason, and one that is no request.
+		$this->lapsed(2, $mine + array( '_mhmrentiva_auto_cancelled_reason' => 'Payment deadline expired' ));
+		$this->lapsed(2, $mine + array( PayAtPickup::META => '' ));
+		wp_trash_post($this->lapsed(1, $mine)[0]);
+
+		$this->assertSame('', $this->ask(array( $this->customer_email )));
+	}
+
+	public function test_the_address_outlives_a_lapse_by_seven_days_only(): void
+	{
+		$hash = RequestLimit::ip_hash('8.8.8.8');
+		list( $id ) = $this->request();
+		$this->put($id, array( PayAtPickup::IP_META => $hash ));
+		$this->let_lapse($id);
+		$this->assertSame(1, RequestExpiry::sweep());
+		$this->assertSame('cancelled', $this->meta($id, '_mhmrentiva_status'));
+		$this->assertSame($hash, $this->meta($id, PayAtPickup::IP_META));
+
+		$stored = (int) $this->meta($id, '_mhmrentiva_auto_cancelled');
+		$this->put($id, array( '_mhmrentiva_auto_cancelled' => (string) ( $stored - 7 * DAY_IN_SECONDS + HOUR_IN_SECONDS ) ));
+		RequestExpiry::sweep();
+		$this->assertSame($hash, $this->meta($id, PayAtPickup::IP_META));
+
+		$waiting = $this->waiting(1, array( PayAtPickup::IP_META => $hash ))[0];
+		$this->put($id, array( '_mhmrentiva_auto_cancelled' => (string) ( $stored - 7 * DAY_IN_SECONDS - HOUR_IN_SECONDS ) ));
+		RequestExpiry::sweep();
+		$this->assertFalse(metadata_exists('post', $id, PayAtPickup::IP_META));
+		$this->assertSame($hash, $this->meta($waiting, PayAtPickup::IP_META), 'It still waits.');
+	}
+
+	public function test_the_address_goes_at_once_when_answered_or_trashed(): void
+	{
+		$hash = array( PayAtPickup::IP_META => RequestLimit::ip_hash('8.8.8.8') );
+		foreach (array( 'confirmed', 'cancelled' ) as $answer) {
+			list( $id ) = $this->request($this->rental_data($this->pickup_vehicle('For ' . $answer)));
+			$this->put($id, $hash);
+			$this->assertTrue(Status::update_status($id, $answer));
+			$this->assertFalse(metadata_exists('post', $id, PayAtPickup::IP_META), $answer);
+		}
+
+		$lapsed = $this->lapsed(1, $hash)[0];
+		wp_trash_post($lapsed);
+		$this->assertFalse(metadata_exists('post', $lapsed, PayAtPickup::IP_META));
+	}
+
+	public function test_a_reopened_request_counts_as_waiting_once(): void
+	{
+		$hash = RequestLimit::ip_hash('8.8.8.8');
+		list( $id ) = $this->request();
+		$this->put($id, array( PayAtPickup::IP_META => $hash, '_mhmrentiva_customer_email' => $this->customer_email ));
+		$this->let_lapse($id);
+		RequestExpiry::sweep();
+		$this->assertTrue(Status::update_status($id, Status::PENDING));
+		$this->assertSame($hash, $this->meta($id, PayAtPickup::IP_META));
+
+		$this->waiting(3, array( '_mhmrentiva_customer_email' => $this->customer_email ));
+		$this->assertSame('', $this->ask(array( $this->customer_email )), 'Four, not five.');
+		$this->waiting(1, array( '_mhmrentiva_customer_email' => $this->customer_email ));
+		$this->assertSame(self::WAIT, $this->ask(array( $this->customer_email )));
+	}
+
 	// ------------------------------------------------------ where it stops
 
 	public function test_the_classic_refusal_leaves_no_order(): void
@@ -348,11 +469,11 @@ final class RequestLimitTest extends WP_UnitTestCase
 		$autoload = $GLOBALS['wpdb']->get_var("SELECT autoload FROM {$GLOBALS['wpdb']->options} WHERE option_name = 'mhmrentiva_pickup_request_refusals'");
 		$this->assertContains($autoload, array( 'off', 'no' ));
 
-		$logs = get_posts(array( 'post_type' => 'mhmrentiva_app_log', 'post_status' => 'any', 'numberposts' => 1, 'orderby' => 'ID', 'order' => 'DESC' ));
-		$this->assertStringContainsString('A rental request was refused', $logs[0]->post_content);
-		$this->assertStringContainsString('"limit": "contact"', $logs[0]->post_content);
-		$this->assertStringNotContainsString($this->customer_email, $logs[0]->post_content);
-		$this->assertStringNotContainsString($hash, $logs[0]->post_content);
+		$log = $this->latest_log();
+		$this->assertStringContainsString('A rental request was refused', $log);
+		$this->assertStringContainsString('"limit": "contact"', $log);
+		$this->assertStringNotContainsString($this->customer_email, $log);
+		$this->assertStringNotContainsString($hash, $log);
 	}
 
 	public function test_nothing_is_asked_with_the_switch_as_shipped(): void
@@ -379,6 +500,13 @@ final class RequestLimitTest extends WP_UnitTestCase
 	private function ask(array $emails, int $user_id = 0, string $ip_hash = '', int $vehicles = 1, array $ignore = array()): string
 	{
 		return RequestLimit::refusal($emails, $user_id, $ip_hash, $vehicles, $ignore);
+	}
+
+	private function latest_log(): string
+	{
+		$logs = get_posts(array( 'post_type' => 'mhmrentiva_app_log', 'post_status' => 'any', 'numberposts' => 1, 'orderby' => 'ID', 'order' => 'DESC' ));
+
+		return (string) $logs[0]->post_content;
 	}
 
 	/** A public network no other test run used. */
@@ -411,5 +539,24 @@ final class RequestLimitTest extends WP_UnitTestCase
 		}
 
 		return $ids;
+	}
+
+	/**
+	 * Requests nobody answered in time, as RequestGate::lapse() leaves them.
+	 *
+	 * @param array<string, mixed> $meta
+	 * @return list<int>
+	 */
+	private function lapsed(int $count, array $meta, int $ago = HOUR_IN_SECONDS): array
+	{
+		return $this->waiting(
+			$count,
+			$meta + array(
+				'_mhmrentiva_status'                => 'cancelled',
+				'_mhmrentiva_payment_status'        => 'cancelled',
+				'_mhmrentiva_auto_cancelled'        => (string) ( current_time('timestamp') - $ago ),
+				'_mhmrentiva_auto_cancelled_reason' => 'The request was not answered in time',
+			)
+		);
 	}
 }

@@ -26,16 +26,19 @@ final class RequestOrderStatusTest extends WP_UnitTestCase
 
 	private const TRACE = '_mhmrentiva_order_catch_up';
 
+	private string $address = '';
+
 	public function setUp(): void
 	{
 		parent::setUp();
+		$this->address = (string) ( $_SERVER['REQUEST_URI'] ?? '' );
 		$this->set_up_requests();
 		RequestOrder::register();
 	}
 
 	public function tearDown(): void
 	{
-		unset($_SERVER['REQUEST_URI']);
+		$_SERVER['REQUEST_URI'] = $this->address;
 		$this->tear_down_requests();
 		parent::tearDown();
 	}

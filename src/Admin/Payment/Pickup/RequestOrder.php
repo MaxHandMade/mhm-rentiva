@@ -106,6 +106,27 @@ final class RequestOrder {
 		return $order->has_status(self::PAID);
 	}
 
+	/**
+	 * Does the order of this booking still read as paid, although a request on
+	 * it owes its money? match_paid_date() could not set it right then.
+	 */
+	public static function still_says_paid(int $booking_id): bool
+	{
+		wp_cache_delete($booking_id, 'post_meta');
+		$order_id = BookingQueryHelper::resolve_wc_order_id($booking_id);
+		if ($order_id <= 0) {
+			return false;
+		}
+		try {
+			$order = SharedUnpaidOrder::stored($order_id, array(), $booking_id);
+
+			return null !== $order && ( null !== $order->get_date_paid() || self::is_paid_status($order) ) && self::someone_owes($order);
+		} catch (\RuntimeException $e) {
+			// Not known; match_paid_date() met the same and logged it.
+			return false;
+		}
+	}
+
 	/** Is the plugin itself changing this order's status right now? */
 	public static function is_own_move(int $order_id): bool
 	{

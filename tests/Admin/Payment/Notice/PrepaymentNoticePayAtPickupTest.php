@@ -7,6 +7,7 @@ namespace MHMRentiva\Tests\Admin\Payment\Notice;
 use Automattic\WooCommerce\StoreApi\Exceptions\RouteException;
 use MHMRentiva\Admin\Payment\Notice\PrepaymentNotice;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\RequestCheckout;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\PickupFixtures;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
@@ -97,6 +98,31 @@ final class PrepaymentNoticePayAtPickupTest extends WP_UnitTestCase
 		PrepaymentNotice::store_api_update_order($order, new \WP_REST_Request('POST', '/wc/store/v1/checkout'));
 	}
 
+	/** The page was opened as a request; nobody saw a box to tick on it. */
+	public function test_one_notice_when_the_mode_was_turned_off_meanwhile(): void
+	{
+		$this->mode_on();
+		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->rental_data($this->vehicle_id), 200.0));
+		$this->mode_off();
+
+		$this->submit_unticked(PayAtPickup::GATEWAY_ID);
+		$errors = new \WP_Error();
+		RequestCheckout::refuse_at_checkout(array( 'payment_method' => PayAtPickup::GATEWAY_ID ), $errors);
+
+		$this->assertSame(0, wc_notice_count('error'));
+		$this->assertCount(1, $errors->get_error_messages());
+
+		// Any other method is a rental that is paid for now.
+		$this->submit_unticked('bacs');
+		$this->assertSame(1, wc_notice_count('error'));
+
+		// With the code switch off nothing else stops the order, so the box is asked for.
+		wc_clear_notices();
+		PayAtPickup::release_for_tests(false);
+		$this->submit_unticked(PayAtPickup::GATEWAY_ID);
+		$this->assertSame(1, wc_notice_count('error'));
+	}
+
 	private function html(): string
 	{
 		ob_start();
@@ -105,9 +131,12 @@ final class PrepaymentNoticePayAtPickupTest extends WP_UnitTestCase
 		return (string) ob_get_clean();
 	}
 
-	private function submit_unticked(): void
+	private function submit_unticked(string $method = 'bacs'): void
 	{
-		$_POST = array( 'woocommerce-process-checkout-nonce' => wp_create_nonce('woocommerce-process_checkout') );
+		$_POST = array(
+			'woocommerce-process-checkout-nonce' => wp_create_nonce('woocommerce-process_checkout'),
+			'payment_method'                     => $method,
+		);
 		PrepaymentNotice::validate_checkout();
 	}
 }

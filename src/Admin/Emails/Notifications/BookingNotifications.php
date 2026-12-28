@@ -36,6 +36,14 @@ final class BookingNotifications {
 	 */
 	private static array $admin_cancel_notice_owned = array();
 
+	/**
+	 * Bookings whose status changes without a word to the customer (see
+	 * without_customer_mail()).
+	 *
+	 * @var array<int, true>
+	 */
+	private static array $customer_not_told = array();
+
 	public static function register(): void {
 		add_action( 'mhmrentiva_booking_created', array( self::class, 'on_created' ) );
 		add_action( 'mhmrentiva_booking_status_changed', array( self::class, 'on_status_changed' ), 10, 3 );
@@ -160,9 +168,23 @@ final class BookingNotifications {
 	}
 
 	/**
+	 * Run $change with no status e-mail to the customer of $booking_id: a
+	 * correction of the business's own record, not news. Admin notices are not
+	 * affected.
+	 *
 	 * @template T
-	 * @param array<int, true> $owners     One of the two ownership maps.
-	 * @param int              $booking_id Booking being cancelled.
+	 * @param int          $booking_id Booking whose status changes.
+	 * @param callable():T $change     The status change.
+	 * @return T
+	 */
+	public static function without_customer_mail( int $booking_id, callable $change ) {
+		return self::owned( self::$customer_not_told, $booking_id, $change );
+	}
+
+	/**
+	 * @template T
+	 * @param array<int, true> $owners     One of the maps above.
+	 * @param int              $booking_id Booking whose status changes.
 	 * @param callable():T     $cancel     The status change.
 	 * @return T
 	 */
@@ -244,7 +266,7 @@ final class BookingNotifications {
 		$additional_context = self::status_change_context( $booking_id, $old_status, $new_status );
 
 		$send_customer = SettingsCore::get( 'mhmrentiva_booking_send_confirmation_emails', '1' ) === '1';
-		if ( $send_customer ) {
+		if ( $send_customer && ! isset( self::$customer_not_told[ $booking_id ] ) ) {
 			if ( $new_status === Status::CANCELLED ) {
 				// A cancellation gets its own template INSTEAD of "status
 				// updated" (product decision 2026-10-20): one e-mail, never

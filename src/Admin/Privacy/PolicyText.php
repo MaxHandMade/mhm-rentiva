@@ -45,6 +45,15 @@ final class PolicyText {
 			. '<h2>' . esc_html__( 'Bookings', 'mhm-rentiva' ) . '</h2>'
 			. $p( esc_html__( 'When you book a vehicle we store your name, e-mail address, phone number, the rental dates, the vehicle, any notes you add and your payment status. Payments are taken through our WooCommerce payment provider; we do not store card details.', 'mhm-rentiva' ) )
 			. $p( esc_html__( 'Bookings are kept for our accounts. When you ask us to erase your data, your name, contact details and notes are removed from completed, cancelled and refunded bookings; dates, vehicle and amounts stay. Bookings that are still pending, confirmed or in progress are kept until they end.', 'mhm-rentiva' ) )
+			. ( \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::released()
+				? $p(
+					sprintf(
+						/* translators: %d: number of days. */
+						esc_html__( 'With a rental request that is paid at pickup we also store a scrambled form of your IP address, to limit how many requests one visitor can send. It is deleted when the request is answered, or %d days after the request ran out unanswered.', 'mhm-rentiva' ),
+						\MHMRentiva\Admin\Payment\Pickup\RequestLimit::LAPSED_DAYS
+					)
+				)
+				: '' )
 			. ( \MHMRentiva\Admin\Booking\Legal\LegalLock::years() > 0
 				? $p( esc_html__( 'If a retention period is set, a booking that went ahead (one you were given a document of, or one that was paid and confirmed) is kept whole until that period ends. An erasure request made before then is closed with the booking marked as retained; ask again after the period to have it anonymised.', 'mhm-rentiva' ) )
 				: '' )

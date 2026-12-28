@@ -36,6 +36,9 @@ use MHMRentiva\Admin\Settings\Core\SettingsCore;
  */
 final class RequestExpiry {
 
+	/** Why such a booking was cancelled, as it is stored. RequestLimit counts by it. */
+	public const LAPSED_REASON = 'The request was not answered in time';
+
 	/** A payment that has not come yet. */
 	private const AWAITING_PAYMENT = array( 'pending', 'unpaid', 'pending_verification', '' );
 
@@ -125,7 +128,8 @@ final class RequestExpiry {
 		}
 		$order = SharedUnpaidOrder::stored($order_id, array(), $booking_id);
 
-		return null === $order || null === $order->get_date_paid();
+		// Staff can empty the date of a payment; a paid status still says the money is here.
+		return null === $order || ( null === $order->get_date_paid() && ! RequestOrder::is_paid_status($order) );
 	}
 
 	/**
@@ -156,6 +160,7 @@ final class RequestExpiry {
 				self::log_broken($booking_id, $e);
 			}
 		}
+		RequestLimit::forget_old_addresses();
 
 		return $count;
 	}
@@ -177,7 +182,7 @@ final class RequestExpiry {
 		foreach (self::due_together($booking_id, $order_id) as $id) {
 			$seen[ $id ] = true;
 			try {
-				if (RequestGate::lapse($id, 'The request was not answered in time')) {
+				if (RequestGate::lapse($id, self::LAPSED_REASON)) {
 					$closed[] = $id;
 				}
 			} catch (\Throwable $e) {

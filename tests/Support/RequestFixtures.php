@@ -11,6 +11,7 @@ use MHMRentiva\Admin\Booking\Meta\BookingEditPriceFloor;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickupGateway;
+use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 
 /**
  * Rental requests that were sent, on a site that has since turned the mode off:
@@ -164,6 +165,50 @@ trait RequestFixtures
 		}
 
 		return $seen;
+	}
+
+	/**
+	 * Marked bookings on one unpaid order, each paid at pickup.
+	 *
+	 * @param string ...$charged What each line charged; every booking says 100 before its coupon.
+	 * @return list<int>
+	 */
+	protected function paid(string ...$charged): array
+	{
+		$ids = array();
+		foreach ($charged as $amount) {
+			$ids[] = $this->hand_made('confirmed', '100');
+		}
+		$this->pickup_order(array_map(static fn (int $id, string $amount): array => array( $id, $amount ), $ids, $charged));
+		foreach ($ids as $id) {
+			$this->assertTrue(PickupPayment::mark_by_hand($id)['ok']);
+		}
+
+		return $ids;
+	}
+
+	protected function on_the_order(int $id, string $amount): \WC_Order_Refund
+	{
+		$order = $this->order_of($id);
+		$lines = array();
+		foreach ($order->get_items() as $item) {
+			if ($id === (int) $item->get_meta('_mhmrentiva_booking_id')) {
+				$lines[ $item->get_id() ] = array( 'qty' => 0, 'refund_total' => $amount, 'refund_tax' => array() );
+			}
+		}
+		$refund = wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => $amount, 'line_items' => $lines ));
+		$this->assertInstanceOf(\WC_Order_Refund::class, $refund, is_wp_error($refund) ? $refund->get_error_message() : '');
+
+		return $refund;
+	}
+
+	/** @return array<int, string> Notes of its order holding this text. */
+	protected function notes_about(int $id, string $text): array
+	{
+		return array_filter(
+			wp_list_pluck(wc_get_order_notes(array( 'order_id' => $this->order_of($id)->get_id() )), 'content'),
+			static fn (string $note): bool => str_contains($note, $text)
+		);
 	}
 
 	protected function as_administrator(): void

@@ -140,6 +140,10 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/Pickup/PayAtPickup::counts_as_revenue'                          => array( self::BOOKED, 1 ), // Same.
 		'Admin/Payment/Pickup/PayAtPickup::revenue_sql'                                => array( self::BOOKED, 1 ), // Same.
 		'Admin/Payment/Pickup/PickupPayment::(file scope)'                             => array( self::LIFECYCLE, 1 ), // PAYABLE: approved and not closed without a rental; the money is its own record.
+		'Admin/Payment/Pickup/PickupPayment::add_refund'                               => array( self::LIFECYCLE, 1 ), // The refund that had closed the rental was deleted: completed again.
+		'Admin/Payment/Pickup/PickupPayment::announce_reopened'                        => array( self::LIFECYCLE, 1 ), // Same, told to the listeners.
+		'Admin/Payment/Pickup/PickupPayment::close_refunded_rental'                    => array( self::LIFECYCLE, 1 ), // Refunded in full: a completed rental becomes refunded.
+		'Admin/Payment/Pickup/PickupPayment::drop_refund'                              => array( self::LIFECYCLE, 1 ), // Same.
 		'Admin/Payment/Pickup/PickupPayment::mark_by_hand'                             => array( self::LIFECYCLE, 1 ), // Same.
 		'Admin/Payment/Pickup/PickupPayment::record_from_order'                        => array( self::LIFECYCLE, 1 ), // Same.
 		'Admin/Payment/Pickup/RequestGate::covers'                                     => array( self::LIFECYCLE, 1 ), // A change to completed is decided there.

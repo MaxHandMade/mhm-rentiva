@@ -18966,3 +18966,51 @@ msgstr "Cette réservation a été rouverte. Sa commande nº %d est close et res
 #: src/Admin/Privacy/BookingExporter.php:127
 msgid "Amount collected"
 msgstr "Montant encaissé"
+
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:652
+msgid "The payment mark was taken back, but the order still reads as paid. Set the order to \"On hold\" by hand."
+msgstr "La marque de paiement a été retirée, mais la commande apparaît toujours comme payée. Passez la commande à l’état « En attente » à la main."
+
+#. translators: 1: amount with currency, 2: the booking number, 3: its payment status, e.g. Paid.
+#: src/Admin/Payment/Pickup/PickupPayment.php:625
+#, php-format
+msgid "The refund of %1$s was deleted from the order, so booking #%2$d no longer counts it. Payment of the booking now: %3$s."
+msgstr "Le remboursement de %1$s a été supprimé de la commande, la réservation n° %2$d n’en tient donc plus compte. Paiement de la réservation maintenant : %3$s."
+
+#. translators: %s: a booking status, e.g. Confirmed.
+#: src/Admin/Payment/Pickup/PickupPayment.php:634
+#, php-format
+msgid "The booking stays cancelled. To open it again, set its status to \"%s\"."
+msgstr "La réservation reste annulée. Pour la rouvrir, passez son état à « %s »."
+
+#: src/Admin/Payment/Pickup/PickupPayment.php:637
+msgid "The booking stays cancelled, and another refund is left on it. Create a new booking if the customer still rents the vehicle."
+msgstr "La réservation reste annulée et un autre remboursement y figure encore. Créez une nouvelle réservation si le client loue toujours le véhicule."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/Pickup/PickupPayment.php:660
+#, php-format
+msgid "A refund was deleted from the order, but booking #%d could not be updated and still counts it. Check the refunded amount and the status of the booking."
+msgstr "Un remboursement a été supprimé de la commande, mais la réservation n° %d n’a pas pu être mise à jour et en tient encore compte. Vérifiez le montant remboursé et l’état de la réservation."
+
+#. translators: 1: the booking number, 2: its status.
+#: src/Admin/Payment/Pickup/PickupPayment.php:712
+#, php-format
+msgid "Booking #%1$d was refunded in full, but its status could not be changed and is still \"%2$s\". Change it by hand."
+msgstr "La réservation n° %1$d a été intégralement remboursée, mais son état n’a pas pu être modifié et reste « %2$s ». Modifiez-le à la main."
+
+#. translators: 1: the status the booking has, 2: the status that was asked for.
+#: src/Admin/Payment/Pickup/RequestGate.php:195
+#, php-format
+msgid "A booking that is \"%1$s\" cannot be set to \"%2$s\"."
+msgstr "Une réservation à l’état « %1$s » ne peut pas passer à l’état « %2$s »."
+
+#: src/Admin/Payment/Pickup/RequestLimit.php:112
+msgid "Several of your recent requests were not confirmed in time. Please contact us to book."
+msgstr "Plusieurs de vos demandes récentes n’ont pas été confirmées à temps. Veuillez nous contacter pour réserver."
+
+#. translators: %d: number of days.
+#: src/Admin/Privacy/PolicyText.php:52
+#, php-format
+msgid "With a rental request that is paid at pickup we also store a scrambled form of your IP address, to limit how many requests one visitor can send. It is deleted when the request is answered, or %d days after the request ran out unanswered."
+msgstr "Avec une demande de location payée à la prise en charge, nous enregistrons aussi votre adresse IP sous une forme brouillée, afin de limiter le nombre de demandes qu’un visiteur peut envoyer. Elle est supprimée lorsque la demande reçoit une réponse, ou %d jours après l’expiration de la demande sans réponse."

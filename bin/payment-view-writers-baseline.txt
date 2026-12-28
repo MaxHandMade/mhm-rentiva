@@ -13,6 +13,7 @@ writer WooCommerceBridge::settle_remaining_under_lock
 create ManualBookingMetaBox::ajax_create_booking
 create PickupPayment::add_refund
 create PickupPayment::collect
+create PickupPayment::drop_refund
 create PickupPayment::withdraw
 create RequestGate::lapse
 create WooCommerceBridge::create_booking_from_data

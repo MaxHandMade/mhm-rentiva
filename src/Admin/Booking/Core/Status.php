@@ -7,6 +7,7 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 
 final class Status {
@@ -96,6 +97,10 @@ final class Status {
 
 		// Transition check
 		if (! self::can_transition($old_status, $new_status)) {
+			if (PayAtPickup::is_marked($booking_id)) {
+				RequestGate::refuse_by_table($booking_id, $old_status, $new_status);
+			}
+
 			return false;
 		}
 

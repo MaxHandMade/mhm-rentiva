@@ -860,6 +860,9 @@ final class PrefixMigrationMap {
         // CancelledOrderRefundReview::HOOK: the hourly check that puts a
         // cancelled order's paid money up for refund review.
         'mhmrentiva_refund_reconcile',
+        // PickupPayment::RETRY_HOOK: the single event that takes a refund deleted
+        // on the order off a booking that could not be written at that moment.
+        'mhmrentiva_pickup_refund_retry',
     ];
 
     /**
