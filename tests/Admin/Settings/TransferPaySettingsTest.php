@@ -110,6 +110,34 @@ final class TransferPaySettingsTest extends WP_UnitTestCase
 		$this->assertSame('percentage', $this->three()[1]);
 	}
 
+	/** The row of a site that was at this type for good, then a row with everything in it. */
+	public function test_an_imported_base_counts_whatever_the_site_had(): void
+	{
+		foreach (array( 'full_payment', 'percentage' ) as $had) {
+			foreach (array( 'full_payment', 'percentage' ) as $brought) {
+				$this->stored('full_payment' === $had ? 'percentage' : 'full_payment', $brought);
+				$this->save(array( self::TYPE => $had ));
+				update_option('mhmrentiva_settings', array( self::TYPE => PayAtPickup::VALUE, self::BASE => $brought ) + (array) get_option('mhmrentiva_settings'));
+				$this->assertSame($brought, $this->three()[1], $had . ' < ' . $brought);
+			}
+		}
+
+		$this->stored('percentage');
+		update_option('mhmrentiva_settings', array( self::TYPE => PayAtPickup::VALUE, self::BASE => 'full_payment' ) + (array) get_option('mhmrentiva_settings'));
+		$this->assertSame('full_payment', $this->three()[1], 'A site that never stored one.');
+	}
+
+	public function test_code_that_changes_only_the_type_leaves_the_type_it_had(): void
+	{
+		foreach (array( null, 'full_payment', 'percentage' ) as $stale) {
+			foreach (array( 'full_payment', 'percentage' ) as $had) {
+				$this->stored($had, $stale);
+				SettingsCore::set(self::TYPE, PayAtPickup::VALUE);
+				$this->assertSame(array( PayAtPickup::VALUE, $had ), array_slice($this->three(), 0, 2), $had . ' / ' . var_export($stale, true));
+			}
+		}
+	}
+
 	public function test_without_the_add_on_its_tab_saves_nothing_and_the_value_stays(): void
 	{
 		$this->stored(PayAtPickup::VALUE, 'percentage');

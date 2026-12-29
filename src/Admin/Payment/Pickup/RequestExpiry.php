@@ -108,27 +108,31 @@ final class RequestExpiry {
 	 * at the old start nor outlasts the new one. A request whose time is over
 	 * stays so: its vehicle may be somebody else's by now.
 	 *
-	 * @return bool Whether the deadline was written.
+	 * @return bool False when the deadline should have moved and did not: the
+	 *              request would still end at its old start. True when there was
+	 *              nothing to move as well.
 	 */
 	public static function reschedule(int $booking_id): bool
 	{
-		if (! PayAtPickup::is_marked($booking_id) || Locker::isTransactionOpen()) {
-			return false;
+		if (! PayAtPickup::is_marked($booking_id)) {
+			return true;
 		}
 
 		try {
-			return (bool) BookingMutex::run(
+			if (Locker::isTransactionOpen()) {
+				throw new \RuntimeException('Another transaction is open.');
+			}
+			BookingMutex::run(
 				$booking_id,
-				static function () use ($booking_id): bool {
-					$written = Locker::withBookingLock($booking_id, static fn(): bool => self::reschedule_locked($booking_id));
-					if (null === $written) {
+				static function () use ($booking_id): void {
+					if (null === Locker::withBookingLock($booking_id, static fn(): bool => self::reschedule_locked($booking_id))) {
 						throw new \RuntimeException('The booking could not be locked.');
 					}
-
-					return true === $written;
 				},
 				BookingMutex::waitSeconds($booking_id)
 			);
+
+			return true;
 		} catch (\RuntimeException $e) {
 			AdvancedLogger::error_linked(
 				'The start of a request was moved, but the time to answer it could not be worked out again.',
@@ -143,7 +147,10 @@ final class RequestExpiry {
 		}
 	}
 
-	/** @throws \RuntimeException When it could not be read or stored. */
+	/**
+	 * @return bool Whether there was a deadline to move.
+	 * @throws \RuntimeException When it could not be read or stored.
+	 */
 	private static function reschedule_locked(int $booking_id): bool
 	{
 		$stored = BookingMetaReader::one($booking_id, '_mhmrentiva_payment_deadline', true);

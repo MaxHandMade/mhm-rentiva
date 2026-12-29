@@ -827,6 +827,10 @@ final class SettingsSanitizer {
 	 * A deposit type and the type the site had before "pay at pickup": see
 	 * pay_at_pickup_values().
 	 *
+	 * Outside the mode the earlier type is the type itself. Code that reads the
+	 * settings, changes the type and writes them back sends the stored one
+	 * along; only another one than that was brought by the write.
+	 *
 	 * @param array<string, mixed> $input   Input data.
 	 * @param array<string, mixed> $current Stored settings.
 	 * @return array<string, string>
@@ -836,14 +840,15 @@ final class SettingsSanitizer {
 		$scalar   = static fn ( array $from, string $key ): string => is_scalar( $from[ $key ] ?? null ) ? (string) $from[ $key ] : '';
 		$type     = self::validate_enum( $scalar( $input, $type_key ), array( ...$normal, PayAtPickup::VALUE ), $fallback );
 		$old_type = $scalar( $current, $type_key );
-		$old_base = self::validate_enum( $scalar( $current, $base_key ), $normal, $fallback );
+		$old_base = $scalar( $current, $base_key );
 		$sent     = $scalar( $input, $base_key );
 
-		$base = $old_base;
-		if ( ! $form && $sent !== $old_base && in_array( $sent, $normal, true ) ) {
+		if ( PayAtPickup::VALUE !== $type ) {
+			$base = $type;
+		} elseif ( ! $form && $sent !== $old_base && in_array( $sent, $normal, true ) ) {
 			$base = $sent;
-		} elseif ( PayAtPickup::VALUE === $type && PayAtPickup::VALUE !== $old_type ) {
-			$base = self::validate_enum( $old_type, $normal, $fallback );
+		} else {
+			$base = self::validate_enum( PayAtPickup::VALUE === $old_type ? $old_base : $old_type, $normal, $fallback );
 		}
 
 		return array(

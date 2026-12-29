@@ -126,6 +126,18 @@ final class PayAtPickupSettingsTest extends WP_UnitTestCase
 		$this->assertSame(array( PayAtPickup::VALUE, 'full_payment', 40, 720 ), $this->four());
 	}
 
+	public function test_an_imported_base_counts_whatever_the_site_had(): void
+	{
+		foreach (array( 'full_payment', 'percentage' ) as $had) {
+			foreach (array( 'full_payment', 'percentage' ) as $brought) {
+				$this->stored('full_payment' === $had ? 'percentage' : 'full_payment', $brought);
+				$this->save_tab(array( self::TYPE => $had ));
+				update_option('mhmrentiva_settings', array( self::TYPE => PayAtPickup::VALUE, self::BASE => $brought ) + (array) get_option('mhmrentiva_settings'));
+				$this->assertSame($brought, $this->four()[1], $had . ' < ' . $brought);
+			}
+		}
+	}
+
 	public function test_a_base_that_is_no_deposit_type_is_not_taken(): void
 	{
 		$this->stored(PayAtPickup::VALUE, 'full_payment');

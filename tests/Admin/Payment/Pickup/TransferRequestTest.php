@@ -197,7 +197,9 @@ final class TransferRequestTest extends WP_UnitTestCase
 		$until = $this->meta($lapsed, '_mhmrentiva_payment_deadline');
 
 		foreach (array( $approved, $lapsed, $this->hand_made(), $this->transfer($this->rental_data($this->pickup_vehicle('Clio')))[0], 0 ) as $id) {
-			$this->assertFalse(RequestExpiry::reschedule($id), (string) $id);
+			$had = $id > 0 ? $this->meta($id, '_mhmrentiva_payment_deadline') : '';
+			$this->assertTrue(RequestExpiry::reschedule($id), 'Nothing to move is no failure: ' . $id);
+			$this->assertSame($had, $id > 0 ? $this->meta($id, '_mhmrentiva_payment_deadline') : '', (string) $id);
 		}
 		$this->assertSame($until, $this->meta($lapsed, '_mhmrentiva_payment_deadline'));
 	}
