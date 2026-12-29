@@ -19559,3 +19559,45 @@ msgid "Total price (%s day)"
 msgid_plural "Total price (%s days)"
 msgstr[0] "Prezzo totale (%s giorno)"
 msgstr[1] "Prezzo totale (%s giorni)"
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:938
+msgid "Your cart has changed since you opened this page. Reload the page and try again."
+msgstr "Il carrello è cambiato da quando hai aperto questa pagina. Ricarica la pagina e riprova."
+
+#: src/Admin/Frontend/Shortcodes/Rvs/RvsSteps.php:34
+msgid "Booking and payment"
+msgstr "Prenotazione e pagamento"
+
+#: src/Admin/Settings/Groups/PaymentSettings.php:111
+msgid "One-page booking"
+msgstr "Prenotazione su una sola pagina"
+
+#: src/Admin/Settings/Groups/PaymentSettings.php:112
+msgid "Customers choose the dates and extras, enter their details and pay on the checkout page, without a separate booking step. The cart then holds one rental at a time. Rentals paid at pickup, transfers and carts with other products keep the two steps."
+msgstr "I clienti scelgono le date e gli extra, inseriscono i propri dati e pagano nella pagina di pagamento, senza un passaggio di prenotazione separato. Il carrello contiene quindi un solo noleggio alla volta. I noleggi pagati al ritiro, i transfer e i carrelli con altri prodotti mantengono i due passaggi."
+
+#: src/Admin/Payment/WooCommerce/OnePageCheckout.php:103
+msgid "Go to payment"
+msgstr "Vai al pagamento"
+
+#: src/Admin/Payment/WooCommerce/OnePageCheckout.php:149
+msgid "Billing address"
+msgstr "Indirizzo di fatturazione"
+
+#. translators: %s: the amount still to be paid.
+#: src/Admin/Payment/WooCommerce/OnePageCheckout.php:292
+#, php-format
+msgid "The remaining %s is paid when you pick up the vehicle."
+msgstr "Il saldo di %s si paga al ritiro del veicolo."
+
+#: src/Admin/Payment/WooCommerce/OnePageCheckout.php:399
+msgid "You already have an unpaid booking for this rental. Keep its dates and extras as they are and complete the payment."
+msgstr "Hai già una prenotazione non pagata per questo noleggio. Lascia invariati le date e gli extra e completa il pagamento."
+
+#: src/Admin/Payment/WooCommerce/OnePageCheckout.php:522
+msgid "Your dates or extras have changed. Check the new total and complete your booking again."
+msgstr "Le date o gli extra sono cambiati. Controlla il nuovo totale e completa di nuovo la prenotazione."
+
+#: templates/partials/booking/one-page-fields.php:42
+msgid "Dates and time"
+msgstr "Date e ora"

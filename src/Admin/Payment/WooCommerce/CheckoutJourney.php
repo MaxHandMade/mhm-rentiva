@@ -331,6 +331,14 @@ final class CheckoutJourney {
 			return;
 		}
 
+		// One page: the rental is chosen, described and paid below, so the
+		// summary sits beside the form (OnePageCheckout).
+		if (null !== OnePageBooking::checkout_line()) {
+			self::render_journey(1, array(), __('Complete your booking', 'mhm-rentiva'), false, true);
+
+			return;
+		}
+
 		self::render_journey(2, array( self::cart_summary_vars($data) ));
 	}
 
@@ -395,12 +403,14 @@ final class CheckoutJourney {
 			$summaries[] = $vars;
 		}
 
-		$ended = self::ended_without_booking($order);
+		$ended    = self::ended_without_booking($order);
+		$one_page = OnePageBooking::enabled() && array() === $requests;
 		self::render_journey(
-			$ended ? 2 : 3,
+			( $ended ? 2 : 3 ) - ( $one_page ? 1 : 0 ),
 			$summaries,
 			$ended ? '' : ( $several ? __('Your bookings are received', 'mhm-rentiva') : __('Your booking is received', 'mhm-rentiva') ),
-			array() !== $requests
+			array() !== $requests,
+			$one_page
 		);
 	}
 
@@ -449,7 +459,7 @@ final class CheckoutJourney {
 		}
 
 		$data = WooCommerceBridge::rental_cart_data();
-		if (null === $data) {
+		if (null === $data || null !== OnePageBooking::checkout_line()) {
 			return $fragments;
 		}
 
@@ -578,8 +588,9 @@ final class CheckoutJourney {
 	 * @param list<array<string, mixed>> $summaries summary_vars(), one per rental.
 	 * @param string                     $headline  Heading above the steps; '' for none.
 	 * @param bool                       $request   The steps of a rental request.
+	 * @param bool                       $one_page  The two steps of one-page booking.
 	 */
-	private static function render_journey(int $step, array $summaries, string $headline = '', bool $request = false): void
+	private static function render_journey(int $step, array $summaries, string $headline = '', bool $request = false, bool $one_page = false): void
 	{
 		echo '<div class="rvs-shell rvs-journey' . ( $request ? ' rvs-journey--request' : '' ) . '">';
 		// The thank-you page's one "booking received" heading. The page title
@@ -591,7 +602,7 @@ final class CheckoutJourney {
 		Templates::render(
 			'partials/rvs/steps',
 			array(
-				'items' => RvsSteps::items($step, $request),
+				'items' => RvsSteps::items($step, $request, $one_page),
 			)
 		);
 		foreach ($summaries as $summary_vars) {

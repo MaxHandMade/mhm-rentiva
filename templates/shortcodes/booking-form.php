@@ -20,7 +20,6 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
-use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Frontend\RenderContext;
 
@@ -55,11 +54,14 @@ $redirect_url          = (string) ( $atts['redirect_url'] ?? '' );
 $prefill_pickup_time   = (string) ( $prefill_pickup_time ?? '' );
 $dates_refusal         = (string) ( $dates_refusal ?? '' );
 $user_data             = (array) ( $user_data ?? array() );
-$money_html            = PriceDisplay::allowed_html();
 
 $make_booking_text = (string) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_text_make_booking', '');
 $make_booking_text = '' !== $make_booking_text ? $make_booking_text : __('Make Booking', 'mhm-rentiva');
-$is_preview        = RenderContext::current()->is_preview();
+$one_page          = ! empty($one_page);
+if ($one_page) {
+	$make_booking_text = __('Continue', 'mhm-rentiva');
+}
+$is_preview = RenderContext::current()->is_preview();
 ?>
 <div class="rvs-booking<?php echo '' !== $class ? ' ' . esc_attr($class) : ''; ?>" data-rvs-booking-form data-rvs-deposit="<?php echo $enable_deposit ? '1' : '0'; ?>" data-testid="booking-form-wrapper" data-redirect-url="<?php echo esc_url($redirect_url); ?>"<?php echo $default_days > 0 ? ' data-default-days="' . esc_attr( (string) $default_days) . '"' : ''; ?><?php echo ! empty($selected_vehicle['id']) ? ' data-vehicle-id="' . esc_attr( (string) $selected_vehicle['id']) . '"' : ''; ?>>
 	<div class="rvs-booking__head">
@@ -100,45 +102,16 @@ $is_preview        = RenderContext::current()->is_preview();
 
 				<section class="rvs-booking__section" aria-labelledby="<?php echo esc_attr($uid . '-dates-h'); ?>">
 					<<?php echo tag_escape($section_tag); ?> class="rvs-booking__section-title" id="<?php echo esc_attr($uid . '-dates-h'); ?>"><?php esc_html_e('Date & Time Selection', 'mhm-rentiva'); ?></<?php echo tag_escape($section_tag); ?>>
-					<div class="rvs-booking__window">
-						<div class="rvs-field">
-							<label for="<?php echo esc_attr($uid . '-pickup-date'); ?>"><?php esc_html_e('Pickup Date', 'mhm-rentiva'); ?></label>
-							<input type="text" id="<?php echo esc_attr($uid . '-pickup-date'); ?>" name="pickup_date" class="rvs-input rvs-booking__date" data-rvs-pickup-date data-testid="booking-pickup-date" placeholder="<?php esc_attr_e('Select date', 'mhm-rentiva'); ?>" value="<?php echo esc_attr( (string) ( $atts['start_date'] ?? '' )); ?>" autocomplete="off" readonly required>
-						</div>
-						<?php if ($show_time_select) : ?>
-							<div class="rvs-field">
-								<label for="<?php echo esc_attr($uid . '-pickup-time'); ?>"><?php esc_html_e('Pickup Time', 'mhm-rentiva'); ?></label>
-								<select id="<?php echo esc_attr($uid . '-pickup-time'); ?>" name="pickup_time" class="rvs-input" data-rvs-pickup-time required>
-									<option value=""><?php esc_html_e('Time', 'mhm-rentiva'); ?></option>
-									<?php foreach ($time_options as $option) : ?>
-										<option value="<?php echo esc_attr( (string) $option['value']); ?>"<?php selected( (string) $option['value'], $prefill_pickup_time); ?>><?php echo esc_html( (string) $option['label']); ?></option>
-									<?php endforeach; ?>
-								</select>
-							</div>
-						<?php else : ?>
-							<input type="hidden" name="pickup_time" value="12:00" data-rvs-pickup-time>
-						<?php endif; ?>
-						<div class="rvs-field">
-							<label for="<?php echo esc_attr($uid . '-dropoff-date'); ?>"><?php esc_html_e('Return Date', 'mhm-rentiva'); ?></label>
-							<input type="text" id="<?php echo esc_attr($uid . '-dropoff-date'); ?>" name="dropoff_date" class="rvs-input rvs-booking__date" data-rvs-dropoff-date placeholder="<?php esc_attr_e('Select date', 'mhm-rentiva'); ?>" value="<?php echo esc_attr( (string) ( $atts['end_date'] ?? '' )); ?>" autocomplete="off" readonly required>
-						</div>
-						<?php if ($show_time_select) : ?>
-							<div class="rvs-field">
-								<label for="<?php echo esc_attr($uid . '-dropoff-time'); ?>"><?php esc_html_e('Return Time', 'mhm-rentiva'); ?></label>
-								<?php // Shows the return time the server applies (= pickup time); the hidden copy is what is posted. ?>
-								<select id="<?php echo esc_attr($uid . '-dropoff-time'); ?>" class="rvs-input rvs-booking__time--locked" data-rvs-dropoff-time-display aria-describedby="<?php echo esc_attr($uid . '-time-hint'); ?>" disabled>
-									<option value=""><?php esc_html_e('Time', 'mhm-rentiva'); ?></option>
-									<?php foreach ($time_options as $option) : ?>
-										<option value="<?php echo esc_attr( (string) $option['value']); ?>"<?php selected( (string) $option['value'], $prefill_pickup_time); ?>><?php echo esc_html( (string) $option['label']); ?></option>
-									<?php endforeach; ?>
-								</select>
-								<input type="hidden" name="dropoff_time" value="<?php echo esc_attr($prefill_pickup_time); ?>" data-rvs-dropoff-time>
-							</div>
-						<?php else : ?>
-							<input type="hidden" name="dropoff_time" value="12:00" data-rvs-dropoff-time>
-						<?php endif; ?>
-					</div>
-					<p class="rvs-help" id="<?php echo esc_attr($uid . '-time-hint'); ?>"><?php esc_html_e('Return time is automatically set to match pickup time.', 'mhm-rentiva'); ?></p>
+					<?php
+					Templates::render('partials/booking/window', array(
+						'uid'              => $uid,
+						'pickup_date'      => (string) ( $atts['start_date'] ?? '' ),
+						'return_date'      => (string) ( $atts['end_date'] ?? '' ),
+						'pickup_time'      => $prefill_pickup_time,
+						'time_options'     => $time_options,
+						'show_time_select' => $show_time_select,
+					));
+					?>
 					<?php // Why the dates of the link were not taken over; the script clears it with the first date picked. ?>
 					<?php if ('' !== $dates_refusal) : ?>
 						<div class="rvs-booking__availability" data-rvs-availability role="status" aria-live="polite" data-state="error"><p class="rvs-booking__status-text"><?php echo esc_html($dates_refusal); ?></p></div>
@@ -147,71 +120,36 @@ $is_preview        = RenderContext::current()->is_preview();
 					<?php endif; ?>
 				</section>
 
+				<?php // One-page booking: the extras and the agreement are on the checkout; what every rental carries is priced here already. ?>
+				<?php if ($one_page) : ?>
+					<input type="hidden" name="one_page" value="1">
+					<?php foreach ( (array) ( $required_addons ?? array() ) as $required_addon) : ?>
+						<input type="hidden" name="addons[]" value="<?php echo esc_attr( (string) $required_addon); ?>">
+					<?php endforeach; ?>
+				<?php endif; ?>
+
 				<?php if (array() !== $addon_options) : ?>
 					<section class="rvs-booking__section" aria-labelledby="<?php echo esc_attr($uid . '-addons-h'); ?>">
 						<<?php echo tag_escape($section_tag); ?> class="rvs-booking__section-title" id="<?php echo esc_attr($uid . '-addons-h'); ?>"><?php esc_html_e('Additional Services', 'mhm-rentiva'); ?></<?php echo tag_escape($section_tag); ?>>
-						<div class="rvs-booking__options">
-							<?php foreach ($addon_options as $option) : ?>
-								<?php
-								$option_id   = (int) $option['id'];
-								$option_key  = $uid . '-addon-' . $option_id;
-								$option_desc = (string) $option['desc'];
-								?>
-								<?php if ('qty' === $option['kind'] || 'locked_qty' === $option['kind']) : ?>
-									<div class="rvs-option rvs-option--qty<?php echo 'locked_qty' === $option['kind'] ? ' rvs-option--locked' : ''; ?>" data-rvs-addon="<?php echo esc_attr( (string) $option_id); ?>">
-										<span class="rvs-option__body" id="<?php echo esc_attr($option_key); ?>">
-											<span class="rvs-option__title"><?php echo esc_html( (string) $option['title']); ?></span>
-											<?php if ('' !== $option_desc) : ?>
-												<span class="rvs-option__desc"><?php echo esc_html($option_desc); ?></span>
-											<?php endif; ?>
-										</span>
-										<span class="rvs-option__price"><?php echo wp_kses( (string) $option['price_html'], $money_html); ?></span>
-										<div class="rvs-stepper" role="group" aria-labelledby="<?php echo esc_attr($option_key); ?>" data-rvs-stepper="<?php echo esc_attr( (string) $option_id); ?>" data-min="<?php echo esc_attr( (string) $option['min']); ?>" data-max="<?php echo esc_attr( (string) $option['max']); ?>">
-											<button type="button" data-rvs-step="-1" aria-label="<?php esc_attr_e('Decrease', 'mhm-rentiva'); ?>" disabled>&minus;</button>
-											<output aria-live="polite"><?php echo esc_html( (string) $option['min']); ?></output>
-											<button type="button" data-rvs-step="1" aria-label="<?php esc_attr_e('Increase', 'mhm-rentiva'); ?>">+</button>
-											<input type="hidden" name="addons[]" value="<?php echo esc_attr( (string) $option_id); ?>"<?php echo 0 === (int) $option['min'] ? ' disabled' : ''; ?>>
-											<input type="hidden" name="addon_qty[<?php echo esc_attr( (string) $option_id); ?>]" value="<?php echo esc_attr( (string) $option['min']); ?>"<?php echo 0 === (int) $option['min'] ? ' disabled' : ''; ?>>
-										</div>
-									</div>
-								<?php else : ?>
-									<?php $option_locked = 'locked' === $option['kind']; ?>
-									<label class="rvs-option<?php echo $option_locked ? ' rvs-option--locked' : ''; ?>" data-rvs-addon="<?php echo esc_attr( (string) $option_id); ?>">
-										<?php if ($option_locked) : ?>
-											<?php // A disabled box is not submitted: the hidden field below carries the id. ?>
-											<input type="checkbox" value="<?php echo esc_attr( (string) $option_id); ?>" checked disabled>
-										<?php else : ?>
-											<input type="checkbox" name="addons[]" value="<?php echo esc_attr( (string) $option_id); ?>">
-										<?php endif; ?>
-										<span class="rvs-option__body">
-											<span class="rvs-option__title"><?php echo esc_html( (string) $option['title']); ?></span>
-											<?php if ('' !== $option_desc) : ?>
-												<span class="rvs-option__desc"><?php echo esc_html($option_desc); ?></span>
-											<?php endif; ?>
-										</span>
-										<span class="rvs-option__price"><?php echo wp_kses( (string) $option['price_html'], $money_html); ?></span>
-										<?php if ($option_locked) : ?>
-											<input type="hidden" name="addons[]" value="<?php echo esc_attr( (string) $option_id); ?>">
-										<?php endif; ?>
-									</label>
-								<?php endif; ?>
-							<?php endforeach; ?>
-						</div>
+						<?php
+						Templates::render('partials/booking/addon-options', array(
+							'uid'     => $uid,
+							'options' => $addon_options,
+						));
+						?>
 					</section>
 				<?php endif; ?>
 
 				<?php if (! empty($agreement['enabled'])) : ?>
 					<section class="rvs-booking__section rvs-agreement" data-rvs-agreement aria-labelledby="<?php echo esc_attr($uid . '-agreement-h'); ?>">
 						<<?php echo tag_escape($section_tag); ?> class="rvs-booking__section-title" id="<?php echo esc_attr($uid . '-agreement-h'); ?>"><?php esc_html_e('Rental agreement', 'mhm-rentiva'); ?></<?php echo tag_escape($section_tag); ?>>
-						<div class="rvs-agreement__text" tabindex="0" role="region" aria-labelledby="<?php echo esc_attr($uid . '-agreement-h'); ?>">
-							<?php echo wp_kses( (string) $agreement['html'], \MHMRentiva\Helpers\AgreementText::TAGS); ?>
-						</div>
-						<label class="rvs-agreement__consent">
-							<input type="checkbox" name="terms_accepted" value="1" data-rvs-agreement-consent aria-describedby="<?php echo esc_attr($uid . '-agreement-e'); ?>">
-							<input type="hidden" name="terms_version" value="<?php echo esc_attr( (string) $agreement['version']); ?>" data-rvs-agreement-version>
-							<span><?php esc_html_e('I have read and accept the rental agreement.', 'mhm-rentiva'); ?></span>
-						</label>
-						<p class="rvs-agreement__error" id="<?php echo esc_attr($uid . '-agreement-e'); ?>" data-rvs-agreement-error hidden><?php esc_html_e('To complete your booking, accept the rental agreement.', 'mhm-rentiva'); ?></p>
+						<?php
+						Templates::render('partials/booking/agreement', array(
+							'uid'     => $uid,
+							'html'    => (string) $agreement['html'],
+							'version' => (string) $agreement['version'],
+						));
+						?>
 					</section>
 				<?php endif; ?>
 

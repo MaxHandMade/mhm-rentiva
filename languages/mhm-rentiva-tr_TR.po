@@ -23574,3 +23574,45 @@ msgid "Total price (%s day)"
 msgid_plural "Total price (%s days)"
 msgstr[0] "Toplam fiyat (%s gün)"
 msgstr[1] "Toplam fiyat (%s gün)"
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:938
+msgid "Your cart has changed since you opened this page. Reload the page and try again."
+msgstr "Bu sayfayı açtığınızdan beri sepetiniz değişti. Sayfayı yenileyip tekrar deneyin."
+
+#: src/Admin/Frontend/Shortcodes/Rvs/RvsSteps.php:34
+msgid "Booking and payment"
+msgstr "Rezervasyon ve ödeme"
+
+#: src/Admin/Settings/Groups/PaymentSettings.php:111
+msgid "One-page booking"
+msgstr "Tek sayfada rezervasyon"
+
+#: src/Admin/Settings/Groups/PaymentSettings.php:112
+msgid "Customers choose the dates and extras, enter their details and pay on the checkout page, without a separate booking step. The cart then holds one rental at a time. Rentals paid at pickup, transfers and carts with other products keep the two steps."
+msgstr "Müşteri tarihi ve ek hizmetleri seçer, bilgilerini girer ve öder; hepsi ödeme sayfasında, ayrı bir rezervasyon adımı olmadan. Sepette o zaman aynı anda tek kiralama durur. Teslimde ödenen kiralamalar, transferler ve başka ürün içeren sepetler iki adımda kalır."
+
+#: src/Admin/Payment/WooCommerce/OnePageCheckout.php:103
+msgid "Go to payment"
+msgstr "Ödemeye git"
+
+#: src/Admin/Payment/WooCommerce/OnePageCheckout.php:149
+msgid "Billing address"
+msgstr "Fatura adresi"
+
+#. translators: %s: the amount still to be paid.
+#: src/Admin/Payment/WooCommerce/OnePageCheckout.php:292
+#, php-format
+msgid "The remaining %s is paid when you pick up the vehicle."
+msgstr "Kalan %s araç tesliminde ödenir."
+
+#: src/Admin/Payment/WooCommerce/OnePageCheckout.php:399
+msgid "You already have an unpaid booking for this rental. Keep its dates and extras as they are and complete the payment."
+msgstr "Bu kiralama için ödenmemiş bir rezervasyonunuz zaten var. Tarihleri ve ek hizmetleri değiştirmeden ödemeyi tamamlayın."
+
+#: src/Admin/Payment/WooCommerce/OnePageCheckout.php:522
+msgid "Your dates or extras have changed. Check the new total and complete your booking again."
+msgstr "Tarihiniz ya da ek hizmetleriniz değişti. Yeni toplamı kontrol edip rezervasyonu yeniden tamamlayın."
+
+#: templates/partials/booking/one-page-fields.php:42
+msgid "Dates and time"
+msgstr "Tarih ve saat"

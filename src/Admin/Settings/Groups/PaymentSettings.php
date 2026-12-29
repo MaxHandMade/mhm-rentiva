@@ -7,6 +7,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+use MHMRentiva\Admin\Payment\WooCommerce\OnePageBooking;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Settings\Core\SettingsHelper;
 
@@ -46,6 +47,9 @@ final class PaymentSettings {
 			'mhmrentiva_booking_approval_hours' => 24,
 			// Draw the classic cart in place of the Cart block (CheckoutJourney).
 			'mhmrentiva_classic_cart'        => '1',
+			// One-page booking. Off in code: a site that already runs the plugin
+			// keeps its two steps; a first installation writes '1'.
+			OnePageBooking::OPTION_KEY       => '0',
 		);
 	}
 
@@ -100,6 +104,14 @@ final class PaymentSettings {
 		);
 
 		PickupSettingsFields::add_request_fields( $page_slug, self::SECTION_GENERAL );
+
+		SettingsHelper::checkbox_field(
+			$page_slug,
+			OnePageBooking::OPTION_KEY,
+			__( 'One-page booking', 'mhm-rentiva' ),
+			__( 'Customers choose the dates and extras, enter their details and pay on the checkout page, without a separate booking step. The cart then holds one rental at a time. Rentals paid at pickup, transfers and carts with other products keep the two steps.', 'mhm-rentiva' ),
+			self::SECTION_GENERAL
+		);
 
 		SettingsHelper::checkbox_field(
 			$page_slug,

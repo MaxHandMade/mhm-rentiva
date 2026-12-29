@@ -152,6 +152,8 @@ assets/js/frontend/account-privacy.js
 assets/js/frontend/availability-calendar.js
 assets/js/frontend/booking-cancellation.js
 assets/js/frontend/booking-form.js
+assets/js/frontend/checkout-agreement.js
+assets/js/frontend/checkout-one-page.js
 assets/js/frontend/checkout-payment-type.js
 assets/js/frontend/contact-form.js
 assets/js/frontend/featured-vehicles.js
@@ -649,6 +651,8 @@ src/Admin/Payment/Remaining/RemainingPolicy.php
 src/Admin/Payment/Remaining/RemainingSchedule.php
 src/Admin/Payment/WooCommerce/CancelledOrderRefundReview.php
 src/Admin/Payment/WooCommerce/CheckoutJourney.php
+src/Admin/Payment/WooCommerce/OnePageBooking.php
+src/Admin/Payment/WooCommerce/OnePageCheckout.php
 src/Admin/Payment/WooCommerce/OrderItemAdminMeta.php
 src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php
 src/Admin/Payment/WooCommerce/RentalCheckoutLook.php
@@ -842,6 +846,15 @@ templates/emails/remaining-payment-link-customer.html.php
 templates/emails/remaining-reminder-customer.html.php
 templates/emails/rental-agreement-copy-customer.html.php
 templates/emails/welcome-customer.html.php
+templates/partials/booking/addon-options.php
+templates/partials/booking/agreement.php
+templates/partials/booking/one-page-agreement.php
+templates/partials/booking/one-page-box.php
+templates/partials/booking/one-page-due.php
+templates/partials/booking/one-page-fields.php
+templates/partials/booking/one-page-note.php
+templates/partials/booking/one-page-summary.php
+templates/partials/booking/window.php
 templates/partials/preview-badge.php
 templates/partials/rvs-vehicle-card.php
 templates/partials/rvs/account-booking-detail.php

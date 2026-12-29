@@ -148,8 +148,9 @@ final class RemainingCartRule {
 	 * Whether a booking may enter the cart; says why when it may not.
 	 *
 	 * A booking paid online enters only a cart that holds nothing but the lines
-	 * it replaces (the same rental chosen again). Any other booking stays out
-	 * of a cart that holds a booking paid online.
+	 * it replaces (the same rental chosen again, or any rental in one-page
+	 * booking). Any other booking stays out of a cart that keeps a booking paid
+	 * online.
 	 *
 	 * @param array<string, mixed> $booking_data
 	 * @param string[]             $replaced_keys Cart keys the new line replaces.
@@ -186,7 +187,8 @@ final class RemainingCartRule {
 			return false;
 		}
 
-		if (! self::cart_holds_online_booking()) {
+		$staying = array_diff_key(self::lines(null), array_flip(array_map('strval', $replaced_keys)));
+		if (array() === array_filter($staying, static fn($line): bool => is_array($line) && self::is_online_line($line))) {
 			return true;
 		}
 

@@ -12,6 +12,7 @@ use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Core\ShortcodeUrlManager;
 use MHMRentiva\Admin\Core\CurrencyHelper;
 use MHMRentiva\Admin\Core\LocationContext;
+use MHMRentiva\Admin\Payment\WooCommerce\OnePageBooking;
 use MHMRentiva\Admin\Vehicle\PostType\Vehicle as PT_Vehicle;
 use MHMRentiva\Admin\Frontend\Shortcodes\Core\AbstractShortcode;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleFeatureHelper;
@@ -399,44 +400,12 @@ final class BookingForm extends AbstractShortcode {
 	}
 
 	/**
-	 * The "Default Rental Days" setting as a length the site accepts: never
-	 * below the minimum rental, never above the maximum. When the two limits
-	 * disagree (minimum above maximum) the minimum wins, as the booking
-	 * validation does.
+	 * The attributes with the link's own car and window over them.
+	 *
+	 * @param array<string, mixed> $atts Shortcode attributes.
+	 * @return array<string, mixed>
 	 */
-	public static function default_rental_days(): int
-	{
-		$min     = max(1, self::min_rental_days());
-		$max     = self::max_rental_days();
-		$default = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_default_rental_days', 1);
-		if ($max > 0) {
-			$default = min($default, $max);
-		}
-		return max($min, $default);
-	}
-
-	protected static function get_js_config(): array
-	{
-		return array(
-			'currency_symbol'      => CurrencyHelper::get_currency_symbol(),
-			'currency_position'    => CurrencyHelper::get_currency_position(),
-			'locale'               => \MHMRentiva\Admin\Core\LanguageHelper::get_current_js_locale(),
-			// booking-form.js formatMoney() groups with these, so its prices match
-			// the CurrencyHelper::format_price( $x, 0 ) amounts the template prints.
-			'thousand_separator'   => CurrencyHelper::get_thousand_separator(),
-			'decimal_separator'    => CurrencyHelper::get_decimal_separator(),
-			// The deposit summary is driven per vehicle by each price response
-			// ('payment_type' => 'full' when no deposit applies); this flag only
-			// says the summary exists. The option it used to read had no writer.
-			'enable_deposit'       => true,
-			'default_payment'      => get_option('mhmrentiva_default_payment', 'deposit'),
-			'min_days'             => self::min_rental_days(),
-			'max_days'             => self::max_rental_days(),
-			'advance_booking_days' => (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_vehicle_advance_booking_days', 365),
-		);
-	}
-
-	protected static function prepare_template_data(array $atts): array
+	private static function with_link_params(array $atts): array
 	{
 		// Check URL parameters and override shortcode parameters
 		$vehicle_id_param = self::get_text('vehicle_id');
@@ -477,6 +446,69 @@ final class BookingForm extends AbstractShortcode {
 		}
 		$atts['return_time'] = self::get_text('return_time');
 
+		return $atts;
+	}
+
+	/**
+	 * The car and window a "Book now" link carries, dates as Y-m-d; a part the
+	 * link does not name, or names wrongly, is 0 or ''.
+	 *
+	 * @return array{vehicle_id: int, pickup_date: string, return_date: string, pickup_time: string}
+	 */
+	public static function linked_window(): array
+	{
+		$atts = self::with_link_params(array());
+
+		return array(
+			'vehicle_id'  => absint($atts['vehicle_id'] ?? 0),
+			'pickup_date' => self::iso_date( (string) ( $atts['start_date'] ?? '' )),
+			'return_date' => self::iso_date( (string) ( $atts['end_date'] ?? '' )),
+			'pickup_time' => (string) $atts['pickup_time'],
+		);
+	}
+
+	/**
+	 * The "Default Rental Days" setting as a length the site accepts: never
+	 * below the minimum rental, never above the maximum. When the two limits
+	 * disagree (minimum above maximum) the minimum wins, as the booking
+	 * validation does.
+	 */
+	public static function default_rental_days(): int
+	{
+		$min     = max(1, self::min_rental_days());
+		$max     = self::max_rental_days();
+		$default = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_default_rental_days', 1);
+		if ($max > 0) {
+			$default = min($default, $max);
+		}
+		return max($min, $default);
+	}
+
+	protected static function get_js_config(): array
+	{
+		return array(
+			'currency_symbol'      => CurrencyHelper::get_currency_symbol(),
+			'currency_position'    => CurrencyHelper::get_currency_position(),
+			'locale'               => \MHMRentiva\Admin\Core\LanguageHelper::get_current_js_locale(),
+			// booking-form.js formatMoney() groups with these, so its prices match
+			// the CurrencyHelper::format_price( $x, 0 ) amounts the template prints.
+			'thousand_separator'   => CurrencyHelper::get_thousand_separator(),
+			'decimal_separator'    => CurrencyHelper::get_decimal_separator(),
+			// The deposit summary is driven per vehicle by each price response
+			// ('payment_type' => 'full' when no deposit applies); this flag only
+			// says the summary exists. The option it used to read had no writer.
+			'enable_deposit'       => true,
+			'default_payment'      => get_option('mhmrentiva_default_payment', 'deposit'),
+			'min_days'             => self::min_rental_days(),
+			'max_days'             => self::max_rental_days(),
+			'advance_booking_days' => (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_vehicle_advance_booking_days', 365),
+		);
+	}
+
+	protected static function prepare_template_data(array $atts): array
+	{
+		$atts = self::with_link_params($atts);
+
 		// No pickup location from the URL: the car is picked up and returned at
 		// its own point, derived from the vehicle below.
 
@@ -501,17 +533,18 @@ final class BookingForm extends AbstractShortcode {
 		// datepicker reads the field back with the site's month and day names
 		// (DatepickerAssets), so an English month name would not parse on a
 		// translated site. The timestamp is a UTC midnight, formatted in UTC.
-		$wp_date_format = (string) get_option('date_format', 'd/m/Y');
-		$utc            = new \DateTimeZone('UTC');
 		foreach (array(
 			'start_date' => $iso_start,
 			'end_date'   => $iso_end,
 		) as $key => $iso) {
-			if ('' === $iso) {
-				continue;
+			if ('' !== $iso) {
+				$atts[ $key ] = self::site_date($iso);
 			}
-			$atts[ $key ] = (string) wp_date($wp_date_format, (int) strtotime($iso . ' 00:00:00 UTC'), $utc);
 		}
+
+		// The rental of the link was refused on its way to the one page: the dates
+		// stay, and the line under them says why.
+		$dates_refusal = '' !== $dates_refusal ? $dates_refusal : OnePageBooking::refusal();
 
 		$user_data         = self::prepare_user_data();
 		$validation_result = self::validate_user_access();
@@ -573,7 +606,20 @@ final class BookingForm extends AbstractShortcode {
 			}
 		}
 
-		$data['steps'] = \MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsSteps::items(1, self::sends_a_request($data));
+		// One-page booking: this form asks for the car and the dates; the extras
+		// and the agreement are on the checkout page.
+		$data['one_page'] = OnePageBooking::shortens_form(self::offered_vehicles($data));
+		if ($data['one_page']) {
+			$data['required_addons'] = OnePageBooking::required_addons();
+			$data['addons']          = array();
+			$data['agreement']       = array(
+				'enabled' => false,
+				'html'    => '',
+				'version' => '',
+			);
+		}
+
+		$data['steps'] = \MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsSteps::items(1, self::sends_a_request($data), $data['one_page']);
 
 		// Without a time select the form posts 12:00 both ways (hidden fields), so
 		// the summary names that window, not the time the URL carried.
@@ -607,7 +653,7 @@ final class BookingForm extends AbstractShortcode {
 	 */
 	private static function sends_a_request(array $data): bool
 	{
-		$ids = null !== $data['selected_vehicle'] ? array( (int) $data['atts']['vehicle_id'] ) : array_column($data['vehicles'], 'id');
+		$ids = self::offered_vehicles($data);
 		foreach ($ids as $id) {
 			if (! \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::applies_to_vehicle( (int) $id)) {
 				return false;
@@ -615,6 +661,17 @@ final class BookingForm extends AbstractShortcode {
 		}
 
 		return array() !== $ids;
+	}
+
+	/**
+	 * The form's car, or every car on its list.
+	 *
+	 * @param array<string, mixed> $data The form's data.
+	 * @return array<int, mixed>
+	 */
+	private static function offered_vehicles(array $data): array
+	{
+		return null !== $data['selected_vehicle'] ? array( (int) $data['atts']['vehicle_id'] ) : array_column($data['vehicles'], 'id');
 	}
 
 	/**
@@ -808,6 +865,12 @@ final class BookingForm extends AbstractShortcode {
 		return array();
 	}
 
+	/** Why this visitor may not book at all; '' when they may. */
+	public static function access_refusal(): string
+	{
+		return (string) ( self::validate_user_access()['error'] ?? '' );
+	}
+
 	/**
 	 * Get customer management settings (moved from template)
 	 *
@@ -825,7 +888,7 @@ final class BookingForm extends AbstractShortcode {
 	}
 
 	/** Is this request the site's booking page, not a page the form is placed on? */
-	private static function is_booking_page(): bool
+	public static function is_booking_page(): bool
 	{
 		$page = \MHMRentiva\Admin\Core\ShortcodeUrlManager::get_page_id(self::SHORTCODE);
 
@@ -838,7 +901,7 @@ final class BookingForm extends AbstractShortcode {
 	 *
 	 * @return array{enabled: bool, html: string, version: string}
 	 */
-	private static function agreement_view(): array
+	public static function agreement_view(): array
 	{
 		$agreement = self::site_language_agreement();
 
@@ -856,7 +919,7 @@ final class BookingForm extends AbstractShortcode {
 	 *
 	 * @return array{terms_accepted_at?: string, terms_version?: string, terms_text?: string}
 	 */
-	private static function agreement_acceptance(): array
+	public static function agreement_acceptance(): array
 	{
 		$agreement = self::site_language_agreement();
 		if (! $agreement['enabled']) {
@@ -868,6 +931,21 @@ final class BookingForm extends AbstractShortcode {
 			'terms_version'     => hash('sha256', $agreement['text']),
 			'terms_text'        => $agreement['text'],
 		);
+	}
+
+	public static function cart_changed_message(): string
+	{
+		return __('Your cart has changed since you opened this page. Reload the page and try again.', 'mhm-rentiva');
+	}
+
+	public static function agreement_missing_message(): string
+	{
+		return __('To complete your booking, accept the rental agreement.', 'mhm-rentiva');
+	}
+
+	public static function agreement_changed_message(): string
+	{
+		return __('The rental agreement has changed. Reload the page and review it before booking.', 'mhm-rentiva');
 	}
 
 	/**
@@ -1280,7 +1358,25 @@ final class BookingForm extends AbstractShortcode {
 			__('Too many booking requests. Please wait 5 minutes.', 'mhm-rentiva')
 		);
 
-		self::answer(self::resolve_booking_submission($req));
+		if ('1' !== $req->text('one_page')) {
+			self::answer(self::submit_rental($req));
+			return;
+		}
+
+		// The short form shows no agreement, so it is taken only where the
+		// checkout page will ask for it.
+		if (! OnePageBooking::can_enter($req->int('vehicle_id'))) {
+			self::answer(self::failed(self::cart_changed_message()));
+			return;
+		}
+		self::answer(
+			OnePageBooking::enter(
+				$req->int('vehicle_id'),
+				$req->text('pickup_date'),
+				$req->text('dropoff_date'),
+				$req->text('pickup_time')
+			)
+		);
 	}
 
 	/**
@@ -1296,8 +1392,125 @@ final class BookingForm extends AbstractShortcode {
 	 *
 	 * @return array{ok: bool, data: array<string, mixed>}
 	 */
-	private static function resolve_booking_submission(VerifiedRequest $req): array
+	public static function submit_rental(VerifiedRequest $req, bool $one_page = false): array
 	{
+		$line = self::rental_line($req, $one_page);
+		if (! $line['ok']) {
+			return $line;
+		}
+
+		$booking_data    = $line['data']['booking_data'];
+		$payment_gateway = self::get_active_payment_gateway();
+
+		try {
+			// The cart's refusal (e.g. a booking paid online is paid on its
+			// own) arrives as a WooCommerce error notice; it is said here,
+			// on the form, and not left behind for the next page.
+			$notices_before = self::cart_notices();
+			// Add booking data to payment system (without creating booking yet)
+			// Booking will be created when payment is processed
+			$taken = $one_page
+				? \MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge::enter_single_rental($booking_data, (float) $line['data']['amount_to_pay'])
+				: null !== $payment_gateway && $payment_gateway->add_booking_to_payment($booking_data, $line['data']['amount_to_pay']);
+			if ($taken) {
+				return self::handed_over($booking_data);
+			}
+			$refusal = self::take_cart_refusal($notices_before);
+			if ('' !== $refusal) {
+				return self::failed($refusal);
+			}
+		} catch (\Exception $e) {
+			// Log error but continue to fallback (or show error)
+			\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::payment('Payment Gateway Error', array( 'error' => $e->getMessage() ));
+			/* translators: %s: error message */
+			return self::failed(sprintf(__('Payment gateway error: %s', 'mhm-rentiva'), self::safe_message($e)));
+		}
+
+		return self::failed(self::no_gateway_message());
+	}
+
+	private static function no_gateway_message(): string
+	{
+		return __('No payment gateway is available. Please contact the site administrator.', 'mhm-rentiva');
+	}
+
+	/** Is WooCommerce the gateway in use, not one a filter put in its place? */
+	public static function pays_through_woocommerce(): bool
+	{
+		return self::get_active_payment_gateway() instanceof \MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
+	}
+
+	/**
+	 * What the form is told once the rental is in the cart.
+	 *
+	 * @param array<string, mixed> $booking_data The line's snapshot.
+	 * @return array{ok: bool, data: array<string, mixed>}
+	 */
+	public static function handed_over(array $booking_data): array
+	{
+		$payment_gateway = self::get_active_payment_gateway();
+		if (null === $payment_gateway) {
+			return self::failed(self::no_gateway_message());
+		}
+
+		$answer = array(
+			'message'          => __('Redirecting to payment page...', 'mhm-rentiva'),
+			'payment_required' => true,
+			'payment_url'      => $payment_gateway->get_checkout_url(),
+			'redirect_url'     => $payment_gateway->get_checkout_url(),
+			'payment_method'   => $payment_gateway->get_gateway_name(),
+			'booking_data'     => array(
+				'vehicle_id'       => $booking_data['vehicle_id'],
+				'pickup_date'      => $booking_data['pickup_date'],
+				'dropoff_date'     => $booking_data['dropoff_date'],
+				'days'             => $booking_data['rental_days'],
+				'total_price'      => $booking_data['total_price'],
+				'deposit_amount'   => $booking_data['deposit_amount'],
+				'remaining_amount' => $booking_data['remaining_amount'],
+				'payment_type'     => $booking_data['payment_type'],
+				'payment_method'   => $payment_gateway->get_gateway_name(),
+				'addons'           => $booking_data['selected_addons'],
+			),
+		);
+
+		return self::succeeded($answer);
+	}
+
+	/**
+	 * A refusal of rental_line() as one sentence, for a page that lists no
+	 * other cars: the usual one announces suggestions and ends in a colon.
+	 *
+	 * @param array<string, mixed> $data The refusal.
+	 */
+	public static function refusal_text(array $data): string
+	{
+		if ('unavailable_with_alternatives' === ( $data['code'] ?? '' )) {
+			return __('Vehicle is not available for the selected dates. Please choose different dates.', 'mhm-rentiva');
+		}
+
+		return trim(wp_strip_all_tags( (string) ( $data['message'] ?? '' )));
+	}
+
+	/**
+	 * A requested rental, checked and priced: the snapshot its cart line
+	 * carries and what it charges now, or the refusal to tell the customer.
+	 *
+	 * The booking form and the one-page checkout (OnePageBooking) both come
+	 * through here, so a rental is held to one set of rules. Nothing is
+	 * written.
+	 *
+	 * @param VerifiedRequest $req             vehicle_id, pickup_date, dropoff_date, pickup_time, addons, payment_type.
+	 * @param bool            $agreement_later The rental agreement is accepted at the checkout, not in this request.
+	 * @return array{ok: bool, data: array<string, mixed>} data: `booking_data` and `amount_to_pay`, or the refusal.
+	 */
+	public static function rental_line(VerifiedRequest $req, bool $agreement_later = false): array
+	{
+		// The form asked this when it was drawn; the member may have withdrawn the consent since.
+		$refusal = self::access_refusal();
+		if ('' !== $refusal) {
+			return self::failed($refusal);
+		}
+
 		try {
 			// Input validation. Public validator: this is a nopriv handler, so
 			// the id must be one an anonymous visitor could already read.
@@ -1402,15 +1615,15 @@ final class BookingForm extends AbstractShortcode {
 
 			// The rental agreement, when the site requires it, is accepted here,
 			// on the server: the browser's check is only a convenience.
-			$acceptance = self::agreement_acceptance();
+			$acceptance = $agreement_later ? array() : self::agreement_acceptance();
 			if (array() !== $acceptance) {
 				if ('1' !== $req->text('terms_accepted')) {
-					return self::failed(__('To complete your booking, accept the rental agreement.', 'mhm-rentiva'));
+					return self::failed(self::agreement_missing_message());
 				}
 				// The version the page showed must be the one recorded: a page
 				// cached, or left open, while the text changed shows another.
 				if (! hash_equals($acceptance['terms_version'], $req->text('terms_version'))) {
-					return self::failed(__('The rental agreement has changed. Reload the page and review it before booking.', 'mhm-rentiva'));
+					return self::failed(self::agreement_changed_message());
 				}
 			}
 
@@ -1546,92 +1759,56 @@ final class BookingForm extends AbstractShortcode {
 			// Get active payment gateway
 			$payment_gateway = self::get_active_payment_gateway();
 
-			if ($payment_gateway && $payment_gateway->is_available()) {
-				// A request (pay at pickup) is sent from the checkout page. Said here,
-				// before the cart holds a rental the customer has nowhere to send.
-				if ($payment_gateway instanceof \MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge
-					&& \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::applies_to_vehicle($vehicle_id)
-					&& ! \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::checkout_page_ready()) {
-					return self::failed(__('Requests cannot be sent right now because the checkout page is not ready. Please contact us.', 'mhm-rentiva'));
-				}
-
-				// Prepare booking data to store in payment system
-				// ⭐ Customer information is optional - Payment gateway checkout will collect it
-				$booking_data_for_payment = array(
-					'vehicle_id'          => $vehicle_id,
-					'pickup_date'         => $pickup_date,
-					'dropoff_date'        => $dropoff_date,
-					'pickup_time'         => $pickup_time,
-					'dropoff_time'        => $dropoff_time,
-					'guests'              => $guests,
-					'customer_user_id'    => $user_id, // 0 for a guest; an account made at checkout fills it (WooCommerceBridge::with_order_contact())
-					'customer_name'       => $customer_name ? $customer_name : '', // Optional - Payment gateway will collect
-					'customer_first_name' => $customer_first_name ? $customer_first_name : '', // Optional - Payment gateway will collect
-					'customer_last_name'  => $customer_last_name ? $customer_last_name : '', // Optional - Payment gateway will collect
-					'customer_email'      => $customer_email ? $customer_email : '', // Optional - Payment gateway will collect
-					'customer_phone'      => $customer_phone ? $customer_phone : '', // Optional - Payment gateway will collect
-					'payment_type'        => $payment_type,
-					'payment_method'      => $payment_gateway->get_gateway_name(),
-					'payment_gateway'     => $payment_gateway->get_gateway_name(),
-					'deposit_amount'      => $money['deposit_amount'],
-					'remaining_amount'    => $money['remaining_amount'],
-					'deposit_type'        => $money['deposit_type'],
-					'deposit_percentage'  => $money['deposit_percentage'],
-					'payment_display'     => $money['payment_display'],
-					'total_price'         => $money['total_price'],
-					'rental_days'         => $days,
-					'selected_addons'     => $selected_addons,
-					'addon_quantities'    => $selection->quantities(),
-					'pickup_location_id'  => $pickup_location_id,
-					'cancellation_policy' => '24_hours',
-					'payment_deadline'    => self::get_payment_deadline($payment_gateway->get_gateway_name()),
-				) + $acceptance;
-
-				try {
-					// The cart's refusal (e.g. a booking paid online is paid on its
-					// own) arrives as a WooCommerce error notice; it is said here,
-					// on the form, and not left behind for the next page.
-					$notices_before = self::cart_notices();
-					// Add booking data to payment system (without creating booking yet)
-					// Booking will be created when payment is processed
-					if ($payment_gateway->add_booking_to_payment($booking_data_for_payment, $amount_to_pay)) {
-						return self::succeeded(
-							array(
-								'message'          => __('Redirecting to payment page...', 'mhm-rentiva'),
-								'payment_required' => true,
-								'payment_url'      => $payment_gateway->get_checkout_url(),
-								'redirect_url'     => $payment_gateway->get_checkout_url(),
-								'payment_method'   => $payment_gateway->get_gateway_name(),
-								'booking_data'     => array(
-									'vehicle_id'       => $vehicle_id,
-									'pickup_date'      => $pickup_date,
-									'dropoff_date'     => $dropoff_date,
-									'days'             => $days,
-									'total_price'      => $money['total_price'],
-									'deposit_amount'   => $money['deposit_amount'],
-									'remaining_amount' => $money['remaining_amount'],
-									'payment_type'     => $payment_type,
-									'payment_method'   => $payment_gateway->get_gateway_name(),
-									'addons'           => $selected_addons,
-								),
-							)
-						);
-					}
-					$refusal = self::take_cart_refusal($notices_before);
-					if ('' !== $refusal) {
-						return self::failed($refusal);
-					}
-				} catch (\Exception $e) {
-					// Log error but continue to fallback (or show error)
-					\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::payment('Payment Gateway Error', array( 'error' => $e->getMessage() ));
-					/* translators: %s: error message */
-					return self::failed(sprintf(__('Payment gateway error: %s', 'mhm-rentiva'), self::safe_message($e)));
-				}
+			if (! $payment_gateway || ! $payment_gateway->is_available()) {
+				return self::failed(self::no_gateway_message());
 			}
 
-			// ⭐ No payment gateway available
-			// This code should not be reached if a payment gateway is active (should be handled above)
-			return self::failed(__('No payment gateway is available. Please contact the site administrator.', 'mhm-rentiva'));
+			// A request (pay at pickup) is sent from the checkout page. Said here,
+			// before the cart holds a rental the customer has nowhere to send.
+			if ($payment_gateway instanceof \MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge
+				&& \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::applies_to_vehicle($vehicle_id)
+				&& ! \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::checkout_page_ready()) {
+				return self::failed(__('Requests cannot be sent right now because the checkout page is not ready. Please contact us.', 'mhm-rentiva'));
+			}
+
+			// Prepare booking data to store in payment system
+			// ⭐ Customer information is optional - Payment gateway checkout will collect it
+			$booking_data_for_payment = array(
+				'vehicle_id'          => $vehicle_id,
+				'pickup_date'         => $pickup_date,
+				'dropoff_date'        => $dropoff_date,
+				'pickup_time'         => $pickup_time,
+				'dropoff_time'        => $dropoff_time,
+				'guests'              => $guests,
+				'customer_user_id'    => $user_id, // 0 for a guest; an account made at checkout fills it (WooCommerceBridge::with_order_contact())
+				'customer_name'       => $customer_name ? $customer_name : '', // Optional - Payment gateway will collect
+				'customer_first_name' => $customer_first_name ? $customer_first_name : '', // Optional - Payment gateway will collect
+				'customer_last_name'  => $customer_last_name ? $customer_last_name : '', // Optional - Payment gateway will collect
+				'customer_email'      => $customer_email ? $customer_email : '', // Optional - Payment gateway will collect
+				'customer_phone'      => $customer_phone ? $customer_phone : '', // Optional - Payment gateway will collect
+				'payment_type'        => $payment_type,
+				'payment_method'      => $payment_gateway->get_gateway_name(),
+				'payment_gateway'     => $payment_gateway->get_gateway_name(),
+				'deposit_amount'      => $money['deposit_amount'],
+				'remaining_amount'    => $money['remaining_amount'],
+				'deposit_type'        => $money['deposit_type'],
+				'deposit_percentage'  => $money['deposit_percentage'],
+				'payment_display'     => $money['payment_display'],
+				'total_price'         => $money['total_price'],
+				'rental_days'         => $days,
+				'selected_addons'     => $selected_addons,
+				'addon_quantities'    => $selection->quantities(),
+				'pickup_location_id'  => $pickup_location_id,
+				'cancellation_policy' => '24_hours',
+				'payment_deadline'    => self::get_payment_deadline($payment_gateway->get_gateway_name()),
+			) + $acceptance;
+
+			return self::succeeded(
+				array(
+					'booking_data'  => $booking_data_for_payment,
+					'amount_to_pay' => $amount_to_pay,
+				)
+			);
 		} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
 			// The pricing calendar cannot be read: no price, so nothing is sold (spec §2).
 			$e->report('booking_form_submit', array( 'vehicle_id' => $req->int('vehicle_id') ));
@@ -1974,15 +2151,39 @@ final class BookingForm extends AbstractShortcode {
 	/**
 	 * The quote's breakdown as the summary shows it (partials/rvs/breakdown.php).
 	 *
-	 * Rows from RentalPricing with one line per add-on ("Child seat × 2",
-	 * AddonManager::line_label()). The deposit and due-at-pickup rows appear only
-	 * when the deposit splits the total -- a rate strictly between 0 and 100 on a
-	 * deposit quote -- and never on a form with enable_deposit="0". That flag
-	 * is display only: the charge and the answer's deposit fields do not read it.
+	 * The deposit and due-at-pickup rows never appear on a form with
+	 * enable_deposit="0". That flag is display only: the charge and the
+	 * answer's deposit fields do not read it.
 	 *
 	 * @param array<string, mixed> $deposit_result DepositCalculator::calculate_booking_deposit().
 	 */
 	private static function breakdown_html(VerifiedRequest $req, int $vehicle_id, int $days, int $start_ts, \MHMRentiva\Admin\Addons\AddonSelection $selection, array $deposit_result): string
+	{
+		$deposit = '0' !== $req->text('enable_deposit', '1') && 'deposit' === ( $deposit_result['payment_type'] ?? '' )
+			? (float) $deposit_result['deposit_amount']
+			: 0.0;
+
+		return (string) Templates::render(
+			'partials/rvs/breakdown',
+			array(
+				'breakdown'   => self::quote_breakdown($vehicle_id, $days, $start_ts, $selection, $deposit),
+				'collapsible' => false,
+			),
+			true
+		);
+	}
+
+	/**
+	 * Rows from RentalPricing with one line per add-on ("Child seat × 2",
+	 * AddonManager::line_label()). The deposit and due-at-pickup rows appear only
+	 * when the deposit splits the total: a rate strictly between 0 and 100 on a
+	 * deposit quote.
+	 *
+	 * @param float $deposit The deposit charged now, 0 for a full payment.
+	 * @return array<string, mixed> RvsBreakdown::from_quote().
+	 * @throws \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable When the pricing calendar cannot be read.
+	 */
+	private static function quote_breakdown(int $vehicle_id, int $days, int $start_ts, \MHMRentiva\Admin\Addons\AddonSelection $selection, float $deposit): array
 	{
 		$ids   = $selection->ids();
 		$quote = \MHMRentiva\Admin\Booking\Pricing\RentalPricing::quote_for_days($vehicle_id, $days, $start_ts, $ids, $selection->quantities());
@@ -2003,28 +2204,122 @@ final class BookingForm extends AbstractShortcode {
 		}
 
 		$rate         = \MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator::resolve_rate($vehicle_id);
-		$show_deposit = '0' !== $req->text('enable_deposit', '1')
-			&& 'deposit' === ( $deposit_result['payment_type'] ?? '' )
-			&& $rate > 0
-			&& $rate < 100;
+		$show_deposit = $deposit > 0 && $rate > 0 && $rate < 100;
 
-		$breakdown = \MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown::from_quote(
+		return \MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown::from_quote(
 			$quote,
-			$show_deposit ? (float) $deposit_result['deposit_amount'] : 0.0,
+			$show_deposit ? $deposit : 0.0,
 			$addon_lines,
 			$show_deposit ? $rate : 0.0,
 			\MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_before_booking($vehicle_id, $start_ts)
 		);
+	}
 
-		return (string) Templates::render(
-			'partials/rvs/breakdown',
-			array(
-				'breakdown'   => $breakdown,
-				'collapsible' => false,
-			),
-			true
+	/**
+	 * The dates and extras of a rental in the cart, for the one-page checkout's
+	 * fields: what this form shows, filled in from the line.
+	 *
+	 * @param array<string, mixed>                   $data      The line's snapshot.
+	 * @param \MHMRentiva\Admin\Addons\AddonSelection $selection Its services.
+	 * @return array{pickup_date: string, return_date: string, time_options: list<array{value: string, label: string}>, options: list<array<string, mixed>>}
+	 */
+	public static function line_fields(array $data, \MHMRentiva\Admin\Addons\AddonSelection $selection): array
+	{
+		$time  = (string) ( $data['pickup_time'] ?? '' );
+		$times = self::get_time_options();
+		if ('' !== $time && ! in_array($time, array_column($times, 'value'), true)) {
+			array_unshift(
+				$times,
+				array(
+					'value' => $time,
+					'label' => $time,
+				)
+			);
+		}
+
+		$options = array();
+		foreach (self::addon_options(self::get_available_addons(), true) as $option) {
+			$options[] = $option + array( 'quantity' => max($option['min'], min($option['max'], $selection->quantity($option['id']))) );
+		}
+
+		return array(
+			'pickup_date'  => self::site_date( (string) ( $data['pickup_date'] ?? '' )),
+			'return_date'  => self::site_date( (string) ( $data['dropoff_date'] ?? '' )),
+			'time_options' => $times,
+			'options'      => $options,
 		);
 	}
+
+	/**
+	 * The same rental as this form's summary card shows it, with its breakdown.
+	 *
+	 * The rows come from a live quote. When that quote is not the line's own
+	 * total, to the cent, they come from the snapshot instead: the card never
+	 * names a total the cart does not hold.
+	 *
+	 * @param array<string, mixed>                   $data      The line's snapshot.
+	 * @param \MHMRentiva\Admin\Addons\AddonSelection $selection Its services.
+	 * @return array{card: array<string, mixed>, breakdown: array<string, mixed>}
+	 */
+	public static function line_summary(array $data, \MHMRentiva\Admin\Addons\AddonSelection $selection): array
+	{
+		$vehicle_id = (int) ( $data['vehicle_id'] ?? 0 );
+		$location   = LocationContext::for_vehicle($vehicle_id);
+		$card       = self::summary_view(
+			self::prepare_selected_vehicle($vehicle_id),
+			true,
+			array(
+				'pickup_location' => null !== $location ? (string) $location->id : '',
+				'pickup_date'     => (string) ( $data['pickup_date'] ?? '' ),
+				'pickup_time'     => (string) ( $data['pickup_time'] ?? '' ),
+				'return_date'     => (string) ( $data['dropoff_date'] ?? '' ),
+				'return_time'     => (string) ( $data['dropoff_time'] ?? '' ),
+			),
+			null !== $location ? (string) $location->name : ''
+		);
+		// The dates are beside the card, on the same page.
+		$card['change_url'] = '';
+
+		$breakdown = null;
+		$window    = \MHMRentiva\Admin\Booking\Helpers\Util::parse_datetimes( (string) ( $data['pickup_date'] ?? '' ), (string) ( $data['pickup_time'] ?? '' ), (string) ( $data['dropoff_date'] ?? '' ), (string) ( $data['dropoff_time'] ?? '' ));
+		if (! is_wp_error($window)) {
+			try {
+				$breakdown = self::quote_breakdown(
+					$vehicle_id,
+					\MHMRentiva\Admin\Booking\Helpers\Util::rental_days( (int) $window['start_ts'], (int) $window['end_ts']),
+					(int) $window['start_ts'],
+					$selection,
+					'full' === ( $data['payment_type'] ?? '' ) ? 0.0 : (float) ( $data['deposit_amount'] ?? 0 )
+				);
+			} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+				$e->report('one_page_summary', array( 'vehicle_id' => $vehicle_id ));
+			}
+		}
+		$total = (float) ( $data['total_price'] ?? 0 );
+		if (null === $breakdown || \MHMRentiva\Admin\Payment\Core\Money::toMinor( (float) $breakdown['total']['amount']) !== \MHMRentiva\Admin\Payment\Core\Money::toMinor($total)) {
+			$breakdown = \MHMRentiva\Admin\Payment\WooCommerce\CheckoutJourney::cart_summary_vars($data)['summary']['breakdown'];
+		}
+
+		return array(
+			'card'      => $card,
+			'breakdown' => $breakdown,
+		);
+	}
+
+	/** The script and styles of this form, on a page that draws its fields itself (OnePageCheckout). Its script handle. */
+	public static function enqueue_for_checkout(): string
+	{
+		self::enqueue_assets();
+
+		return self::get_asset_handle();
+	}
+
+	/** An ISO date as this form's fields show it: the site's format and language; '' for none. */
+	private static function site_date(string $iso): string
+	{
+		return '' === $iso ? '' : (string) wp_date( (string) get_option('date_format', 'd/m/Y'), (int) strtotime($iso . ' 00:00:00 UTC'), new \DateTimeZone('UTC'));
+	}
+
 
 	/**
 	 * Get active payment gateway

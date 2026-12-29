@@ -5,7 +5,8 @@
  * Prints BookingForm::summary_view() and nothing else. Case A (a vehicle is
  * known) arrives filled; in Case B the vehicle part is an empty frame the
  * script fills from the chosen <option>, and the Change link waits, hidden.
- * Until the first quote the breakdown slot holds the daily price.
+ * Until the first quote the breakdown slot holds the daily price; the one-page
+ * checkout passes the priced rows in `$summary['breakdown']` (OnePageCheckout).
  *
  * @var array<string, mixed> $summary BookingForm::summary_view().
  * @var string               $uid     The form instance's id prefix (rvs-bf-N).
@@ -16,6 +17,7 @@
 declare(strict_types=1);
 
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
+use MHMRentiva\Admin\Core\Utilities\Templates;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -88,9 +90,18 @@ $mhmrentiva_sum_change  = (string) ( $mhmrentiva_sum['change_url'] ?? '' );
 	</div>
 
 	<div class="rvs-booking__breakdown" data-rvs-breakdown>
-		<div class="rvs-booking__daily">
-			<span><?php esc_html_e('Daily Price', 'mhm-rentiva'); ?></span>
-			<span data-rvs-daily><?php echo '' !== (string) ( $mhmrentiva_sum['daily_html'] ?? '' ) ? wp_kses( (string) $mhmrentiva_sum['daily_html'], $mhmrentiva_sum_html) : '-'; ?></span>
-		</div>
+		<?php if (! empty($mhmrentiva_sum['breakdown'])) : ?>
+			<?php
+			Templates::render('partials/rvs/breakdown', array(
+				'breakdown'   => (array) $mhmrentiva_sum['breakdown'],
+				'collapsible' => false,
+			));
+			?>
+		<?php else : ?>
+			<div class="rvs-booking__daily">
+				<span><?php esc_html_e('Daily Price', 'mhm-rentiva'); ?></span>
+				<span data-rvs-daily><?php echo '' !== (string) ( $mhmrentiva_sum['daily_html'] ?? '' ) ? wp_kses( (string) $mhmrentiva_sum['daily_html'], $mhmrentiva_sum_html) : '-'; ?></span>
+			</div>
+		<?php endif; ?>
 	</div>
 </div>

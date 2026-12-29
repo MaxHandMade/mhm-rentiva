@@ -158,6 +158,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		// Journey step bar and Rentiva summary on the checkout and thank-you pages.
 		CheckoutJourney::register();
+		OnePageBooking::register();
 
 		// The optional prepayment notice before a booking is placed (off by default).
 		\MHMRentiva\Admin\Payment\Notice\PrepaymentNotice::register();
@@ -432,8 +433,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 *
 	 * @param string[]             $old_keys     From overlapping_rental_keys(), read before the add.
 	 * @param array<string, mixed> $booking_data
+	 * @param bool                 $tell         Whether the customer is told the cart held another line.
 	 */
-	private static function replace_rental_lines(array $old_keys, string $new_key, array $booking_data): void
+	private static function replace_rental_lines(array $old_keys, string $new_key, array $booking_data, bool $tell = true): void
 	{
 		if (array() === $old_keys) {
 			return;
@@ -450,7 +452,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		$vehicle_id = (int) ( $booking_data['vehicle_id'] ?? 0 );
 		$span       = self::rental_span($booking_data);
-		if (null !== $span && function_exists('wc_add_notice')) {
+		if ($tell && null !== $span && function_exists('wc_add_notice')) {
 			\wc_add_notice(
 				sprintf(
 					/* translators: 1: Vehicle title, 2: Pickup date, 3: Dropoff date */
@@ -504,6 +506,90 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	public static function add_booking_data_to_cart(array $booking_data, float $amount): bool
 	{
+		return self::put_rental_in_cart($booking_data, $amount, false);
+	}
+
+	/**
+	 * One-page booking (OnePageBooking): the chosen rental takes the place of
+	 * every rental line that can still be changed, whatever its vehicle and
+	 * dates, and nothing is said about it. They go only once the new one is in.
+	 * Its agreement is accepted on the checkout page (TERMS_DUE).
+	 *
+	 * @param array<string, mixed> $booking_data The snapshot of BookingForm::rental_line().
+	 * @param float                $amount       What it charges now.
+	 */
+	public static function enter_single_rental(array $booking_data, float $amount): bool
+	{
+		return self::put_rental_in_cart($booking_data, $amount, true);
+	}
+
+	/**
+	 * Another window or other add-ons for a rental line, in place: the key stays,
+	 * so a page that shows the line keeps pointing at it.
+	 *
+	 * The snapshot is always priced for a deposit and the customer's choice is
+	 * applied to it as the payment cards do (apply_payment_type()): one priced
+	 * for "full" has deposit = total, and the deposit card would be gone.
+	 *
+	 * @param string               $key          The cart key.
+	 * @param array<string, mixed> $booking_data The new snapshot, of BookingForm::rental_line().
+	 * @param string               $choice       'deposit' or 'full'.
+	 * @return bool False when the line is not there or cannot be changed.
+	 */
+	public static function change_rental_line(string $key, array $booking_data, string $choice): bool
+	{
+		$cart = function_exists('WC') ? \WC()->cart : null;
+		$line = $cart instanceof \WC_Cart ? $cart->get_cart_item($key) : array();
+		if (! $cart instanceof \WC_Cart || array() === $line || ! self::is_changeable_rental_line($line)) {
+			return false;
+		}
+
+		// An agreement accepted for this line stays accepted: its text is the site's, not the window's.
+		// Unless the site has another text by now.
+		$accepted = array_intersect_key(
+			$line['mhmrentiva_booking_data'],
+			array_flip(array( 'terms_accepted_at', 'terms_version', 'terms_text' ))
+		);
+		$in_force = \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::agreement_acceptance();
+		if (array() !== $in_force && $in_force['terms_version'] !== ( $accepted['terms_version'] ?? '' )) {
+			$accepted = array();
+		}
+		$booking_data                = $accepted + $booking_data;
+		$booking_data['addon_lines'] = self::price_rental_addon_lines($booking_data);
+
+		$cart->cart_contents[ $key ]['mhmrentiva_booking_data'] = $booking_data;
+		if (array() === $accepted) {
+			// Also for a line of the two-step form, from before the site had an agreement.
+			$cart->cart_contents[ $key ][ self::TERMS_DUE ] = true;
+		}
+		// The customer reads the new total in the answer to this very request.
+		unset(
+			$cart->cart_contents[ $key ][ self::PRICE_UNCONFIRMED ],
+			$cart->cart_contents[ $key ][ self::PRICE_UNCONFIRMED_CLASSIC ],
+			$cart->cart_contents[ $key ][ self::PRICE_REFUSED ]
+		);
+		self::apply_payment_type($cart, 'full' === $choice ? 'full' : 'deposit');
+
+		return true;
+	}
+
+	/**
+	 * A rental line whose window, add-ons or vehicle may still change: not yet
+	 * booked by an order, not a transfer, not a request (pay at pickup).
+	 *
+	 * @param array<string, mixed> $cart_item
+	 */
+	public static function is_changeable_rental_line(array $cart_item): bool
+	{
+		return self::is_repriceable_rental_line($cart_item) && ! PayAtPickup::is_request_line($cart_item);
+	}
+
+	/**
+	 * @param array<string, mixed> $booking_data
+	 * @param bool                 $only One-page booking: the cart's other changeable rentals go.
+	 */
+	private static function put_rental_in_cart(array $booking_data, float $amount, bool $only): bool
+	{
 		if (! self::ensure_wc_session()) {
 			return false;
 		}
@@ -533,6 +619,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// checkout then refused as "booked by another customer" (PR-B). The old
 		// lines go only once the new one is in: a failed add keeps them.
 		$old_keys = self::overlapping_rental_keys($booking_data);
+		if ($only) {
+			$changeable = array_filter(\WC()->cart->get_cart(), array( self::class, 'is_changeable_rental_line' ));
+			$old_keys   = array_values(array_unique(array_merge($old_keys, array_map('strval', array_keys($changeable)))));
+		}
 
 		// A rental request (pay at pickup) shares a cart with requests only.
 		if (! RequestCartRule::admits_booking($booking_data, $old_keys)) {
@@ -558,6 +648,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			'mhmrentiva_booking_price'   => $amount,
 			'mhmrentiva_booking_pending' => true, // Flag to indicate booking is not created yet
 		);
+		if ($only) {
+			$cart_item_data[ self::TERMS_DUE ] = true;
+		}
 
 		// The booking product is sold individually (get_booking_product_id()):
 		// WooCommerce refuses to add an item whose key is already in the cart
@@ -585,7 +678,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return false;
 		}
 
-		self::replace_rental_lines($old_keys, $new_key, $booking_data);
+		self::replace_rental_lines($old_keys, $new_key, $booking_data, ! $only);
 
 		return true;
 	}
@@ -970,6 +1063,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * checkout is refused while it stands.
 	 */
 	public const PRICE_REFUSED = 'mhmrentiva_price_refused';
+
+	/**
+	 * Cart line mark: the rental agreement of this line is accepted on the
+	 * checkout page, not on the booking form (one-page booking).
+	 */
+	public const TERMS_DUE = 'mhmrentiva_terms_due';
 
 	/** This request already said, on the classic cart, that a price changed. */
 	private static bool $rental_price_notice_added = false;
@@ -1578,7 +1677,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * checkout.js updates the totals only then: without it the page keeps the
 	 * old total while the next submission charges the new one.
 	 */
-	private static function refresh_order_review(): void
+	public static function refresh_order_review(): void
 	{
 		if (function_exists('WC') && \WC()->session instanceof \WC_Session) {
 			\WC()->session->set('refresh_totals', true);
@@ -2939,7 +3038,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 *
 	 * @param array<string, mixed> $booking_data The cart line's booking data.
 	 */
-	private static function own_booking_of_cart_line(array $booking_data): int
+	public static function own_booking_of_cart_line(array $booking_data): int
 	{
 		if (! function_exists('WC') || null === \WC()->session || ! function_exists('wc_get_order')) {
 			return 0;
@@ -6409,7 +6508,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * under either field name (class-wc-checkout.php:1286), so both are tried,
 	 * each as its own early return.
 	 */
-	private static function verified_checkout_request(): ?VerifiedRequest
+	public static function verified_checkout_request(): ?VerifiedRequest
 	{
 		$checkout_nonce = sanitize_text_field(wp_unslash($_POST['woocommerce-process-checkout-nonce'] ?? ''));
 		if (wp_verify_nonce($checkout_nonce, 'woocommerce-process_checkout')) {
@@ -8076,6 +8175,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			if (! isset($fields[ $key ]) && ! $all) {
 				continue;
 			}
+			$layout[0]         = self::contact_priority($key) ?? $layout[0];
 			$field             = isset($fields[ $key ]) && is_array($fields[ $key ]) ? $fields[ $key ] : array();
 			$field['priority'] = $layout[0];
 			$field['class']    = array( $layout[1] );
@@ -8094,6 +8194,20 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		return $fields;
+	}
+
+	/**
+	 * One-page booking asks for the phone and the email with the name, before
+	 * the billing address.
+	 */
+	private static function contact_priority(string $key): ?int
+	{
+		$first = array(
+			'phone' => 12,
+			'email' => 13,
+		);
+
+		return isset($first[ $key ]) && null !== OnePageBooking::checkout_line() ? $first[ $key ] : null;
 	}
 
 	/**
@@ -8173,13 +8287,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		// --- ROW 5: Contact ---
 		if (isset($fields['billing']['billing_phone'])) {
-			$fields['billing']['billing_phone']['priority'] = 50;
+			$fields['billing']['billing_phone']['priority'] = self::contact_priority('phone') ?? 50;
 			$fields['billing']['billing_phone']['class']    = array( 'form-row-first' );
 			$fields['billing']['billing_phone']['required'] = true; // ⭐ FORCE REQUIRED
 		}
 
 		if (isset($fields['billing']['billing_email'])) {
-			$fields['billing']['billing_email']['priority'] = 51;
+			$fields['billing']['billing_email']['priority'] = self::contact_priority('email') ?? 51;
 			$fields['billing']['billing_email']['class']    = array( 'form-row-last' );
 		}
 
@@ -8223,7 +8337,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	public static function add_return_to_cart_link(): void
 	{
 		// One rental or a request: beside the "Your order" heading, placed by rvs-checkout.css.
-		if (CheckoutJourney::cart_is_rentals()) {
+		// The one page changes the rental in place: nothing there leads back to the cart.
+		if (CheckoutJourney::cart_is_rentals() && null === OnePageBooking::checkout_line()) {
 			self::print_return_to_cart_link();
 		}
 	}

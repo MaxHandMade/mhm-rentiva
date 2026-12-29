@@ -1863,3 +1863,384 @@ body.rvs-rental.woocommerce-order-received .woocommerce-order > .rvs-journey--re
 		align-self: stretch;
 	}
 }
+
+/* 10 · One-page booking --------------------------------------------------------
+   `body.rvs-one-page` -- dates, extras, details, payment and agreement in one
+   column, the rental's summary beside it (OnePageCheckout). The parts are the
+   booking form's own (rvs-booking.css); here they are only placed. */
+
+body.rvs-one-page.woocommerce-checkout .rvs-shell.rvs-op-fields,
+body.rvs-one-page.woocommerce-checkout .rvs-shell.rvs-op-box,
+.woocommerce-checkout .rvs-shell.rvs-op-agreement {
+	max-width: none;
+	margin: 0;
+	padding: 0;
+	background: transparent;
+}
+
+/* Every part of WooCommerce's form in the first column, in its own order. */
+body.rvs-one-page.woocommerce-checkout form.checkout,
+body.rvs-one-page.woocommerce-checkout form.checkout:has(> .woocommerce-NoticeGroup) {
+	grid-template-areas: none;
+	grid-template-columns: minmax(0, 1fr) 372px;
+	grid-template-rows: none;
+	column-gap: 32px;
+	row-gap: 0;
+	counter-reset: rvs-op;
+}
+
+body.rvs-one-page.woocommerce-checkout form.checkout > *,
+body.rvs-one-page.woocommerce-checkout form.checkout #customer_details,
+body.rvs-one-page.woocommerce-checkout form.checkout #order_review_heading:not(#rvs-none),
+body.rvs-one-page.woocommerce-checkout form.checkout #order_review:not(#rvs-none) {
+	grid-area: auto;
+	grid-column: 1;
+	min-width: 0;
+}
+
+body.rvs-one-page.woocommerce-checkout form.checkout > .woocommerce-NoticeGroup {
+	grid-column: 1 / -1;
+	grid-row: 1;
+}
+
+body.rvs-one-page.woocommerce-checkout form.checkout > .rvs-op-box {
+	grid-column: 2;
+	grid-row: 1 / span 20;
+	overflow: hidden;
+	border-radius: var(--rvs-booking-radius);
+	background: var(--rvs-booking-bg);
+	box-shadow: var(--rvs-booking-shadow);
+}
+
+body.rvs-one-page.woocommerce-checkout form.checkout:has(> .woocommerce-NoticeGroup) > .rvs-op-box {
+	grid-row: 2 / span 20;
+}
+
+/* The numbered section headings: ours and WooCommerce's two. */
+body.rvs-one-page.woocommerce-checkout form.checkout .rvs-op-h,
+body.rvs-one-page.woocommerce-checkout form.checkout #customer_details .woocommerce-billing-fields > h3,
+body.rvs-one-page.woocommerce-checkout form.checkout #order_review_heading:not(#rvs-none) {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 0 0 14px;
+	font-size: 23px;
+	counter-increment: rvs-op;
+}
+
+body.rvs-one-page.woocommerce-checkout form.checkout .rvs-op-h::before,
+body.rvs-one-page.woocommerce-checkout form.checkout #customer_details .woocommerce-billing-fields > h3::before,
+body.rvs-one-page.woocommerce-checkout form.checkout #order_review_heading:not(#rvs-none)::before {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	background: var(--rvs-accent-strong);
+	color: var(--rvs-on-accent);
+	content: counter(rvs-op);
+	font-size: 15px;
+	line-height: 1;
+	letter-spacing: normal;
+}
+
+body.rvs-one-page.woocommerce-checkout .rvs-op-fields .rvs-op-section,
+body.rvs-one-page.woocommerce-checkout form.checkout #customer_details {
+	margin: 0 0 34px;
+}
+
+body.rvs-one-page.woocommerce-checkout .rvs-op-fields .rvs-help {
+	margin: 12px 0;
+}
+
+body.rvs-one-page.woocommerce-checkout .rvs-op-fields .rvs-booking__window {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 14px;
+}
+
+body.rvs-one-page.woocommerce-checkout .rvs-op-fixed {
+	margin: 0 0 12px;
+}
+
+/* A heading inside a section. */
+body.rvs-one-page.woocommerce-checkout form.checkout .rvs-op-sub {
+	margin: 6px 0 0;
+	color: var(--rvs-text);
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+body.rvs-one-page.woocommerce-checkout .woocommerce-billing-fields__field-wrapper {
+	gap: 14px 18px;
+}
+
+/* 4 · Payment. The section carries the heading; the card's own would repeat it.
+   The parts are WooCommerce's order review, a flex column. */
+body.rvs-one-page.woocommerce-checkout form.checkout #order_review:not(#rvs-none) {
+	gap: 14px;
+}
+
+body.rvs-one-page.woocommerce-checkout #mhm-booking-payment-type.rvs-shell {
+	margin: 0;
+}
+
+body.rvs-one-page.woocommerce-checkout #mhm-booking-payment-type.rvs-shell > h3 {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* WooCommerce's order table only when it says more than the summary does: a
+   coupon, a fee or a tax on top (OnePageCheckout::is_plain()). */
+body.rvs-one-page.woocommerce-checkout .rvs-op-tablemark {
+	display: none;
+}
+
+body.rvs-one-page.woocommerce-checkout .rvs-op-tablemark[data-plain="1"] ~ table.woocommerce-checkout-review-order-table {
+	display: none;
+}
+
+/* 5 · The agreement, above WooCommerce's order button. A rental that ends in
+   the two steps (a shop product joined it) is asked for it there as well. */
+.woocommerce-checkout .rvs-shell.rvs-op-agreement {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+body.rvs-one-page.woocommerce-checkout form.checkout .rvs-shell.rvs-op-agreement .rvs-op-h {
+	margin: 0;
+}
+
+/* WooCommerce's `form .form-row label` sets a checkout label as a block. */
+.woocommerce-checkout form.checkout #payment .rvs-agreement__consent,
+body.rvs-one-page.woocommerce-checkout form.checkout #payment .place-order .form-row > label:has(> input[type="checkbox"]),
+body.rvs-one-page.woocommerce-checkout form.checkout #customer_details .create-account > label:has(> input[type="checkbox"]) {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	min-height: 0;
+	font-size: 15px;
+	line-height: 1.45;
+}
+
+/* A single payment method has no radio to line its text up with. */
+body.rvs-one-page .woocommerce #payment ul.payment_methods li:only-child::before {
+	display: none;
+}
+
+body.rvs-one-page .woocommerce #payment ul.payment_methods li:only-child > .payment_box {
+	margin-inline-start: 0;
+}
+
+/* The summary's button stands for WooCommerce's (checkout-one-page.js), which
+   stays in the page for the payment methods that watch it. */
+body.rvs-one-page.woocommerce-checkout form.checkout.rvs-op-proxied #payment #place_order {
+	position: absolute;
+	width: 1px;
+	min-height: 0;
+	height: 1px;
+	padding: 0;
+	overflow: hidden;
+	border: 0;
+	clip-path: inset(50%);
+}
+
+/* The summary. */
+body.rvs-one-page .rvs-op-summary[aria-busy="true"] {
+	opacity: 0.55;
+	transition: opacity 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body.rvs-one-page .rvs-op-summary[aria-busy="true"] {
+		transition: none;
+	}
+}
+
+body.rvs-one-page .rvs-op-bar {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: var(--rvs-s4);
+}
+
+body.rvs-one-page .rvs-op-due {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--rvs-s3);
+}
+
+body.rvs-one-page .rvs-op-due strong {
+	font-size: 22px;
+	font-variant-numeric: tabular-nums;
+}
+
+body.rvs-one-page .rvs-shell .rvs-op-submit {
+	width: 100%;
+	min-height: 52px;
+	font-size: 16px;
+}
+
+body.rvs-one-page .rvs-shell .rvs-op-submit[hidden],
+body.rvs-one-page .rvs-op-note[hidden] {
+	display: none;
+}
+
+body.rvs-one-page .rvs-shell .rvs-op-submit:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+body.rvs-one-page .rvs-op-note {
+	margin: 0;
+	color: var(--rvs-muted);
+	font-size: 13px;
+	text-align: center;
+}
+
+body.rvs-one-page .rvs-op-car__row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px;
+	cursor: pointer;
+	list-style: none;
+}
+
+body.rvs-one-page .rvs-op-car__row::-webkit-details-marker {
+	display: none;
+}
+
+/* Up when the card can be closed, down when it can be opened. */
+body.rvs-one-page .rvs-op-car__row::after {
+	flex: none;
+	width: 9px;
+	height: 9px;
+	margin-inline: auto 6px;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	content: "";
+	transform: translateY(-2px) rotate(45deg);
+}
+
+body.rvs-one-page .rvs-op-car[open] .rvs-op-car__row::after {
+	transform: translateY(2px) rotate(225deg);
+}
+
+body.rvs-one-page .rvs-op-car__img {
+	flex: none;
+	width: 92px;
+	height: 62px;
+	border-radius: var(--rvs-r);
+	background: var(--rvs-surface);
+	object-fit: cover;
+}
+
+body.rvs-one-page .rvs-op-car__about {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	color: var(--rvs-muted);
+	font-size: 13px;
+	line-height: 1.35;
+}
+
+body.rvs-one-page .rvs-op-car__about strong {
+	color: var(--rvs-text);
+	font-size: 15px;
+	line-height: 1.25;
+}
+
+body.rvs-one-page .rvs-op-car > :not(summary) {
+	padding: 12px;
+	border-top: 1px solid var(--rvs-line);
+}
+
+@media (min-width: 901px) {
+	/* The breakdown above the button names what is due now already. */
+	body.rvs-one-page .rvs-op-due[data-plain="1"],
+	body.rvs-one-page .rvs-op-note,
+	body.rvs-one-page .rvs-op-car {
+		display: none;
+	}
+}
+
+/* Beside the sections all the way down, where the whole box fits the window. */
+@media (min-width: 901px) and (min-height: 760px) {
+	body.rvs-one-page.woocommerce-checkout form.checkout > .rvs-op-box {
+		position: sticky;
+		top: var(--rvs-s4);
+	}
+}
+
+@media (max-width: 900px) {
+	/* A column: the car first, the amount due and the button last, staying at
+	   the bottom of the screen. The box itself draws nothing. */
+	body.rvs-one-page.woocommerce-checkout form.checkout,
+	body.rvs-one-page.woocommerce-checkout form.checkout:has(> .woocommerce-NoticeGroup) {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	body.rvs-one-page.woocommerce-checkout form.checkout > .woocommerce-NoticeGroup {
+		order: -2;
+	}
+
+	body.rvs-one-page.woocommerce-checkout form.checkout > .rvs-op-box {
+		display: contents;
+	}
+
+	body.rvs-one-page .rvs-op-summary {
+		order: -1;
+		margin: 0 0 28px;
+	}
+
+	body.rvs-one-page .rvs-op-summary > .rvs-booking__summary {
+		display: none;
+	}
+
+	body.rvs-one-page .rvs-op-car {
+		border: 1px solid var(--rvs-line);
+		border-radius: var(--rvs-r);
+		background: var(--rvs-raised);
+	}
+
+	body.rvs-one-page .rvs-op-bar {
+		position: sticky;
+		z-index: 20;
+		bottom: 0;
+		order: 99;
+		margin-top: 20px;
+		padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+		border: 1px solid var(--rvs-line);
+		border-radius: var(--rvs-r) var(--rvs-r) 0 0;
+		background: var(--rvs-raised);
+		box-shadow: var(--rvs-shadow);
+	}
+
+	body.rvs-one-page.woocommerce-checkout .rvs-op-fields .rvs-op-section,
+	body.rvs-one-page.woocommerce-checkout form.checkout #customer_details {
+		margin-bottom: 28px;
+	}
+}
+
+@media (max-width: 768px) {
+	body.rvs-one-page.woocommerce-checkout form.checkout .rvs-op-h,
+	body.rvs-one-page.woocommerce-checkout form.checkout #customer_details .woocommerce-billing-fields > h3,
+	body.rvs-one-page.woocommerce-checkout form.checkout #order_review_heading:not(#rvs-none) {
+		font-size: 20px;
+	}
+
+	body.rvs-one-page.woocommerce-checkout .rvs-op-fields .rvs-booking__window {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
