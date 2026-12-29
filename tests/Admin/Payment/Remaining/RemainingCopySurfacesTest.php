@@ -254,6 +254,8 @@ final class RemainingCopySurfacesTest extends WP_UnitTestCase
 
 	private function own_bank_transfer(int $booking_id): string
 	{
+		// My Account opens: the upload is offered or not for the booking's own reason.
+		update_option('woocommerce_myaccount_page_id', self::factory()->post->create(array( 'post_type' => 'page', 'post_status' => 'publish' )));
 		update_post_meta($booking_id, '_mhmrentiva_status', 'pending_payment');
 		$order = $this->order_for($booking_id, 'bacs', 'on-hold');
 		$order->set_customer_id($this->customer_id);

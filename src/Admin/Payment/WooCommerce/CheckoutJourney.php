@@ -414,14 +414,25 @@ final class CheckoutJourney {
 		);
 	}
 
-	/** My bookings, for the signed-in customer of this order; '' for anybody else. */
+	/**
+	 * My bookings, for the signed-in customer of this order; '' for anybody
+	 * else, and while My Account is not a page a customer can open.
+	 */
 	public static function bookings_link(\WC_Order $order): string
 	{
 		$user = get_current_user_id();
 
-		return $user > 0 && (int) $order->get_customer_id() === $user
+		return $user > 0 && (int) $order->get_customer_id() === $user && self::account_page_ready()
 			? wc_get_account_endpoint_url(AccountController::get_endpoint_slug('bookings', 'rentiva-bookings'))
 			: '';
+	}
+
+	/** Whether My Account, and with it every page under it, opens for a customer. */
+	public static function account_page_ready(): bool
+	{
+		$page_id = (int) wc_get_page_id('myaccount');
+
+		return $page_id > 0 && 'publish' === get_post_status($page_id);
 	}
 
 	/**

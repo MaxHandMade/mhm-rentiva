@@ -533,8 +533,11 @@ final class RentalCheckoutLookTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('Send by', $html);
 	}
 
+	/** The receipt is uploaded in My Account; while that page is a draft, it is emailed. */
 	public function test_the_owner_of_a_bank_order_uploads_the_receipt_in_my_account(): void
 	{
+		$account = self::factory()->post->create(array( 'post_type' => 'page', 'post_status' => 'publish' ));
+		update_option('woocommerce_myaccount_page_id', $account);
 		$user = self::factory()->user->create(array( 'role' => 'customer' ));
 		wp_set_current_user($user);
 		$order = $this->order($this->rental_data(), 'bacs', $user);
@@ -543,6 +546,11 @@ final class RentalCheckoutLookTest extends WP_UnitTestCase
 
 		$this->assertStringContainsString('Upload receipt', $html);
 		$this->assertStringNotContainsString('mailto:', $html);
+
+		wp_update_post(array( 'ID' => $account, 'post_status' => 'draft' ));
+		$html = $this->capture(static fn() => RentalCheckoutLook::render_bank_transfer($order->get_id()));
+		$this->assertStringNotContainsString('Upload receipt', $html);
+		$this->assertStringContainsString('mailto:', $html);
 	}
 
 	public function test_a_full_payment_bank_order_names_the_total_to_send_without_pickup(): void

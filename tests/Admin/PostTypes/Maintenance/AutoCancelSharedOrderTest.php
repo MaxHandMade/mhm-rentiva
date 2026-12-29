@@ -79,8 +79,15 @@ final class AutoCancelSharedOrderTest extends WP_UnitTestCase
 	public function test_two_expired_bookings_cancel_the_order_whole(bool $with_product, int $items): void
 	{
 		list($a, $b, $order) = $this->expired_pair($with_product);
+		$heard               = array();
+		$listen              = static function ($id) use (&$heard): void {
+			$heard[] = (int) $id;
+		};
+		add_action('mhmrentiva_booking_auto_cancelled', $listen);
 
 		AutoCancel::run();
+		remove_action('mhmrentiva_booking_auto_cancelled', $listen);
+		sort($heard);
 
 		$after = $this->stored_order($order->get_id());
 		$this->assertSame('cancelled', $after->get_status());
@@ -89,7 +96,12 @@ final class AutoCancelSharedOrderTest extends WP_UnitTestCase
 			$this->assertSame(Status::CANCELLED, $this->status_of($id));
 			$this->assertSame($order->get_id(), BookingQueryHelper::resolve_wc_order_id($id));
 			$this->assertFalse(metadata_exists('post', $id, SharedUnpaidOrder::PENDING_META));
+			// Both ran out unpaid, so both read the same, whichever the sweep met first.
+			$this->assertSame('cancelled', get_post_meta($id, '_mhmrentiva_payment_status', true));
+			$this->assertNotSame('', (string) get_post_meta($id, '_mhmrentiva_auto_cancelled', true));
+			$this->assertNotSame('', (string) get_post_meta($id, '_mhmrentiva_auto_cancelled_reason', true));
 		}
+		$this->assertSame(array( $a, $b ), $heard);
 	}
 
 	public function test_a_late_payment_after_that_revives_both(): void

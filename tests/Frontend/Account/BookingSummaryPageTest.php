@@ -293,6 +293,7 @@ final class BookingSummaryPageTest extends WP_UnitTestCase
 
 	public function test_thankyou_summary_links_to_summary(): void
 	{
+		update_option('woocommerce_myaccount_page_id', self::factory()->post->create(array( 'post_type' => 'page', 'post_status' => 'publish' )));
 		$product = $this->ensure_booking_product('100');
 		wp_set_current_user($this->customer_id);
 
