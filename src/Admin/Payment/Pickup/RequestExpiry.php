@@ -125,8 +125,10 @@ final class RequestExpiry {
 		if (false === $until || $until <= time() || $window <= 0 || Status::PENDING !== BookingMetaReader::one($booking_id, '_mhmrentiva_status', true)) {
 			return false;
 		}
-		wp_cache_delete($booking_id, 'post_meta');
-		RequestGate::store($booking_id, self::values($until - $window * MINUTE_IN_SECONDS, WooCommerceBridge::booking_window($booking_id)[1], $until));
+		// Not from the cache: another request can fill a shared one with the old
+		// start for as long as the new one is not committed.
+		$start = (int) BookingMetaReader::one($booking_id, '_mhmrentiva_start_ts', true);
+		RequestGate::store($booking_id, self::values($until - $window * MINUTE_IN_SECONDS, $start > 0 ? $start : WooCommerceBridge::booking_window($booking_id)[1], $until));
 
 		return true;
 	}

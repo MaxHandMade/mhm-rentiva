@@ -211,6 +211,20 @@ final class TransferRequestTest extends WP_UnitTestCase
 		$this->assertSame($until, $this->meta($lapsed, '_mhmrentiva_payment_deadline'));
 	}
 
+	/** Another request can fill a shared cache from before the move while the move is still being written. */
+	public function test_the_new_start_is_read_from_the_database(): void
+	{
+		list( $id ) = $this->transfer_request();
+		$old        = time() + 2 * HOUR_IN_SECONDS;
+		$this->starts_at($id, $old + 3 * HOUR_IN_SECONDS);
+		$stale = static fn ($value, $object_id, $key) => (int) $object_id === $id && '_mhmrentiva_start_ts' === $key ? array( (string) $old ) : $value;
+		add_filter('get_post_metadata', $stale, 10, 3);
+		$this->assertTrue($this->reschedule($id));
+		remove_filter('get_post_metadata', $stale, 10);
+
+		$this->assertEqualsWithDelta($old + 3 * HOUR_IN_SECONDS, $this->deadline($id), 60.0);
+	}
+
 	public function test_a_time_that_cannot_be_stored_leaves_the_old_one(): void
 	{
 		list( $id ) = $this->transfer_request();
