@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-29T07:27:42+00:00\n"
+"POT-Creation-Date: 2026-12-29T08:20:01+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -145,7 +145,7 @@ msgstr ""
 #: src/Admin/About/SystemInfo.php:223
 #: src/Admin/Core/AssetManager.php:1653
 #: src/Admin/Frontend/Account/AccountController.php:293
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:597
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:602
 #: src/Admin/Settings/Groups/FrontendSettings.php:345
 msgid "Error"
 msgstr ""
@@ -1381,7 +1381,7 @@ msgid "Invalid date selection. Please check your pickup and return dates."
 msgstr ""
 
 #: src/Admin/Booking/Core/PaymentView.php:84
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1743
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1903
 #: templates/partials/rvs/account-cancel-dialog.php:57
 msgid "Other"
 msgstr ""
@@ -2533,7 +2533,7 @@ msgstr ""
 
 #: src/Admin/Booking/Helpers/Util.php:58
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:324
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1879
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2043
 msgid "Return date must be after pickup date."
 msgstr ""
 
@@ -5091,7 +5091,7 @@ msgstr ""
 #: templates/partials/vehicle-card.php:111
 #: templates/partials/vehicle-card.php:112
 #: templates/partials/vehicle-card.php:124
-#: templates/shortcodes/search-results.php:369
+#: templates/shortcodes/search-results.php:379
 #: templates/shortcodes/vehicle-details.php:137
 msgid "Compare"
 msgstr ""
@@ -5189,7 +5189,7 @@ msgstr ""
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:104
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:619
 #: src/Admin/Frontend/Shortcodes/Rvs/RvsCalendar.php:170
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2255
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2421
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:413
 #: src/Admin/Frontend/Shortcodes/VehiclesList.php:591
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:222
@@ -5280,7 +5280,7 @@ msgstr ""
 #: src/Admin/Frontend/Shortcodes/AvailabilityCalendar.php:94
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:347
 #: src/Admin/Frontend/Shortcodes/Core/AbstractShortcode.php:647
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:579
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:584
 #: src/Admin/Frontend/Shortcodes/Testimonials.php:147
 #: src/Admin/Frontend/Shortcodes/VehicleDetails.php:360
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:389
@@ -5855,7 +5855,7 @@ msgid "No fields highlighted in the detail view"
 msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1568
-#: templates/shortcodes/search-results.php:359
+#: templates/shortcodes/search-results.php:369
 msgid "Comparison"
 msgstr ""
 
@@ -5943,7 +5943,7 @@ msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1671
 #: src/Admin/Customers/CustomersPage.php:438
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:596
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:601
 #: templates/account/payment-history.php:209
 #: templates/partials/rvs/account-bookings.php:147
 #: src-react/admin/contact-messages/ContactMessagesList.jsx:264
@@ -5952,7 +5952,7 @@ msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1672
 #: src/Admin/Customers/CustomersPage.php:433
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:595
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:600
 #: templates/account/payment-history.php:200
 #: templates/partials/rvs/account-bookings.php:138
 #: src-react/admin/contact-messages/ContactMessagesList.jsx:261
@@ -5965,8 +5965,8 @@ msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1674
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2233
-#: templates/shortcodes/search-results.php:209
-#: templates/shortcodes/search-results.php:273
+#: templates/shortcodes/search-results.php:213
+#: templates/shortcodes/search-results.php:283
 #: src-react/admin/shortcode-pages/ShortcodePagesPage.jsx:82
 msgid "Clear"
 msgstr ""
@@ -6735,7 +6735,7 @@ msgid "Database Cleanup Report"
 msgstr ""
 
 #: src/Admin/Core/Utilities/DatabaseCleaner.php:1863
-#: templates/shortcodes/search-results.php:223
+#: templates/shortcodes/search-results.php:227
 msgid "Category"
 msgstr ""
 
@@ -7369,7 +7369,7 @@ msgstr ""
 
 #: src/Admin/Core/Utilities/UXHelper.php:367
 #: src/Admin/Core/Utilities/UXHelper.php:382
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:598
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:603
 msgid "Try Again"
 msgstr ""
 
@@ -8171,7 +8171,7 @@ msgstr ""
 #: src/Admin/Frontend/Shortcodes/CalendarView.php:290
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:520
 #: src/Admin/Frontend/Shortcodes/ContactForm.php:329
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1619
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1779
 #, php-format
 msgid "%1$s – %2$s"
 msgstr ""
@@ -8458,13 +8458,13 @@ msgid "Awaiting payment"
 msgstr ""
 
 #: src/Admin/Frontend/Account/AccountRenderer.php:558
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:580
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:585
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:390
 msgid "No vehicles found"
 msgstr ""
 
 #: src/Admin/Frontend/Account/AccountRenderer.php:560
-#: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:559
+#: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:589
 #: src/Admin/Frontend/Shortcodes/VehicleDetails.php:363
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:208
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:392
@@ -8479,7 +8479,7 @@ msgid "Book Now"
 msgstr ""
 
 #: src/Admin/Frontend/Account/AccountRenderer.php:561
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:594
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:599
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:209
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:393
 #: src/Admin/Frontend/Shortcodes/VehiclesList.php:679
@@ -8490,7 +8490,7 @@ msgstr ""
 
 #: src/Admin/Frontend/Account/AccountRenderer.php:562
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:314
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:588
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:593
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:210
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:394
 #: src/Admin/Frontend/Shortcodes/VehiclesList.php:680
@@ -8501,7 +8501,7 @@ msgstr ""
 
 #: src/Admin/Frontend/Account/AccountRenderer.php:563
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:315
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:589
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:594
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:211
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:395
 #: src/Admin/Frontend/Shortcodes/VehiclesList.php:681
@@ -8896,7 +8896,7 @@ msgid "Alternative Vehicles"
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:337
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:590
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:595
 #: templates/partials/vehicle-card.php:297
 #: templates/partials/vehicle-details/alternatives.php:59
 #: templates/partials/vehicle-details/booking-card.php:84
@@ -9146,7 +9146,7 @@ msgid "★ %s"
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:104
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2255
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2421
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:413
 #: src/Admin/Frontend/Shortcodes/VehiclesList.php:591
 msgid "Out of Order"
@@ -9195,7 +9195,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: comma-separated service names, 2: formatted amount they add to the total.
-#: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:535
+#: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:565
 #, php-format
 msgid "Required service included: %1$s %2$s"
 msgid_plural "Required services included: %1$s %2$s"
@@ -9280,7 +9280,7 @@ msgstr ""
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:620
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:505
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:762
-#: templates/shortcodes/search-results.php:257
+#: templates/shortcodes/search-results.php:267
 msgid "Brand"
 msgstr ""
 
@@ -9299,14 +9299,14 @@ msgstr ""
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:624
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:1631
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:766
-#: templates/shortcodes/search-results.php:242
+#: templates/shortcodes/search-results.php:246
 msgid "Transmission"
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:625
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:1621
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:764
-#: templates/shortcodes/search-results.php:251
+#: templates/shortcodes/search-results.php:261
 msgid "Seats"
 msgstr ""
 
@@ -9988,15 +9988,15 @@ msgstr[1] ""
 msgid "Fuel policy"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:581
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:586
 msgid "Filter applied"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:582
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:587
 msgid "Clear all filters"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:583
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:588
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:78
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:299
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:340
@@ -10004,46 +10004,46 @@ msgid "Clear All"
 msgstr ""
 
 #. translators: %d: count of filters.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:585
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:590
 #, php-format
 msgid "Clear All (%d)"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:586
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:591
 msgid "Try adjusting your search criteria or filters."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:587
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:592
 msgid "Back to Search"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:591
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:596
 msgid "seats"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:592
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:597
 msgid "review"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:593
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:598
 msgid "reviews"
 msgstr ""
 
 #. translators: %d: number of vehicles.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:600
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:605
 #, php-format
 msgid "%d vehicle found"
 msgstr ""
 
 #. translators: %d: number of vehicles.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:602
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:607
 #, php-format
 msgid "%d vehicles found"
 msgstr ""
 
 #. translators: 1: number of vehicles picked for comparison, 2: the most that can be compared.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:604
-#: templates/shortcodes/search-results.php:364
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:609
+#: templates/shortcodes/search-results.php:374
 #, php-format
 msgid "%1$s vehicle selected · up to %2$s"
 msgid_plural "%1$s vehicles selected · up to %2$s"
@@ -10051,30 +10051,30 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: number of vehicles picked for comparison, 2: the most that can be compared.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:606
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:611
 #, php-format
 msgid "%1$s vehicles selected · up to %2$s"
 msgstr ""
 
 #. translators: %s: number of vehicles.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1606
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2054
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1766
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2218
 #, php-format
 msgid "%s vehicle"
 msgid_plural "%s vehicles"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1668
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1828
 msgid "No dates selected"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1682
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1842
 msgid "Show results"
 msgstr ""
 
 #. translators: %s: number of vehicles the filters leave.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1688
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1848
 #, php-format
 msgid "Show %s vehicle"
 msgid_plural "Show %s vehicles"
@@ -10082,92 +10082,104 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of seats.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1806
-#: templates/shortcodes/search-results.php:249
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1966
+#: templates/shortcodes/search-results.php:259
 #, php-format
 msgid "%s seats"
 msgstr ""
 
 #. translators: %s: formatted minimum daily price.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1816
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1976
 #, php-format
 msgid "From %s/day"
 msgstr ""
 
 #. translators: %s: formatted maximum daily price.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1818
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1978
 #, php-format
 msgid "Up to %s/day"
 msgstr ""
 
+#. translators: %s: formatted lowest total price of the rental period.
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1980
+#, php-format
+msgid "Total from %s"
+msgstr ""
+
+#. translators: %s: formatted highest total price of the rental period.
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1982
+#, php-format
+msgid "Total up to %s"
+msgstr ""
+
 #. translators: %s: model year.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1820
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1984
 #, php-format
 msgid "From %s"
 msgstr ""
 
 #. translators: %s: model year.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1822
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1986
 #, php-format
 msgid "Up to %s"
 msgstr ""
 
 #. translators: %s: mileage in km.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1824
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1988
 #, php-format
 msgid "Up to %s km"
 msgstr ""
 
 #. translators: 1: pickup point name, 2: the searched dates, e.g. "7 Dec – 10 Dec".
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1893
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2057
 #, php-format
 msgid "No cars are free at the %1$s pickup point for %2$s."
 msgstr ""
 
 #. translators: %s: the searched dates, e.g. "7 Dec – 10 Dec".
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1895
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2059
 #, php-format
 msgid "No cars are free at the selected pickup points for %s."
 msgstr ""
 
 #. translators: %s: pickup point name.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1899
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2063
 #, php-format
 msgid "There are no cars at the %s pickup point yet."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1900
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2064
 msgid "There are no cars at the selected pickup points yet."
 msgstr ""
 
 #. translators: 1: city (several are joined into one), 2: the section's result summary, e.g. "2 vehicles · 7 Dec – 10 Dec · 3 days".
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1942
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2106
 #, php-format
 msgid "%1$s · %2$s"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1978
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2142
 msgid "Matches your search, but not free on your dates"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:1986
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2150
 msgid "Other pickup points in the same city"
 msgstr ""
 
 #. translators: %s: pickup point name.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2000
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2164
 #, php-format
 msgid "Booked for these dates at the %s pickup point"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2003
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2167
 #: templates/partials/rvs-vehicle-card.php:135
 #: templates/partials/rvs/compare-vehicle.php:53
 msgid "Booked for these dates"
 msgstr ""
 
 #. translators: %s: number of rental days.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2019
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2183
 #: templates/partials/search/rvs-summary.php:23
 #, php-format
 msgid "%s day"
@@ -10176,7 +10188,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: joins two items of one line, e.g. two city names or the parts of a results summary ("2 vehicles · 7 Dec – 10 Dec"). 1: the line so far, 2: the next item.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2036
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2200
 #, php-format
 msgctxt "joined items of one line"
 msgid "%1$s · %2$s"
@@ -10185,7 +10197,7 @@ msgstr ""
 #. translators: 1: a results section's heading, e.g. "Booked for these dates"; 2: number of vehicles in it, e.g. "1 vehicle".
 #. translators: 1: name of a field, 2: what is wrong with it.
 #. translators: 1: month and year, 2: list of days with their price rules.
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2056
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2220
 #: src-react/admin/pricing-calendar/components/CalendarScreen.jsx:57
 #: src-react/admin/pricing-calendar/components/PreviewStrip.jsx:75
 #, php-format,js-format
@@ -10193,70 +10205,70 @@ msgid "%1$s: %2$s"
 msgstr ""
 
 #. translators: 1: number of vehicles in the results, e.g. "2 vehicles"; 2: the extra sections with their counts, e.g. "Booked for these dates: 1 vehicle".
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2074
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2238
 #, php-format
 msgid "%1$s. %2$s."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2091
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2255
 #: assets/blocks/search-results/index.js:51
 msgid "Most Relevant"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2092
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2256
 msgid "Total price: low to high"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2092
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2256
 #: src/Admin/Settings/Groups/FrontendSettings.php:286
 #: assets/blocks/search-results/index.js:52
 msgid "Price: Low to High"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2093
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2257
 msgid "Total price: high to low"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2093
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2257
 #: src/Admin/Settings/Groups/FrontendSettings.php:287
 #: assets/blocks/search-results/index.js:53
 msgid "Price: High to Low"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2094
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2258
 #: src/Admin/Settings/Groups/FrontendSettings.php:288
 #: assets/blocks/search-results/index.js:54
 msgid "Name: A to Z"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2095
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2259
 #: src/Admin/Settings/Groups/FrontendSettings.php:289
 #: assets/blocks/search-results/index.js:55
 msgid "Name: Z to A"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2096
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2260
 #: assets/blocks/search-results/index.js:56
 msgid "Newest First"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2275
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2441
 msgid "No cars match your search"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2276
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2442
 msgid "Try other dates, another pickup location, or fewer filters."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2277
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2443
 msgid "See all cars"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2408
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2574
 msgid "Previous page"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/SearchResults.php:2423
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:2589
 msgid "Next page"
 msgstr ""
 
@@ -17198,7 +17210,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/Vehicle/Helpers/VehicleFeatureHelper.php:716
-#: templates/shortcodes/search-results.php:267
+#: templates/shortcodes/search-results.php:277
 msgid "km"
 msgstr ""
 
@@ -17382,7 +17394,7 @@ msgid "%s total vehicles"
 msgstr ""
 
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:1645
-#: templates/shortcodes/search-results.php:243
+#: templates/shortcodes/search-results.php:247
 msgid "Fuel"
 msgstr ""
 
@@ -17421,7 +17433,7 @@ msgstr ""
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:266
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:334
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:421
-#: src/Admin/Vehicle/Settings/VehicleSettings.php:1618
+#: src/Admin/Vehicle/Settings/VehicleSettings.php:1616
 msgid "Insufficient permissions."
 msgstr ""
 
@@ -18013,7 +18025,6 @@ msgid "Custom equipment removed successfully"
 msgstr ""
 
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:1553
-#: src/Admin/Vehicle/Settings/VehicleSettings.php:1607
 msgid "Invalid field type"
 msgstr ""
 
@@ -18029,7 +18040,7 @@ msgstr ""
 msgid "Custom equipment added successfully"
 msgstr ""
 
-#: src/Admin/Vehicle/Settings/VehicleSettings.php:1642
+#: src/Admin/Vehicle/Settings/VehicleSettings.php:1640
 msgid "Settings reset to defaults."
 msgstr ""
 
@@ -18759,7 +18770,7 @@ msgstr ""
 #: templates/partials/rvs/account-booking-detail.php:184
 #: templates/partials/rvs/account-bookings.php:120
 #: templates/partials/rvs/account-bookings.php:122
-#: templates/shortcodes/search-results.php:294
+#: templates/shortcodes/search-results.php:304
 #: src-react/admin/shortcode-pages/components/ShortcodeRow.jsx:51
 msgid "View"
 msgstr ""
@@ -19549,7 +19560,7 @@ msgstr ""
 #. translators: %s: the site's only pickup point.
 #: templates/partials/selected-vehicle-summary.php:78
 #: templates/partials/vehicle-details/booking-card.php:114
-#: templates/shortcodes/search-results.php:310
+#: templates/shortcodes/search-results.php:320
 #: templates/shortcodes/unified-search.php:131
 #, php-format
 msgid "Pickup and return: %s"
@@ -19557,7 +19568,7 @@ msgstr ""
 
 #: templates/partials/selected-vehicle-summary.php:84
 #: templates/partials/selected-vehicle-summary.php:86
-#: templates/shortcodes/search-results.php:189
+#: templates/shortcodes/search-results.php:193
 msgid "Change"
 msgstr ""
 
@@ -19781,71 +19792,79 @@ msgstr ""
 msgid "Check back soon, or browse every car."
 msgstr ""
 
-#: templates/shortcodes/search-results.php:96
-#: templates/shortcodes/search-results.php:238
+#: templates/shortcodes/search-results.php:98
+#: templates/shortcodes/search-results.php:242
 #: templates/shortcodes/unified-search.php:72
 msgid "Pickup location"
 msgstr ""
 
-#: templates/shortcodes/search-results.php:125
-#: templates/shortcodes/search-results.php:126
+#: templates/shortcodes/search-results.php:127
+#: templates/shortcodes/search-results.php:128
 msgid "Min"
 msgstr ""
 
-#: templates/shortcodes/search-results.php:128
-#: templates/shortcodes/search-results.php:129
-#: templates/shortcodes/search-results.php:266
+#: templates/shortcodes/search-results.php:130
+#: templates/shortcodes/search-results.php:131
+#: templates/shortcodes/search-results.php:276
 msgid "Max"
 msgstr ""
 
 #. translators: %s: number of active filters.
-#: templates/shortcodes/search-results.php:197
+#: templates/shortcodes/search-results.php:201
 #, php-format
 msgid "Filters (%s)"
 msgstr ""
 
-#: templates/shortcodes/search-results.php:208
+#: templates/shortcodes/search-results.php:212
 msgid "Filter"
 msgstr ""
 
-#: templates/shortcodes/search-results.php:210
+#: templates/shortcodes/search-results.php:214
 msgid "Close filters"
 msgstr ""
 
-#: templates/shortcodes/search-results.php:244
+#. translators: %s: number of rental days.
+#: templates/shortcodes/search-results.php:251
+#, php-format
+msgid "Total price (%s day)"
+msgid_plural "Total price (%s days)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/shortcodes/search-results.php:253
 msgid "Daily price"
 msgstr ""
 
-#: templates/shortcodes/search-results.php:259
+#: templates/shortcodes/search-results.php:269
 msgid "Model year"
 msgstr ""
 
-#: templates/shortcodes/search-results.php:263
-#: templates/shortcodes/search-results.php:265
+#: templates/shortcodes/search-results.php:273
+#: templates/shortcodes/search-results.php:275
 msgid "Maximum mileage"
 msgstr ""
 
-#: templates/shortcodes/search-results.php:281
+#: templates/shortcodes/search-results.php:291
 msgid "Results"
 msgstr ""
 
-#: templates/shortcodes/search-results.php:286
+#: templates/shortcodes/search-results.php:296
 msgid "Sort"
 msgstr ""
 
-#: templates/shortcodes/search-results.php:295
+#: templates/shortcodes/search-results.php:305
 msgid "Grid view"
 msgstr ""
 
-#: templates/shortcodes/search-results.php:298
+#: templates/shortcodes/search-results.php:308
 msgid "List view"
 msgstr ""
 
-#: templates/shortcodes/search-results.php:315
+#: templates/shortcodes/search-results.php:325
 msgid "Active filters"
 msgstr ""
 
-#: templates/shortcodes/search-results.php:340
+#: templates/shortcodes/search-results.php:350
 msgid "Pages"
 msgstr ""
 

@@ -19540,3 +19540,23 @@ msgstr "Altere a chave à esquerda somente se o seu tema pedir. Os valores infor
 #, php-format
 msgid "The key \"%s\" cannot be used: another field has it, or it has no letters or digits. Choose another one."
 msgstr "A chave \"%s\" não pode ser usada: outro campo já a tem ou ela não contém letras nem números. Escolha outra."
+
+#. translators: %s: formatted lowest total price of the rental period.
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1980
+#, php-format
+msgid "Total from %s"
+msgstr "Total a partir de %s"
+
+#. translators: %s: formatted highest total price of the rental period.
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1982
+#, php-format
+msgid "Total up to %s"
+msgstr "Total até %s"
+
+#. translators: %s: number of rental days.
+#: templates/shortcodes/search-results.php:251
+#, php-format
+msgid "Total price (%s day)"
+msgid_plural "Total price (%s days)"
+msgstr[0] "Preço total (%s dia)"
+msgstr[1] "Preço total (%s dias)"

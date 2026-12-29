@@ -232,6 +232,8 @@
 		$form.find( 'input[type="number"]' ).val( '' );
 		// The keyword rides with the window but is a filter: it clears too.
 		$root.find( '[data-rvs-window] input[name="mhmrentiva_keyword"]' ).val( '' );
+		// So do the URL filters no field of the column holds.
+		$root.find( '[data-rvs-window] [data-rvs-filter]' ).remove();
 		reload( $root, 1 );
 	}
 
