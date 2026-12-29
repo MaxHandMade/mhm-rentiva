@@ -584,6 +584,39 @@ function mhmrentiva_network_site_ids(): array
 }
 
 /**
+ * Whether this site never had the plugin before: no version, schema or
+ * settings row under its current or pre-6.0.0 name, and no vehicle.
+ *
+ * Read before the activation writes anything.
+ */
+function mhmrentiva_is_first_installation(): bool
+{
+	$map     = \MHMRentiva\Admin\Core\Utilities\PrefixMigrationMap::class;
+	$options = array_merge(
+		array( 'mhmrentiva_plugin_version', 'mhmrentiva_db_version', 'mhmrentiva_settings' ),
+		array_keys($map::OPTIONS, 'mhmrentiva_settings', true),
+		$map::BOOTSTRAP_FALLBACK_ALLOWLIST
+	);
+	foreach ($options as $option) {
+		if (false !== get_option($option)) {
+			return false;
+		}
+	}
+
+	// Not wp_count_posts(): it answers nothing for a post type that is not
+	// registered yet, and neither of these is at this point.
+	return array() === get_posts(
+		array(
+			'post_type'        => array_merge(array( 'mhmrentiva_vehicle' ), array_keys($map::POST_TYPES, 'mhmrentiva_vehicle', true)),
+			'post_status'      => array_keys(get_post_stati()),
+			'numberposts'      => 1,
+			'fields'           => 'ids',
+			'suppress_filters' => true,
+		)
+	);
+}
+
+/**
  * Single site activation operations.
  *
  * The optional callables are narrow test seams. Production callers pass
@@ -594,6 +627,8 @@ function mhmrentiva_network_site_ids(): array
  */
 function mhmrentiva_single_site_activation(?callable $migration_runner = null, ?callable $table_creator = null)
 {
+	$first_installation = mhmrentiva_is_first_installation();
+
 	// Register CPT and taxonomy
 	if (class_exists('MHMRentiva\\Admin\\Vehicle\\PostType\\Vehicle')) {
 		\MHMRentiva\Admin\Vehicle\PostType\Vehicle::register();
@@ -654,6 +689,11 @@ function mhmrentiva_single_site_activation(?callable $migration_runner = null, ?
 				)
 			);
 		}
+	}
+
+	// One-page booking starts on; a site that already ran the plugin keeps its two steps.
+	if ($first_installation) {
+		\MHMRentiva\Admin\Settings\Core\SettingsCore::set(\MHMRentiva\Admin\Payment\WooCommerce\OnePageBooking::OPTION_KEY, '1');
 	}
 
 	// Trigger setup wizard redirect on new installations

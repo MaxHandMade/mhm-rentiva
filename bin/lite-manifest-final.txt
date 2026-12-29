@@ -275,6 +275,8 @@ src/Admin/Payment/WooCommerce/RentalMoneyLabels.php
 src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php
 src/Admin/Payment/WooCommerce/WooCommerceBridge.php
 src/Admin/Payment/WooCommerce/CancelledOrderRefundReview.php
+src/Admin/Payment/WooCommerce/OnePageBooking.php
+src/Admin/Payment/WooCommerce/OnePageCheckout.php
 src/Admin/Payment/WooCommerce/OrderItemAdminMeta.php
 src/Admin/PostTypes/Logs/AdvancedLogger.php
 src/Admin/PostTypes/Logs/MetaBox.php

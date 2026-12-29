@@ -11,6 +11,7 @@ use MHMRentiva\Admin\Booking\Pricing\PricingCalendarMigration;
 use MHMRentiva\Admin\Frontend\Shortcodes\Contact\RenderStamp;
 use MHMRentiva\Admin\Frontend\Shortcodes\Contact\SpamCheck;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\WooCommerce\OnePageBooking;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleFeatureHelper;
 use MHMRentiva\Admin\Vehicle\Settings\VehiclePricingSettings;
 
@@ -783,7 +784,8 @@ final class SettingsSanitizer {
 	 */
 	private static function sanitize_rental_deposit_settings( array $input, array $current ): array {
 		return self::pay_at_pickup_values( $input, $current, true ) + array(
-			'mhmrentiva_classic_cart' => '1' === (string) ( $input['mhmrentiva_classic_cart'] ?? '' ) ? '1' : '0',
+			'mhmrentiva_classic_cart'  => '1' === (string) ( $input['mhmrentiva_classic_cart'] ?? '' ) ? '1' : '0',
+			OnePageBooking::OPTION_KEY => '1' === (string) ( $input[ OnePageBooking::OPTION_KEY ] ?? '' ) ? '1' : '0',
 		);
 	}
 
