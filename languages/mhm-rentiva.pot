@@ -9,14 +9,14 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-29T00:51:38+00:00\n"
+"POT-Creation-Date: 2026-12-29T04:49:39+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
 
 #. Plugin Name of the plugin
 #: mhm-rentiva.php
-#: mhm-rentiva.php:692
+#: mhm-rentiva.php:710
 #: src/Admin/About/Tabs/GeneralTab.php:128
 #: src/Admin/About/Tabs/GeneralTab.php:268
 #: src/Admin/Frontend/Widgets/Elementor/ElementorIntegration.php:110
@@ -48,49 +48,49 @@ msgid "https://wpalemi.com/"
 msgstr ""
 
 #. translators: %s: detected PHP version number.
-#: mhm-rentiva.php:167
+#: mhm-rentiva.php:185
 #, php-format
 msgid "MHM Rentiva plugin requires PHP 8.2 or higher. Your version: %s"
 msgstr ""
 
-#: mhm-rentiva.php:190
+#: mhm-rentiva.php:208
 msgid "MHM Rentiva requires the PHP mbstring extension, which is not enabled on this server. Please ask your host to enable it."
 msgstr ""
 
 #. translators: %s: startup exception message.
-#: mhm-rentiva.php:370
+#: mhm-rentiva.php:388
 #, php-format
 msgid "MHM Rentiva plugin error on startup: %s"
 msgstr ""
 
-#: mhm-rentiva.php:382
+#: mhm-rentiva.php:400
 msgid "MHM Rentiva plugin failed to load. Please reinstall the plugin."
 msgstr ""
 
-#: mhm-rentiva.php:608
+#: mhm-rentiva.php:626
 msgid "MHM Rentiva could not create its required database tables. The plugin was not activated. Check database permissions and try again."
 msgstr ""
 
-#: mhm-rentiva.php:609
+#: mhm-rentiva.php:627
 msgid "Database Setup Failed"
 msgstr ""
 
-#: mhm-rentiva.php:642
+#: mhm-rentiva.php:660
 msgid "MHM Rentiva plugin requires PHP 8.2 or higher."
 msgstr ""
 
 #. translators: %s: Plugin name.
-#: mhm-rentiva.php:651
+#: mhm-rentiva.php:669
 #, php-format
 msgid "%s requires WooCommerce to be installed and active."
 msgstr ""
 
-#: mhm-rentiva.php:654
+#: mhm-rentiva.php:672
 msgid "Plugin Dependency Check"
 msgstr ""
 
 #. translators: %s: Plugin name.
-#: mhm-rentiva.php:691
+#: mhm-rentiva.php:709
 #, php-format
 msgid "%s requires WooCommerce to be installed and active. Please install WooCommerce to use this plugin."
 msgstr ""
@@ -2187,7 +2187,7 @@ msgstr ""
 #. translators: 1: hash algorithm name, 2: document hash
 #: src/Admin/Booking/Handover/HandoverRenderer.php:124
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:57
-#: src/Admin/Privacy/BookingExporter.php:198
+#: src/Admin/Privacy/BookingExporter.php:202
 #, php-format
 msgid "Document fingerprint (%1$s): %2$s"
 msgstr ""
@@ -2866,7 +2866,7 @@ msgstr ""
 #: src/Admin/Booking/ListTable/BookingColumns.php:435
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:299
 #: src/Admin/Payment/Pickup/RequestPages.php:143
-#: src/Admin/Privacy/BookingExporter.php:122
+#: src/Admin/Privacy/BookingExporter.php:126
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:789
 #: templates/partials/rvs/breakdown.php:47
 #: src-react/admin/contact-messages/components/ContactStats.jsx:11
@@ -2929,7 +2929,7 @@ msgstr ""
 #: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:424
 #: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:451
 #: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:463
-#: src/Admin/Privacy/BookingExporter.php:314
+#: src/Admin/Privacy/BookingExporter.php:318
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:406
 #: src-react/admin/about/components/InfoCard.jsx:13
 #: src-react/admin/about/components/SystemTab.jsx:14
@@ -2954,7 +2954,7 @@ msgstr ""
 #: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:425
 #: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:452
 #: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:464
-#: src/Admin/Privacy/BookingExporter.php:314
+#: src/Admin/Privacy/BookingExporter.php:318
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:408
 #: src-react/admin/about/components/InfoCard.jsx:14
 #: src-react/admin/about/components/SystemTab.jsx:15
@@ -4223,7 +4223,7 @@ msgid "MHM Rentiva writes the status, payment and system rows itself."
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingMeta.php:932
-#: src/Admin/Privacy/BookingExporter.php:136
+#: src/Admin/Privacy/BookingExporter.php:140
 msgid "History"
 msgstr ""
 
@@ -6698,209 +6698,209 @@ msgstr ""
 msgid "Select a city..."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1152
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1156
 msgid "Cleanup cancelled: the backup table could not be created or filled. Nothing was deleted."
 msgstr ""
 
 #. translators: 1: current table-prefix length in characters. 2: maximum supported length in characters.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1335
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1339
 #, php-format
 msgid "This site's table prefix (%1$d characters) is too long for the invalid-meta cleanup to name a backup table within MySQL's 64-character identifier limit (maximum supported: %2$d characters). The cleanup was not run."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1854
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1858
 msgid "Database Cleanup Report"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1859
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1863
 #: templates/shortcodes/search-results.php:223
 msgid "Category"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1860
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1864
 msgid "Count"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1861
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1865
 msgid "Size"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1862
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1866
 #: src/Admin/Utilities/ListTable/LogColumns.php:75
 #: templates/partials/rvs/account-bookings.php:59
 msgid "Action"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1867
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1871
 msgid "Orphaned Post Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1873
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1888
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1918
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1945
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1877
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1892
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1922
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1949
 msgid "Cleanup Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1876
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1891
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1921
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1948
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1880
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1895
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1925
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1952
 msgid "Clean"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1882
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1886
 msgid "Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1897
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1901
 msgid "Autoload Options"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1903
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1907
 msgid "Optimization Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1906
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1910
 msgid "Optimized"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1912
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1916
 msgid "Invalid Meta Keys"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1925
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1929
 msgid "All Valid"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1931
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1935
 msgid "Log Records (>30 days)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1955
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1959
 msgid "Custom Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1959
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1963
 #: src/Admin/Frontend/Widgets/Elementor/VehicleComparisonWidget.php:82
 msgid "Table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1960
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1964
 msgid "Exists"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1961
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1965
 msgid "Rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1962
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1966
 msgid "Size (MB)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1975
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1979
 msgid "Repair/Create"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2003
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2007
 msgid "Analyze Database"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2008
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2012
 msgid "Clean Orphaned Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2013
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2017
 msgid "Clean Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2018
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2022
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:125
 msgid "Optimize Autoload"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2023
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2027
 msgid "Optimize Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2028
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2032
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:134
 msgid "Purge Old Logs"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2191
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2195
 msgid "Backup table not found"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2209
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2213
 msgid "This backup holds discarded meta from two different tables and cannot be restored in place. Export it and reapply the rows you need."
 msgstr ""
 
 #. translators: 1: %d; 2: %s.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2255
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2259
 #, php-format
 msgid "Restored %1$d records to %2$s"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2273
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2277
 msgid "Not a backup table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2282
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2695
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2286
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2699
 msgid "Backup deleted successfully"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2282
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2286
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:450
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:597
 msgid "Failed to delete backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2299
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2303
 msgid "Failed to initialize filesystem."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2340
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2344
 msgid "No tables found to backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2390
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2394
 msgid "Failed to write backup file"
 msgstr ""
 
 #. translators: 1: %d; 2: %d.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2441
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2445
 #, php-format
 msgid "Full backup created successfully: %1$d tables, %2$d rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2665
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2669
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:531
 msgid "Invalid backup file path"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2696
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2700
 msgid "Backup deletion completed with some warnings"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2750
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2754
 msgid "Filesystem initialization failed"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2760
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2764
 msgid "Backup directory does not exist"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2767
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2771
 msgid ".htaccess file missing - directory is not protected from web access"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2771
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2775
 msgid ".htaccess file exists but does not deny access properly"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2778
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2782
 msgid "index.php file missing - directory listing is possible"
 msgstr ""
 
@@ -11760,7 +11760,7 @@ msgstr ""
 #: src/Admin/Payment/Pickup/PayAtPickupGateway.php:29
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:897
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2109
-#: src/Admin/Privacy/BookingExporter.php:126
+#: src/Admin/Privacy/BookingExporter.php:130
 #: src/Admin/Settings/Groups/PickupSettingsFields.php:49
 msgid "Pay at pickup"
 msgstr ""
@@ -13677,6 +13677,7 @@ msgstr ""
 
 #. translators: %s: internal meta key.
 #: src/Admin/Privacy/AccountPersonalData.php:152
+#: src/Admin/Privacy/AccountPersonalData.php:189
 #, php-format
 msgid "Account detail %s could not be erased."
 msgstr ""
@@ -13781,103 +13782,119 @@ msgid "Guests"
 msgstr ""
 
 #: src/Admin/Privacy/BookingExporter.php:120
-msgid "Special notes"
+msgid "Pick-up address"
 msgstr ""
 
 #: src/Admin/Privacy/BookingExporter.php:121
-msgid "Booking note"
+msgid "Pick-up position"
+msgstr ""
+
+#: src/Admin/Privacy/BookingExporter.php:122
+msgid "Drop-off address"
+msgstr ""
+
+#: src/Admin/Privacy/BookingExporter.php:123
+msgid "Drop-off position"
 msgstr ""
 
 #: src/Admin/Privacy/BookingExporter.php:124
-msgid "Order number"
+msgid "Special notes"
 msgstr ""
 
 #: src/Admin/Privacy/BookingExporter.php:125
-msgid "Payment status"
-msgstr ""
-
-#: src/Admin/Privacy/BookingExporter.php:126
-msgid "Payment collection"
-msgstr ""
-
-#: src/Admin/Privacy/BookingExporter.php:127
-msgid "Amount collected"
+msgid "Booking note"
 msgstr ""
 
 #: src/Admin/Privacy/BookingExporter.php:128
-msgid "Cancellation reason"
+msgid "Order number"
 msgstr ""
 
 #: src/Admin/Privacy/BookingExporter.php:129
-msgid "Cancelled via"
+msgid "Payment status"
 msgstr ""
 
 #: src/Admin/Privacy/BookingExporter.php:130
-msgid "Refund reason"
+msgid "Payment collection"
 msgstr ""
 
 #: src/Admin/Privacy/BookingExporter.php:131
-msgid "Refund reference"
+msgid "Amount collected"
 msgstr ""
 
 #: src/Admin/Privacy/BookingExporter.php:132
-msgid "Refund review reason"
+msgid "Cancellation reason"
 msgstr ""
 
 #: src/Admin/Privacy/BookingExporter.php:133
-msgid "Payment receipt"
+msgid "Cancelled via"
 msgstr ""
 
 #: src/Admin/Privacy/BookingExporter.php:134
-msgid "Payment receipt note"
+msgid "Refund reason"
 msgstr ""
 
 #: src/Admin/Privacy/BookingExporter.php:135
+msgid "Refund reference"
+msgstr ""
+
+#: src/Admin/Privacy/BookingExporter.php:136
+msgid "Refund review reason"
+msgstr ""
+
+#: src/Admin/Privacy/BookingExporter.php:137
+msgid "Payment receipt"
+msgstr ""
+
+#: src/Admin/Privacy/BookingExporter.php:138
+msgid "Payment receipt note"
+msgstr ""
+
+#: src/Admin/Privacy/BookingExporter.php:139
 msgid "Rental agreement accepted"
 msgstr ""
 
 #. translators: %s: date and time
-#: src/Admin/Privacy/BookingExporter.php:191
+#: src/Admin/Privacy/BookingExporter.php:195
 #, php-format
 msgid "Sealed: %s"
 msgstr ""
 
 #. translators: %s: date
-#: src/Admin/Privacy/BookingExporter.php:195
+#: src/Admin/Privacy/BookingExporter.php:199
 #, php-format
 msgid "Kept until: %s"
 msgstr ""
 
 #. translators: 1: document name, 2: version number
-#: src/Admin/Privacy/BookingExporter.php:204
+#: src/Admin/Privacy/BookingExporter.php:208
 #, php-format
 msgid "Booking document: %1$s (version %2$d)"
 msgstr ""
 
-#: src/Admin/Privacy/BookingExporter.php:215
+#: src/Admin/Privacy/BookingExporter.php:219
 msgid "Retention lock lifted"
 msgstr ""
 
 #. translators: %s: date and time
-#: src/Admin/Privacy/BookingExporter.php:236
+#: src/Admin/Privacy/BookingExporter.php:240
 #, php-format
 msgid "Printed copy handed over, %s"
 msgstr ""
 
 #. translators: %s: date and time
-#: src/Admin/Privacy/BookingExporter.php:239
+#: src/Admin/Privacy/BookingExporter.php:243
 #, php-format
 msgid "E-mail could not be sent, %s"
 msgstr ""
 
 #. translators: %s: date and time
-#: src/Admin/Privacy/BookingExporter.php:242
+#: src/Admin/Privacy/BookingExporter.php:246
 #, php-format
 msgid "Test mode — did not reach the renter, %s"
 msgstr ""
 
 #. translators: 1: date and time, 2: e-mail address
-#: src/Admin/Privacy/BookingExporter.php:245
+#: src/Admin/Privacy/BookingExporter.php:249
 #, php-format
 msgid "E-mail, %1$s, %2$s"
 msgstr ""
@@ -13995,27 +14012,27 @@ msgstr ""
 msgid "The erasure stopped: an item could not be marked as failed."
 msgstr ""
 
-#: src/Admin/Privacy/PrivacyRegistry.php:42
-#: src/Admin/Privacy/PrivacyRegistry.php:69
+#: src/Admin/Privacy/PrivacyRegistry.php:43
+#: src/Admin/Privacy/PrivacyRegistry.php:70
 msgid "MHM Rentiva bookings"
 msgstr ""
 
-#: src/Admin/Privacy/PrivacyRegistry.php:46
-#: src/Admin/Privacy/PrivacyRegistry.php:73
+#: src/Admin/Privacy/PrivacyRegistry.php:47
+#: src/Admin/Privacy/PrivacyRegistry.php:74
 msgid "MHM Rentiva contact messages"
 msgstr ""
 
-#: src/Admin/Privacy/PrivacyRegistry.php:50
-#: src/Admin/Privacy/PrivacyRegistry.php:77
+#: src/Admin/Privacy/PrivacyRegistry.php:51
+#: src/Admin/Privacy/PrivacyRegistry.php:78
 msgid "MHM Rentiva e-mail log"
 msgstr ""
 
-#: src/Admin/Privacy/PrivacyRegistry.php:54
-#: src/Admin/Privacy/PrivacyRegistry.php:81
+#: src/Admin/Privacy/PrivacyRegistry.php:55
+#: src/Admin/Privacy/PrivacyRegistry.php:82
 msgid "MHM Rentiva account details"
 msgstr ""
 
-#: src/Admin/Privacy/PrivacyRegistry.php:85
+#: src/Admin/Privacy/PrivacyRegistry.php:86
 msgid "MHM Rentiva application log"
 msgstr ""
 

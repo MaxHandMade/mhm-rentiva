@@ -19494,3 +19494,19 @@ msgstr "Dieses Bild wird beim Speichern des Fahrzeugs entfernt."
 #: src/Admin/Vehicle/Meta/SideImage.php:110
 msgid "A transparent PNG or WebP. The car should face right, its wheels touching the bottom edge. Some themes show the vehicle with this picture; without it they use the vehicle image."
 msgstr "PNG oder WebP mit transparentem Hintergrund. Das Auto sollte nach rechts zeigen und mit den Rädern die Unterkante berühren. Einige Themes zeigen das Fahrzeug mit diesem Bild; ohne dieses verwenden sie das Fahrzeugbild."
+
+#: src/Admin/Privacy/BookingExporter.php:120
+msgid "Pick-up address"
+msgstr "Abholadresse"
+
+#: src/Admin/Privacy/BookingExporter.php:121
+msgid "Pick-up position"
+msgstr "Abholposition"
+
+#: src/Admin/Privacy/BookingExporter.php:122
+msgid "Drop-off address"
+msgstr "Zieladresse"
+
+#: src/Admin/Privacy/BookingExporter.php:123
+msgid "Drop-off position"
+msgstr "Zielposition"

@@ -14,6 +14,7 @@ use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
 use MHMRentiva\Admin\Booking\Legal\ErasedBooking;
 use MHMRentiva\Admin\Booking\Legal\LegalClaim;
 use MHMRentiva\Admin\Booking\Legal\LegalLock;
+use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -70,6 +71,17 @@ final class BookingAnonymizer {
 		'_mhmrentiva_receipt_uploaded_by',
 		'_mhmrentiva_receipt_uploaded_at',
 		'_mhmrentiva_receipt_note',
+	);
+
+	/**
+	 * Where a transfer passenger is picked up and dropped off. The order line's
+	 * copy holds the same names without the prefix.
+	 */
+	private const TRANSFER_KEYS = array(
+		'_mhmrentiva_transfer_pickup_address',
+		'_mhmrentiva_transfer_pickup_point',
+		'_mhmrentiva_transfer_dropoff_address',
+		'_mhmrentiva_transfer_dropoff_point',
 	);
 
 	/** The hashed address a pay at pickup request was sent from. */
@@ -168,7 +180,7 @@ final class BookingAnonymizer {
 		foreach ( self::NAME_KEYS as $key ) {
 			self::set_every_row( $booking_id, $key, $text );
 		}
-		foreach ( array_merge( self::PHONE_KEYS, self::FREE_TEXT_KEYS, self::ADDRESS_KEYS, self::LEGAL_KEYS ) as $key ) {
+		foreach ( array_merge( self::PHONE_KEYS, self::FREE_TEXT_KEYS, self::ADDRESS_KEYS, self::TRANSFER_KEYS, self::LEGAL_KEYS ) as $key ) {
 			delete_post_meta( $booking_id, $key );
 		}
 		self::write_post_fields( $booking_id, $customer_id, $subject_user_id );
@@ -659,6 +671,38 @@ final class BookingAnonymizer {
 	}
 
 	/**
+	 * Anonymise the copies on an order's lines that no booking answers for: the
+	 * order was never paid, or its booking is gone. A line with a booking is
+	 * left to the booking's own erasure, which knows whether it must be kept.
+	 *
+	 * @param mixed $order The order WooCommerce has just anonymised.
+	 * @return void
+	 */
+	public static function anonymize_unbooked_lines( $order ): void {
+		if ( ! $order instanceof \WC_Order ) {
+			return;
+		}
+		foreach ( $order->get_items() as $item ) {
+			// Not get_post_type( 0 ): that is the current post's type.
+			$booking_id = (int) $item->get_meta( '_mhmrentiva_booking_id', true );
+			if ( $booking_id <= 0 || 'mhmrentiva_booking' !== get_post_type( $booking_id ) ) {
+				$item_id = (int) $item->get_id();
+				self::rewrite_rows( 'order_item', $item_id, self::SNAPSHOT_KEY, array( self::class, 'snapshot_row' ) );
+				// WooCommerce asks for no answer here, so a refused write is logged.
+				if ( self::some_row_left( 'order_item', $item_id, self::SNAPSHOT_KEY, array( self::class, 'snapshot_row' ) ) ) {
+					AdvancedLogger::error(
+						'The customer details on an order line could not be erased',
+						array(
+							'order_id' => (int) $order->get_id(),
+							'item_id'  => $item_id,
+						)
+					);
+				}
+			}
+		}
+	}
+
+	/**
 	 * Whether a stored row holds anything (an empty snapshot row is no copy).
 	 *
 	 * @param mixed $raw Stored value.
@@ -710,6 +754,12 @@ final class BookingAnonymizer {
 		if ( array_key_exists( 'customer_user_id', $snapshot ) ) {
 			$snapshot['customer_user_id'] = 0;
 		}
+		foreach ( self::TRANSFER_KEYS as $key ) {
+			$key = substr( $key, strlen( '_mhmrentiva_' ) );
+			if ( array_key_exists( $key, $snapshot ) ) {
+				$snapshot[ $key ] = '';
+			}
+		}
 
 		return $snapshot;
 	}
@@ -743,6 +793,12 @@ final class BookingAnonymizer {
 		foreach ( self::ADDRESS_KEYS as $key ) {
 			if ( metadata_exists( 'post', $booking_id, $key ) ) {
 				$left[] = 'request_address';
+				break;
+			}
+		}
+		foreach ( self::TRANSFER_KEYS as $key ) {
+			if ( metadata_exists( 'post', $booking_id, $key ) ) {
+				$left[] = 'transfer_address';
 				break;
 			}
 		}

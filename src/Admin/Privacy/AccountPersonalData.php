@@ -155,6 +155,42 @@ final class AccountPersonalData {
 			}
 		}
 
+		return self::erase_saved_cart( $user->ID, $result );
+	}
+
+	/**
+	 * Take the rental lines out of the cart WooCommerce saves on the account.
+	 *
+	 * WooCommerce keeps that copy without an end date and its own eraser leaves
+	 * it. A rental line carries the customer's name, phone and a transfer's
+	 * address; the other products in the cart say nothing about the person.
+	 *
+	 * @param int                                                                                $user_id Account.
+	 * @param array{items_removed: bool, items_retained: bool, messages: string[], done: bool} $result  Result so far.
+	 * @return array{items_removed: bool, items_retained: bool, messages: string[], done: bool}
+	 */
+	private static function erase_saved_cart( int $user_id, array $result ): array {
+		$key  = '_woocommerce_persistent_cart_' . get_current_blog_id();
+		$cart = get_user_meta( $user_id, $key, true );
+		if ( ! is_array( $cart ) || ! is_array( $cart['cart'] ?? null ) ) {
+			return $result;
+		}
+
+		$kept = array_filter( $cart['cart'], static fn ( $line ): bool => ! is_array( $line ) || ! isset( $line['mhmrentiva_booking_data'] ) );
+		if ( count( $kept ) === count( $cart['cart'] ) ) {
+			return $result;
+		}
+
+		// The other lines go back as they were read, and only over the cart that
+		// was read: one the customer has changed meanwhile is not overwritten.
+		if ( false === update_user_meta( $user_id, $key, wp_slash( array( 'cart' => $kept ) + $cart ), $cart ) ) {
+			$result['items_retained'] = true;
+			/* translators: %s: internal meta key. */
+			$result['messages'][] = sprintf( __( 'Account detail %s could not be erased.', 'mhm-rentiva' ), $key );
+		} else {
+			$result['items_removed'] = true;
+		}
+
 		return $result;
 	}
 

@@ -128,6 +128,24 @@ function mhmrentiva_get_side_image_id(int $vehicle_id): int
 }
 
 /**
+ * What visitors may know about a pickup point, for themes: `address`, `phone`,
+ * `hours` (texts, '' when not given) and `lat`, `lng` (floats, both null when
+ * the point has no position). An empty array: no such point, a point that is
+ * switched off, or no add-on that keeps pickup points.
+ *
+ * Texts are plain: escape them on output.
+ *
+ * @since 6.10.0
+ *
+ * @param int $location_id Pickup point, as in `locations` of mhmrentiva_get_availability().
+ * @return array{address: string, phone: string, hours: string, lat: float|null, lng: float|null}|array{}
+ */
+function mhmrentiva_get_location_details(int $location_id): array
+{
+	return \MHMRentiva\Admin\Core\LocationDetails::get($location_id);
+}
+
+/**
  * Render a standard admin error notice for bootstrap/dependency failures.
  *
  * @param string $message Notice body text.

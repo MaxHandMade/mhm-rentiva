@@ -19496,3 +19496,19 @@ msgstr "Esta imagem será removida quando o veículo for salvo."
 #: src/Admin/Vehicle/Meta/SideImage.php:110
 msgid "A transparent PNG or WebP. The car should face right, its wheels touching the bottom edge. Some themes show the vehicle with this picture; without it they use the vehicle image."
 msgstr "PNG ou WebP com fundo transparente. O carro deve estar virado para a direita, com as rodas tocando a borda inferior. Alguns temas mostram o veículo com esta imagem; sem ela, usam a imagem do veículo."
+
+#: src/Admin/Privacy/BookingExporter.php:120
+msgid "Pick-up address"
+msgstr "Endereço de embarque"
+
+#: src/Admin/Privacy/BookingExporter.php:121
+msgid "Pick-up position"
+msgstr "Localização de embarque"
+
+#: src/Admin/Privacy/BookingExporter.php:122
+msgid "Drop-off address"
+msgstr "Endereço de desembarque"
+
+#: src/Admin/Privacy/BookingExporter.php:123
+msgid "Drop-off position"
+msgstr "Localização de desembarque"
