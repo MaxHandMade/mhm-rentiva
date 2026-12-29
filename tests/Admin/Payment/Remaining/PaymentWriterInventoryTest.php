@@ -72,7 +72,7 @@ final class PaymentWriterInventoryTest extends TestCase
 	 */
 	private const WRITERS = array(
 		// Expiry sweep: payment status `cancelled` on the bookings it cancels.
-		'AutoCancel::cancel_booking_with_orders'               => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),
+		'AutoCancel::record_auto_cancel'                       => array( self::SETTLEMENT, self::ONLINE_NEVER_PAID ),
 		// Vehicle move of an unpaid booking onto an online vehicle: full, remainder 0,
 		// as the manual screen books it; payment status untouched (nothing is paid).
 		'BookingEditVehicleMove::reevaluate'                   => array( self::START, self::ONLINE_AS_IS ),

@@ -187,6 +187,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/PostTypes/Maintenance/AutoCancel::(file scope)'                         => array( self::META, 1 ), // SETTLED_PAYMENT_STATUSES.
 		'Admin/PostTypes/Maintenance/AutoCancel::is_due'                               => array( self::META, 1 ), // SETTLED_PAYMENT_STATUSES, the sweep's own condition.
 		'Admin/PostTypes/Maintenance/AutoCancel::sweep_past_pickup_unpaid'             => array( self::META, 1 ), // SETTLED_PAYMENT_STATUSES: the stored payment status ('completed' = legacy paid).
+		'Admin/PostTypes/Maintenance/AutoCancel::unpaid_beside'                        => array( self::META, 1 ), // SETTLED_PAYMENT_STATUSES: a paid booking beside the one that ran out keeps its payment status.
 		'Admin/PostTypes/Maintenance/AutoComplete::run'                                => array( self::LIFECYCLE, 1 ), // Writes the booking status only.
 		'Admin/Privacy/BookingState::(file scope)'                                     => array( self::LIFECYCLE, 1 ), // Personal-data erasure.
 		'Admin/Privacy/BookingState::sql_closed'                                       => array( self::LIFECYCLE, 2 ), // CLOSED: personal-data erasure.

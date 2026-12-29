@@ -615,7 +615,7 @@ final class RequestExpiryTest extends WP_UnitTestCase
 		$this->assertNull(AutoCancel::payment_deadline($id));
 	}
 
-	public function test_unmarked_sweeps_give_the_same_result_as_before(): void
+	public function test_unmarked_sweeps_cancel_every_booking_of_the_order(): void
 	{
 		foreach (array( false, true ) as $on) {
 			$this->auto_cancel($on);
@@ -628,9 +628,8 @@ final class RequestExpiryTest extends WP_UnitTestCase
 			$this->assertSame($on ? 'cancelled' : 'on-hold', $this->stored_order($order->get_id())->get_status());
 			foreach ($ids as $id) {
 				$this->assertSame($on ? 'cancelled' : 'pending', $this->meta($id, '_mhmrentiva_status'));
+				$this->assertSame($on, '' !== $this->meta($id, '_mhmrentiva_auto_cancelled'), 'The payment time of both ran out.');
 			}
-			$this->assertSame($on, '' !== $this->meta($ids[0], '_mhmrentiva_auto_cancelled'));
-			$this->assertSame('', $this->meta($ids[1], '_mhmrentiva_auto_cancelled'), 'The second one went with the order.');
 		}
 	}
 

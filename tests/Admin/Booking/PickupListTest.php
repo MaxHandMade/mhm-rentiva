@@ -151,7 +151,7 @@ final class PickupListTest extends WP_UnitTestCase
 		$this->put($id, array( '_mhmrentiva_status' => 'pending', '_mhmrentiva_payment_deadline' => gmdate('Y-m-d H:i:s', time() + HOUR_IN_SECONDS) ));
 
 		$this->assertSame('<span class="badge status-pending">Pending</span>', $this->cell('status', $id));
-		$this->assertSame('<span class="remaining-amount paid">Paid</span>', $this->cell('remaining', $id));
+		$this->assertSame('<span class="remaining-amount">$200.00</span>', $this->cell('remaining', $id), 'Unpaid, so the whole amount is still due.');
 		$this->assertStringNotContainsString('pickup', $this->cell('payment', $id));
 	}
 }

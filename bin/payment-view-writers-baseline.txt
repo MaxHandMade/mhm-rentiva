@@ -1,4 +1,4 @@
-writer AutoCancel::cancel_booking_with_orders
+writer AutoCancel::record_auto_cancel
 writer BookingEditVehicleMove::reevaluate
 writer BookingMeta::recalculate_booking_costs
 writer DepositManagementAjax::settle_under_lock
