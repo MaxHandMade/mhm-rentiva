@@ -744,6 +744,10 @@ final class AutoCancel {
 		if (PayAtPickup::is_marked($bid)) {
 			return;
 		}
+		// Selected before another booking of the same run took their order down.
+		if (Status::CANCELLED === Status::get($bid)) {
+			return;
+		}
 
 		// Payment-history scope (PaymentView): a cron run has no user, so the
 		// row reads "System".
@@ -784,7 +788,9 @@ final class AutoCancel {
 			// late payment can still bring all of them back.
 			$main_order = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id($bid);
 			$whole      = $main_order > 0 && self::others_are_due($bid, $main_order);
+			$with_it    = array();
 			if ($whole) {
+				$with_it    = self::unpaid_beside($bid, $main_order);
 				$close      = $transition;
 				$transition = static fn(): bool => (bool) SharedUnpaidOrder::cancelling_whole($main_order, $close);
 			}
@@ -821,9 +827,7 @@ final class AutoCancel {
 				return;
 			}
 
-			update_post_meta($bid, '_mhmrentiva_payment_status', 'cancelled');
-			update_post_meta($bid, '_mhmrentiva_auto_cancelled', current_time('timestamp'));
-			update_post_meta($bid, '_mhmrentiva_auto_cancelled_reason', $reason);
+			self::record_auto_cancel($bid, $reason);
 
 			if (class_exists('\MHMRentiva\Helpers\NotificationHelper')) {
 				\MHMRentiva\Helpers\NotificationHelper::send_auto_cancel_email($bid);
@@ -844,6 +848,19 @@ final class AutoCancel {
 			}
 
 			self::announce_cancelled($bid, $reason);
+
+			// The others fell with the order, whose cancellation knows nothing
+			// of a payment that ran out: they read as this one does.
+			foreach ($with_it as $other) {
+				wp_cache_delete($other, 'post_meta');
+				if (Status::CANCELLED === Status::get($other) && ! self::is_payment_settled($other)) {
+					// Its own payment history: the scope above is this booking's.
+					$beside = \MHMRentiva\Admin\Booking\Core\PaymentView::begin($other);
+					self::record_auto_cancel($other, $reason);
+					\MHMRentiva\Admin\Booking\Core\PaymentView::end($beside);
+					self::announce_cancelled($other, $reason);
+				}
+			}
 		} catch (\Throwable $e) {
 			// Routed to the plugin's own logger instead of the site's PHP error
 			// log, so the record is visible in the admin Logs screen and a
@@ -870,6 +887,36 @@ final class AutoCancel {
 		} finally {
 			\MHMRentiva\Admin\Booking\Core\PaymentView::end( $scope );
 		}
+	}
+
+	private static function is_payment_settled( int $bid ): bool {
+		return in_array( (string) get_post_meta($bid, '_mhmrentiva_payment_status', true), self::SETTLED_PAYMENT_STATUSES, true);
+	}
+
+	/** What a booking keeps of its payment time having run out. */
+	private static function record_auto_cancel( int $bid, string $reason ): void {
+		update_post_meta($bid, '_mhmrentiva_payment_status', 'cancelled');
+		update_post_meta($bid, '_mhmrentiva_auto_cancelled', current_time('timestamp'));
+		update_post_meta($bid, '_mhmrentiva_auto_cancelled_reason', $reason);
+	}
+
+	/**
+	 * The living bookings beside this one that wait for their payment and are
+	 * no rental request (RequestExpiry closes those).
+	 *
+	 * @return list<int>
+	 * @throws \RuntimeException When the bookings could not be read.
+	 */
+	private static function unpaid_beside( int $bid, int $order_id ): array {
+		$order = wc_get_order($order_id);
+
+		return ! $order instanceof \WC_Order ? array() : array_values(
+			array_filter(
+				SharedUnpaidOrder::living_beside($order, $bid),
+				static fn (int $id): bool => ! PayAtPickup::is_marked($id)
+					&& ! self::is_payment_settled($id)
+			)
+		);
 	}
 
 	/**
@@ -1005,7 +1052,7 @@ final class AutoCancel {
 
 		return '' !== $pickup && $pickup < wp_date('Y-m-d')
 			&& metadata_exists('post', $bid, '_mhmrentiva_payment_status')
-			&& ! in_array( (string) get_post_meta($bid, '_mhmrentiva_payment_status', true), self::SETTLED_PAYMENT_STATUSES, true)
+			&& ! self::is_payment_settled($bid)
 			&& in_array( (string) get_post_meta($bid, '_mhmrentiva_status', true), self::selectable_status_values(), true)
 			&& ! in_array( (string) get_post_meta($bid, RefundStatus::META_KEY, true), self::parked_refund_statuses(), true)
 			&& ! ( 'admin_manual' === (string) get_post_meta($bid, '_mhmrentiva_created_via', true)

@@ -185,7 +185,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		// is still moved, and the booking written paid.
 		'Admin/Payment/WooCommerce/WooCommerceBridge::sync_completed_to_wc'            => array( self::SETTLED, 3 ),
 		'Admin/PostTypes/Maintenance/AutoCancel::(file scope)'                         => array( self::META, 1 ), // SETTLED_PAYMENT_STATUSES.
-		'Admin/PostTypes/Maintenance/AutoCancel::is_due'                               => array( self::META, 1 ), // SETTLED_PAYMENT_STATUSES, the sweep's own condition.
+		'Admin/PostTypes/Maintenance/AutoCancel::is_payment_settled'                   => array( self::META, 1 ), // SETTLED_PAYMENT_STATUSES: the sweep's own condition, and what a booking beside the one that ran out keeps.
 		'Admin/PostTypes/Maintenance/AutoCancel::sweep_past_pickup_unpaid'             => array( self::META, 1 ), // SETTLED_PAYMENT_STATUSES: the stored payment status ('completed' = legacy paid).
 		'Admin/PostTypes/Maintenance/AutoComplete::run'                                => array( self::LIFECYCLE, 1 ), // Writes the booking status only.
 		'Admin/Privacy/BookingState::(file scope)'                                     => array( self::LIFECYCLE, 1 ), // Personal-data erasure.

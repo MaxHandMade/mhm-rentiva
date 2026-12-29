@@ -434,6 +434,8 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 
 	public function test_my_bookings_link_only_for_the_logged_in_owner(): void
 	{
+		$account = self::factory()->post->create(array( 'post_type' => 'page', 'post_status' => 'publish' ));
+		update_option('woocommerce_myaccount_page_id', $account);
 		$url = wc_get_account_endpoint_url(AccountController::get_endpoint_slug('bookings', 'rentiva-bookings'));
 
 		// Guest order, nobody logged in.
@@ -450,6 +452,14 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 		$html = $this->thankyou_html($own->get_id());
 		$this->assertStringContainsString('My bookings', $html);
 		$this->assertStringContainsString('href="' . esc_url($url) . '"', $html);
+
+		// The account page is no page a customer can open.
+		wp_update_post(array( 'ID' => $account, 'post_status' => 'draft' ));
+		$this->assertStringNotContainsString('My bookings', $this->thankyou_html($own->get_id()), 'My Account is a draft.');
+		update_option('woocommerce_myaccount_page_id', 0);
+		$this->assertStringNotContainsString('My bookings', $this->thankyou_html($own->get_id()), 'No My Account page.');
+		wp_update_post(array( 'ID' => $account, 'post_status' => 'publish' ));
+		update_option('woocommerce_myaccount_page_id', $account);
 
 		// Someone else, logged in.
 		wp_set_current_user(self::factory()->user->create(array( 'role' => 'customer' )));

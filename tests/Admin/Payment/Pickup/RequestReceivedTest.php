@@ -202,6 +202,8 @@ final class RequestReceivedTest extends WP_UnitTestCase
 
 	public function test_the_link_to_my_bookings_is_for_the_signed_in_customer(): void
 	{
+		$account = self::factory()->post->create(array( 'post_type' => 'page', 'post_status' => 'publish' ));
+		update_option('woocommerce_myaccount_page_id', $account);
 		list( $id ) = $this->request();
 		$order      = $this->order_of($id);
 		$this->assertStringNotContainsString('See my bookings', $this->page($id), 'A guest.');
@@ -211,6 +213,10 @@ final class RequestReceivedTest extends WP_UnitTestCase
 		$order->save();
 		wp_set_current_user($owner);
 		$this->assertStringContainsString('See my bookings', $this->page($id));
+
+		wp_update_post(array( 'ID' => $account, 'post_status' => 'draft' ));
+		$this->assertStringNotContainsString('See my bookings', $this->page($id), 'My Account is a draft.');
+		wp_update_post(array( 'ID' => $account, 'post_status' => 'publish' ));
 
 		wp_set_current_user(self::factory()->user->create(array( 'role' => 'customer' )));
 		$this->assertStringNotContainsString('See my bookings', $this->page($id), 'Somebody else.');

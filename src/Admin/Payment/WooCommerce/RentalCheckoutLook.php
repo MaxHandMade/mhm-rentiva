@@ -336,7 +336,7 @@ final class RentalCheckoutLook {
 
 		$upload_url = '';
 		$user       = get_current_user_id();
-		if (is_user_logged_in() && $user > 0 && (int) $order->get_customer_id() === $user) {
+		if (is_user_logged_in() && $user > 0 && (int) $order->get_customer_id() === $user && CheckoutJourney::account_page_ready()) {
 			$booking_id = CheckoutJourney::booking_id_of($order);
 			if ($booking_id <= 0) {
 				$upload_url = wc_get_account_endpoint_url(AccountController::get_endpoint_slug('bookings', 'rentiva-bookings'));

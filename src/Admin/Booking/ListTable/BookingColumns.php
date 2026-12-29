@@ -614,8 +614,7 @@ final class BookingColumns {
 						echo '<span class="remaining-amount paid">' . esc_html__( 'Paid', 'mhm-rentiva' ) . '</span>';
 					}
 				} else {
-					// Full payment made or payment type unclear
-					echo '<span class="remaining-amount paid">' . esc_html__( 'Paid', 'mhm-rentiva' ) . '</span>';
+					self::render_full_payment_debt( $post_id );
 				}
 				break;
 
@@ -700,6 +699,24 @@ final class BookingColumns {
 					echo '<span class="booking-type-manual-badge" title="' . esc_attr__( 'Manual entry', 'mhm-rentiva' ) . '">M</span>';
 				}
 				break;
+		}
+	}
+
+	/**
+	 * The Remaining Amount of a booking that is paid in one go: all of it until
+	 * the payment came, as the payment column beside it says.
+	 */
+	private static function render_full_payment_debt( int $post_id ): void {
+		$payment = \MHMRentiva\Admin\Booking\Core\PaymentView::status( $post_id );
+		$total   = (float) ( get_post_meta( $post_id, '_mhmrentiva_total_price', true ) ?: get_post_meta( $post_id, '_mhmrentiva_booking_total_price', true ) );
+
+		if ( 'refunded' === $payment ) {
+			echo '<span class="remaining-amount refunded">' . esc_html__( 'Refunded', 'mhm-rentiva' ) . '</span>';
+		} elseif ( $total <= 0 || in_array( $payment, array( 'paid', 'partially_paid', 'partially_refunded' ), true ) ) {
+			echo '<span class="remaining-amount paid">' . esc_html__( 'Paid', 'mhm-rentiva' ) . '</span>';
+		} else {
+			$is_void = in_array( Status::get( $post_id ), array( Status::CANCELLED, Status::REFUNDED ), true );
+			echo '<span class="remaining-amount' . ( $is_void ? ' is-void' : '' ) . '">' . esc_html( self::format_price( $total ) ) . '</span>';
 		}
 	}
 
