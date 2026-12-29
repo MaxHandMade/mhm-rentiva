@@ -330,6 +330,7 @@ final class Plugin {
 
 		if (class_exists('\MHMRentiva\Admin\Vehicle\Meta\VehicleGallery')) {
 			\MHMRentiva\Admin\Vehicle\Meta\VehicleGallery::register();
+			\MHMRentiva\Admin\Vehicle\Meta\SideImage::register();
 		}
 
 		if (class_exists('\MHMRentiva\Admin\Vehicle\Meta\BlockedDatesMetaBox')) {

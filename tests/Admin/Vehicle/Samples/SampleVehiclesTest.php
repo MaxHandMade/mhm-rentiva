@@ -697,17 +697,28 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 		$this->assertNull(get_term($term, self::CATEGORY));
 	}
 
+	public function test_a_sample_the_owner_gave_a_side_view_is_kept(): void
+	{
+		$images = $this->images(1);
+		$id     = $this->sample('a', array(), $images);
+		update_post_meta($id, '_mhmrentiva_side_image', $images[0]);
+
+		$this->assertSame(1, SampleVehicles::delete()['kept']);
+		$this->assertNotNull(get_post($id));
+	}
+
 	public function test_image_used_by_another_post_is_kept(): void
 	{
-		$images = $this->images(4);
+		$images = $this->images(5);
 		$this->sample('a', array(), $images);
 
-		// The owner used three of them elsewhere.
+		// The owner used four of them elsewhere.
 		$featured = (int) self::factory()->post->create();
 		set_post_thumbnail($featured, $images[0]);
 		$own = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle' ));
 		update_post_meta($own, '_mhmrentiva_gallery_images', wp_slash((string) wp_json_encode(array( array( 'id' => $images[1], 'url' => '', 'alt' => '', 'title' => '' ) ))));
 		self::factory()->post->create(array( 'post_content' => '<img class="wp-image-' . $images[2] . ' size-large" src="x.jpg" alt="" />' ));
+		update_post_meta($own, '_mhmrentiva_side_image', $images[4]);
 
 		$result = SampleVehicles::delete();
 
@@ -716,6 +727,7 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 		$this->assertNotNull(get_post($images[1]));
 		$this->assertNotNull(get_post($images[2]));
 		$this->assertNull(get_post($images[3]));
+		$this->assertNotNull(get_post($images[4]), 'The side view of a vehicle of the owner.');
 		// Not the owner's edit, only in use: not counted as "you changed it".
 		$this->assertSame(0, $result['kept_media']);
 	}

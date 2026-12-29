@@ -352,6 +352,7 @@ src/Admin/Vehicle/Hooks/ReviewNormalization.php
 src/Admin/Vehicle/Hooks/VehicleTrashWarning.php
 src/Admin/Vehicle/ListTable/VehicleColumns.php
 src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php
+src/Admin/Vehicle/Meta/SideImage.php
 src/Admin/Vehicle/Meta/VehicleEditLayout.php
 src/Admin/Vehicle/Meta/VehicleGallery.php
 src/Admin/Vehicle/Meta/VehicleMeta.php

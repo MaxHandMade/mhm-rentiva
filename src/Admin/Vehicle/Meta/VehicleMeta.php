@@ -625,7 +625,7 @@ final class VehicleMeta extends AbstractMetaBox {
 		}
 
 		foreach ($available_details as $key => $label) {
-			if (in_array($key, $removed_details, true) && $key !== 'engine_size') {
+			if (in_array($key, self::NEVER_A_DETAIL_FIELD, true) || ( in_array($key, $removed_details, true) && $key !== 'engine_size' )) {
 				continue;
 			}
 
@@ -679,7 +679,7 @@ final class VehicleMeta extends AbstractMetaBox {
 			$meta_key   = '_mhmrentiva_' . $field_key;
 			$field_name = 'mhmrentiva_' . $field_key;
 
-			if ($req->has($field_name)) {
+			if ($req->has($field_name) && ! in_array($field_key, self::NEVER_A_DETAIL_FIELD, true)) {
 				$value                     = $req->line($field_name);
 				$value                     = mb_convert_encoding($value, 'UTF-8', 'auto');
 				$meta_updates[ $meta_key ] = $value;
@@ -1276,7 +1276,7 @@ final class VehicleMeta extends AbstractMetaBox {
 	 * gallery: rendered as a detail it emits a second field with the gallery meta box's
 	 * name, and PHP keeps the last field of a repeated name.
 	 */
-	private const NEVER_A_DETAIL_FIELD = array( 'image', 'gallery_images' );
+	private const NEVER_A_DETAIL_FIELD = array( 'image', 'gallery_images', 'side_image' );
 
 	/**
 	 * Build available fields

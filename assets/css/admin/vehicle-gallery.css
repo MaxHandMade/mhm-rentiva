@@ -404,3 +404,11 @@ body.mhmui-admin .mhm-gallery-remove-btn:focus,
 		max-width: none;
 	}
 }
+
+/* ===== SIDE VIEW BOX ===== */
+body.mhmui-admin .mhm-side-image-change,
+body.mhmui-admin .mhm-side-image-change img {
+	display: block;
+	max-width: 100%;
+	height: auto;
+}

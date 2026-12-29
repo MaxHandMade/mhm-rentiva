@@ -42,7 +42,7 @@ final class VehicleEditLayoutTest extends WP_UnitTestCase
 	{
 		$order = get_user_option('meta-box-order_mhmrentiva_vehicle', $this->user);
 
-		$this->assertSame('submitdiv,mhmrentiva_vehicle_featured,mhmrentiva_vehicle_categorydiv,postimagediv', $order['side'] ?? null);
+		$this->assertSame('submitdiv,mhmrentiva_vehicle_featured,mhmrentiva_vehicle_categorydiv,postimagediv,mhmrentiva_vehicle_side_image', $order['side'] ?? null);
 		$this->assertSame('mhmrentiva_vehicle_gallery,mhmrentiva_vehicle_details,mhmrentiva_blocked_dates', $order['normal'] ?? null);
 	}
 
@@ -66,7 +66,7 @@ final class VehicleEditLayoutTest extends WP_UnitTestCase
 
 		$order = get_user_option('meta-box-order_mhmrentiva_vehicle', $this->user);
 
-		$this->assertStringEndsWith(',postimagediv,x_box', (string) ( $order['side'] ?? '' ));
+		$this->assertStringEndsWith(',mhmrentiva_vehicle_side_image,x_box', (string) ( $order['side'] ?? '' ));
 	}
 
 	public function test_extension_filter_is_not_applied_to_a_saved_preference(): void

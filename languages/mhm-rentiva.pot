@@ -2,21 +2,21 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Rentiva 6.8.0\n"
+"Project-Id-Version: MHM Rentiva 6.9.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mhm-rentiva\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T12:05:19+00:00\n"
+"POT-Creation-Date: 2026-12-29T00:51:38+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
 
 #. Plugin Name of the plugin
 #: mhm-rentiva.php
-#: mhm-rentiva.php:628
+#: mhm-rentiva.php:692
 #: src/Admin/About/Tabs/GeneralTab.php:128
 #: src/Admin/About/Tabs/GeneralTab.php:268
 #: src/Admin/Frontend/Widgets/Elementor/ElementorIntegration.php:110
@@ -48,49 +48,49 @@ msgid "https://wpalemi.com/"
 msgstr ""
 
 #. translators: %s: detected PHP version number.
-#: mhm-rentiva.php:104
+#: mhm-rentiva.php:167
 #, php-format
 msgid "MHM Rentiva plugin requires PHP 8.2 or higher. Your version: %s"
 msgstr ""
 
-#: mhm-rentiva.php:127
+#: mhm-rentiva.php:190
 msgid "MHM Rentiva requires the PHP mbstring extension, which is not enabled on this server. Please ask your host to enable it."
 msgstr ""
 
 #. translators: %s: startup exception message.
-#: mhm-rentiva.php:306
+#: mhm-rentiva.php:370
 #, php-format
 msgid "MHM Rentiva plugin error on startup: %s"
 msgstr ""
 
-#: mhm-rentiva.php:318
+#: mhm-rentiva.php:382
 msgid "MHM Rentiva plugin failed to load. Please reinstall the plugin."
 msgstr ""
 
-#: mhm-rentiva.php:544
+#: mhm-rentiva.php:608
 msgid "MHM Rentiva could not create its required database tables. The plugin was not activated. Check database permissions and try again."
 msgstr ""
 
-#: mhm-rentiva.php:545
+#: mhm-rentiva.php:609
 msgid "Database Setup Failed"
 msgstr ""
 
-#: mhm-rentiva.php:578
+#: mhm-rentiva.php:642
 msgid "MHM Rentiva plugin requires PHP 8.2 or higher."
 msgstr ""
 
 #. translators: %s: Plugin name.
-#: mhm-rentiva.php:587
+#: mhm-rentiva.php:651
 #, php-format
 msgid "%s requires WooCommerce to be installed and active."
 msgstr ""
 
-#: mhm-rentiva.php:590
+#: mhm-rentiva.php:654
 msgid "Plugin Dependency Check"
 msgstr ""
 
 #. translators: %s: Plugin name.
-#: mhm-rentiva.php:627
+#: mhm-rentiva.php:691
 #, php-format
 msgid "%s requires WooCommerce to be installed and active. Please install WooCommerce to use this plugin."
 msgstr ""
@@ -841,7 +841,7 @@ msgstr ""
 #: src/Admin/Setup/SetupWizard.php:1199
 #: src/Admin/Setup/SetupWizard.php:1259
 #: src/Admin/Utilities/Dashboard/DashboardService.php:1034
-#: src/Admin/Vehicle/Helpers/VehicleDataHelper.php:460
+#: src/Admin/Vehicle/Helpers/VehicleDataHelper.php:582
 #: src/Admin/Vehicle/Helpers/VehicleFeatureHelper.php:764
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:574
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:1852
@@ -912,7 +912,7 @@ msgstr ""
 
 #: src/Admin/Addons/AddonScreen.php:109
 #: src/Admin/Addons/AddonScreen.php:1038
-#: src/Admin/Vehicle/Helpers/VehicleDataHelper.php:461
+#: src/Admin/Vehicle/Helpers/VehicleDataHelper.php:583
 #: src/Admin/Vehicle/Helpers/VehicleFeatureHelper.php:765
 #: src/Admin/Vehicle/Helpers/VehicleFeatureHelper.php:767
 msgid "Inactive"
@@ -1139,7 +1139,7 @@ msgstr ""
 msgid "This request could not be rejected. It may have changed. Reload the page."
 msgstr ""
 
-#: src/Admin/Booking/Actions/BookingApproveAjax.php:137
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:141
 #: src/Admin/Booking/ListTable/BookingColumns.php:466
 msgid "This booking could not be approved. It may have changed — reload the list."
 msgstr ""
@@ -1372,6 +1372,12 @@ msgstr ""
 
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:1352
 msgid "Recorded: no refund is due."
+msgstr ""
+
+#: src/Admin/Booking/Availability/AvailabilitySummary.php:101
+#: src/Admin/Frontend/Shortcodes/CalendarView.php:258
+#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:485
+msgid "Invalid date selection. Please check your pickup and return dates."
 msgstr ""
 
 #: src/Admin/Booking/Core/PaymentView.php:84
@@ -2109,7 +2115,7 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:234
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:238
 #: src/Admin/Frontend/Shortcodes/ContactForm.php:914
-#: src/Admin/Payment/Pickup/RequestPages.php:369
+#: src/Admin/Payment/Pickup/RequestPages.php:372
 #: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:504
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:788
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:845
@@ -2825,7 +2831,7 @@ msgstr ""
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:164
 #: src/Admin/Booking/ListTable/BookingColumns.php:433
 #: src/Admin/Frontend/Account/BookingTimeline.php:103
-#: src/Admin/Payment/Pickup/RequestPages.php:371
+#: src/Admin/Payment/Pickup/RequestPages.php:374
 #: src/Admin/Settings/Groups/EmailSettings.php:263
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:787
 #: templates/account/booking-summary.php:69
@@ -2841,7 +2847,7 @@ msgstr ""
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:165
 #: src/Admin/Booking/ListTable/BookingColumns.php:434
 #: src/Admin/Frontend/Account/BookingTimeline.php:105
-#: src/Admin/Payment/Pickup/RequestPages.php:372
+#: src/Admin/Payment/Pickup/RequestPages.php:375
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:788
 #: templates/account/booking-summary.php:75
 #: templates/admin/partials/booking-popup.php:90
@@ -2859,7 +2865,7 @@ msgstr ""
 #: src/Admin/Booking/ListTable/BookingColumns.php:298
 #: src/Admin/Booking/ListTable/BookingColumns.php:435
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:299
-#: src/Admin/Payment/Pickup/RequestPages.php:140
+#: src/Admin/Payment/Pickup/RequestPages.php:143
 #: src/Admin/Privacy/BookingExporter.php:122
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:789
 #: templates/partials/rvs/breakdown.php:47
@@ -3075,7 +3081,7 @@ msgstr ""
 #: src/Admin/Booking/ListTable/BookingColumns.php:432
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:536
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:786
-#: src/Plugin.php:1254
+#: src/Plugin.php:1255
 #: templates/account/booking-summary.php:59
 #: templates/admin/partials/booking-popup.php:52
 #: src-react/admin/customers/components/CustomerTable.jsx:9
@@ -4749,7 +4755,7 @@ msgstr ""
 #: src/Admin/Frontend/Account/AccountRenderer.php:998
 #: src/Admin/Payment/Pickup/PickupView.php:91
 #: src/Admin/Payment/Pickup/PickupView.php:225
-#: src/Admin/Payment/Pickup/RequestPages.php:373
+#: src/Admin/Payment/Pickup/RequestPages.php:376
 #: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:106
 #: templates/partials/rvs/breakdown.php:63
 #: templates/partials/rvs/checkout-bank-transfer.php:42
@@ -5259,7 +5265,7 @@ msgid "Passive"
 msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1135
-#: src/Admin/Vehicle/Helpers/VehicleDataHelper.php:462
+#: src/Admin/Vehicle/Helpers/VehicleDataHelper.php:584
 #: src/Admin/Vehicle/Helpers/VehicleFeatureHelper.php:766
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:1853
 #: src/Admin/Vehicle/Templates/vehicle-meta.php:40
@@ -6692,209 +6698,209 @@ msgstr ""
 msgid "Select a city..."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1151
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1152
 msgid "Cleanup cancelled: the backup table could not be created or filled. Nothing was deleted."
 msgstr ""
 
 #. translators: 1: current table-prefix length in characters. 2: maximum supported length in characters.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1334
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1335
 #, php-format
 msgid "This site's table prefix (%1$d characters) is too long for the invalid-meta cleanup to name a backup table within MySQL's 64-character identifier limit (maximum supported: %2$d characters). The cleanup was not run."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1853
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1854
 msgid "Database Cleanup Report"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1858
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1859
 #: templates/shortcodes/search-results.php:223
 msgid "Category"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1859
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1860
 msgid "Count"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1860
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1861
 msgid "Size"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1861
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1862
 #: src/Admin/Utilities/ListTable/LogColumns.php:75
 #: templates/partials/rvs/account-bookings.php:59
 msgid "Action"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1866
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1867
 msgid "Orphaned Post Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1872
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1887
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1917
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1944
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1873
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1888
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1918
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1945
 msgid "Cleanup Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1875
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1890
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1920
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1947
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1876
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1891
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1921
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1948
 msgid "Clean"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1881
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1882
 msgid "Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1896
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1897
 msgid "Autoload Options"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1902
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1903
 msgid "Optimization Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1905
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1906
 msgid "Optimized"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1911
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1912
 msgid "Invalid Meta Keys"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1924
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1925
 msgid "All Valid"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1930
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1931
 msgid "Log Records (>30 days)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1954
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1955
 msgid "Custom Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1958
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1959
 #: src/Admin/Frontend/Widgets/Elementor/VehicleComparisonWidget.php:82
 msgid "Table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1959
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1960
 msgid "Exists"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1960
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1961
 msgid "Rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1961
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1962
 msgid "Size (MB)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1974
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1975
 msgid "Repair/Create"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2002
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2003
 msgid "Analyze Database"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2007
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2008
 msgid "Clean Orphaned Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2012
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2013
 msgid "Clean Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2017
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2018
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:125
 msgid "Optimize Autoload"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2022
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2023
 msgid "Optimize Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2027
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2028
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:134
 msgid "Purge Old Logs"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2190
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2191
 msgid "Backup table not found"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2208
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2209
 msgid "This backup holds discarded meta from two different tables and cannot be restored in place. Export it and reapply the rows you need."
 msgstr ""
 
 #. translators: 1: %d; 2: %s.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2254
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2255
 #, php-format
 msgid "Restored %1$d records to %2$s"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2272
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2273
 msgid "Not a backup table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2281
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2694
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2282
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2695
 msgid "Backup deleted successfully"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2281
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2282
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:450
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:597
 msgid "Failed to delete backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2298
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2299
 msgid "Failed to initialize filesystem."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2339
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2340
 msgid "No tables found to backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2389
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2390
 msgid "Failed to write backup file"
 msgstr ""
 
 #. translators: 1: %d; 2: %d.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2440
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2441
 #, php-format
 msgid "Full backup created successfully: %1$d tables, %2$d rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2664
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2665
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:531
 msgid "Invalid backup file path"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2695
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2696
 msgid "Backup deletion completed with some warnings"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2749
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2750
 msgid "Filesystem initialization failed"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2759
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2760
 msgid "Backup directory does not exist"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2766
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2767
 msgid ".htaccess file missing - directory is not protected from web access"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2770
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2771
 msgid ".htaccess file exists but does not deny access properly"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2777
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2778
 msgid "index.php file missing - directory listing is possible"
 msgstr ""
 
@@ -8556,7 +8562,7 @@ msgstr ""
 
 #: src/Admin/Frontend/Account/BookingSummaryPage.php:159
 #: src/Admin/Frontend/Account/BookingSummaryPage.php:165
-#: src/Admin/Payment/Pickup/RequestPages.php:469
+#: src/Admin/Payment/Pickup/RequestPages.php:472
 msgctxt "payment box label"
 msgid "Paid"
 msgstr ""
@@ -8737,9 +8743,9 @@ msgstr ""
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:273
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:341
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:428
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:783
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:859
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:910
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:801
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:877
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:928
 msgid "Vehicle not found."
 msgstr ""
 
@@ -9076,11 +9082,6 @@ msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2289
 msgid "Wk"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/CalendarView.php:258
-#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:485
-msgid "Invalid date selection. Please check your pickup and return dates."
 msgstr ""
 
 #. translators: 1: pickup date, 2: time of day the vehicle is free from.
@@ -9905,7 +9906,7 @@ msgid "Dates and extras"
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/Rvs/RvsSteps.php:33
-#: src/Admin/Payment/Pickup/RequestPages.php:225
+#: src/Admin/Payment/Pickup/RequestPages.php:228
 msgid "Your details"
 msgstr ""
 
@@ -11760,7 +11761,7 @@ msgstr ""
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:897
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2109
 #: src/Admin/Privacy/BookingExporter.php:126
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:50
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:49
 msgid "Pay at pickup"
 msgstr ""
 
@@ -12006,7 +12007,7 @@ msgid "We will contact you about the refund of your payment."
 msgstr ""
 
 #: src/Admin/Payment/Pickup/PickupView.php:221
-#: src/Admin/Payment/Pickup/RequestPages.php:383
+#: src/Admin/Payment/Pickup/RequestPages.php:386
 msgid "There is nothing to pay now."
 msgstr ""
 
@@ -12109,13 +12110,13 @@ msgid "An earlier request of yours could not be confirmed in time. Please contac
 msgstr ""
 
 #. translators: %s: an amount of money.
-#: src/Admin/Payment/Pickup/RequestMails.php:142
+#: src/Admin/Payment/Pickup/RequestMails.php:157
 #, php-format
 msgid "%s is due at pickup."
 msgstr ""
 
 #. translators: 1: date and time, 2: an amount of money.
-#: src/Admin/Payment/Pickup/RequestMails.php:144
+#: src/Admin/Payment/Pickup/RequestMails.php:159
 #, php-format
 msgid "This request is waiting for your approval. Answer it by %1$s, or it is cancelled. %2$s is due at pickup."
 msgstr ""
@@ -12171,55 +12172,55 @@ msgid "The status and the payment of booking #%1$d were not changed (%2$s)."
 msgstr ""
 
 #. translators: %d: number of vehicles in the request.
-#: src/Admin/Payment/Pickup/RequestPages.php:139
+#: src/Admin/Payment/Pickup/RequestPages.php:142
 #, php-format
 msgid "Total, %d vehicles"
 msgstr ""
 
 #. translators: %s: the whole amount, with its currency.
-#: src/Admin/Payment/Pickup/RequestPages.php:161
+#: src/Admin/Payment/Pickup/RequestPages.php:164
 #, php-format
 msgid "No payment is taken on this page. You pay the whole %s when you pick up the vehicle."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:164
+#: src/Admin/Payment/Pickup/RequestPages.php:167
 msgid "We get in touch with you and approve the request."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:165
+#: src/Admin/Payment/Pickup/RequestPages.php:168
 msgid "When it is approved, you get an e-mail and your booking is confirmed."
 msgstr ""
 
 #. translators: %s: the whole amount, with its currency.
-#: src/Admin/Payment/Pickup/RequestPages.php:169
+#: src/Admin/Payment/Pickup/RequestPages.php:172
 #, php-format
 msgid "No payment is taken on this page. You pay the whole %s when you pick up the vehicles."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:172
+#: src/Admin/Payment/Pickup/RequestPages.php:175
 msgid "We get in touch with you and approve each vehicle separately."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:173
+#: src/Admin/Payment/Pickup/RequestPages.php:176
 msgid "You get an e-mail for each vehicle that is approved. If you cancel one of them, the others are not affected."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:182
+#: src/Admin/Payment/Pickup/RequestPages.php:185
 msgid "Payment at pickup"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:206
+#: src/Admin/Payment/Pickup/RequestPages.php:209
 msgid "Your request reaches us; the vehicle is held for you until it is answered."
 msgstr ""
 
 #. translators: %d: number of vehicles in the request.
-#: src/Admin/Payment/Pickup/RequestPages.php:208
+#: src/Admin/Payment/Pickup/RequestPages.php:211
 #, php-format
 msgid "Your request reaches us; the %d vehicles are held for you until it is answered."
 msgstr ""
 
 #. translators: %d: number of hours.
-#: src/Admin/Payment/Pickup/RequestPages.php:214
+#: src/Admin/Payment/Pickup/RequestPages.php:217
 #, php-format
 msgid "Your request reaches us and the vehicle is held for you for %d hour."
 msgid_plural "Your request reaches us and the vehicle is held for you for %d hours."
@@ -12227,85 +12228,85 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: number of vehicles in the request, 2: number of hours.
-#: src/Admin/Payment/Pickup/RequestPages.php:218
+#: src/Admin/Payment/Pickup/RequestPages.php:221
 #, php-format
 msgid "Your request reaches us and the %1$d vehicles are held for you for %2$d hour."
 msgid_plural "Your request reaches us and the %1$d vehicles are held for you for %2$d hours."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:232
+#: src/Admin/Payment/Pickup/RequestPages.php:235
 msgid "Your request"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:249
+#: src/Admin/Payment/Pickup/RequestPages.php:252
 #: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:163
 #: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:108
 msgid "Due now"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:263
+#: src/Admin/Payment/Pickup/RequestPages.php:266
 msgid "Send rental request"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:273
+#: src/Admin/Payment/Pickup/RequestPages.php:276
 msgid "Your note"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:274
+#: src/Admin/Payment/Pickup/RequestPages.php:277
 msgid "Flight time, hotel name and the like"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:327
+#: src/Admin/Payment/Pickup/RequestPages.php:330
 #: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:287
 msgid "Due at pickup:"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:330
+#: src/Admin/Payment/Pickup/RequestPages.php:333
 #: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:275
 msgid "Paid:"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:330
+#: src/Admin/Payment/Pickup/RequestPages.php:333
 msgid "Total recorded on the order:"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:365
+#: src/Admin/Payment/Pickup/RequestPages.php:368
 msgid "Request no"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:375
+#: src/Admin/Payment/Pickup/RequestPages.php:378
 msgid "Answer by"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:386
+#: src/Admin/Payment/Pickup/RequestPages.php:389
 msgid "A vehicle that is not approved in this time is cancelled by itself and we let you know."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:387
+#: src/Admin/Payment/Pickup/RequestPages.php:390
 msgid "If the request is not approved in this time, it is cancelled by itself and we let you know."
 msgstr ""
 
 #. translators: %d: number of vehicles in the request.
-#: src/Admin/Payment/Pickup/RequestPages.php:394
+#: src/Admin/Payment/Pickup/RequestPages.php:397
 #, php-format
 msgid "The %d vehicles are held for you until your request is answered."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:395
+#: src/Admin/Payment/Pickup/RequestPages.php:398
 msgid "We send a separate e-mail for each vehicle we approve."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:398
+#: src/Admin/Payment/Pickup/RequestPages.php:401
 msgid "The vehicle is held for you until your request is answered."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:399
+#: src/Admin/Payment/Pickup/RequestPages.php:402
 msgid "When it is approved, we send you an e-mail and your booking is confirmed."
 msgstr ""
 
 #. translators: %d: number of vehicles in the request.
-#: src/Admin/Payment/Pickup/RequestPages.php:405
+#: src/Admin/Payment/Pickup/RequestPages.php:408
 #, php-format
 msgid "Due at pickup, %d vehicles"
 msgstr ""
@@ -13367,40 +13368,40 @@ msgid "(incl. tax)"
 msgstr ""
 
 #. translators: %s: Log entry title
-#: src/Admin/PostTypes/Logs/AdvancedLogger.php:596
+#: src/Admin/PostTypes/Logs/AdvancedLogger.php:610
 #, php-format
 msgid "[MHM Rentiva] Critical Error: %s"
 msgstr ""
 
-#: src/Admin/PostTypes/Logs/AdvancedLogger.php:601
+#: src/Admin/PostTypes/Logs/AdvancedLogger.php:615
 msgid "A critical error was detected on your site."
 msgstr ""
 
 #. translators: %d: log ID
-#: src/Admin/PostTypes/Logs/AdvancedLogger.php:604
+#: src/Admin/PostTypes/Logs/AdvancedLogger.php:618
 #, php-format
 msgid "Log ID: %d"
 msgstr ""
 
 #. translators: %s: error message
-#: src/Admin/PostTypes/Logs/AdvancedLogger.php:606
+#: src/Admin/PostTypes/Logs/AdvancedLogger.php:620
 #, php-format
 msgid "Message: %s"
 msgstr ""
 
 #. translators: %s: timestamp
-#: src/Admin/PostTypes/Logs/AdvancedLogger.php:608
+#: src/Admin/PostTypes/Logs/AdvancedLogger.php:622
 #, php-format
 msgid "Timestamp: %s"
 msgstr ""
 
 #. translators: %s: site url
-#: src/Admin/PostTypes/Logs/AdvancedLogger.php:610
+#: src/Admin/PostTypes/Logs/AdvancedLogger.php:624
 #, php-format
 msgid "Site URL: %s"
 msgstr ""
 
-#: src/Admin/PostTypes/Logs/AdvancedLogger.php:615
+#: src/Admin/PostTypes/Logs/AdvancedLogger.php:629
 msgid "Context:"
 msgstr ""
 
@@ -15790,76 +15791,76 @@ msgstr ""
 msgid "Install WooCommerce"
 msgstr ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:55
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:54
 msgid "Rental Payment Type"
 msgstr ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:67
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:66
 msgid "No card, bank transfer or deposit is asked for on the site. The booking reaches you as a request and is final once you approve it. You take the whole amount when you hand over the vehicle. The deposit rates of single vehicles are not used with this choice."
 msgstr ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:85
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:84
 msgid "Time to approve a request (hours)"
 msgstr ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:96
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:95
 msgid "A request you do not approve in this time is cancelled, the vehicle can be rented again and the customer gets an e-mail. If the pickup is sooner, the time ends at the pickup."
 msgstr ""
 
 #. translators: %d: number of rental requests.
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:105
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:104
 #, php-format
 msgid "%d request was refused in the last 7 days because of the limit on unanswered requests."
 msgid_plural "%d requests were refused in the last 7 days because of the limit on unanswered requests."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:127
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:126
 msgid "Applies to"
 msgstr ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:161
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:160
 msgid "Your checkout page is missing."
 msgstr ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:162
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:161
 msgid "Visitors cannot send their request without this page."
 msgstr ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:165
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:247
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:164
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:246
 msgid "Edit the page"
 msgstr ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:167
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:166
 msgid "Create the checkout page"
 msgstr ""
 
 #. translators: %d: number of e-mails, 1 to 3.
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:186
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:185
 #, php-format
 msgid "%d of the 3 customer e-mails of a request is switched off, so customers will not hear from you."
 msgid_plural "%d of the 3 customer e-mails of a request are switched off, so customers will not hear from you."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:191
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:190
 msgid "Open the e-mail settings"
 msgstr ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:196
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:195
 msgid "Your checkout page is not published."
 msgstr ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:220
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:219
 msgid "Checkout"
 msgstr ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:244
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:243
 msgid "Creating…"
 msgstr ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:245
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:244
 msgid "The page could not be created. Reload this screen and try again."
 msgstr ""
 
@@ -17413,6 +17414,39 @@ msgstr ""
 msgid "Add note... (optional)"
 msgstr ""
 
+#: src/Admin/Vehicle/Meta/SideImage.php:71
+#: src/Admin/Vehicle/Meta/SideImage.php:93
+#: src/Admin/Vehicle/Meta/SideImage.php:103
+msgid "Side view"
+msgstr ""
+
+#: src/Admin/Vehicle/Meta/SideImage.php:93
+#: src/Admin/Vehicle/Meta/SideImage.php:108
+msgid "Set side view"
+msgstr ""
+
+#: src/Admin/Vehicle/Meta/SideImage.php:98
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:541
+#: src/Admin/Vehicle/Templates/vehicle-gallery.php:64
+msgid "Not shown on the site"
+msgstr ""
+
+#: src/Admin/Vehicle/Meta/SideImage.php:99
+msgid "This picture will be removed when the vehicle is saved."
+msgstr ""
+
+#: src/Admin/Vehicle/Meta/SideImage.php:104
+msgid "Click the image to edit or update"
+msgstr ""
+
+#: src/Admin/Vehicle/Meta/SideImage.php:105
+msgid "Remove side view"
+msgstr ""
+
+#: src/Admin/Vehicle/Meta/SideImage.php:110
+msgid "A transparent PNG or WebP. The car should face right, its wheels touching the bottom edge. Some themes show the vehicle with this picture; without it they use the vehicle image."
+msgstr ""
+
 #: src/Admin/Vehicle/Meta/VehicleGallery.php:43
 #: src/Admin/Vehicle/Meta/VehicleGallery.php:49
 #: src/Admin/Vehicle/Templates/vehicle-gallery.php:30
@@ -17464,50 +17498,45 @@ msgstr ""
 msgid "Error occurred while removing image"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:523
-#: src/Admin/Vehicle/Templates/vehicle-gallery.php:64
-msgid "Not shown on the site"
-msgstr ""
-
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:524
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:542
 msgid "This featured image is not shown on the site and will be removed when the vehicle is saved."
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:676
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:694
 msgid "You are not allowed to attach media to this vehicle."
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:766
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:844
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:895
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:784
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:862
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:913
 msgid "Security error"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:776
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:852
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:903
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:794
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:870
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:921
 msgid "Permission error"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:789
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:865
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:916
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:807
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:883
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:934
 msgid "Invalid data"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:830
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:848
 msgid "Some images could not be added: only images you uploaded or images attached to this vehicle can be used."
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:831
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:849
 msgid "Images successfully added"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:883
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:901
 msgid "Image successfully removed"
 msgstr ""
 
-#: src/Admin/Vehicle/Meta/VehicleGallery.php:936
+#: src/Admin/Vehicle/Meta/VehicleGallery.php:954
 msgid "Images successfully reordered"
 msgstr ""
 
@@ -18490,7 +18519,7 @@ msgstr ""
 msgid "Rollback wrote nothing for this page: the previous manifest no longer resolves to it."
 msgstr ""
 
-#: src/Plugin.php:1268
+#: src/Plugin.php:1269
 msgid "Failed to create the customer role."
 msgstr ""
 

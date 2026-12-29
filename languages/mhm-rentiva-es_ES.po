@@ -19467,3 +19467,30 @@ msgstr "Quitar"
 #: src/Admin/Payment/Pickup/PickupView.php:207
 msgid "No payment is needed for this booking."
 msgstr "Esta reserva no requiere ningún pago."
+
+#: src/Admin/Vehicle/Meta/SideImage.php:71
+#: src/Admin/Vehicle/Meta/SideImage.php:93
+#: src/Admin/Vehicle/Meta/SideImage.php:103
+msgid "Side view"
+msgstr "Vista lateral"
+
+#: src/Admin/Vehicle/Meta/SideImage.php:93
+#: src/Admin/Vehicle/Meta/SideImage.php:108
+msgid "Set side view"
+msgstr "Establecer vista lateral"
+
+#: src/Admin/Vehicle/Meta/SideImage.php:105
+msgid "Remove side view"
+msgstr "Quitar vista lateral"
+
+#: src/Admin/Vehicle/Meta/SideImage.php:104
+msgid "Click the image to edit or update"
+msgstr "Haga clic en la imagen para editarla o cambiarla"
+
+#: src/Admin/Vehicle/Meta/SideImage.php:99
+msgid "This picture will be removed when the vehicle is saved."
+msgstr "Esta imagen se quitará al guardar el vehículo."
+
+#: src/Admin/Vehicle/Meta/SideImage.php:110
+msgid "A transparent PNG or WebP. The car should face right, its wheels touching the bottom edge. Some themes show the vehicle with this picture; without it they use the vehicle image."
+msgstr "PNG o WebP con fondo transparente. El coche debe mirar a la derecha, con las ruedas tocando el borde inferior. Algunos temas muestran el vehículo con esta imagen; si falta, usan la imagen del vehículo."

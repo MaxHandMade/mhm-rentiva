@@ -113,6 +113,21 @@ function mhmrentiva_get_availability(array $args): array|WP_Error
 }
 
 /**
+ * The vehicle's picture from the side, for themes: an attachment id, or 0 when
+ * there is none or the site may not show it. Fall back to the vehicle image.
+ *
+ * Before the `init` action the answer is always 0.
+ *
+ * @since 6.10.0
+ *
+ * @param int $vehicle_id Vehicle.
+ */
+function mhmrentiva_get_side_image_id(int $vehicle_id): int
+{
+	return \MHMRentiva\Admin\Vehicle\Meta\SideImage::id($vehicle_id);
+}
+
+/**
  * Render a standard admin error notice for bootstrap/dependency failures.
  *
  * @param string $message Notice body text.
@@ -243,7 +258,7 @@ spl_autoload_register(
 	}
 );
 
-// Meta write chokes (featured image and gallery). Registered while the plugin file
+// Meta write chokes (featured image, gallery and side view). Registered while the plugin file
 // loads, outside any hook, so a write made from any later hook -- including
 // plugins_loaded at any priority (importers, migrations, integrations) -- obeys the
 // image policy. The callbacks are static and only run when a meta write happens,
@@ -251,6 +266,7 @@ spl_autoload_register(
 foreach (array( 'update_post_metadata', 'add_post_metadata' ) as $mhmrentiva_meta_hook) {
 	add_filter($mhmrentiva_meta_hook, array( 'MHMRentiva\Admin\Vehicle\Meta\VehicleGallery', 'guard_thumbnail' ), 10, 4);
 	add_filter($mhmrentiva_meta_hook, array( 'MHMRentiva\Admin\Vehicle\Meta\VehicleGallery', 'guard_gallery' ), 10, 4);
+	add_filter($mhmrentiva_meta_hook, array( 'MHMRentiva\Admin\Vehicle\Meta\SideImage', 'guard' ), 10, 4);
 }
 unset($mhmrentiva_meta_hook);
 

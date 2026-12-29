@@ -500,6 +500,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_rating_count',
 			'_mhmrentiva_review_approved',
 			'_mhmrentiva_seats',
+			'_mhmrentiva_side_image',
 			'_mhmrentiva_transfer_locations',
 			'_mhmrentiva_transfer_route_prices',
 			'_mhmrentiva_transfer_routes',
