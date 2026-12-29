@@ -114,7 +114,14 @@ final class CustomFieldKeysTest extends WP_Ajax_UnitTestCase {
 		wp_update_post( array( 'ID' => $vehicle, 'post_status' => 'draft' ) );
 		$this->assertSame( array(), mhmrentiva_get_custom_field( $vehicle, 'length' ) );
 
-		wp_publish_post( $vehicle );
+		wp_update_post( array( 'ID' => $vehicle, 'post_status' => 'publish', 'post_password' => 'secret' ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		$this->assertSame( array(), mhmrentiva_get_custom_field( $vehicle, 'length' ), 'a password keeps the fields closed too' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertNotSame( array(), mhmrentiva_get_custom_field( $vehicle, 'length' ), 'who edits the vehicle reads it' );
+		wp_set_current_user( 0 );
+
+		wp_update_post( array( 'ID' => $vehicle, 'post_password' => '' ) );
 		update_option( 'mhmrentiva_selected_details', array() );
 		$this->assertSame( array(), mhmrentiva_get_custom_field( $vehicle, 'length' ), 'a passive field is not shown' );
 	}
