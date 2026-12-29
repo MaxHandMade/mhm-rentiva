@@ -32,7 +32,7 @@
     class MHMRentivaBookingForm {
         constructor($container) {
             this.container = $container;
-            this.form = this.container.find('form').first();
+            this.form = this.findForm();
             this.submitBtn = this.container.find('[data-rvs-submit]');
 
             // The template renders submit disabled in an editor preview; nothing
@@ -76,6 +76,12 @@
             this.setupDateValidation();
             this.setupFormValidation();
             this.initializeDefaults();
+        }
+
+        // The fields' own form. On the checkout they sit inside WooCommerce's
+        // (checkout-one-page.js).
+        findForm() {
+            return this.container.find('form').first();
         }
 
         // The instance's element(s) carrying data-rvs-<name>.
@@ -177,6 +183,15 @@
             // Initial restrictions
             pickupDate.attr('min', todayStr);
             dropoffDate.attr('min', MHMRentivaBookingForm.addDays(todayStr, 1));
+
+            // Dates the page came with (a link, the checkout): the return starts
+            // the day after the pickup, as it does once a pickup is picked.
+            const given = pickupDate.val() && pickupDate.hasClass('hasDatepicker') ? pickupDate.datepicker('getDate') : null;
+            if (given instanceof Date && !isNaN(given.getTime())) {
+                const from = MHMRentivaBookingForm.addDays(MHMRentivaBookingForm.localIso(given), 1);
+                dropoffDate.attr('min', from);
+                dropoffDate.datepicker('option', 'minDate', MHMRentivaBookingForm.localDate(from));
+            }
 
             // Update dropoff date when pickup date changes
             pickupDate.on('change', (e) => {
@@ -726,6 +741,8 @@
                 addons: addons,
                 addon_qty: addonQty,
                 payment_type: field('payment_type') || 'deposit',
+                // One-page booking: the short form, the rest is on the checkout.
+                one_page: field('one_page'),
                 // No pickup location: the server takes it from the car.
                 redirect_url: $c.attr('data-redirect-url')
             };
