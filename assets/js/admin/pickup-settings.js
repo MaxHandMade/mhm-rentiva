@@ -38,7 +38,7 @@
 
 	function sync() {
 		var pickup = 'pay_at_pickup' === type.value;
-		document.querySelectorAll( '[data-mhm-pickup]' ).forEach( function ( element ) {
+		document.querySelectorAll( '[data-mhm-pickup="on"], [data-mhm-pickup="off"]' ).forEach( function ( element ) {
 			element.hidden = pickup !== ( 'on' === element.getAttribute( 'data-mhm-pickup' ) );
 		} );
 		showRow( field( 'rental_deposit_rate' ) || field( 'transfer_deposit_rate' ), 'percentage' === type.value );

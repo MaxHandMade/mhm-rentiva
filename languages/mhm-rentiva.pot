@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-29T12:10:04+00:00\n"
+"POT-Creation-Date: 2026-12-29T13:32:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -12551,9 +12551,9 @@ msgstr ""
 msgid "Sent when you decline a request or do not answer it in time."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestExpiry.php:370
-#: src/Admin/PostTypes/Maintenance/AutoCancel.php:839
-#: src/Admin/PostTypes/Maintenance/AutoCancel.php:841
+#: src/Admin/Payment/Pickup/RequestExpiry.php:382
+#: src/Admin/PostTypes/Maintenance/AutoCancel.php:843
+#: src/Admin/PostTypes/Maintenance/AutoCancel.php:845
 msgid "Reservation time expired."
 msgstr ""
 
@@ -13252,19 +13252,27 @@ msgstr ""
 msgid "Browse vehicles"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:264
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:267
 msgid "This booking has been cancelled."
 msgstr ""
 
 #: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:267
+msgid "These bookings have been cancelled."
+msgstr ""
+
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:270
 msgid "This booking has been refunded."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:273
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:270
+msgid "These bookings have been refunded."
+msgstr ""
+
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:276
 msgid "Thank you. We have your booking; its details are below."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:331
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:334
 msgid "To send"
 msgstr ""
 
@@ -13894,18 +13902,18 @@ msgid "Custom schedule not found (schedule: %1$s, available: %2$s)"
 msgstr ""
 
 #. translators: %s: the booking's current status, which has no outgoing edge to CANCELLED.
-#: src/Admin/PostTypes/Maintenance/AutoCancel.php:815
+#: src/Admin/PostTypes/Maintenance/AutoCancel.php:819
 #, php-format
 msgid "Auto-cancel refused for booking: no transition from %s"
 msgstr ""
 
 #. translators: %s: the throwable message that interrupted this booking's auto-cancel.
-#: src/Admin/PostTypes/Maintenance/AutoCancel.php:872
+#: src/Admin/PostTypes/Maintenance/AutoCancel.php:879
 #, php-format
 msgid "Auto-cancel skipped a booking: %s"
 msgstr ""
 
-#: src/Admin/PostTypes/Maintenance/AutoCancel.php:1221
+#: src/Admin/PostTypes/Maintenance/AutoCancel.php:1232
 msgid "Booking auto-cancelled — orphan WC order backfill."
 msgstr ""
 
@@ -14563,7 +14571,7 @@ msgstr ""
 msgid "When pickup is less than the cancellation period plus 24 hours away, the deposit option is not offered."
 msgstr ""
 
-#: src/Admin/Settings/Core/SettingsSanitizer.php:952
+#: src/Admin/Settings/Core/SettingsSanitizer.php:953
 #: src/Admin/Setup/SetupWizard.php:163
 msgid "No custom color was chosen, so the accent color stays Automatic."
 msgstr ""
@@ -16332,7 +16340,7 @@ msgid "Visitors cannot send their request without this page."
 msgstr ""
 
 #: src/Admin/Settings/Groups/PickupSettingsFields.php:169
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:251
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:252
 msgid "Edit the page"
 msgstr ""
 
@@ -16360,11 +16368,11 @@ msgstr ""
 msgid "Checkout"
 msgstr ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:248
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:249
 msgid "Creating…"
 msgstr ""
 
-#: src/Admin/Settings/Groups/PickupSettingsFields.php:249
+#: src/Admin/Settings/Groups/PickupSettingsFields.php:250
 msgid "The page could not be created. Reload this screen and try again."
 msgstr ""
 

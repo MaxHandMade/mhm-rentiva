@@ -24011,3 +24011,11 @@ msgstr "Seçimleriniz"
 #: src/Admin/Settings/Groups/EmailSettings.php:279
 msgid "Your transfer is confirmed. {request_note_approved}"
 msgstr "Transferiniz kesinleşti. {request_note_approved}"
+
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:267
+msgid "These bookings have been cancelled."
+msgstr "Bu rezervasyonlar iptal edildi."
+
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:270
+msgid "These bookings have been refunded."
+msgstr "Bu rezervasyonların ödemesi iade edildi."

@@ -60,10 +60,15 @@ final class RequestExpiry {
 		return max(1, min(720, (int) SettingsCore::get(PayAtPickup::HOURS_OPTION_KEY, 24)));
 	}
 
-	/** The approval time from now, or the pickup when that comes first. Unix time. */
-	public static function deadline(int $now, int $start_ts): int
+	/**
+	 * The approval time from now, or the pickup when that comes first. Unix time.
+	 *
+	 * @param int $promised The time the customer was already given, if any: a
+	 *                      setting made shorter since then does not take it back.
+	 */
+	public static function deadline(int $now, int $start_ts, int $promised = 0): int
 	{
-		$deadline = $now + self::hours() * HOUR_IN_SECONDS;
+		$deadline = max($now + self::hours() * HOUR_IN_SECONDS, $promised);
 
 		return $start_ts > $now ? min($deadline, $start_ts) : $deadline;
 	}
@@ -73,9 +78,9 @@ final class RequestExpiry {
 	 *
 	 * @return array<string, string>
 	 */
-	public static function values(int $now, int $start_ts): array
+	public static function values(int $now, int $start_ts, int $promised = 0): array
 	{
-		$deadline = self::deadline($now, $start_ts);
+		$deadline = self::deadline($now, $start_ts, $promised);
 
 		return array(
 			'_mhmrentiva_payment_deadline' => gmdate('Y-m-d H:i:s', $deadline),
@@ -114,7 +119,14 @@ final class RequestExpiry {
 		try {
 			return (bool) BookingMutex::run(
 				$booking_id,
-				static fn(): bool => true === Locker::withBookingLock($booking_id, static fn(): bool => self::reschedule_locked($booking_id)),
+				static function () use ($booking_id): bool {
+					$written = Locker::withBookingLock($booking_id, static fn(): bool => self::reschedule_locked($booking_id));
+					if (null === $written) {
+						throw new \RuntimeException('The booking could not be locked.');
+					}
+
+					return true === $written;
+				},
 				BookingMutex::waitSeconds($booking_id)
 			);
 		} catch (\RuntimeException $e) {
@@ -141,7 +153,7 @@ final class RequestExpiry {
 			return false;
 		}
 		wp_cache_delete($booking_id, 'post_meta');
-		RequestGate::store($booking_id, self::values($until - $window * MINUTE_IN_SECONDS, WooCommerceBridge::booking_window($booking_id)[1]));
+		RequestGate::store($booking_id, self::values($until - $window * MINUTE_IN_SECONDS, WooCommerceBridge::booking_window($booking_id)[1], $until));
 
 		return true;
 	}

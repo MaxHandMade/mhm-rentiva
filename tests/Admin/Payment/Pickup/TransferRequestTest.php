@@ -171,6 +171,24 @@ final class TransferRequestTest extends WP_UnitTestCase
 		$this->assertEqualsWithDelta($planned, $this->deadline($id), 180.0, 'The delay was taken back.');
 	}
 
+	public function test_a_shorter_setting_does_not_take_back_the_time_a_customer_was_given(): void
+	{
+		$this->pickup_settings[ PayAtPickup::HOURS_OPTION_KEY ] = 48;
+		list( $id ) = $this->transfer_request();
+		$promised   = $this->deadline($id);
+
+		$this->pickup_settings[ PayAtPickup::HOURS_OPTION_KEY ] = 1;
+		$this->assertSame(1, RequestExpiry::hours(), 'Fixture.');
+		$this->assertTrue(RequestExpiry::reschedule($id));
+		$this->assertSame($promised, $this->deadline($id));
+
+		// The pickup still ends it.
+		$start = time() + 3 * HOUR_IN_SECONDS;
+		$this->starts_at($id, $start);
+		$this->assertTrue(RequestExpiry::reschedule($id));
+		$this->assertEqualsWithDelta($start, $this->deadline($id), 60.0);
+	}
+
 	public function test_only_a_request_that_still_waits_gets_a_new_time(): void
 	{
 		list( $approved, $lapsed ) = $this->transfer_request($this->transfer_data($this->site_vehicle), $this->transfer_data($this->pickup_vehicle('Vito')));

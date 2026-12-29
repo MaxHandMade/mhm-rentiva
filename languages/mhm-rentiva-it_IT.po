@@ -19996,3 +19996,11 @@ msgstr "La tua selezione"
 #: src/Admin/Settings/Groups/EmailSettings.php:279
 msgid "Your transfer is confirmed. {request_note_approved}"
 msgstr "Il tuo transfer è confermato. {request_note_approved}"
+
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:267
+msgid "These bookings have been cancelled."
+msgstr "Queste prenotazioni sono state annullate."
+
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:270
+msgid "These bookings have been refunded."
+msgstr "Queste prenotazioni sono state rimborsate."

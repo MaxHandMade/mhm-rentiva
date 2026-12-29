@@ -6,7 +6,6 @@ namespace MHMRentiva\Tests\Admin\Payment\Pickup;
 
 use MHMRentiva\Admin\Core\MetaKeys;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
-use MHMRentiva\Admin\Payment\Pickup\RequestCheckout;
 use MHMRentiva\Admin\Payment\Remaining\RemainingFreeze;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
@@ -261,17 +260,24 @@ final class TransferModeTest extends WP_UnitTestCase
 		}
 	}
 
-	public function test_a_shop_that_renamed_the_method_keeps_its_name(): void
+	/** @dataProvider routes */
+	public function test_a_shop_that_renamed_the_method_keeps_its_name_on_the_order(string $route): void
 	{
 		$this->transfers_on();
+		add_filter('woocommerce_gateway_title', static fn ($title, $id) => self::OURS === $id ? 'Cash to the driver' : $title, 10, 2);
 		$this->choose($this->transfer_data($this->site_vehicle));
-		$gateway        = WC()->payment_gateways()->payment_gateways()[ self::OURS ];
-		$was            = $gateway->title;
-		$gateway->title = 'Cash to the driver';
-		$offered        = RequestCheckout::offered_methods(WC()->payment_gateways()->payment_gateways());
-		$title          = $offered[ self::OURS ]->title;
-		$gateway->title = $was;
 
-		$this->assertSame('Cash to the driver', $title);
+		$this->assertSame('Cash to the driver', $this->send($route, self::OURS)->get_payment_method_title());
+	}
+
+	/** One of our own names is no choice of the shop: the order's lines decide. */
+	public function test_our_own_name_follows_the_lines_of_the_order(): void
+	{
+		$this->turn_on();
+		$this->transfers_on();
+		add_filter('woocommerce_gateway_title', static fn ($title, $id) => self::OURS === $id ? 'Pay at pickup' : $title, 10, 2);
+		$this->choose($this->transfer_data($this->site_vehicle));
+
+		$this->assertSame('Pay in the vehicle', $this->send('store api', self::OURS)->get_payment_method_title());
 	}
 }

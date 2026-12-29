@@ -91,17 +91,17 @@ final class PickupSettingsFields {
 					is_numeric( $hours ) ? (int) $hours : 24
 				);
 				// Always there when transfers are requests, whatever is chosen for rentals.
-				$shown = PayAtPickup::transfers_active() ? '' : ' data-mhm-pickup="on"';
+				$shown = PayAtPickup::transfers_active() ? 'always' : 'on';
 				printf(
-					'<p class="description"%s>%s</p>',
-					$shown, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- One of two fixed strings, just above.
+					'<p class="description" data-mhm-pickup="%s">%s</p>',
+					esc_attr( $shown ),
 					esc_html__( 'A request you do not approve in this time is cancelled, the vehicle can be rented again and the customer gets an e-mail. If the pickup is sooner, the time ends at the pickup.', 'mhm-rentiva' )
 				);
 				$refused = RequestLimit::refused_in_last_days();
 				if ( $refused > 0 ) {
 					printf(
-						'<p class="description mhm-pickup-refused"%s>%s</p>',
-						$shown, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- As above.
+						'<p class="description mhm-pickup-refused" data-mhm-pickup="%s">%s</p>',
+						esc_attr( $shown ),
 						esc_html(
 							sprintf(
 								/* translators: %d: number of rental requests. */

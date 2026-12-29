@@ -104,11 +104,12 @@ final class TransferRequestWordsTest extends WP_UnitTestCase
 		return $html;
 	}
 
-	private function received(int $booking_id): string
+	/** @param int $order_id For bookings that no longer name their order. */
+	private function received(int $booking_id, int $order_id = 0): string
 	{
 		add_filter('woocommerce_is_order_received_page', '__return_true');
 		ob_start();
-		wc_get_template('checkout/thankyou.php', array( 'order' => $this->order_of($booking_id) ));
+		wc_get_template('checkout/thankyou.php', array( 'order' => $order_id > 0 ? $this->stored_order($order_id) : $this->order_of($booking_id) ));
 		$html = (string) ob_get_clean();
 		remove_filter('woocommerce_is_order_received_page', '__return_true');
 
@@ -183,6 +184,22 @@ final class TransferRequestWordsTest extends WP_UnitTestCase
 		$this->assertStringContainsString('The vehicles for your 2 transfers are held for you', $text);
 		$this->assertStringContainsString('To pay in the vehicle, 2 transfers $100.00', $text);
 		$this->assert_speaks_of_a_transfer($text, 'the page after it');
+	}
+
+	/** WooCommerce's own sentence for it is "Your order has been received". */
+	public function test_the_page_of_a_cancelled_request_says_so(): void
+	{
+		$one = $this->transfer_request();
+		$two = $this->transfer_request($this->transfer_data($this->pickup_vehicle('Clio')), $this->transfer_data($this->pickup_vehicle('Megane')));
+		foreach (array( 'This booking has been cancelled.' => $one, 'These bookings have been cancelled.' => $two ) as $said => $ids) {
+			$order_id = $this->order_of($ids[0])->get_id();
+			$this->stored_order($order_id)->update_status('cancelled');
+			$this->assertSame(Status::CANCELLED, $this->meta($ids[0], '_mhmrentiva_status'), 'Fixture.');
+			$this->assertSame('cancelled', $this->stored_order($order_id)->get_status(), 'Fixture.');
+			$text = $this->text($this->received($ids[0], $order_id));
+			$this->assertStringContainsString($said, $text);
+			$this->assertStringNotContainsString('has been received', $text);
+		}
 	}
 
 	public function test_a_request_of_both_kinds_names_neither_as_the_whole(): void

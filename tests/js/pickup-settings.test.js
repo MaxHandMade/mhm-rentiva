@@ -23,7 +23,7 @@ describe( 'payment tab: pay at pickup', () => {
 					</div>
 				</td></tr>
 				<tr id="rate"><td><input type="number" min="1" max="100" name="${ name( 'rental_deposit_rate' ) }" value="10"></td></tr>
-				<tr id="hours"><td><input type="number" min="1" max="720" name="${ name( 'booking_approval_hours' ) }" value="24"><p data-mhm-pickup="on">hours</p></td></tr>
+				<tr id="hours"><td><input type="number" min="1" max="720" name="${ name( 'booking_approval_hours' ) }" value="24"><p id="note" data-mhm-pickup="${ transfers ? 'always' : 'on' }">hours</p></td></tr>
 				<tr id="scope"><td><p class="mhm-pickup-scope" data-mhm-pickup="on">scope</p></td></tr>
 				<tr id="cart"><td><input type="checkbox"></td></tr>
 			</tbody></table></form>`;
@@ -55,9 +55,12 @@ describe( 'payment tab: pay at pickup', () => {
 
 	test( 'the time to answer stays while transfers are requests', () => {
 		load( 'percentage', '1' );
+		const note = document.getElementById( 'note' );
 		expect( shown() ).toBe( 'type rate hours cart' );
+		expect( note.hidden ).toBe( false );
 		choose( 'pay_at_pickup' );
 		expect( shown() ).toBe( 'type hours scope cart' );
+		expect( note.hidden ).toBe( false );
 	} );
 
 	test( 'the transfer tab goes by its own type', () => {
