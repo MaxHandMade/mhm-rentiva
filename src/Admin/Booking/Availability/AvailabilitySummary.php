@@ -14,6 +14,7 @@ use MHMRentiva\Admin\Booking\Pricing\RentalPricing;
 use MHMRentiva\Admin\Core\LocationContext;
 use MHMRentiva\Admin\Core\Utilities\MetaQueryHelper;
 use MHMRentiva\Admin\Frontend\Shortcodes\Card\RvsCardView;
+use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 use MHMRentiva\Admin\Vehicle\Helpers\RatingHelper;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper;
@@ -335,7 +336,7 @@ final class AvailabilitySummary {
 			$split = DepositCalculator::calculate_booking_deposit($id, $window['days'], 'deposit', $addons, $window['start']);
 			if ('deposit' === ( $split['payment_type'] ?? '' ) && $split['deposit_amount'] > 0 && $split['remaining_amount'] > 0) {
 				$amounts['deposit']   = self::shown( (float) $split['deposit_amount']);
-				$amounts['remaining'] = round($amounts['total'] - $amounts['deposit'], 2);
+				$amounts['remaining'] = round($amounts['total'] - $amounts['deposit'], Money::decimals());
 			}
 		}
 

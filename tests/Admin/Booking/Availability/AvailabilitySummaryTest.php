@@ -704,6 +704,25 @@ final class AvailabilitySummaryTest extends WP_UnitTestCase
 		$this->assertSame(array( null, null ), array( $row['deposit'], $row['remaining'] ), 'The whole amount is not a deposit.');
 	}
 
+	public function test_the_remainder_keeps_the_stores_decimals(): void
+	{
+		update_option('woocommerce_price_num_decimals', '3');
+		$this->settings['mhmrentiva_rental_deposit_type'] = 'percentage';
+		$this->settings['mhmrentiva_rental_deposit_rate'] = 10;
+		$vehicle = $this->vehicle(100.05);
+
+		$row = $this->answer(
+			array(
+				'to'       => self::day(11),
+				'vehicles' => $vehicle,
+				'details'  => true,
+			)
+		)['vehicles'][0];
+
+		$this->assertEqualsWithDelta(10.005, $row['deposit'], 0.00001);
+		$this->assertEqualsWithDelta(90.045, $row['remaining'], 0.00001);
+	}
+
 	public function test_a_booked_vehicle_says_when_it_is_free_next(): void
 	{
 		$vehicle = $this->vehicle();
@@ -762,6 +781,9 @@ final class AvailabilitySummaryTest extends WP_UnitTestCase
 		$this->book($booked);
 		$dates = array( 'pickup_date' => self::day(10), 'return_date' => self::day(14), 'pickup_time' => '10:00' );
 
+		// WordPress 7.0's kses writes the currency sign as &#036;, wc_price() as &#36;.
+		$text = static fn(string $html): string => html_entity_decode(wp_strip_all_tags($html));
+
 		$free = array();
 		foreach ($this->answer()['vehicles'] as $row) {
 			if ('free' === $row['state']) {
@@ -769,8 +791,8 @@ final class AvailabilitySummaryTest extends WP_UnitTestCase
 				$card   = RvsCardView::from_vehicle(array( 'id' => $row['id'] ), array(), $dates)['price'];
 				$this->assertTrue($card['is_total']);
 				$this->assertStringContainsString(
-					wp_strip_all_tags(wc_price($row['total'])),
-					wp_strip_all_tags($card['primary_html'])
+					$text(wc_price($row['total'])),
+					$text($card['primary_html'])
 				);
 			}
 		}
