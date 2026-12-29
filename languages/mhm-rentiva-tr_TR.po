@@ -23510,3 +23510,19 @@ msgstr "Araç kaydedilince bu görsel kaldırılır."
 #: src/Admin/Vehicle/Meta/SideImage.php:110
 msgid "A transparent PNG or WebP. The car should face right, its wheels touching the bottom edge. Some themes show the vehicle with this picture; without it they use the vehicle image."
 msgstr "Zemini saydam PNG ya da WebP. Araç sağa bakmalı, tekerlekleri alt kenara değmeli. Bazı temalar aracı bu görselle gösterir; boşsa araç görseli kullanılır."
+
+#: src/Admin/Privacy/BookingExporter.php:120
+msgid "Pick-up address"
+msgstr "Alınacağı adres"
+
+#: src/Admin/Privacy/BookingExporter.php:121
+msgid "Pick-up position"
+msgstr "Alınacağı konum"
+
+#: src/Admin/Privacy/BookingExporter.php:122
+msgid "Drop-off address"
+msgstr "Bırakılacağı adres"
+
+#: src/Admin/Privacy/BookingExporter.php:123
+msgid "Drop-off position"
+msgstr "Bırakılacağı konum"

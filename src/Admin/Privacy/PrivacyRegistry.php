@@ -29,6 +29,7 @@ final class PrivacyRegistry {
 		add_filter( 'wp_privacy_personal_data_exporters', array( self::class, 'exporters' ) );
 		add_filter( 'wp_privacy_personal_data_erasers', array( self::class, 'erasers' ) );
 		add_action( 'admin_init', array( PolicyText::class, 'add' ) );
+		add_action( 'woocommerce_privacy_remove_order_personal_data', array( BookingAnonymizer::class, 'anonymize_unbooked_lines' ) );
 	}
 
 	/**
