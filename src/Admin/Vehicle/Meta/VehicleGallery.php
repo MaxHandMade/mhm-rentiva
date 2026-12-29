@@ -396,11 +396,29 @@ final class VehicleGallery extends AbstractMetaBox {
 	 * @return mixed `$check` unchanged to allow, `false` to reject.
 	 */
 	public static function guard_thumbnail( $check, int $object_id, string $meta_key, $meta_value ) {
-		if ( '_thumbnail_id' !== $meta_key || 'mhmrentiva_vehicle' !== get_post_type( $object_id ) ) {
+		if ( '_thumbnail_id' !== $meta_key ) {
 			return $check;
 		}
 
-		// Clearing the featured image is never blocked.
+		return self::guard_single_image( $check, $object_id, $meta_key, $meta_value );
+	}
+
+	/**
+	 * The rule of guard_thumbnail() for a meta key of a vehicle that holds one
+	 * attachment id. "Already stored" is asked of that key alone.
+	 *
+	 * @param mixed  $check      Short-circuit value from earlier filters.
+	 * @param int    $object_id  Post ID.
+	 * @param string $meta_key   The key being written.
+	 * @param mixed  $meta_value Value about to be stored.
+	 * @return mixed `$check` unchanged to allow, `false` to reject.
+	 */
+	public static function guard_single_image( $check, int $object_id, string $meta_key, $meta_value ) {
+		if ( 'mhmrentiva_vehicle' !== get_post_type( $object_id ) ) {
+			return $check;
+		}
+
+		// Clearing the image is never blocked.
 		if ( '' === $meta_value || ( is_numeric( $meta_value ) && in_array( (int) $meta_value, array( 0, -1 ), true ) ) ) {
 			return $check;
 		}
@@ -411,7 +429,7 @@ final class VehicleGallery extends AbstractMetaBox {
 
 		$id       = (int) $meta_value;
 		$actor_id = self::current_actor_id();
-		$current  = (int) get_post_meta( $object_id, '_thumbnail_id', true );
+		$current  = (int) get_post_meta( $object_id, $meta_key, true );
 
 		$allowed = ( 0 === $actor_id || ( $current > 0 && $current === $id ) )
 			? self::is_displayable_image( $object_id, $id )

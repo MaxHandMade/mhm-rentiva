@@ -42,6 +42,7 @@ final class MetaKeys {
 	public const VEHICLE_YEAR             = '_mhmrentiva_year';
 	public const VEHICLE_MILEAGE          = '_mhmrentiva_mileage';
 	public const VEHICLE_FEATURED         = '_mhmrentiva_featured';
+	public const VEHICLE_SIDE_IMAGE       = '_mhmrentiva_side_image';
 	public const VEHICLE_LOCATION_ID      = '_mhmrentiva_location_id';
 	public const VENDOR_LOCATION_ID       = '_mhmrentiva_vendor_location_id';
 	// Rental conditions shown on the vehicle page; empty = none.

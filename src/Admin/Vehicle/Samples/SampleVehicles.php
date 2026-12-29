@@ -740,8 +740,8 @@ final class SampleVehicles {
 	}
 
 	/**
-	 * Whether something shows the picture: a post as its cover, in a vehicle
-	 * gallery or in its text, or one of the places of picture_named_elsewhere().
+	 * Whether something shows the picture: a post as its cover, a vehicle as its
+	 * side view, in a vehicle gallery or in its text, or one of the places of picture_named_elsewhere().
 	 * A place that could not be read counts as showing it.
 	 *
 	 * @param int $except A post that does not count (the vehicle being made).
@@ -751,7 +751,7 @@ final class SampleVehicles {
 		global $wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- must be current: decides whether a picture may be deleted.
-		$cover = $wpdb->get_var($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_thumbnail_id' AND meta_value = %s AND post_id <> %d LIMIT 1", (string) $image_id, $except));
+		$cover = $wpdb->get_var($wpdb->prepare("SELECT post_id FROM {$wpdb->postmeta} WHERE ( meta_key = '_thumbnail_id' OR meta_key = %s ) AND meta_value = %s AND post_id <> %d LIMIT 1", MetaKeys::VEHICLE_SIDE_IMAGE, (string) $image_id, $except));
 		if (null !== $cover || self::unanswered()) {
 			return true;
 		}

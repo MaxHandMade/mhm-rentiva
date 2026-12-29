@@ -23483,3 +23483,30 @@ msgstr "Çıkar"
 #: src/Admin/Payment/Pickup/PickupView.php:207
 msgid "No payment is needed for this booking."
 msgstr "Bu rezervasyon için ödeme gerekmiyor."
+
+#: src/Admin/Vehicle/Meta/SideImage.php:71
+#: src/Admin/Vehicle/Meta/SideImage.php:93
+#: src/Admin/Vehicle/Meta/SideImage.php:103
+msgid "Side view"
+msgstr "Yandan görsel"
+
+#: src/Admin/Vehicle/Meta/SideImage.php:93
+#: src/Admin/Vehicle/Meta/SideImage.php:108
+msgid "Set side view"
+msgstr "Yandan görseli ayarla"
+
+#: src/Admin/Vehicle/Meta/SideImage.php:105
+msgid "Remove side view"
+msgstr "Yandan görseli kaldır"
+
+#: src/Admin/Vehicle/Meta/SideImage.php:104
+msgid "Click the image to edit or update"
+msgstr "Görseli değiştirmek için üstüne tıklayın"
+
+#: src/Admin/Vehicle/Meta/SideImage.php:99
+msgid "This picture will be removed when the vehicle is saved."
+msgstr "Araç kaydedilince bu görsel kaldırılır."
+
+#: src/Admin/Vehicle/Meta/SideImage.php:110
+msgid "A transparent PNG or WebP. The car should face right, its wheels touching the bottom edge. Some themes show the vehicle with this picture; without it they use the vehicle image."
+msgstr "Zemini saydam PNG ya da WebP. Araç sağa bakmalı, tekerlekleri alt kenara değmeli. Bazı temalar aracı bu görselle gösterir; boşsa araç görseli kullanılır."

@@ -23,7 +23,7 @@ if (! defined('ABSPATH')) {
 final class VehicleEditLayout {
 
 	private const ORDER = array(
-		'side'   => 'submitdiv,mhmrentiva_vehicle_featured,mhmrentiva_vehicle_categorydiv,postimagediv',
+		'side'   => 'submitdiv,mhmrentiva_vehicle_featured,mhmrentiva_vehicle_categorydiv,postimagediv,mhmrentiva_vehicle_side_image',
 		'normal' => 'mhmrentiva_vehicle_gallery,mhmrentiva_vehicle_details,mhmrentiva_blocked_dates',
 	);
 
