@@ -19538,3 +19538,23 @@ msgstr "Ändern Sie den Schlüssel links nur, wenn Ihr Theme es verlangt. Die be
 #, php-format
 msgid "The key \"%s\" cannot be used: another field has it, or it has no letters or digits. Choose another one."
 msgstr "Der Schlüssel \"%s\" kann nicht verwendet werden: Ein anderes Feld hat ihn bereits, oder er enthält keine Buchstaben oder Ziffern. Wählen Sie einen anderen."
+
+#. translators: %s: formatted lowest total price of the rental period.
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1980
+#, php-format
+msgid "Total from %s"
+msgstr "Gesamt ab %s"
+
+#. translators: %s: formatted highest total price of the rental period.
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:1982
+#, php-format
+msgid "Total up to %s"
+msgstr "Gesamt bis %s"
+
+#. translators: %s: number of rental days.
+#: templates/shortcodes/search-results.php:251
+#, php-format
+msgid "Total price (%s day)"
+msgid_plural "Total price (%s days)"
+msgstr[0] "Gesamtpreis (%s Tag)"
+msgstr[1] "Gesamtpreis (%s Tage)"

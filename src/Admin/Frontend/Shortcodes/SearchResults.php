@@ -118,6 +118,9 @@ final class SearchResults extends AbstractShortcode {
 		'mhmrentiva_end_date',
 		'mhmrentiva_min_price',
 		'mhmrentiva_max_price',
+		// The rental period's total, for a dated search (min/max_price are per day).
+		'mhmrentiva_min_total',
+		'mhmrentiva_max_total',
 		'mhmrentiva_fuel_type',
 		'mhmrentiva_transmission',
 		'mhmrentiva_seats',
@@ -148,6 +151,8 @@ final class SearchResults extends AbstractShortcode {
 		'end_date',
 		'min_price',
 		'max_price',
+		'min_total',
+		'max_total',
 		'fuel_type',
 		'transmission',
 		'seats',
@@ -618,7 +623,7 @@ final class SearchResults extends AbstractShortcode {
 	 */
 	private static function get_search_params_from_url(): array
 	{
-		return array(
+		return self::totals_need_dates(array(
 			// What the visitor typed; a vehicle title may carry "%10".
 			'keyword'         => \MHMRentiva\Admin\Core\Helpers\Sanitizer::line(wp_unslash(get_query_var(self::query_var('keyword'), ''))),
 			'pickup_date'     => self::submitted_date(self::get_text('pickup_date')),
@@ -631,6 +636,8 @@ final class SearchResults extends AbstractShortcode {
 			'end_date'        => self::submitted_date(self::get_text('end_date', self::get_text('return_date'))),
 			'min_price'       => self::get_int('min_price'),
 			'max_price'       => self::get_int('max_price'),
+			'min_total'       => self::get_int('min_total'),
+			'max_total'       => self::get_int('max_total'),
 			'fuel_type'       => self::get_text_or_list('fuel_type'),
 			'transmission'    => self::get_text_or_list('transmission'),
 			'seats'           => self::get_text_or_list('seats'),
@@ -646,7 +653,24 @@ final class SearchResults extends AbstractShortcode {
 			// Only a real choice counts: none with 0 or 1 rental location.
 			'pickup_location' => LocationContext::effective_selected(self::get_int_array('pickup_location')),
 			'category'        => self::get_int_array('category'),
-		);
+		));
+	}
+
+	/**
+	 * A total exists only for a period: without bookable dates its two limits
+	 * are dropped, so nothing filters by them and no chip names them.
+	 *
+	 * @param array<string, mixed> $params Search params (logical keys).
+	 * @return array<string, mixed>
+	 */
+	private static function totals_need_dates(array $params): array
+	{
+		if (null === self::window($params)) {
+			$params['min_total'] = 0;
+			$params['max_total'] = 0;
+		}
+
+		return $params;
 	}
 
 	/**
@@ -669,8 +693,8 @@ final class SearchResults extends AbstractShortcode {
 		$selected = array_values(array_map('intval', (array) ( $params['pickup_location'] ?? array() )));
 		$booked   = null === $window ? array() : BookingConflicts::booked_vehicle_ids($window[0], $window[1], self::candidate_ids());
 
-		$query    = self::scoped_query($args, self::id_clause($booked, false) . QueryHelper::get_location_subquery($selected));
-		$vehicles = self::format_vehicles($query->posts, $atts);
+		$query    = self::matches($args, self::id_clause($booked, false) . QueryHelper::get_location_subquery($selected), $params, $window);
+		$vehicles = self::format_vehicles($query['posts'], $atts);
 
 		$current_page = (int) ( $params['page'] ?? 1 );
 
@@ -681,26 +705,26 @@ final class SearchResults extends AbstractShortcode {
 		$booked_items = array();
 		if ($current_page <= 1) {
 			if (null !== $window) {
-				$nearby       = self::nearby_results($args, $atts, $booked, $selected);
-				$booked_items = self::booked_matches($args, $atts, $booked, $selected, $window);
-			} elseif (0 === (int) $query->found_posts) {
-				$nearby = self::nearby_results($args, $atts, $booked, $selected);
+				$nearby       = self::nearby_results($args, $atts, $booked, $selected, $params, $window);
+				$booked_items = self::booked_matches($args, $atts, $booked, $selected, $window, $params);
+			} elseif (0 === $query['total']) {
+				$nearby = self::nearby_results($args, $atts, $booked, $selected, $params, $window);
 			}
 		}
 
 		return array(
 			'vehicles'     => $vehicles,
-			'total'        => (int) $query->found_posts,
+			'total'        => $query['total'],
 			'current_page' => $current_page,
 			'per_page'     => (int) $atts['results_per_page'],
-			'max_pages'    => (int) $query->max_num_pages,
+			'max_pages'    => $query['pages'],
 			'pagination'   => array(
 				'current'   => $current_page,
-				'total'     => (int) $query->max_num_pages,
+				'total'     => $query['pages'],
 				'has_prev'  => $current_page > 1,
-				'has_next'  => $current_page < $query->max_num_pages,
+				'has_next'  => $current_page < $query['pages'],
 				'prev_page' => max(1, $current_page - 1),
-				'next_page' => min($query->max_num_pages, $current_page + 1),
+				'next_page' => min($query['pages'], $current_page + 1),
 			),
 			'nearby'       => $nearby,
 			'booked'       => $booked_items,
@@ -715,9 +739,11 @@ final class SearchResults extends AbstractShortcode {
 	 * @param array<string, mixed> $atts     Shortcode attributes.
 	 * @param list<int>            $booked   Booked vehicle ids for the window.
 	 * @param list<int>            $selected Picked pickup points.
+	 * @param array<string, mixed> $params   Search params (logical keys).
+	 * @param array{0: int, 1: int}|null $window The search window.
 	 * @return list<array{vehicle: array<string, mixed>, where: string}>
 	 */
-	private static function nearby_results(array $args, array $atts, array $booked, array $selected): array
+	private static function nearby_results(array $args, array $atts, array $booked, array $selected, array $params, ?array $window): array
 	{
 		if (array() === $selected) {
 			return array();
@@ -727,9 +753,9 @@ final class SearchResults extends AbstractShortcode {
 			return array();
 		}
 
-		$query = self::scoped_query(self::section_args($args, self::NEARBY_LIMIT), self::id_clause($booked, false) . QueryHelper::get_location_subquery($same_city));
+		$query = self::matches(self::section_args($args, self::NEARBY_LIMIT), self::id_clause($booked, false) . QueryHelper::get_location_subquery($same_city), $params, $window);
 		$items = array();
-		foreach (self::format_vehicles($query->posts, $atts) as $vehicle) {
+		foreach (self::format_vehicles($query['posts'], $atts) as $vehicle) {
 			$location = LocationContext::for_vehicle( (int) ( $vehicle['id'] ?? 0 ));
 			$items[]  = array(
 				'vehicle' => $vehicle,
@@ -750,16 +776,17 @@ final class SearchResults extends AbstractShortcode {
 	 * @param list<int>            $booked   Booked vehicle ids for the window.
 	 * @param list<int>            $selected Picked pickup points.
 	 * @param array{0: int, 1: int} $window  The search window.
+	 * @param array<string, mixed> $params   Search params (logical keys).
 	 * @return list<array{vehicle: array<string, mixed>, earliest: ?int, days: int}>
 	 */
-	private static function booked_matches(array $args, array $atts, array $booked, array $selected, array $window): array
+	private static function booked_matches(array $args, array $atts, array $booked, array $selected, array $window, array $params): array
 	{
 		if (array() === $booked) {
 			return array();
 		}
 
-		$query    = self::scoped_query(self::section_args($args, self::BOOKED_LIMIT), self::id_clause($booked, true) . QueryHelper::get_location_subquery($selected));
-		$vehicles = self::format_vehicles($query->posts, $atts);
+		$query    = self::matches(self::section_args($args, self::BOOKED_LIMIT), self::id_clause($booked, true) . QueryHelper::get_location_subquery($selected), $params, $window);
+		$vehicles = self::format_vehicles($query['posts'], $atts);
 		if (array() === $vehicles) {
 			return array();
 		}
@@ -778,6 +805,129 @@ final class SearchResults extends AbstractShortcode {
 		}
 
 		return $items;
+	}
+
+	/**
+	 * One list of the search: its page of vehicles, how many match and on how
+	 * many pages.
+	 *
+	 * A dated search that filters or sorts by price does it by the period's
+	 * total, the figure its cards show, which SQL cannot compute (pricing
+	 * calendar, required services, tax display). Every other search is one
+	 * query, sorted and paged by MySQL.
+	 *
+	 * @param array<string, mixed>       $args   query_args(), or section_args() of it.
+	 * @param string                     $where  See scoped_query().
+	 * @param array<string, mixed>       $params Search params (logical keys).
+	 * @param array{0: int, 1: int}|null $window The search window.
+	 * @return array{posts: array<int, mixed>, total: int, pages: int}
+	 */
+	private static function matches(array $args, string $where, array $params, ?array $window): array
+	{
+		// query_args()'s own price order; an extension that replaced it keeps its order.
+		$order  = is_array($args['orderby'] ?? null) ? ( $args['orderby']['price_sort'] ?? null ) : null;
+		$ranged = (int) ( $params['min_total'] ?? 0 ) > 0 || (int) ( $params['max_total'] ?? 0 ) > 0;
+
+		if (null !== $window && ( null !== $order || $ranged )) {
+			try {
+				return self::matches_by_total($args, $where, $params, $window, null === $order ? '' : (string) $order);
+			} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
+				// No total can be told: list the cars by their daily price, each
+				// card saying that its price cannot be calculated.
+				$e->report('search_results');
+			}
+		}
+
+		$query = self::scoped_query($args, $where);
+
+		return array(
+			'posts' => $query->posts,
+			'total' => (int) $query->found_posts,
+			'pages' => (int) $query->max_num_pages,
+		);
+	}
+
+	/**
+	 * The same list by the period's total: every matching id first, its total, then
+	 * the page's vehicles in a query of their own (`the_posts` filters see it).
+	 *
+	 * A car without a price has no total: out when a limit is set, last when
+	 * sorted. Equal totals keep the newest first, as the daily sort does.
+	 *
+	 * @param array<string, mixed>  $args   query_args(), or section_args() of it.
+	 * @param string                $where  See scoped_query().
+	 * @param array<string, mixed>  $params Search params (logical keys).
+	 * @param array{0: int, 1: int} $window The search window.
+	 * @param string                $order  'ASC' / 'DESC' by total; '' keeps the query's order.
+	 * @return array{posts: array<int, mixed>, total: int, pages: int}
+	 * @throws \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable When the pricing calendar cannot be read.
+	 */
+	private static function matches_by_total(array $args, string $where, array $params, array $window, string $order): array
+	{
+		$per_page = (int) ( $args['posts_per_page'] ?? 0 );
+		$offset   = (int) ( $args['offset'] ?? 0 );
+		$offset   = $offset > 0 ? $offset : max(0, (int) ( $args['paged'] ?? 1 ) - 1) * max(0, $per_page);
+
+		$all = array(
+			'fields'         => 'ids',
+			'posts_per_page' => -1,
+			'paged'          => 1,
+			'no_found_rows'  => true,
+		) + $args;
+		unset($all['offset']);
+		if ('' !== $order) {
+			unset($all['orderby']['price_sort']);
+		}
+
+		$ids = array_values(array_map('intval', self::scoped_query($all, $where)->posts));
+		// The prices, and the terms a pricing rule may read, in one go.
+		_prime_post_caches($ids, true, true);
+
+		$min    = (int) ( $params['min_total'] ?? 0 );
+		$max    = (int) ( $params['max_total'] ?? 0 );
+		$totals = array();
+		foreach (Card\RvsCardView::period_totals($ids, $window) as $id => $total) {
+			if (( $min > 0 && ( null === $total || $total < $min ) ) || ( $max > 0 && ( null === $total || $total > $max ) )) {
+				continue;
+			}
+			$totals[ $id ] = $total;
+		}
+
+		if ('' !== $order) {
+			// uasort() is stable: equal totals stay as the query ordered them.
+			$sign = 'DESC' === strtoupper($order) ? -1 : 1;
+			uasort($totals, static function (?float $a, ?float $b) use ($sign): int {
+				if (null === $a || null === $b) {
+					return ( null === $a ? 1 : 0 ) <=> ( null === $b ? 1 : 0 );
+				}
+				return $sign * ( $a <=> $b );
+			});
+		}
+
+		$page = array_slice(array_keys($totals), $offset, $per_page > 0 ? $per_page : null);
+		if (array() === $page) {
+			// Past the last page WP_Query counts nothing either.
+			return array(
+				'posts' => array(),
+				'total' => 0,
+				'pages' => 0,
+			);
+		}
+
+		$shown = array(
+			'post__in'       => $page,
+			'orderby'        => 'post__in',
+			'posts_per_page' => count($page),
+			'paged'          => 1,
+			'no_found_rows'  => true,
+		) + $args;
+		unset($shown['offset']);
+
+		return array(
+			'posts' => self::scoped_query($shown, $where)->posts,
+			'total' => count($totals),
+			'pages' => $per_page > 0 ? (int) ceil(count($totals) / $per_page) : 1,
+		);
 	}
 
 	/**
@@ -1464,7 +1614,7 @@ final class SearchResults extends AbstractShortcode {
 				return true;
 			}
 		}
-		foreach (array( 'min_price', 'max_price', 'year_min', 'year_max', 'mileage_max' ) as $key) {
+		foreach (array( 'min_price', 'max_price', 'min_total', 'max_total', 'year_min', 'year_max', 'mileage_max' ) as $key) {
 			if ( (int) ( $params[ $key ] ?? 0 ) > 0) {
 				return true;
 			}
@@ -1575,13 +1725,7 @@ final class SearchResults extends AbstractShortcode {
 			return null;
 		}
 
-		$time = is_scalar($params['pickup_time'] ?? null) ? (string) $params['pickup_time'] : '';
-		foreach (array( $time, (string) apply_filters('mhmrentiva_default_pickup_time', '10:00'), '10:00' ) as $candidate) {
-			if (1 === preg_match('/^\d{2}:\d{2}$/', $candidate) && null !== SiteTime::instant($pickup, $candidate)) {
-				$time = $candidate;
-				break;
-			}
-		}
+		$time = self::window_time($pickup, is_scalar($params['pickup_time'] ?? null) ? (string) $params['pickup_time'] : '');
 
 		$start = SiteTime::instant($pickup, $time);
 		$end   = SiteTime::instant($return, $time);
@@ -1591,6 +1735,22 @@ final class SearchResults extends AbstractShortcode {
 		}
 
 		return array( $start, $end );
+	}
+
+	/**
+	 * The pickup time a window uses: the given one, or the default when it is
+	 * missing or broken. The cards use it too (RvsCardView::window()): with
+	 * another rule a card would show the daily price in a search by total.
+	 */
+	public static function window_time(string $date, string $time): string
+	{
+		foreach (array( $time, (string) apply_filters('mhmrentiva_default_pickup_time', '10:00'), '10:00' ) as $candidate) {
+			if (1 === preg_match('/^\d{2}:\d{2}$/', $candidate) && null !== SiteTime::instant($date, $candidate)) {
+				return $candidate;
+			}
+		}
+
+		return $time;
 	}
 
 	/**
@@ -1816,6 +1976,10 @@ final class SearchResults extends AbstractShortcode {
 			'min_price'   => __('From %s/day', 'mhm-rentiva'),
 			/* translators: %s: formatted maximum daily price. */
 			'max_price'   => __('Up to %s/day', 'mhm-rentiva'),
+			/* translators: %s: formatted lowest total price of the rental period. */
+			'min_total'   => __('Total from %s', 'mhm-rentiva'),
+			/* translators: %s: formatted highest total price of the rental period. */
+			'max_total'   => __('Total up to %s', 'mhm-rentiva'),
 			/* translators: %s: model year. */
 			'year_min'    => __('From %s', 'mhm-rentiva'),
 			/* translators: %s: model year. */
@@ -1826,7 +1990,7 @@ final class SearchResults extends AbstractShortcode {
 		foreach ($ranges as $key => $format) {
 			$value = (int) ( $params[ $key ] ?? 0 );
 			if ($value > 0) {
-				$shown = in_array($key, array( 'min_price', 'max_price' ), true) ? wp_strip_all_tags( (string) \MHMRentiva\Admin\Core\CurrencyHelper::format_price($value)) : ( 'mileage_max' === $key ? number_format_i18n($value) : (string) $value );
+				$shown = in_array($key, array( 'min_price', 'max_price', 'min_total', 'max_total' ), true) ? wp_strip_all_tags( (string) \MHMRentiva\Admin\Core\CurrencyHelper::format_price($value)) : ( 'mileage_max' === $key ? number_format_i18n($value) : (string) $value );
 				$add($key, (string) $value, sprintf($format, $shown), false);
 			}
 		}
@@ -2085,8 +2249,8 @@ final class SearchResults extends AbstractShortcode {
 	 */
 	public static function get_sorting_options(bool $dated = false): array
 	{
-		// With a search window the cards show the period total; price sorts
-		// order by it (the daily price times the same multipliers for every car).
+		// With a search window the cards show the period total and the price
+		// sorts order by it (matches_by_total()).
 		return array(
 			'relevance'  => __('Most Relevant', 'mhm-rentiva'),
 			'price_asc'  => $dated ? __('Total price: low to high', 'mhm-rentiva') : __('Price: Low to High', 'mhm-rentiva'),
@@ -2117,7 +2281,7 @@ final class SearchResults extends AbstractShortcode {
 			// URL param and whitelist entry stay one string, defined in one place.
 			// `page` stays bare: it is core's query var on the URL side and this
 			// payload mirrors it.
-			$search_params = array(
+			$search_params = self::totals_need_dates(array(
 				'keyword'         => $req->line(self::query_var('keyword')),
 				'pickup_date'     => self::submitted_date($req->text(self::query_var('pickup_date'))),
 				'return_date'     => self::submitted_date($req->text(self::query_var('return_date'))),
@@ -2125,6 +2289,8 @@ final class SearchResults extends AbstractShortcode {
 				'pickup_time'     => $req->text(self::query_var('pickup_time')),
 				'min_price'       => $req->int(self::query_var('min_price')),
 				'max_price'       => $req->int(self::query_var('max_price')),
+				'min_total'       => $req->int(self::query_var('min_total')),
+				'max_total'       => $req->int(self::query_var('max_total')),
 				'fuel_type'       => $req->textOrList(self::query_var('fuel_type')),
 				'transmission'    => $req->textOrList(self::query_var('transmission')),
 				'seats'           => $req->textOrList(self::query_var('seats')),
@@ -2137,7 +2303,7 @@ final class SearchResults extends AbstractShortcode {
 				// Only a real choice counts: none with 0 or 1 rental location.
 				'pickup_location' => LocationContext::effective_selected($req->intList(self::query_var('pickup_location'))),
 				'category'        => $req->intList(self::query_var('category')),
-			);
+			));
 
 			$atts = array(
 				'layout'               => $req->text('layout', 'grid'),

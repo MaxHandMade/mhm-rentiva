@@ -478,14 +478,44 @@ final class RvsCardView {
 		if ('' === $pickup || '' === $return) {
 			return null;
 		}
-		$time = (string) ( $dates['pickup_time'] ?? '' );
-		if ('' === $time) {
-			// The return is at the pickup's time, defaulted or not (the search's rule).
-			$time = (string) apply_filters('mhmrentiva_default_pickup_time', '10:00');
-		}
+		// The return is at the pickup's time, defaulted or not (the search's rule).
+		$time   = SearchResults::window_time($pickup, (string) ( $dates['pickup_time'] ?? '' ));
 		$parsed = Util::parse_datetimes($pickup, $time, $return, $time);
 
 		return is_wp_error($parsed) ? null : array( (int) $parsed['start_ts'], (int) $parsed['end_ts'] );
+	}
+
+	/**
+	 * The big figure of each vehicle's dated card, as a number rounded the way
+	 * it is printed; null for a vehicle without a price ("Price on request").
+	 * The search filters and sorts by it.
+	 *
+	 * @param list<int>             $vehicle_ids
+	 * @param array{0: int, 1: int} $window Start/end timestamps.
+	 * @return array<int, float|null> id => total, in the given order.
+	 * @throws \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable When the pricing calendar cannot be read.
+	 */
+	public static function period_totals(array $vehicle_ids, array $window): array
+	{
+		$required = self::required_addon_ids();
+		$decimals = function_exists('wc_get_price_decimals') ? wc_get_price_decimals() : 2;
+
+		$quoted = array();
+		foreach ($vehicle_ids as $id) {
+			// Asked before the quote: the required services alone would give a
+			// car without a price a total.
+			if (VehicleDataHelper::get_price_per_day($id) > 0) {
+				$quoted[ $id ] = RentalPricing::quote($id, $window[0], $window[1], $required)->full_amount;
+			}
+		}
+		$shown = PriceDisplay::shop_amounts($quoted);
+
+		$totals = array();
+		foreach ($vehicle_ids as $id) {
+			$totals[ $id ] = isset($shown[ $id ]) ? round($shown[ $id ], $decimals) : null;
+		}
+
+		return $totals;
 	}
 
 	/**

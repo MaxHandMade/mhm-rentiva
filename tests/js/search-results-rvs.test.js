@@ -143,6 +143,28 @@ describe( 'rvs search results', () => {
 		expect( state.querySelector( 'button.rvs-btn' ) ).not.toBeNull();
 	} );
 
+	test( 'a daily limit from an old link leaves with its chip and with Clear', async () => {
+		const carry = () => {
+			const form = document.querySelector( '[data-rvs-window]' );
+			form.insertAdjacentHTML( 'beforeend', '<input type="hidden" data-rvs-filter name="mhmrentiva_max_price" value="600"><input type="hidden" name="mhmrentiva_pickup_location[]" value="9">' );
+		};
+		const last = () => jQuery.ajax.mock.calls[ jQuery.ajax.mock.calls.length - 1 ][ 0 ].data;
+
+		await boot();
+		carry();
+		document.querySelector( '[data-rvs-chips]' ).innerHTML = '<button type="button" data-rvs-chip data-name="mhmrentiva_max_price" data-value="600">x</button>';
+		document.querySelector( '[data-rvs-chip]' ).click();
+		expect( last().mhmrentiva_max_price ).toBeUndefined();
+
+		await boot();
+		carry();
+		document.querySelector( '[data-rvs-drawer]' ).insertAdjacentHTML( 'beforeend', '<button type="button" id="clear" data-rvs-clear>Clear</button>' );
+		document.getElementById( 'clear' ).click();
+		expect( last().mhmrentiva_max_price ).toBeUndefined();
+		expect( last()[ 'mhmrentiva_pickup_location' ] ).toContain( '9' );
+		expect( last().mhmrentiva_pickup_date ).toBe( '2027-07-12' );
+	} );
+
 	test( 'without the sort control the default sort and the keyword still go along', async () => {
 		await boot();
 		document.querySelector( '[data-rvs-sort]' ).remove();

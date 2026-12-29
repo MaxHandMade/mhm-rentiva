@@ -48,6 +48,35 @@ final class PriceDisplay {
 	}
 
 	/**
+	 * The `amount` of for_shop() alone, for many amounts at once: comparing the
+	 * prices of a whole catalogue needs no HTML, which is most of for_shop()'s
+	 * time.
+	 *
+	 * @param array<int, float> $amounts
+	 * @return array<int, float> Same keys.
+	 */
+	public static function shop_amounts(array $amounts): array
+	{
+		if (array() === $amounts || ! function_exists('wc_get_price_to_display') || ! class_exists('WC_Product_Simple')) {
+			return $amounts;
+		}
+		$product = self::booking_product();
+
+		return array_map(static fn(float $amount): float => self::shop_amount($product, $amount), $amounts);
+	}
+
+	private static function shop_amount(\WC_Product $product, float $amount): float
+	{
+		return (float) wc_get_price_to_display(
+			$product,
+			array(
+				'price'           => $amount,
+				'display_context' => 'shop',
+			)
+		);
+	}
+
+	/**
 	 * `suffix` is WooCommerce's price suffix plus, for a tax-exclusive figure,
 	 * the "(ex. VAT)" label; `tax_label` is that label alone, for rows that
 	 * should say "excluding tax" without repeating the store's suffix.
@@ -76,13 +105,7 @@ final class PriceDisplay {
 			$shown = 'excl' === $display_mode ? $line['net'] : $line['total'];
 			$taxed = abs($line['total'] - $line['net']) > 0.0001;
 		} else {
-			$shown = (float) wc_get_price_to_display(
-				$product,
-				array(
-					'price'           => $amount,
-					'display_context' => $context,
-				)
-			);
+			$shown = self::shop_amount($product, $amount);
 		}
 
 		// WooCommerce labels a tax-exclusive figure "(ex. VAT)" in the cart, and

@@ -41,6 +41,8 @@ $active_layout = in_array(( $atts['layout'] ?? 'grid' ), array( 'grid', 'list' )
 $show_filters  = ( $atts['show_filters'] ?? '1' ) === '1';
 $rv_instance   = function_exists('wp_unique_id') ? wp_unique_id('rvsr-') : uniqid('rvsr-', false);
 $filters_id    = $rv_instance . '-filters';
+$rvs_days      = (int) ( $summary['days'] ?? 0 ); // 0 without bookable dates.
+$rvs_dated     = $rvs_days > 0;
 $compare       = $compare ?? array(
 	'items' => array(),
 	'max'   => 3,
@@ -168,18 +170,20 @@ $range_group = static function (string $legend, string $min_key, string $max_key
 			<?php endif; ?>
 		<?php endforeach; ?>
 		<?php
-		// Without the filter column the URL's filters ride here, so sort and
-		// pages keep them (the chips name every active filter value).
-		if (! $show_filters) :
-			foreach ($chips as $rvs_chip) :
-				if ($mhmrentiva_qv('keyword') === $rvs_chip['name']) {
-					continue;
-				}
-				?>
-				<input type="hidden" name="<?php echo esc_attr($rvs_chip['name']); ?>" value="<?php echo esc_attr($rvs_chip['value']); ?>">
-				<?php
-			endforeach;
-		endif;
+		// Filters no field of the filter column holds ride here, so sort and
+		// pages keep them (the chips name every active filter value): all of
+		// them without the column; with it, a daily price limit from an old
+		// link on a dated search, whose column asks for the total.
+		// data-rvs-filter: "Clear" removes them.
+		$rvs_daily = array( $mhmrentiva_qv('min_price'), $mhmrentiva_qv('max_price') );
+		foreach ($chips as $rvs_chip) :
+			if ($mhmrentiva_qv('keyword') === $rvs_chip['name'] || ( $show_filters && ! ( $rvs_dated && in_array($rvs_chip['name'], $rvs_daily, true) ) )) {
+				continue;
+			}
+			?>
+			<input type="hidden"<?php echo $mhmrentiva_qv('pickup_location') . '[]' !== $rvs_chip['name'] ? ' data-rvs-filter' : ''; ?> name="<?php echo esc_attr($rvs_chip['name']); ?>" value="<?php echo esc_attr($rvs_chip['value']); ?>">
+			<?php
+		endforeach;
 		?>
 	</form>
 
@@ -241,7 +245,13 @@ $range_group = static function (string $legend, string $min_key, string $max_key
 
 					$check_group('transmission', __('Transmission', 'mhm-rentiva'), (array) ( $filter_options['transmissions'] ?? array() ));
 					$check_group('fuel_type', __('Fuel', 'mhm-rentiva'), (array) ( $filter_options['fuel_types'] ?? array() ));
-					$range_group(__('Daily price', 'mhm-rentiva'), 'min_price', 'max_price', (array) ( $filter_options['price_range'] ?? array() ));
+					if ($rvs_dated) {
+						// The cards show the period's total: ask for that figure.
+						/* translators: %s: number of rental days. */
+						$range_group(sprintf(_n('Total price (%s day)', 'Total price (%s days)', $rvs_days, 'mhm-rentiva'), number_format_i18n($rvs_days)), 'min_total', 'max_total', array());
+					} else {
+						$range_group(__('Daily price', 'mhm-rentiva'), 'min_price', 'max_price', (array) ( $filter_options['price_range'] ?? array() ));
+					}
 
 					$seat_options = array();
 					foreach ( (array) ( $filter_options['seats'] ?? array() ) as $seats) {
