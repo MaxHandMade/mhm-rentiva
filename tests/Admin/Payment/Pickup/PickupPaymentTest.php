@@ -20,6 +20,7 @@ use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 use MHMRentiva\Admin\Payment\Pickup\RequestLimit;
 use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use MHMRentiva\Tests\Support\RequestFixtures;
 
 /**
@@ -42,6 +43,8 @@ final class PickupPaymentTest extends \WP_Ajax_UnitTestCase
 	{
 		parent::setUp();
 		$this->set_up_requests();
+		// The rental days are counted from today: on some dates they reach a weekend, 1.2 times the price by default.
+		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
 		RequestLimit::register();
 		Hooks::register();
 	}

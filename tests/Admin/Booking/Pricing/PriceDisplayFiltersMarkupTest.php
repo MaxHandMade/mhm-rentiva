@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Admin\Booking\Pricing;
 
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
+use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use WP_UnitTestCase;
 
 /**
@@ -47,5 +48,33 @@ final class PriceDisplayFiltersMarkupTest extends WP_UnitTestCase
 		$this->assertStringContainsString('woocommerce-Price-currencySymbol', $price['html']);
 		$this->assertSame(html_entity_decode(wp_strip_all_tags(wc_price($price['amount']))), html_entity_decode(wp_strip_all_tags($price['html'])));
 		$this->assertStringContainsString('incl. test VAT', $price['suffix']);
+	}
+
+	/**
+	 * Before the first booking there is no booking product: the lookup is asked
+	 * once, not once per price, and a product made later in the request counts.
+	 */
+	public function test_a_missing_booking_product_is_looked_up_once_until_one_is_saved(): void
+	{
+		global $wpdb;
+		$existing = (int) wc_get_product_id_by_sku(WooCommerceBridge::PRODUCT_SKU);
+		if ($existing > 0) {
+			wp_delete_post($existing, true);
+		}
+		PriceDisplay::for_shop(1.0);
+		$before = $wpdb->num_queries;
+		PriceDisplay::for_shop(2.0);
+		$this->assertSame($before, $wpdb->num_queries);
+
+		update_option('woocommerce_calc_taxes', 'yes');
+		update_option('woocommerce_tax_display_shop', 'excl');
+		$this->assertNotSame('', PriceDisplay::for_shop(3.0)['tax_label']);
+		add_filter('woocommerce_get_price_suffix', static fn( string $suffix, \WC_Product $product ): string => 'sku:' . $product->get_sku(), 10, 2);
+		$this->assertStringNotContainsString(WooCommerceBridge::PRODUCT_SKU, PriceDisplay::for_shop(3.0)['suffix']);
+
+		$product = new \WC_Product_Simple();
+		$product->set_sku(WooCommerceBridge::PRODUCT_SKU);
+		$product->save();
+		$this->assertStringContainsString(WooCommerceBridge::PRODUCT_SKU, PriceDisplay::for_shop(3.0)['suffix']);
 	}
 }

@@ -65,6 +65,54 @@ function mhmrentiva_get_display_id(int $booking_id): int
 }
 
 /**
+ * Which vehicles are free over a period, and for how much: for themes and other plugins.
+ *
+ * The numbers are the search's, the vehicle page's and the booking's own.
+ * First ask for the summary, choose the vehicles to show, then ask again with
+ * `vehicles` and `details`.
+ *
+ * Returns `from`, `to`, `time`, `days`; `refusal` (why nobody can book the
+ * period, or ''); `vehicle_count`, `free_count`, `lowest_total`; `priced` (false
+ * when the pricing calendar cannot be read: every amount is null);
+ * `categories` (term id => name, vehicle_count, free_count, lowest_total);
+ * `locations` (id => the same and city); `vehicles`, newest first: `id`,
+ * `state` (free, booked, refused), `refusal`, `total` (free vehicles only),
+ * `categories`, `location` (0 = none). `details` adds `daily`, `deposit`,
+ * `remaining`, `next` (from, to, time a booked vehicle is free again, or null),
+ * `seats`, `transmission`, `fuel`, `rating`, `reviews`.
+ *
+ * Counts and amounts describe the requested vehicles only. Amounts are floats
+ * in the shop's tax display, or null. Texts are plain: escape them on output.
+ * The answer depends on the visitor (samples, tax address, language): do not
+ * share a cached one between visitors.
+ *
+ * Errors: `too_early` (before `wp_loaded`), `invalid_dates`, `too_long` (over
+ * 366 days), `details_need_vehicles` (1 to 50 vehicles).
+ *
+ * @since 6.10.0
+ *
+ * @param array<string, mixed> $args {
+ *     @type string           $from     Pickup date, Y-m-d. Required.
+ *     @type string           $to       Return date, Y-m-d. Required.
+ *     @type string           $time     Pickup and return time, HH:MM. Default: the site's pickup time.
+ *     @type int|int[]        $location Pickup points; one nobody can pick is ignored.
+ *     @type int|int[]        $vehicles Only these vehicles. Default: all.
+ *     @type bool             $details  More about each vehicle; needs `vehicles`.
+ * }
+ * @return array<string, mixed>|WP_Error
+ */
+function mhmrentiva_get_availability(array $args): array|WP_Error
+{
+	if (! did_action('wp_loaded')) {
+		$message = 'Call mhmrentiva_get_availability() after the wp_loaded action.';
+		_doing_it_wrong(__FUNCTION__, esc_html($message), '6.10.0');
+		return new WP_Error('too_early', $message);
+	}
+
+	return \MHMRentiva\Admin\Booking\Availability\AvailabilitySummary::get($args);
+}
+
+/**
  * Render a standard admin error notice for bootstrap/dependency failures.
  *
  * @param string $message Notice body text.
