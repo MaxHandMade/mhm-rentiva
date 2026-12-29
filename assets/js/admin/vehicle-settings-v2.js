@@ -100,6 +100,11 @@
 			editNames: t( 'editNames', 'Edit Names' ),
 			addCustom: t( 'addCustom', 'Add custom field:' ),
 			fieldNamePlaceholder: t( 'fieldNamePlaceholder', 'Field name (e.g. Boot Size)' ),
+			themeKey: t( 'themeKey', 'Lasting key:' ),
+			themeKeyPlaceholder: t( 'themeKeyPlaceholder', 'e.g. length' ),
+			themeKeyHint: t( 'themeKeyHint', 'Your theme finds the field by this key; it stays the same when you rename the field. Leave empty to make one from the name.' ),
+			themeKeyOf: t( 'themeKeyOf', 'Lasting key of %s' ),
+			renameKeyHint: t( 'renameKeyHint', 'Change the key on the left only if your theme asks for it. The values entered on vehicles stay.' ),
 			groupDetail: t( 'groupDetail', 'Detail' ),
 			groupFeature: t( 'groupFeature', 'Feature' ),
 			groupEquipment: t( 'groupEquipment', 'Equipment' ),
@@ -348,6 +353,9 @@
 			}
 			if ( field.custom ) {
 				label.appendChild( badge( 'rv-vs__badge--custom', T.badgeCustom ) );
+				if ( field.themeKey ) {
+					label.appendChild( h( 'code', { class: 'rv-vs__theme-key', text: field.themeKey } ) );
+				}
 			}
 
 			var pill = h( 'button', {
@@ -484,8 +492,13 @@
 			render();
 		}
 
+		/** The server's reason when it gave one, else the general sentence. */
+		function refusal( res, fallback ) {
+			return res && typeof res.data === 'string' && res.data ? res.data : fallback;
+		}
+
 		// --- Add custom field (the mockup omits the type selector; D7 requires keeping it) ---
-		var addForm = { label: '', group: 'detail', type: 'text', options: '' };
+		var addForm = { label: '', group: 'detail', type: 'text', options: '', themeKey: '' };
 
 		function renderAddCustom() {
 			var nameInput = h( 'input', {
@@ -541,14 +554,14 @@
 					return;
 				}
 				var group = addForm.group;
-				var params = { field_label: label, field_type: typeToCategory( group ) };
+				var params = { field_label: label, field_type: typeToCategory( group ), theme_key: addForm.themeKey.trim() };
 				if ( group === 'detail' ) {
 					params.type = addForm.type;
 					params.options = addForm.options;
 				}
 				postAjax( 'mhmrentiva_add_custom_field', params ).then( function ( res ) {
 					if ( ! res || ! res.success || ! res.data || ! res.data.key ) {
-						failNotice( T.addFailed );
+						failNotice( refusal( res, T.addFailed ) );
 						return;
 					}
 					// Merge the server-generated field into state (server owns the key).
@@ -560,6 +573,7 @@
 						enabled: true,
 						core: false,
 						custom: true,
+						themeKey: res.data.themeKey || '',
 						meta: ( group === 'detail' && addForm.type )
 							? { type: addForm.type, options: addForm.options }
 							: null,
@@ -571,6 +585,7 @@
 					state.matrixOrder.push( newField.id );
 					addForm.label = '';
 					addForm.options = '';
+					addForm.themeKey = '';
 					// The new field is enabled in state but not yet in mhmrentiva_selected_*; Save persists it.
 					markDirty();
 					state.notice = { type: 'ok', text: T.addedOk };
@@ -578,6 +593,23 @@
 				} ).catch( function () { failNotice(); } );
 			} );
 			children.push( addBtn );
+
+			var keyInput = h( 'input', {
+				class: 'rv-vs__input rv-vs__theme-key-input',
+				type: 'text',
+				id: 'rv-vs-theme-key',
+				maxlength: '40',
+				spellcheck: 'false',
+				'aria-describedby': 'rv-vs-theme-key-hint',
+				placeholder: T.themeKeyPlaceholder,
+				value: addForm.themeKey
+			} );
+			keyInput.addEventListener( 'input', function ( e ) { addForm.themeKey = e.target.value; } );
+			children.push( h( 'div', { class: 'rv-vs__theme-key-row' }, [
+				h( 'label', { class: 'rv-vs__addcustom-label', for: 'rv-vs-theme-key', text: T.themeKey } ),
+				keyInput,
+				h( 'span', { class: 'rv-vs__subtitle', id: 'rv-vs-theme-key-hint', text: T.themeKeyHint } )
+			] ) );
 
 			return h( 'div', { class: 'rv-vs__addcustom' }, children );
 		}
@@ -869,11 +901,33 @@
 			var type = state.renameGroup;
 			var items = state.fields.filter( function ( f ) { return f.type === type; } );
 			var draft = {};
-			items.forEach( function ( f ) { draft[ f.key ] = f.label; } );
+			var keyDraft = {};
+			var keyInputs = {};
+			items.forEach( function ( f ) {
+				draft[ f.key ] = f.label;
+				if ( f.custom ) {
+					keyDraft[ f.key ] = f.themeKey || '';
+				}
+			} );
 
 			var rows = items.map( function ( f ) {
 				var input = h( 'input', { class: 'rv-vs__input', type: 'text', value: f.label } );
 				input.addEventListener( 'input', function ( e ) { draft[ f.key ] = e.target.value; } );
+				if ( f.custom ) {
+					input.setAttribute( 'aria-label', f.label );
+					var keyInput = h( 'input', {
+						class: 'rv-vs__input rv-vs__rename-theme-key',
+						type: 'text',
+						maxlength: '40',
+						spellcheck: 'false',
+						'aria-label': T.themeKeyOf.replace( '%s', function () { return f.label; } ),
+						placeholder: T.themeKeyPlaceholder,
+						value: keyDraft[ f.key ]
+					} );
+					keyInput.addEventListener( 'input', function ( e ) { keyDraft[ f.key ] = e.target.value; } );
+					keyInputs[ f.key ] = keyInput;
+					return h( 'div', { class: 'rv-vs__rename-row' }, [ keyInput, input ] );
+				}
 				return h( 'label', { class: 'rv-vs__rename-row' }, [
 					h( 'span', { class: 'rv-vs__rename-key', text: f.key } ),
 					input
@@ -891,24 +945,43 @@
 			var confirm = h( 'button', { type: 'button', class: 'button button-primary', text: T.save } );
 			confirm.addEventListener( 'click', function () {
 				var labels = {};
+				var themeKeys = {};
 				items.forEach( function ( f ) {
 					var next = ( draft[ f.key ] || '' ).trim();
 					if ( next && next !== f.label ) {
 						labels[ f.key ] = next;
 					}
+					if ( f.custom && keyDraft[ f.key ].trim() !== ( f.themeKey || '' ) ) {
+						themeKeys[ f.key ] = keyDraft[ f.key ].trim();
+					}
 				} );
-				if ( ! Object.keys( labels ).length ) {
+				if ( ! Object.keys( labels ).length && ! Object.keys( themeKeys ).length ) {
 					close();
 					return;
 				}
 				postAjax( 'mhmrentiva_update_field_labels', {
 					type: typeToCategory( type ),
-					labels: labels
+					labels: labels,
+					theme_keys: themeKeys
 				} ).then( function ( res ) {
 					if ( ! res || ! res.success ) {
-						failNotice( T.renameFailed );
+						// Said inside the dialog, which keeps what was typed.
+						problem.textContent = refusal( res, T.renameFailed );
+						// The sentence shortens the list: bring the changed key back into view.
+						var changed = keyInputs[ Object.keys( themeKeys )[ 0 ] ];
+						if ( changed ) {
+							changed.focus();
+						}
 						return;
 					}
+					// The server owns the spelling of a key.
+					var stored = ( res.data && res.data.themeKeys ) || {};
+					Object.keys( themeKeys ).forEach( function ( key ) {
+						var f = fieldById( type + ':' + key );
+						if ( f ) {
+							f.themeKey = stored[ key ] || '';
+						}
+					} );
 					Object.keys( labels ).forEach( function ( key ) {
 						var f = fieldById( type + ':' + key );
 						if ( f ) {
@@ -921,9 +994,14 @@
 				} ).catch( function () { failNotice(); } );
 			} );
 
+			var problem = h( 'p', { class: 'rv-vs__rename-problem', role: 'alert' } );
+			var hasCustom = items.some( function ( f ) { return f.custom; } );
+
 			var dialog = h( 'div', { class: 'rv-vs__modal' }, [
 				h( 'h2', { class: 'rv-vs__card-title', text: groupTitle( type ) + T.renameSuffix } ),
 				h( 'div', { class: 'rv-vs__rename-list' }, rows ),
+				hasCustom ? h( 'p', { class: 'rv-vs__subtitle rv-vs__rename-hint', text: T.renameKeyHint } ) : null,
+				problem,
 				h( 'div', { class: 'rv-vs__modal-actions' }, [ cancel, confirm ] )
 			] );
 

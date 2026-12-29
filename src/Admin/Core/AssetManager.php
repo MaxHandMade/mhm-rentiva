@@ -1515,6 +1515,12 @@ final class AssetManager {
 						'editNames'              => __('Edit Names', 'mhm-rentiva'),
 						'addCustom'              => __('Add custom field:', 'mhm-rentiva'),
 						'fieldNamePlaceholder'   => __('Field name (e.g. Boot Size)', 'mhm-rentiva'),
+						'themeKey'               => __('Lasting key:', 'mhm-rentiva'),
+						'themeKeyPlaceholder'    => __('e.g. length', 'mhm-rentiva'),
+						'themeKeyHint'           => __('Your theme finds the field by this key; it stays the same when you rename the field. Leave empty to make one from the name.', 'mhm-rentiva'),
+						/* translators: %s: field name */
+						'themeKeyOf'             => __('Lasting key of %s', 'mhm-rentiva'),
+						'renameKeyHint'          => __('Change the key on the left only if your theme asks for it. The values entered on vehicles stay.', 'mhm-rentiva'),
 						'groupDetail'            => __('Detail', 'mhm-rentiva'),
 						'groupFeature'           => __('Feature', 'mhm-rentiva'),
 						'groupEquipment'         => __('Equipment', 'mhm-rentiva'),
