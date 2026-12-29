@@ -17,6 +17,7 @@ use MHMRentiva\Admin\Core\CurrencyHelper;
 use MHMRentiva\Admin\Emails\Ajax\EmailAjaxHandler;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Pickup\PickupView;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 use MHMRentiva\Admin\Payment\Pickup\RequestMails;
 use MHMRentiva\Admin\Settings\Groups\EmailSettings;
 
@@ -365,19 +366,25 @@ final class EmailTemplates {
 					update_option($field_name, '1');
 					break;
 				case 'text':
-					update_option($field_name, \MHMRentiva\Admin\Core\Helpers\Sanitizer::line($value));
+					update_option($field_name, self::unless_untouched($field_name, \MHMRentiva\Admin\Core\Helpers\Sanitizer::line($value)));
 					break;
 				case 'email':
 					update_option($field_name, sanitize_email( (string) ( $value ?: '' )));
 					break;
 				case 'html':
-					update_option($field_name, wp_kses_post($value ?: ''));
+					update_option($field_name, self::unless_untouched($field_name, wp_kses_post($value ?: '')));
 					break;
 				default:
 					update_option($field_name, \MHMRentiva\Admin\Core\Helpers\Sanitizer::line($value));
 					break;
 			}
 		}
+	}
+
+	/** A default text nobody changed is not stored: see EmailSettings::is_untouched_text(). */
+	private static function unless_untouched(string $option, string $value): string
+	{
+		return EmailSettings::is_untouched_text($option, $value) ? '' : $value;
 	}
 
 	public static function build_context(string $key, int $booking_id): array
@@ -537,7 +544,8 @@ final class EmailTemplates {
 				'reply'   => __('This is a sample reply content from the administrator.', 'mhm-rentiva'),
 			),
 			// A rental request that waits (PickupView::mail_context()).
-			'request'       => PickupView::sample_context('9999', 1500.0),
+			'request'       => PickupView::sample_context('9999', 1500.0, PickupWords::TRANSFER === PickupWords::of_site() ? PickupWords::TRANSFER : PickupWords::RENTAL),
+			'transfer'      => array( 'route' => __('Airport', 'mhm-rentiva') . ' → ' . __('City centre', 'mhm-rentiva') ),
 			// Status change context (for status emails)
 			'status_change' => array(
 				'old_status'       => 'pending',

@@ -60,10 +60,15 @@ final class RequestExpiry {
 		return max(1, min(720, (int) SettingsCore::get(PayAtPickup::HOURS_OPTION_KEY, 24)));
 	}
 
-	/** The approval time from now, or the pickup when that comes first. Unix time. */
-	public static function deadline(int $now, int $start_ts): int
+	/**
+	 * The approval time from now, or the pickup when that comes first. Unix time.
+	 *
+	 * @param int $promised The time the customer was already given, if any: a
+	 *                      setting made shorter since then does not take it back.
+	 */
+	public static function deadline(int $now, int $start_ts, int $promised = 0): int
 	{
-		$deadline = $now + self::hours() * HOUR_IN_SECONDS;
+		$deadline = max($now + self::hours() * HOUR_IN_SECONDS, $promised);
 
 		return $start_ts > $now ? min($deadline, $start_ts) : $deadline;
 	}
@@ -73,9 +78,9 @@ final class RequestExpiry {
 	 *
 	 * @return array<string, string>
 	 */
-	public static function values(int $now, int $start_ts): array
+	public static function values(int $now, int $start_ts, int $promised = 0): array
 	{
-		$deadline = self::deadline($now, $start_ts);
+		$deadline = self::deadline($now, $start_ts, $promised);
 
 		return array(
 			'_mhmrentiva_payment_deadline' => gmdate('Y-m-d H:i:s', $deadline),
@@ -95,6 +100,37 @@ final class RequestExpiry {
 			return;
 		}
 		RequestGate::store($booking_id, self::values($now, WooCommerceBridge::booking_window($booking_id)[1]));
+	}
+
+	/**
+	 * The start of a waiting request is being moved, a delayed flight for one:
+	 * work its deadline out again from the moment it came in, so that it neither
+	 * ends at the old start nor outlasts the new one. Inside the caller's
+	 * transaction, after the new start was written: the two hold together or not
+	 * at all. A request whose time is over stays so: its vehicle may be somebody
+	 * else's by now.
+	 *
+	 * @return bool Whether there was a deadline to move.
+	 * @throws \RuntimeException When it could not be read or stored.
+	 */
+	public static function reschedule(int $booking_id): bool
+	{
+		if (! PayAtPickup::is_marked($booking_id)) {
+			return false;
+		}
+
+		$stored = BookingMetaReader::one($booking_id, '_mhmrentiva_payment_deadline', true);
+		$window = (int) BookingMetaReader::one($booking_id, PaymentDeadline::WINDOW_META, true);
+		$until  = '' === $stored ? false : strtotime($stored . ' UTC');
+		if (false === $until || $until <= time() || $window <= 0 || Status::PENDING !== BookingMetaReader::one($booking_id, '_mhmrentiva_status', true)) {
+			return false;
+		}
+		// Not from the cache: another request can fill a shared one with the old
+		// start for as long as the new one is not committed.
+		$start = (int) BookingMetaReader::one($booking_id, '_mhmrentiva_start_ts', true);
+		RequestGate::store($booking_id, self::values($until - $window * MINUTE_IN_SECONDS, $start > 0 ? $start : WooCommerceBridge::booking_window($booking_id)[1], $until));
+
+		return true;
 	}
 
 	/**
@@ -310,10 +346,10 @@ final class RequestExpiry {
 		}
 
 		if (null !== $order->get_date_paid()) {
-			$order->add_order_note(__('The time to answer its rental requests ran out, but this order has a payment date, so it was not cancelled. Refund the payment, or create new bookings for the customer.', 'mhm-rentiva'));
+			$order->add_order_note(PickupWords::ran_out_with_a_payment(PickupWords::of_order($order)));
 		} elseif (SharedUnpaidOrder::waits_for_money($order)) {
 			if (SharedUnpaidOrder::holds_a_no_show($order)) {
-				$order->add_order_note(__('The time to answer its rental requests ran out, but the customer of another booking on this order did not show up, so the order was not cancelled. Decide what happens to it.', 'mhm-rentiva'));
+				$order->add_order_note(PickupWords::ran_out_beside_a_no_show(PickupWords::of_order($order)));
 
 				return self::KEPT;
 			}
@@ -324,7 +360,7 @@ final class RequestExpiry {
 				return self::FAILED;
 			}
 			if (null !== $order->get_date_paid()) {
-				$order->add_order_note(__('This order was paid at the moment it was cancelled, because the time to answer its rental requests ran out. Check the payment.', 'mhm-rentiva'));
+				$order->add_order_note(PickupWords::ran_out_while_paid(PickupWords::of_order($order)));
 			}
 		}
 

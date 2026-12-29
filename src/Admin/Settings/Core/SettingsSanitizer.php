@@ -97,7 +97,7 @@ final class SettingsSanitizer {
 			'payment'     => self::sanitize_rental_deposit_settings( $input, $current_values ),
 			'system'      => self::sanitize_system_settings( $input, $defaults ),
 			'frontend'    => self::sanitize_frontend_settings( $input, $defaults ),
-			'transfer'    => self::sanitize_transfer_settings( $input, $defaults ),
+			'transfer'    => self::sanitize_transfer_settings( $input, $defaults, $current_values ),
 			'comments'           => self::sanitize_comments_settings( $input, $current_values ),
 			'addons'             => self::sanitize_addon_settings( $input, $defaults ),
 			// Two different callers land here and they need opposite treatment.
@@ -296,8 +296,10 @@ final class SettingsSanitizer {
 
 		// The same rules as on the Payment tab.
 		unset( $out[ PayAtPickup::TYPE_OPTION_KEY ], $out[ PayAtPickup::BASE_OPTION_KEY ], $out['mhmrentiva_rental_deposit_rate'], $out[ PayAtPickup::HOURS_OPTION_KEY ] );
+		// And as on the Transfer tab.
+		unset( $out[ PayAtPickup::TRANSFER_TYPE_OPTION_KEY ], $out[ PayAtPickup::TRANSFER_BASE_OPTION_KEY ], $out['mhmrentiva_transfer_deposit_rate'] );
 
-		return array_merge( $out, self::pay_at_pickup_values( $input, $current, false ) );
+		return array_merge( $out, self::pay_at_pickup_values( $input, $current, false ), self::transfer_deposit_values( $input, $current, false ) );
 	}
 
 	/**
@@ -795,8 +797,8 @@ final class SettingsSanitizer {
 	 *
 	 * The four stand together. A save that does not send the type changes none of
 	 * them, and one that sends the type keeps whichever of the others it leaves
-	 * out. The earlier type is written on the way in only, from what is stored:
-	 * vendor vehicles go on with it, and leaving the mode finds it again. Running
+	 * out. On the way in the earlier type is the one that was stored, and it stays
+	 * for as long as the mode does: vendor vehicles go on with it. Running
 	 * twice over its own answer changes nothing (WordPress does that on the first
 	 * save of an option).
 	 *
@@ -812,29 +814,68 @@ final class SettingsSanitizer {
 			return array();
 		}
 
-		$normal   = array( 'full_payment', 'percentage' );
-		$scalar   = static fn ( array $from, string $key ): string => is_scalar( $from[ $key ] ?? null ) ? (string) $from[ $key ] : '';
-		$type     = self::validate_enum( $scalar( $input, PayAtPickup::TYPE_OPTION_KEY ), array( ...$normal, PayAtPickup::VALUE ), 'percentage' );
-		$old_type = $scalar( $current, PayAtPickup::TYPE_OPTION_KEY );
-		$old_base = self::validate_enum( $scalar( $current, PayAtPickup::BASE_OPTION_KEY ), $normal, 'percentage' );
-		$sent     = $scalar( $input, PayAtPickup::BASE_OPTION_KEY );
-
-		$base = $old_base;
-		if ( ! $form && $sent !== $old_base && in_array( $sent, $normal, true ) ) {
-			$base = $sent;
-		} elseif ( PayAtPickup::VALUE === $type && PayAtPickup::VALUE !== $old_type ) {
-			$base = self::validate_enum( $old_type, $normal, 'percentage' );
-		}
-
 		$old_rate  = self::get_int( $current, 'mhmrentiva_rental_deposit_rate', 10, 1, 100 );
 		$old_hours = self::numeric_or_default( $current, PayAtPickup::HOURS_OPTION_KEY, 24, 1, 720 );
 
-		return array(
-			PayAtPickup::TYPE_OPTION_KEY     => $type,
-			PayAtPickup::BASE_OPTION_KEY     => $base,
+		return self::type_and_base( $input, $current, $form, PayAtPickup::TYPE_OPTION_KEY, PayAtPickup::BASE_OPTION_KEY, 'percentage' ) + array(
 			'mhmrentiva_rental_deposit_rate' => self::get_int( $input, 'mhmrentiva_rental_deposit_rate', $old_rate, 1, 100 ),
 			PayAtPickup::HOURS_OPTION_KEY    => self::numeric_or_default( $input, PayAtPickup::HOURS_OPTION_KEY, $old_hours, 1, 720 ),
 		);
+	}
+
+	/**
+	 * A deposit type and the type the site had before "pay at pickup": see
+	 * pay_at_pickup_values().
+	 *
+	 * Outside the mode the earlier type is the type itself. Code that reads the
+	 * settings, changes the type and writes them back sends the stored one
+	 * along; only another one than that was brought by the write.
+	 *
+	 * @param array<string, mixed> $input   Input data.
+	 * @param array<string, mixed> $current Stored settings.
+	 * @return array<string, string>
+	 */
+	private static function type_and_base( array $input, array $current, bool $form, string $type_key, string $base_key, string $fallback ): array {
+		$normal   = array( 'full_payment', 'percentage' );
+		$scalar   = static fn ( array $from, string $key ): string => is_scalar( $from[ $key ] ?? null ) ? (string) $from[ $key ] : '';
+		$type     = self::validate_enum( $scalar( $input, $type_key ), array( ...$normal, PayAtPickup::VALUE ), $fallback );
+		$old_type = $scalar( $current, $type_key );
+		$old_base = $scalar( $current, $base_key );
+		$sent     = $scalar( $input, $base_key );
+
+		if ( PayAtPickup::VALUE !== $type ) {
+			$base = $type;
+		} elseif ( ! $form && $sent !== $old_base && in_array( $sent, $normal, true ) ) {
+			$base = $sent;
+		} else {
+			$base = self::validate_enum( PayAtPickup::VALUE === $old_type ? $old_base : $old_type, $normal, $fallback );
+		}
+
+		return array(
+			$type_key => $type,
+			$base_key => $base,
+		);
+	}
+
+	/**
+	 * The transfer deposit, its two types kept together in the same way.
+	 *
+	 * @param array<string, mixed> $input   Input data.
+	 * @param array<string, mixed> $current Stored settings.
+	 * @param bool                 $form    See pay_at_pickup_values().
+	 * @return array<string, mixed> Only what was sent.
+	 */
+	private static function transfer_deposit_values( array $input, array $current, bool $form ): array {
+		$out = array();
+		if ( isset( $input[ PayAtPickup::TRANSFER_TYPE_OPTION_KEY ] ) ) {
+			$out = self::type_and_base( $input, $current, $form, PayAtPickup::TRANSFER_TYPE_OPTION_KEY, PayAtPickup::TRANSFER_BASE_OPTION_KEY, 'full_payment' );
+		}
+		if ( isset( $input['mhmrentiva_transfer_deposit_rate'] ) ) {
+			$old_rate                                = self::get_int( $current, 'mhmrentiva_transfer_deposit_rate', 20, 1, 100 );
+			$out['mhmrentiva_transfer_deposit_rate'] = self::get_int( $input, 'mhmrentiva_transfer_deposit_rate', $old_rate, 1, 100 );
+		}
+
+		return $out;
 	}
 
 	private static function sanitize_frontend_settings( array $input, array $defaults ): array {
@@ -1033,10 +1074,8 @@ final class SettingsSanitizer {
 	/**
 	 * Sanitize Transfer Settings
 	 */
-	private static function sanitize_transfer_settings( array $input, array $defaults ): array {
-		return array(
-			'mhmrentiva_transfer_deposit_type' => self::validate_enum( $input['mhmrentiva_transfer_deposit_type'] ?? '', array( 'full_payment', 'percentage' ), 'full_payment' ),
-			'mhmrentiva_transfer_deposit_rate' => self::get_int( $input, 'mhmrentiva_transfer_deposit_rate', 20, 1, 100 ),
+	private static function sanitize_transfer_settings( array $input, array $defaults, array $current = array() ): array {
+		return self::transfer_deposit_values( $input, $current, true ) + array(
 			'mhmrentiva_transfer_custom_types' => \MHMRentiva\Admin\Core\Helpers\Sanitizer::lines( $input['mhmrentiva_transfer_custom_types'] ?? '' ),
 		);
 	}

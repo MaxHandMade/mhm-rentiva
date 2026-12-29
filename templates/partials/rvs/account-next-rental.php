@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\Core\Utilities\Templates;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -40,7 +41,7 @@ $mhmrentiva_nr_to       = array_key_exists('to', $mhmrentiva_nr_card) ? $mhmrent
 		<dl class="rvs-account-next__facts">
 			<?php if ('' !== $mhmrentiva_nr_card['pickup']) : ?>
 				<div>
-					<dt><?php esc_html_e('Pickup', 'mhm-rentiva'); ?></dt>
+					<dt><?php echo esc_html(PickupWords::pickup($mhmrentiva_nr_transfer ? PickupWords::TRANSFER : PickupWords::RENTAL)); ?></dt>
 					<dd><strong><?php echo esc_html( (string) $mhmrentiva_nr_card['pickup']); ?></strong><?php echo null !== $mhmrentiva_nr_from ? '<span>' . esc_html( (string) $mhmrentiva_nr_from) . '</span>' : ''; ?></dd>
 				</div>
 			<?php endif; ?>

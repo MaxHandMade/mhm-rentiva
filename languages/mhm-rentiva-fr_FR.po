@@ -19601,3 +19601,406 @@ msgstr "Vos dates ou vos options ont changé. Vérifiez le nouveau total et fina
 #: templates/partials/booking/one-page-fields.php:42
 msgid "Dates and time"
 msgstr "Dates et heure"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:100
+msgctxt "transfer: the passenger is picked up"
+msgid "Pickup"
+msgstr "Prise en charge"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:106
+msgctxt "transfer: the passenger is picked up"
+msgid "Pickup Date & Time"
+msgstr "Date et heure de prise en charge"
+
+#: src/Admin/Settings/Groups/EmailSettings.php:238
+msgctxt "transfer: the passenger is picked up"
+msgid "Pickup Date:"
+msgstr "Date de prise en charge :"
+
+#. translators: %s: date and time.
+#: src/Admin/Payment/Pickup/RequestPages.php:461
+#, php-format
+msgid "%s (estimated)"
+msgstr "%s (estimation)"
+
+#. translators: %s: an amount of money.
+#: src/Admin/Payment/Pickup/PickupWords.php:169
+#, php-format
+msgid "%s is paid in the vehicle."
+msgstr "%s à régler dans le véhicule."
+
+#. translators: %s: number of passengers.
+#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:784
+#, php-format
+msgid "%s passenger"
+msgid_plural "%s passengers"
+msgstr[0] "%s passager"
+msgstr[1] "%s passagers"
+
+#. translators: %s: number of people travelling.
+#: src/Admin/Payment/Pickup/RequestPages.php:363
+#, php-format
+msgid "%s person"
+msgid_plural "%s people"
+msgstr[0] "%s personne"
+msgstr[1] "%s personnes"
+
+#. translators: %s: amount to pay in the vehicle.
+#: src/Admin/Payment/Pickup/PickupWords.php:423
+#, php-format
+msgid "%s to pay in the vehicle"
+msgstr "%s à régler dans le véhicule"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:309
+msgid "A booking that is not approved in this time is cancelled by itself and we let you know."
+msgstr "Une réservation qui n’est pas approuvée dans ce délai est annulée automatiquement et nous vous en informons."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:345
+msgid "A request is sent on its own. Complete or remove the other items in your cart first, then send your request."
+msgstr "Une demande s’envoie seule. Finalisez ou retirez d’abord les autres articles de votre panier, puis envoyez votre demande."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:308
+msgid "A transfer that is not approved in this time is cancelled by itself and we let you know."
+msgstr "Un transfert qui n’est pas approuvé dans ce délai est annulé automatiquement et nous vous en informons."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:393
+msgid "A transfer that is paid in the vehicle can only move to one of the site's own vehicles."
+msgstr "Un transfert payé dans le véhicule ne peut passer que sur l’un des véhicules propres au site."
+
+#: src/Admin/Emails/Core/EmailTemplates.php:548
+msgid "Airport"
+msgstr "Aéroport"
+
+#: src/Admin/Settings/Groups/EmailSettings.php:289
+msgid "Arrival (estimated)"
+msgstr "Arrivée (estimation)"
+
+#: src/Admin/Emails/Core/EmailTemplates.php:548
+msgid "City centre"
+msgstr "Centre-ville"
+
+#: src/Admin/Settings/Groups/EmailSettings.php:239
+msgid "Estimated Arrival:"
+msgstr "Arrivée estimée :"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:481
+msgid "Every booking on this order was completed and paid."
+msgstr "Toutes les réservations de cette commande sont terminées et payées."
+
+#. translators: %s: the whole amount, with its currency.
+#: src/Admin/Payment/Pickup/PickupWords.php:213
+#, php-format
+msgid "No payment is taken on this page. You pay the whole %s in the vehicle on the day of your journey."
+msgstr "Aucun paiement n’est demandé sur cette page. Vous réglez la totalité, soit %s, dans le véhicule le jour de votre trajet."
+
+#. translators: %s: the whole amount, with its currency.
+#: src/Admin/Payment/Pickup/PickupWords.php:208
+#, php-format
+msgid "No payment is taken on this page. You pay the whole %s in the vehicle or when you pick up the vehicle."
+msgstr "Aucun paiement n’est demandé sur cette page. Vous réglez la totalité, soit %s, dans le véhicule ou lorsque vous prenez le véhicule en charge."
+
+#. translators: %s: the whole amount of several transfers, with its currency.
+#: src/Admin/Payment/Pickup/PickupWords.php:215
+#, php-format
+msgid "No payment is taken on this page. You pay the whole %s in the vehicle, each transfer on its own day."
+msgstr "Aucun paiement n’est demandé sur cette page. Vous réglez la totalité, soit %s, dans le véhicule, chaque transfert le jour même."
+
+#. translators: %d: the WooCommerce order id.
+#: src/Admin/Payment/Pickup/PickupWords.php:492
+#, php-format
+msgid "Order #%d does not fit its payment method: a request and a paid booking are mixed up. Please check the order and its bookings."
+msgstr "La commande nº %d ne correspond pas à son moyen de paiement : une demande et une réservation payée sont mélangées. Veuillez vérifier la commande et ses réservations."
+
+#: src/Admin/Payment/Pickup/RequestPages.php:361
+msgid "Passengers"
+msgstr "Passagers"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:114
+msgid "Pay at pickup or in the vehicle"
+msgstr "Paiement à la prise en charge ou dans le véhicule"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:113
+msgid "Pay in the vehicle"
+msgstr "Paiement dans le véhicule"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:197
+msgid "Payment in the vehicle"
+msgstr "Paiement dans le véhicule"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:198
+msgid "Payment later"
+msgstr "Paiement plus tard"
+
+#: src/Admin/Settings/Groups/EmailSettings.php:243
+msgid "Please be ready at the pickup point on time. We look forward to seeing you!"
+msgstr "Merci d’être à l’heure au point de prise en charge. Au plaisir de vous voir !"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:544
+msgid "Request Approved (Customer)"
+msgstr "Demande approuvée (client)"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:545
+msgid "Request Declined (Customer)"
+msgstr "Demande refusée (client)"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:543
+msgid "Request Received (Customer)"
+msgstr "Demande reçue (client)"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:327
+msgid "Request received. The whole amount is paid at pickup or in the vehicle."
+msgstr "Demande reçue. Le montant total est payé à la prise en charge ou dans le véhicule."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:337
+msgid "Requests are sent on their own. Send the request in your cart or remove it, then continue."
+msgstr "Les demandes s’envoient seules. Envoyez la demande de votre panier ou retirez-la, puis continuez."
+
+#: src/Admin/Settings/Groups/EmailSettings.php:237
+msgid "Route:"
+msgstr "Trajet :"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:179
+msgid "Send request"
+msgstr "Envoyer la demande"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:178
+msgid "Send transfer request"
+msgstr "Envoyer la demande de transfert"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:563
+msgid "Sent instead of the new booking e-mail when a customer sends a request."
+msgstr "Envoyé à la place de l’e-mail de nouvelle réservation lorsqu’un client envoie une demande."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:564
+msgid "Sent when you approve a request."
+msgstr "Envoyé lorsque vous approuvez une demande."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:565
+msgid "Sent when you decline a request or do not answer it in time."
+msgstr "Envoyé lorsque vous refusez une demande ou n’y répondez pas à temps."
+
+#. translators: %s: amount with currency.
+#: src/Admin/Payment/Pickup/PickupWords.php:375
+#, php-format
+msgid "Take %s from the passenger in the vehicle, then mark it here. The booking is not cancelled because it is unpaid."
+msgstr "Encaissez %s auprès du passager dans le véhicule, puis marquez-le ici. La réservation n’est pas annulée du fait qu’elle est impayée."
+
+#. translators: %d: the booking number.
+#: src/Admin/Payment/Pickup/PickupWords.php:470
+#, php-format
+msgid "The order was cancelled, but booking #%d stays completed: the transfer took place."
+msgstr "La commande a été annulée, mais la réservation nº %d reste terminée : le transfert a eu lieu."
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6893
+msgid "The pickup time of this transfer has passed. Please search again for a later time."
+msgstr "L’heure de prise en charge de ce transfert est passée. Veuillez relancer la recherche pour une heure ultérieure."
+
+#. translators: 1: the booking number, 2: amount with currency.
+#: src/Admin/Payment/Pickup/PickupWords.php:410
+#, php-format
+msgid "The price of booking #%1$d changed. To pay in the vehicle for it now: %2$s."
+msgstr "Le prix de la réservation nº %1$d a changé. Montant désormais à régler dans le véhicule : %2$s."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:454
+msgid "The time to answer its requests ran out, but the customer of another booking on this order did not show up, so the order was not cancelled. Decide what happens to it."
+msgstr "Le délai de réponse à ses demandes est écoulé, mais le client d’une autre réservation de cette commande ne s’est pas présenté ; la commande n’a donc pas été annulée. Décidez de la suite à lui donner."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:447
+msgid "The time to answer its requests ran out, but this order has a payment date, so it was not cancelled. Refund the payment, or create new bookings for the customer."
+msgstr "Le délai de réponse à ses demandes est écoulé, mais cette commande a une date de paiement ; elle n’a donc pas été annulée. Remboursez le paiement ou créez de nouvelles réservations pour le client."
+
+#. translators: 1: date and time of the transfer, 2: amount with currency.
+#: src/Admin/Payment/Pickup/PickupWords.php:385
+#, php-format
+msgid "The transfer was planned for %1$s and %2$s is not marked as received yet. If you received the money, mark it; it does not count as revenue until you do."
+msgstr "Le transfert était prévu le %1$s et %2$s n’est pas encore marqué comme reçu. Si vous avez reçu l’argent, marquez-le ; il ne compte pas dans le chiffre d’affaires d’ici là."
+
+#. translators: %d: number of bookings in the request.
+#: src/Admin/Payment/Pickup/PickupWords.php:293
+#, php-format
+msgid "The vehicles for your %d bookings are held for you until your request is answered."
+msgstr "Les véhicules de vos %d réservations vous sont réservés jusqu’à notre réponse à votre demande."
+
+#. translators: %d: number of transfers in the request.
+#: src/Admin/Payment/Pickup/PickupWords.php:288
+#, php-format
+msgid "The vehicles for your %d transfers are held for you until your request is answered."
+msgstr "Les véhicules de vos %d transferts vous sont réservés jusqu’à notre réponse à votre demande."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:353
+msgid "This booking is sent as a request, without payment. Please refresh the page and send your request again."
+msgstr "Cette réservation s’envoie sous forme de demande, sans paiement. Veuillez actualiser la page et renvoyer votre demande."
+
+#: src/Admin/Settings/Groups/EmailSettings.php:233
+msgid "This is a friendly reminder that your transfer is coming up very soon!"
+msgstr "Petit rappel : votre transfert a lieu très bientôt !"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:361
+msgid "This order cannot be sent without payment. Please refresh the page and choose another payment method."
+msgstr "Cette commande ne peut pas être envoyée sans paiement. Veuillez actualiser la page et choisir un autre moyen de paiement."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:461
+msgid "This order was paid at the moment it was cancelled, because the time to answer its requests ran out. Check the payment."
+msgstr "Cette commande a été payée au moment même où elle était annulée, car le délai de réponse à ses demandes était écoulé. Vérifiez le paiement."
+
+#. translators: 1: date and time, 2: an amount of money.
+#: src/Admin/Payment/Pickup/PickupWords.php:434
+#, php-format
+msgid "This request is waiting for your approval. Answer it by %1$s, or it is cancelled. %2$s is paid in the vehicle."
+msgstr "Cette demande attend votre approbation. Répondez-y avant le %1$s, sinon elle sera annulée. %2$s à régler dans le véhicule."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:400
+msgid "This transfer is paid in the vehicle, so it does not wait for an online payment."
+msgstr "Ce transfert est payé dans le véhicule, il n’attend donc pas de paiement en ligne."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:367
+msgid "To collect in the vehicle"
+msgstr "À encaisser dans le véhicule"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:123
+msgid "To pay in the vehicle"
+msgstr "À régler dans le véhicule"
+
+#. translators: %d: number of transfers in the request.
+#: src/Admin/Payment/Pickup/PickupWords.php:144
+#, php-format
+msgid "To pay in the vehicle, %d transfers"
+msgstr "À régler dans le véhicule, %d transferts"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:133
+msgid "To pay in the vehicle:"
+msgstr "À régler dans le véhicule :"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:124
+msgid "To pay later"
+msgstr "À régler plus tard"
+
+#. translators: %d: number of bookings in the request.
+#: src/Admin/Payment/Pickup/PickupWords.php:146
+#, php-format
+msgid "To pay later, %d bookings"
+msgstr "À régler plus tard, %d réservations"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:134
+msgid "To pay later:"
+msgstr "À régler plus tard :"
+
+#. translators: %d: number of bookings in the request.
+#: src/Admin/Payment/Pickup/PickupWords.php:158
+#, php-format
+msgid "Total, %d bookings"
+msgstr "Total, %d réservations"
+
+#. translators: %d: number of transfers in the request.
+#: src/Admin/Payment/Pickup/PickupWords.php:156
+#, php-format
+msgid "Total, %d transfers"
+msgstr "Total, %d transferts"
+
+#: src/Admin/Settings/Groups/EmailSettings.php:236
+msgid "Transfer Details"
+msgstr "Détails du transfert"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:188
+msgid "Transfer and extras"
+msgstr "Transfert et services supplémentaires"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:517
+msgid "Transfer request approved"
+msgstr "Demande de transfert approuvée"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:518
+msgid "Transfer request declined"
+msgstr "Demande de transfert refusée"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:516
+msgid "Transfer request received"
+msgstr "Demande de transfert reçue"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:326
+msgid "Transfer request received. The whole amount is paid in the vehicle."
+msgstr "Demande de transfert reçue. Le montant total est payé dans le véhicule."
+
+#: src/Admin/Settings/Groups/EmailSettings.php:610
+msgid "We could not approve your transfer request (#{request_reference})"
+msgstr "Nous n’avons pas pu approuver votre demande de transfert (#{request_reference})"
+
+#: src/Admin/Settings/Groups/EmailSettings.php:280
+msgid "We could not approve your transfer request, and your booking is cancelled. {request_note_declined} You can send a new request for another time or another vehicle."
+msgstr "Nous n’avons pas pu approuver votre demande de transfert et votre réservation est annulée. {request_note_declined} Vous pouvez envoyer une nouvelle demande pour un autre horaire ou un autre véhicule."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:238
+msgid "We get in touch with you and approve each booking separately."
+msgstr "Nous prenons contact avec vous et approuvons chaque réservation séparément."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:234
+msgid "We get in touch with you and approve each transfer separately."
+msgstr "Nous prenons contact avec vous et approuvons chaque transfert séparément."
+
+#: src/Admin/Settings/Groups/EmailSettings.php:606
+msgid "We received your transfer request (#{request_reference})"
+msgstr "Nous avons reçu votre demande de transfert (#{request_reference})"
+
+#: src/Admin/Payment/Pickup/PickupWords.php:294
+msgid "We send a separate e-mail for each booking we approve."
+msgstr "Nous envoyons un e-mail distinct pour chaque réservation approuvée."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:289
+msgid "We send a separate e-mail for each transfer we approve."
+msgstr "Nous envoyons un e-mail distinct pour chaque transfert approuvé."
+
+#: src/Admin/Emails/Templates/BookingNotifications.php:293
+msgid "While you leave the text as it is, a transfer and a rental each get their own wording. A text you change is sent for both; {transfer_route} is the route of a transfer."
+msgstr "Tant que vous laissez le texte tel quel, le transfert et la location ont chacun leur formulation. Un texte que vous modifiez est envoyé pour les deux ; {transfer_route} est le trajet d’un transfert."
+
+#. translators: %d: number of days.
+#: src/Admin/Privacy/PolicyText.php:55
+#, php-format
+msgid "With a request that is paid later, at pickup or in the vehicle, we also store a scrambled form of your IP address, to limit how many requests one visitor can send. It is deleted when the request is answered, or %d days after the request ran out unanswered."
+msgstr "Pour une demande réglée plus tard, à la prise en charge ou dans le véhicule, nous conservons aussi une forme brouillée de votre adresse IP, afin de limiter le nombre de demandes d’un même visiteur. Elle est supprimée lorsque la demande reçoit une réponse, ou %d jours après son expiration sans réponse."
+
+#. translators: %d: the largest number of bookings in one request.
+#: src/Admin/Payment/Pickup/PickupWords.php:504
+#, php-format
+msgid "You can request up to %d bookings at once."
+msgstr "Vous pouvez demander jusqu’à %d réservations à la fois."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:239
+msgid "You get an e-mail for each booking that is approved. If you cancel one of them, the others are not affected."
+msgstr "Vous recevez un e-mail pour chaque réservation approuvée. Si vous en annulez une, les autres ne sont pas concernées."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:235
+msgid "You get an e-mail for each transfer that is approved. If you cancel one of them, the others are not affected."
+msgstr "Vous recevez un e-mail pour chaque transfert approuvé. Si vous en annulez un, les autres ne sont pas concernés."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:318
+msgid "You pay the whole amount in the vehicle on the day of your journey."
+msgstr "Vous réglez la totalité du montant dans le véhicule le jour de votre trajet."
+
+#. translators: %d: number of hours.
+#: src/Admin/Payment/Pickup/PickupWords.php:267
+#, php-format
+msgid "Your request reaches us and the vehicles are held for you for %d hour."
+msgid_plural "Your request reaches us and the vehicles are held for you for %d hours."
+msgstr[0] "Votre demande nous parvient et les véhicules vous sont réservés pendant %d heure."
+msgstr[1] "Votre demande nous parvient et les véhicules vous sont réservés pendant %d heures."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:265
+msgid "Your request reaches us; the vehicles are held for you until it is answered."
+msgstr "Votre demande nous parvient ; les véhicules vous sont réservés jusqu’à notre réponse."
+
+#: src/Admin/Payment/Pickup/PickupWords.php:189
+msgid "Your selections"
+msgstr "Votre sélection"
+
+#: src/Admin/Settings/Groups/EmailSettings.php:279
+msgid "Your transfer is confirmed. {request_note_approved}"
+msgstr "Votre transfert est confirmé. {request_note_approved}"
+
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:267
+msgid "These bookings have been cancelled."
+msgstr "Ces réservations ont été annulées."
+
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:270
+msgid "These bookings have been refunded."
+msgstr "Ces réservations ont été remboursées."

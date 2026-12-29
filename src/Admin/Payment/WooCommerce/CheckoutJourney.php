@@ -8,10 +8,13 @@ use MHMRentiva\Admin\Booking\Pricing\RentalQuote;
 use MHMRentiva\Admin\Core\AssetManager;
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Frontend\Account\AccountController;
+use MHMRentiva\Admin\Frontend\Account\BookingPlaces;
 use MHMRentiva\Admin\Frontend\Account\BookingSummaryPage;
 use MHMRentiva\Admin\Frontend\Account\WooCommerceIntegration;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsSteps;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 use MHMRentiva\Admin\Payment\Pickup\RequestPages;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 
@@ -128,7 +131,7 @@ final class CheckoutJourney {
 		if (function_exists('is_order_received_page') && is_order_received_page()) {
 			$order = self::requested_order('order-received');
 
-			return null !== $order && ( self::is_rental_order($order) || count(self::order_rentals($order)) > 1 );
+			return null !== $order && ( self::is_rental_order($order) || array() !== self::order_rentals($order) );
 		}
 
 		if (function_exists('is_checkout_pay_page') && is_checkout_pay_page()) {
@@ -334,7 +337,7 @@ final class CheckoutJourney {
 		// One page: the rental is chosen, described and paid below, so the
 		// summary sits beside the form (OnePageCheckout).
 		if (null !== OnePageBooking::checkout_line()) {
-			self::render_journey(1, array(), __('Complete your booking', 'mhm-rentiva'), false, true);
+			self::render_journey(1, array(), __('Complete your booking', 'mhm-rentiva'), '', true);
 
 			return;
 		}
@@ -409,7 +412,7 @@ final class CheckoutJourney {
 			( $ended ? 2 : 3 ) - ( $one_page ? 1 : 0 ),
 			$summaries,
 			$ended ? '' : ( $several ? __('Your bookings are received', 'mhm-rentiva') : __('Your booking is received', 'mhm-rentiva') ),
-			array() !== $requests,
+			array() !== $requests ? PickupWords::of_bookings($requests) : '',
 			$one_page
 		);
 	}
@@ -576,8 +579,9 @@ final class CheckoutJourney {
 	 */
 	private static function addon_rows(array $snap): array
 	{
-		$rows  = array();
-		$lines = $snap['addon_lines'] ?? array();
+		$rows = array();
+		// A transfer carries its add-ons as the booking will store them.
+		$lines = $snap[ WooCommerceBridge::is_transfer_booking($snap) ? 'addon_details' : 'addon_lines' ] ?? array();
 		if (! is_array($lines)) {
 			return $rows;
 		}
@@ -598,12 +602,12 @@ final class CheckoutJourney {
 	 *
 	 * @param list<array<string, mixed>> $summaries summary_vars(), one per rental.
 	 * @param string                     $headline  Heading above the steps; '' for none.
-	 * @param bool                       $request   The steps of a rental request.
+	 * @param string                     $request   What the request is for (PickupWords); '' for no request.
 	 * @param bool                       $one_page  The two steps of one-page booking.
 	 */
-	private static function render_journey(int $step, array $summaries, string $headline = '', bool $request = false, bool $one_page = false): void
+	private static function render_journey(int $step, array $summaries, string $headline = '', string $request = '', bool $one_page = false): void
 	{
-		echo '<div class="rvs-shell rvs-journey' . ( $request ? ' rvs-journey--request' : '' ) . '">';
+		echo '<div class="rvs-shell rvs-journey' . ( '' !== $request ? ' rvs-journey--request' : '' ) . '">';
 		// The thank-you page's one "booking received" heading. The page title
 		// stays WooCommerce's: a theme that hides it leaves this, a theme that
 		// shows it reads "Order received" above.
@@ -613,7 +617,7 @@ final class CheckoutJourney {
 		Templates::render(
 			'partials/rvs/steps',
 			array(
-				'items' => RvsSteps::items($step, $request, $one_page),
+				'items' => RvsSteps::items($step, '' !== $request, $one_page, $request),
 			)
 		);
 		foreach ($summaries as $summary_vars) {
@@ -631,13 +635,21 @@ final class CheckoutJourney {
 	private static function summary_vars(array $snap, string $heading, string $link, string $summary_link = '', string $state = RentalMoneyLabels::STATE_DUE, int $booking_id = 0): array
 	{
 		$vehicle_id = (int) ( $snap['vehicle_id'] ?? 0 );
+		$title      = $vehicle_id > 0 ? get_the_title($vehicle_id) : '';
+		$dates      = self::window_text($snap);
+		if (WooCommerceBridge::is_transfer_booking($snap)) {
+			// A transfer is known by where it goes; the vehicle is one of its facts.
+			$route = BookingPlaces::route_text(BookingPlaces::for_transfer_data($snap));
+			$dates = self::transfer_facts($snap, '' !== $route ? $title : '');
+			$title = '' !== $route ? $route : $title;
+		}
 
 		return array(
 			'summary' => array(
 				'heading'   => $heading,
-				'title'     => $vehicle_id > 0 ? get_the_title($vehicle_id) : '',
+				'title'     => $title,
 				'image_id'  => $vehicle_id > 0 ? (int) get_post_thumbnail_id($vehicle_id) : 0,
-				'dates'     => self::window_text($snap),
+				'dates'     => $dates,
 				'breakdown' => self::breakdown_of($snap, $state, $booking_id),
 				'link'      => $link,
 				'summary'   => $summary_link,
@@ -649,7 +661,7 @@ final class CheckoutJourney {
 	/**
 	 * The same for the rental in the cart, before its booking exists.
 	 *
-	 * @param array<string, mixed> $data WooCommerceBridge::rental_cart_data().
+	 * @param array<string, mixed> $data WooCommerceBridge::rental_cart_data(), or a line of a request.
 	 * @return array{summary: array<string, mixed>}
 	 */
 	public static function cart_summary_vars(array $data): array
@@ -672,6 +684,9 @@ final class CheckoutJourney {
 		$rate    = (float) ( $snap['deposit_percentage'] ?? 0 );
 
 		$breakdown = RvsBreakdown::from_quote(self::quote_from_snapshot($snap), $deposit, self::addon_rows($snap), $rate, self::remainder_deadline_of($snap, $booking_id));
+		if (WooCommerceBridge::is_transfer_booking($snap)) {
+			$breakdown['rows'][0]['label'] = __('Transfer', 'mhm-rentiva');
+		}
 		if (null !== $breakdown['deposit']) {
 			$breakdown['deposit']['label'] = RentalMoneyLabels::deposit_label($state, $rate);
 		}
@@ -705,7 +720,7 @@ final class CheckoutJourney {
 			return null;
 		}
 
-		return \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_before_booking($vehicle_id, $start);
+		return \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_before_booking($vehicle_id, $start, WooCommerceBridge::is_transfer_booking($snap));
 	}
 
 	/**
@@ -748,6 +763,41 @@ final class CheckoutJourney {
 		}
 
 		return $text;
+	}
+
+	/**
+	 * What a transfer's summary says under its route: when, with which vehicle,
+	 * for how many. Its luggage, distance and length are told by the add-on
+	 * that sells transfers.
+	 *
+	 * @param array<string, mixed> $snap
+	 * @param string               $vehicle '' when the vehicle is the title already.
+	 */
+	private static function transfer_facts(array $snap, string $vehicle): string
+	{
+		$day    = (string) ( $snap['pickup_date'] ?? '' );
+		$guests = (int) ( $snap['guests'] ?? 0 );
+		$facts  = array(
+			'time'       => '' === $day ? '' : trim(date_i18n( (string) get_option('date_format', 'Y-m-d'), (int) strtotime($day . ' 00:00:00 UTC')) . ' ' . (string) ( $snap['pickup_time'] ?? '' )),
+			'vehicle'    => $vehicle,
+			/* translators: %s: number of passengers. */
+			'passengers' => $guests > 0 ? sprintf(_n('%s passenger', '%s passengers', $guests, 'mhm-rentiva'), number_format_i18n($guests)) : '',
+		);
+
+		/**
+		 * Filters the facts under a transfer's route in the summary of a
+		 * request. They are printed in their order, with a dot between them;
+		 * an empty one is left out.
+		 *
+		 * @param array<string, string> $facts        Plain text by time, vehicle and passengers; it is escaped when printed.
+		 * @param array<string, mixed>  $booking_data The cart or order line's booking data.
+		 */
+		$shown = apply_filters('mhmrentiva_request_summary_facts', $facts, $snap);
+		if (! is_array($shown) || array() !== array_filter($shown, static fn ($fact): bool => ! is_string($fact))) {
+			$shown = $facts;
+		}
+
+		return implode(' · ', array_filter($shown, static fn (string $fact): bool => '' !== trim($fact)));
 	}
 
 	/**
@@ -798,8 +848,9 @@ final class CheckoutJourney {
 	}
 
 	/**
-	 * Every line of the order, when every line is a rental (no shop product, no
-	 * transfer): its line and booking data. Empty otherwise.
+	 * Every line of the order, when every line is a rental or a transfer that
+	 * was sent as a request (no shop product, no transfer that is paid for): its
+	 * line and booking data. Empty otherwise.
 	 *
 	 * @return list<array{item: \WC_Order_Item, data: array<string, mixed>}>
 	 */
@@ -808,7 +859,7 @@ final class CheckoutJourney {
 		$rentals = array();
 		foreach ($order->get_items() as $item) {
 			$data = $item->get_meta('_mhmrentiva_booking_data', true);
-			if (! is_array($data) || WooCommerceBridge::is_transfer_booking($data)) {
+			if (! is_array($data) || ( WooCommerceBridge::is_transfer_booking($data) && ! PayAtPickup::is_marked( (int) $item->get_meta('_mhmrentiva_booking_id', true)) )) {
 				return array();
 			}
 			$rentals[] = array(

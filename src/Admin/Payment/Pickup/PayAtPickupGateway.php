@@ -26,11 +26,11 @@ final class PayAtPickupGateway extends \WC_Payment_Gateway {
 	public function __construct()
 	{
 		$this->id                 = PayAtPickup::GATEWAY_ID;
-		$this->title              = __('Pay at pickup', 'mhm-rentiva');
+		$this->title              = PickupWords::method(PickupWords::of_site());
 		$this->method_title       = $this->title;
 		$this->method_description = __('Takes rental requests without payment. It is turned on and off in the payment settings of the plugin.', 'mhm-rentiva');
 		// WooCommerce's script writes it on the button once the method is chosen.
-		$this->order_button_text = RequestPages::send_label();
+		$this->order_button_text = PickupWords::send(PickupWords::of_site());
 		$this->has_fields        = true;
 		$this->supports          = array( 'products' );
 	}
@@ -38,7 +38,24 @@ final class PayAtPickupGateway extends \WC_Payment_Gateway {
 	/** The plugin's setting decides, not the switch in WooCommerce's list. */
 	public function is_available(): bool
 	{
-		return PayAtPickup::active();
+		if (! PayAtPickup::any_active()) {
+			return false;
+		}
+		// Asked while a checkout is drawn, when the cart is there; the
+		// constructor may run before it.
+		if (function_exists('WC') && WC()->cart instanceof \WC_Cart) {
+			$this->order_button_text = PickupWords::send(PickupWords::of_cart());
+		}
+
+		return true;
+	}
+
+	/** By what the cart asks for, at the moment it is printed. */
+	public function get_title()
+	{
+		$this->title = PickupWords::method(function_exists('WC') && WC()->cart instanceof \WC_Cart ? PickupWords::of_cart() : PickupWords::of_site());
+
+		return parent::get_title();
 	}
 
 	/** There is nothing to fill in: the box says what happens to the request. */
@@ -81,7 +98,7 @@ final class PayAtPickupGateway extends \WC_Payment_Gateway {
 	private static function put_on_hold(\WC_Order $order): bool
 	{
 		$before = $order->get_status();
-		if (! $order->update_status('on-hold', __('Rental request received. The whole amount is paid at pickup.', 'mhm-rentiva'))) {
+		if (! $order->update_status('on-hold', PickupWords::order_note(PickupWords::of_order($order)))) {
 			return false;
 		}
 		$stored = wc_get_order($order->get_id());

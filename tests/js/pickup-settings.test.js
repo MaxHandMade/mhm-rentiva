@@ -9,7 +9,7 @@
 describe( 'payment tab: pay at pickup', () => {
 	const name = ( key ) => 'mhmrentiva_settings[mhmrentiva_' + key + ']';
 
-	function load( type ) {
+	function load( type, transfers = '' ) {
 		jest.resetModules();
 		document.body.innerHTML = `
 			<form><table><tbody>
@@ -23,12 +23,12 @@ describe( 'payment tab: pay at pickup', () => {
 					</div>
 				</td></tr>
 				<tr id="rate"><td><input type="number" min="1" max="100" name="${ name( 'rental_deposit_rate' ) }" value="10"></td></tr>
-				<tr id="hours"><td><input type="number" min="1" max="720" name="${ name( 'booking_approval_hours' ) }" value="24"><p data-mhm-pickup="on">hours</p></td></tr>
+				<tr id="hours"><td><input type="number" min="1" max="720" name="${ name( 'booking_approval_hours' ) }" value="24"><p id="note" data-mhm-pickup="${ transfers ? 'always' : 'on' }">hours</p></td></tr>
 				<tr id="scope"><td><p class="mhm-pickup-scope" data-mhm-pickup="on">scope</p></td></tr>
 				<tr id="cart"><td><input type="checkbox"></td></tr>
 			</tbody></table></form>`;
 		document.querySelector( 'select' ).value = type;
-		window.mhmPickupSettings = { ajaxUrl: '/ajax', nonce: 'n', i18n: { creating: 'Creating…', failed: 'Not created.', hidden: 'Not published.', edit: 'Edit the page' } };
+		window.mhmPickupSettings = { ajaxUrl: '/ajax', nonce: 'n', transfers, i18n: { creating: 'Creating…', failed: 'Not created.', hidden: 'Not published.', edit: 'Edit the page' } };
 		require( '../../assets/js/admin/pickup-settings.js' );
 	}
 
@@ -51,6 +51,35 @@ describe( 'payment tab: pay at pickup', () => {
 
 		choose( 'full_payment' );
 		expect( shown() ).toBe( 'type cart' );
+	} );
+
+	test( 'the time to answer stays while transfers are requests', () => {
+		load( 'percentage', '1' );
+		const note = document.getElementById( 'note' );
+		expect( shown() ).toBe( 'type rate hours cart' );
+		expect( note.hidden ).toBe( false );
+		choose( 'pay_at_pickup' );
+		expect( shown() ).toBe( 'type hours scope cart' );
+		expect( note.hidden ).toBe( false );
+	} );
+
+	test( 'the transfer tab goes by its own type', () => {
+		jest.resetModules();
+		document.body.innerHTML = `
+			<table><tbody>
+				<tr><td><select name="${ name( 'transfer_deposit_type' ) }"><option value="full_payment">Full</option><option value="percentage">Deposit</option><option value="pay_at_pickup">Vehicle</option></select>
+					<p data-mhm-pickup="off">usual</p><div data-mhm-pickup="on">request</div></td></tr>
+				<tr id="rate"><td><input type="number" min="1" max="100" name="${ name( 'transfer_deposit_rate' ) }" value="20"></td></tr>
+			</tbody></table>`;
+		window.mhmPickupSettings = {};
+		require( '../../assets/js/admin/pickup-settings.js' );
+		const state = () => [ '#rate', '[data-mhm-pickup="off"]', '[data-mhm-pickup="on"]' ].map( ( one ) => ! document.querySelector( one ).hidden );
+
+		expect( state() ).toEqual( [ false, true, false ] );
+		choose( 'percentage' );
+		expect( state() ).toEqual( [ true, true, false ] );
+		choose( 'pay_at_pickup' );
+		expect( state() ).toEqual( [ false, false, true ] );
 	} );
 
 	test( 'hidden values are still sent, and a wrong one cannot stop the save', () => {

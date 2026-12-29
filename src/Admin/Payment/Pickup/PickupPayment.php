@@ -188,12 +188,7 @@ final class PickupPayment {
 	public static function tell_new_debt(int $booking_id): void
 	{
 		$order = self::order_of($booking_id);
-		$note  = sprintf(
-			/* translators: 1: the booking number, 2: amount with currency. */
-			__('The price of booking #%1$d changed. Due at pickup for it now: %2$s.', 'mhm-rentiva'),
-			$booking_id,
-			self::money(self::due_minor($booking_id), $order)
-		);
+		$note  = PickupWords::new_debt(PickupWords::of_booking($booking_id), $booking_id, self::money(self::due_minor($booking_id), $order));
 		BookingMeta::add_history_note($booking_id, $note, 'payment_update');
 		if (null !== $order) {
 			$order->add_order_note($note);

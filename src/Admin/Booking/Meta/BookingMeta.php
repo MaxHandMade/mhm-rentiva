@@ -14,6 +14,7 @@ use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
 use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 use MHMRentiva\Admin\Payment\Pickup\RequestMails;
 use MHMRentiva\Admin\Settings\Settings;
@@ -858,11 +859,7 @@ final class BookingMeta extends AbstractMetaBox {
 	private static function customer_email_type_labels(int $booking_id): array
 	{
 		$request = PayAtPickup::is_marked($booking_id)
-			? array(
-				RequestMails::RECEIVED => __('Rental request received', 'mhm-rentiva'),
-				RequestMails::APPROVED => __('Rental request approved', 'mhm-rentiva'),
-				RequestMails::DECLINED => __('Rental request declined', 'mhm-rentiva'),
-			)
+			? PickupWords::mail_names(PickupWords::of_booking($booking_id))
 			: array();
 
 		return $request + array(

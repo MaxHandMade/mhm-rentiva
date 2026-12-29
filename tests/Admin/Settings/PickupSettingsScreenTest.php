@@ -238,4 +238,23 @@ final class PickupSettingsScreenTest extends \WP_Ajax_UnitTestCase
 			delete_option('mhmrentiva_request_' . $mail . '_enabled');
 		}
 	}
+
+	public function test_the_script_runs_on_the_two_tabs_with_a_payment_type(): void
+	{
+		$config = static function (string $tab): ?string {
+			wp_deregister_script('mhm-rentiva-pickup-settings');
+			$_GET['tab'] = $tab;
+			PickupSettingsFields::enqueue_assets();
+			unset($_GET['tab']);
+
+			return wp_script_is('mhm-rentiva-pickup-settings') ? (string) wp_scripts()->get_data('mhm-rentiva-pickup-settings', 'data') : null;
+		};
+
+		$this->assertNull($config('booking'));
+		$this->assertStringContainsString('"transfers":""', (string) $config('payment'));
+		add_filter('mhmrentiva_transfer_pay_at_pickup', '__return_true');
+		$this->assertStringContainsString('"transfers":"1"', (string) $config('payment'));
+		$this->assertNotNull($config('transfer'));
+		wp_dequeue_script('mhm-rentiva-pickup-settings');
+	}
 }

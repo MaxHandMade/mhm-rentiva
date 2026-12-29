@@ -15,6 +15,7 @@ use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\Core\AssetManager;
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Frontend\Account\BookingSummaryPage;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -66,7 +67,7 @@ $mhmrentiva_sum_head = sprintf(__('Booking #%s', 'mhm-rentiva'), $mhmrentiva_sum
 			</div>
 			<?php if ('' !== (string) ( $mhmrentiva_sum['pickup'] ?? '' )) : ?>
 				<div>
-					<dt><?php esc_html_e('Pickup', 'mhm-rentiva'); ?></dt>
+					<dt><?php echo esc_html(PickupWords::pickup(empty($mhmrentiva_sum['transfer']) ? PickupWords::RENTAL : PickupWords::TRANSFER)); ?></dt>
 					<dd><?php echo esc_html( (string) $mhmrentiva_sum['pickup']); ?></dd>
 				</div>
 			<?php endif; ?>

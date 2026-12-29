@@ -417,7 +417,7 @@ final class DepositCalculator {
 	 *
 	 * On a site that takes pay at pickup requests a rental of its own vehicle
 	 * owes no deposit, whatever the vehicle says; a vendor's vehicle keeps the
-	 * rate it had.
+	 * rate it had. The same for transfers, by their own setting.
 	 *
 	 * @param int    $vehicle_id Vehicle ID.
 	 * @param string $context    'rental' or 'transfer'.
@@ -430,6 +430,9 @@ final class DepositCalculator {
 		}
 
 		if (self::CONTEXT_RENTAL === $context && PayAtPickup::applies_to_vehicle($vehicle_id)) {
+			return 0.0;
+		}
+		if (self::CONTEXT_TRANSFER === $context && PayAtPickup::applies_to_transfer($vehicle_id)) {
 			return 0.0;
 		}
 
@@ -458,6 +461,11 @@ final class DepositCalculator {
 		if (self::CONTEXT_RENTAL === $context && PayAtPickup::active()) {
 			// What the site had before the mode: vendor vehicles go on with it.
 			$type = (string) \MHMRentiva\Admin\Settings\Core\SettingsCore::get(PayAtPickup::BASE_OPTION_KEY, $keys['default_type']);
+		}
+		if (self::CONTEXT_TRANSFER === $context && PayAtPickup::VALUE === $type) {
+			// The stored value, not the answer to who takes requests: a vendor's
+			// transfers go on as before when the add-on's licence ends too.
+			$type = (string) \MHMRentiva\Admin\Settings\Core\SettingsCore::get(PayAtPickup::TRANSFER_BASE_OPTION_KEY, $keys['default_type']);
 		}
 		if (self::TYPE_PERCENTAGE !== $type) {
 			return 0.0;

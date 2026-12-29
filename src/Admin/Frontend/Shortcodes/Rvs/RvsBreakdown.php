@@ -9,6 +9,7 @@ use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 use MHMRentiva\Admin\Payment\Pickup\PickupView;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 use MHMRentiva\Admin\Payment\Remaining\RemainingCopy;
 
 if (! defined('ABSPATH')) {
@@ -118,8 +119,11 @@ final class RvsBreakdown {
 		$days    = max(1, (int) get_post_meta($booking_id, '_mhmrentiva_rental_days', true));
 		$rentals = max(0.0, $total - $addons);
 
-		/* translators: %s: number of rental days. */
-		$rows = array( self::row('rental', sprintf(_n('Rental, %s day', 'Rental, %s days', $days, 'mhm-rentiva'), number_format_i18n($days)), $rentals) );
+		$label = PayAtPickup::is_marked($booking_id) && PickupWords::TRANSFER === PickupWords::of_booking($booking_id)
+			? __('Transfer', 'mhm-rentiva')
+			/* translators: %s: number of rental days. */
+			: sprintf(_n('Rental, %s day', 'Rental, %s days', $days, 'mhm-rentiva'), number_format_i18n($days));
+		$rows = array( self::row('rental', $label, $rentals) );
 		foreach ($lines as $line) {
 			$rows[] = self::row('addon', $line['label'], $line['amount']);
 		}
@@ -151,7 +155,7 @@ final class RvsBreakdown {
 	/**
 	 * The whole amount a request owes, taxes and discounts included.
 	 *
-	 * @return ?array{amount: float, html: string}
+	 * @return ?array{amount: float, html: string, due_label?: string}
 	 */
 	private static function due_at_pickup(int $booking_id): ?array
 	{
@@ -162,7 +166,7 @@ final class RvsBreakdown {
 		return array(
 			'amount' => (float) Money::toMajor(PickupPayment::due_minor($booking_id)),
 			'html'   => esc_html(PickupView::due_text($booking_id)),
-		);
+		) + ( PickupWords::TRANSFER === PickupWords::of_booking($booking_id) ? array( 'due_label' => PickupWords::due(PickupWords::TRANSFER) ) : array() );
 	}
 
 	/**

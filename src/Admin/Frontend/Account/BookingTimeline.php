@@ -9,6 +9,7 @@ use MHMRentiva\Admin\Booking\Helpers\SiteTime;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -100,7 +101,7 @@ final class BookingTimeline {
 		}
 
 		$planned = self::planned($booking_id);
-		$steps[] = self::step('pickup', __('Pickup', 'mhm-rentiva'), null, $planned['pickup'], in_array($status, array( Status::IN_PROGRESS, Status::COMPLETED ), true));
+		$steps[] = self::step('pickup', PickupWords::pickup(PickupWords::of_booking($booking_id)), null, $planned['pickup'], in_array($status, array( Status::IN_PROGRESS, Status::COMPLETED ), true));
 		// A transfer ends where the customer gets out: no vehicle comes back.
 		$end_label = BookingMeta::is_transfer_booking($booking_id) ? __('Arrival', 'mhm-rentiva') : __('Return', 'mhm-rentiva');
 		$steps[]   = self::step('return', $end_label, null, $planned['return'], Status::COMPLETED === $status);

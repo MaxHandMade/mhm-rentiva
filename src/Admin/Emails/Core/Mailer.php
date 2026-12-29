@@ -13,6 +13,7 @@ if (!defined('ABSPATH')) {
 
 
 
+use MHMRentiva\Admin\Frontend\Account\BookingPlaces;
 use MHMRentiva\Admin\Payment\Pickup\PickupView;
 use MHMRentiva\Admin\Payment\Pickup\RequestMails;
 use MHMRentiva\Admin\Settings\Settings;
@@ -424,6 +425,7 @@ final class Mailer {
 			$origin_loc       = $origin_id > 0 ? apply_filters( 'mhmrentiva_location_by_id', null, $origin_id ) : null;
 			$dest_loc         = $destination_id > 0 ? apply_filters( 'mhmrentiva_location_by_id', null, $destination_id ) : null;
 			$transfer_context = array(
+				'route'            => BookingPlaces::route_text( BookingPlaces::for_booking( (int) $booking_id ) ),
 				'origin_name'      => $origin_loc ? (string) $origin_loc->name : '',
 				'origin_city'      => $origin_loc && ! empty( $origin_loc->city ) ? (string) $origin_loc->city : '',
 				'destination_name' => $dest_loc ? (string) $dest_loc->name : '',

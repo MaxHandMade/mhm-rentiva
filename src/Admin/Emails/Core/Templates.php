@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 use MHMRentiva\Admin\Payment\Pickup\RequestMails;
 use MHMRentiva\Admin\Settings\Groups\EmailSettings;
 
@@ -171,13 +172,10 @@ final class Templates {
 			'remaining_expired_customer'      => __( 'Cancelled: Remaining Payment Not Received (Customer)', 'mhm-rentiva' ),
 			'remaining_hold_customer'         => __( 'Booking Changed: Remaining Payment (Customer)', 'mhm-rentiva' ),
 			'remaining_late_payment_customer' => __( 'Payment Received After Cancellation (Customer)', 'mhm-rentiva' ),
-			RequestMails::RECEIVED            => __( 'Rental Request Received (Customer)', 'mhm-rentiva' ),
-			RequestMails::APPROVED            => __( 'Rental Request Approved (Customer)', 'mhm-rentiva' ),
-			RequestMails::DECLINED            => __( 'Rental Request Declined (Customer)', 'mhm-rentiva' ),
 			'rental_agreement_copy_customer'  => __( 'Rental Agreement Copy (Customer)', 'mhm-rentiva' ),
 			'handover_pickup_customer'        => __( 'Vehicle Handover Record (Customer)', 'mhm-rentiva' ),
 			'handover_return_customer'        => __( 'Vehicle Return Record (Customer)', 'mhm-rentiva' ),
-		);
+		) + PickupWords::template_names( PickupWords::of_site() );
 
 		/**
 		 * Name the templates an extension adds to the registry.
@@ -247,7 +245,7 @@ final class Templates {
 		// (variable first argument) — pass the value through as-is.
 		// The Settings screen's default first, so an unsaved subject goes out as
 		// the screen shows it; otherwise the registry's.
-		$tpl = EmailSettings::default_subject( $key ) ?? ( $reg[ $key ]['subject'] ?? ( 'Notification: ' . $key ) );
+		$tpl = EmailSettings::default_subject( $key, self::kind_of( $key, $context ) ) ?? ( $reg[ $key ]['subject'] ?? ( 'Notification: ' . $key ) );
 		$sub = self::replace_placeholders( $tpl, $context );
 		$sub = apply_filters( 'mhmrentiva_email_subject', $sub, $key, $context );
 		$sub = apply_filters( 'mhmrentiva_email_subject_' . $key, $sub, $context );
@@ -700,7 +698,7 @@ final class Templates {
 		}
 		$raw = get_option( $opt, '' );
 		$raw = is_string( $raw ) ? trim( $raw ) : '';
-		if ( $raw === '' || EmailSettings::is_legacy_default_value( $opt, $raw ) ) {
+		if ( $raw === '' || EmailSettings::is_legacy_default_value( $opt, $raw ) || EmailSettings::is_untouched_text( $opt, $raw ) ) {
 			return null;
 		}
 		// $raw is an admin-entered value stored in a WP option (a custom subject
@@ -761,14 +759,14 @@ final class Templates {
 		// First try DB value
 		if ( $opt !== '' ) {
 			$raw = get_option( $opt, '' );
-			if ( is_string( $raw ) && trim( $raw ) !== '' ) {
+			if ( is_string( $raw ) && trim( $raw ) !== '' && ! EmailSettings::is_untouched_text( $opt, $raw ) ) {
 				$html = self::replace_placeholders( trim( $raw ), $context, true );
 				return $html;
 			}
 		}
 
 		// Fallback to EmailSettings centralized defaults
-		$default = self::get_default_body_for_key( $key );
+		$default = self::get_default_body_for_key( $key, self::kind_of( $key, $context ) );
 		if ( $default !== null ) {
 			$html = self::replace_placeholders( $default, $context, true );
 			return $html;
@@ -778,9 +776,25 @@ final class Templates {
 	}
 
 	/**
-	 * Get default body from EmailSettings for a given template key
+	 * Which of its default texts this e-mail takes: a transfer has its own in
+	 * the e-mails of a request and in the reminder.
+	 *
+	 * @param array<string, mixed> $context
 	 */
-	private static function get_default_body_for_key( string $key ): ?string {
+	private static function kind_of( string $key, array $context ): string {
+		$is_transfer = in_array( $key, RequestMails::KEYS, true )
+			? PickupWords::TRANSFER === ( $context['request']['kind'] ?? '' )
+			: 'transfer' === ( $context['booking']['service_type'] ?? '' );
+
+		return $is_transfer ? PickupWords::TRANSFER : PickupWords::RENTAL;
+	}
+
+	/**
+	 * Get default body from EmailSettings for a given template key
+	 *
+	 * @param string $kind What the booking is (kind_of()).
+	 */
+	private static function get_default_body_for_key( string $key, string $kind ): ?string {
 		switch ( $key ) {
 			case 'booking_created_admin':
 				return EmailSettings::get_default_admin_notification_body();
@@ -797,11 +811,11 @@ final class Templates {
 			case RequestMails::RECEIVED:
 			case RequestMails::APPROVED:
 			case RequestMails::DECLINED:
-				return EmailSettings::get_default_request_body( $key );
+				return EmailSettings::get_default_request_body( $key, $kind );
 			// The body the Settings screen shows for the reminder; the sender
 			// used to fall back to the .html.php file instead.
 			case 'booking_reminder_customer':
-				return EmailSettings::get_default_booking_reminder_body();
+				return EmailSettings::get_default_booking_reminder_body( $kind );
 			case 'welcome_customer':
 				return EmailSettings::get_default_welcome_email_body();
 			default:

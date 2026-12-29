@@ -84,11 +84,15 @@ final class PickupView {
 		return in_array(self::state($booking_id), array( self::WAITING, self::DUE, self::UNMARKED ), true);
 	}
 
-	/** What to call the payment in this state; '' where the ordinary label is right. */
-	public static function payment_label(string $state): string
+	/**
+	 * What to call the payment in this state; '' where the ordinary label is right.
+	 *
+	 * @param string $kind What the booking is (PickupWords::of_booking()).
+	 */
+	public static function payment_label(string $state, string $kind = PickupWords::RENTAL): string
 	{
 		return match ($state) {
-			self::WAITING, self::DUE => __('Due at pickup', 'mhm-rentiva'),
+			self::WAITING, self::DUE => PickupWords::due($kind),
 			self::UNMARKED => __('Payment not marked', 'mhm-rentiva'),
 			// One vehicle of several may be closed while the payment of the order waits.
 			self::CLOSED => PaymentView::label('cancelled'),
@@ -187,7 +191,7 @@ final class PickupView {
 		}
 
 		return SiteLocaleString::in_site_locale(
-			static fn (): array => self::texts($state, self::deadline_text($booking_id), self::due_text($booking_id), self::reference($booking_id), 0 === PickupPayment::due_minor($booking_id))
+			static fn (): array => self::texts($state, self::deadline_text($booking_id), self::due_text($booking_id), self::reference($booking_id), 0 === PickupPayment::due_minor($booking_id), PickupWords::of_booking($booking_id))
 		);
 	}
 
@@ -196,9 +200,9 @@ final class PickupView {
 	 *
 	 * @return array<string, string>
 	 */
-	public static function sample_context(string $reference, float $amount): array
+	public static function sample_context(string $reference, float $amount, string $kind = PickupWords::RENTAL): array
 	{
-		return self::texts(self::WAITING, self::moment(time() + DAY_IN_SECONDS), self::amount(Money::toMinor($amount)), $reference);
+		return self::texts(self::WAITING, self::moment(time() + DAY_IN_SECONDS), self::amount(Money::toMinor($amount)), $reference, false, $kind);
 	}
 
 	/** Told instead of "you pay the whole amount" when a coupon covers it all. */
@@ -208,7 +212,7 @@ final class PickupView {
 	}
 
 	/** @return array<string, string> */
-	private static function texts(string $state, string $deadline, string $due, string $reference, bool $free = false): array
+	private static function texts(string $state, string $deadline, string $due, string $reference, bool $free = false, string $kind = PickupWords::RENTAL): array
 	{
 		$notes = array( '', '', '' );
 		$label = '';
@@ -219,10 +223,10 @@ final class PickupView {
 		} elseif (self::REFUNDED !== $state) {
 			$notes = array(
 				$free ? self::free_text() : __('There is nothing to pay now.', 'mhm-rentiva'),
-				$free ? self::free_text() : __('You pay the whole amount when you pick up the vehicle.', 'mhm-rentiva'),
+				$free ? self::free_text() : PickupWords::pay_whole($kind),
 				__('No payment was taken from you.', 'mhm-rentiva'),
 			);
-			$label = self::CLOSED === $state ? '' : __('Due at pickup', 'mhm-rentiva');
+			$label = self::CLOSED === $state ? '' : PickupWords::due($kind);
 		}
 		if (self::WAITING === $state && '' !== $deadline) {
 			/* translators: %s: date and time. */
@@ -237,6 +241,8 @@ final class PickupView {
 			'due_label'     => $label,
 			'due'           => '' === $label ? '' : $due,
 			'reference'     => $reference,
+			// Not printed: which of the default texts the e-mail takes.
+			'kind'          => $kind,
 		);
 	}
 

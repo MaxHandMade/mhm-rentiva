@@ -9,6 +9,7 @@ if (! defined('ABSPATH')) {
 }
 
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 
 /**
  * The words a customer reads for a stored payment method or gateway key.
@@ -50,7 +51,7 @@ final class PaymentMethodLabel {
 	{
 		if (PayAtPickup::is_marked($booking_id)) {
 			return array(
-				'label'   => __('Pay at pickup', 'mhm-rentiva'),
+				'label'   => PickupWords::method(PickupWords::of_booking($booking_id)),
 				'offline' => true,
 			);
 		}

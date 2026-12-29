@@ -187,6 +187,10 @@ trait PickupCheckouts
 	/**
 	 * POST /wc/store/v1/checkout, or /checkout/{id} for an order that exists.
 	 *
+	 * A test that pays this way runs in its own process: the route defines
+	 * WOOCOMMERCE_CHECKOUT for good, and a REST server left by an earlier test
+	 * has lost WooCommerce's payment handler (the order would stay pending).
+	 *
 	 * @param string|null $method Null sends no method at all.
 	 */
 	protected function store_api(?string $method, ?\WC_Order $order = null): \WP_REST_Response

@@ -80,11 +80,7 @@ final class RequestLimit {
 		if ($limits['vehicles'] > 0 && $vehicles > $limits['vehicles']) {
 			self::record('vehicles', $limits['vehicles'], $vehicles);
 
-			return sprintf(
-				/* translators: %d: the largest number of vehicles in one rental request. */
-				__('You can request up to %d vehicles at once.', 'mhm-rentiva'),
-				$limits['vehicles']
-			);
+			return PickupWords::up_to(PickupWords::of_cart(), $limits['vehicles']);
 		}
 
 		$whose = array_filter(

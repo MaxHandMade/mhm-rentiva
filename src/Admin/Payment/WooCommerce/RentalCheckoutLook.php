@@ -249,7 +249,8 @@ final class RentalCheckoutLook {
 	 * The rental's thank-you sentence, by the order's status. A failed order
 	 * keeps WooCommerce's message (both templates print their own failure
 	 * text). A cancelled or refunded one says so: the classic template's
-	 * sentence for it is "Your order has been received", which is not true.
+	 * sentence for it is "Your order has been received", which is not true --
+	 * nor is it for several rentals, or for transfers sent as a request.
 	 *
 	 * @param mixed $message WooCommerce's thank-you sentence (escaped HTML).
 	 * @param mixed $order   The order, or false.
@@ -257,16 +258,18 @@ final class RentalCheckoutLook {
 	 */
 	public static function order_received_text($message, $order = null)
 	{
-		if (! ( $order instanceof \WC_Order ) || ! CheckoutJourney::is_rental_order($order)) {
+		if (! ( $order instanceof \WC_Order )) {
 			return $message;
 		}
-		if ($order->has_status('cancelled')) {
-			return esc_html__('This booking has been cancelled.', 'mhm-rentiva');
+		$is_rental = CheckoutJourney::is_rental_order($order);
+		$count     = $is_rental ? 1 : count(CheckoutJourney::order_rentals($order));
+		if ($count > 0 && $order->has_status('cancelled')) {
+			return 1 === $count ? esc_html__('This booking has been cancelled.', 'mhm-rentiva') : esc_html__('These bookings have been cancelled.', 'mhm-rentiva');
 		}
-		if ($order->has_status('refunded')) {
-			return esc_html__('This booking has been refunded.', 'mhm-rentiva');
+		if ($count > 0 && $order->has_status('refunded')) {
+			return 1 === $count ? esc_html__('This booking has been refunded.', 'mhm-rentiva') : esc_html__('These bookings have been refunded.', 'mhm-rentiva');
 		}
-		if (CheckoutJourney::ended_without_booking($order)) {
+		if (! $is_rental || CheckoutJourney::ended_without_booking($order)) {
 			return $message;
 		}
 
