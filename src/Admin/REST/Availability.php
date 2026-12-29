@@ -62,7 +62,7 @@ final class Availability {
 	 *
 	 * Treat this route as anonymously callable in practice. That is why the
 	 * callbacks below gate the vehicle id on
-	 * `VehicleDataHelper::is_publicly_readable()` rather than relying on the
+	 * `VehicleDataHelper::is_readable_by_visitor()` rather than relying on the
 	 * nonce to imply an authorized caller — a nonce proves same-origin, never
 	 * authorization.
 	 */
@@ -180,7 +180,7 @@ final class Availability {
 	 * @return array{ok:bool,code:string,message:string}|null Null when allowed.
 	 */
 	private static function reject_non_public_vehicle( int $vehicle_id ): ?array {
-		if ( \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::is_publicly_readable( $vehicle_id ) ) {
+		if ( \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::is_readable_by_visitor( $vehicle_id ) ) {
 			return null;
 		}
 
@@ -222,7 +222,7 @@ final class Availability {
 
 		$response_data = self::with_result_fields( $response_data, $result );
 
-		return new \WP_REST_Response( $response_data, $result['ok'] ? 200 : 400 );
+		return \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::for_this_visitor( new \WP_REST_Response( $response_data, $result['ok'] ? 200 : 400 ), (int) $vehicle_id );
 	}
 
 	public static function check_with_alternatives( \WP_REST_Request $request ): \WP_REST_Response {
@@ -269,7 +269,7 @@ final class Availability {
 			}
 		}
 
-		return new \WP_REST_Response( $response_data, $result['ok'] ? 200 : 400 );
+		return \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::for_this_visitor( new \WP_REST_Response( $response_data, $result['ok'] ? 200 : 400 ), (int) $vehicle_id );
 	}
 
 	/**

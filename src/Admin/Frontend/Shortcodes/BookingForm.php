@@ -590,7 +590,10 @@ final class BookingForm extends AbstractShortcode {
 		// If specific vehicle is selected
 		if (! empty($atts['vehicle_id'])) {
 			$vehicle_id = intval($atts['vehicle_id']);
-			$vehicle    = self::prepare_selected_vehicle($vehicle_id, $atts); // standard provider
+			// A vehicle this visitor may not read is not named: the form falls back to its list.
+			$vehicle = \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::is_readable_by_visitor($vehicle_id)
+				? self::prepare_selected_vehicle($vehicle_id, $atts) // standard provider
+				: null;
 			if ($vehicle) {
 				$data['selected_vehicle'] = $vehicle;
 				// Hide vehicle selector when vehicle is selected
@@ -1029,6 +1032,7 @@ final class BookingForm extends AbstractShortcode {
 			array(
 				'post_type'      => PT_Vehicle::POST_TYPE,
 				'post_status'    => 'publish',
+				'has_password'   => false,
 				'posts_per_page' => -1,
 				'orderby'        => 'title',
 				'order'          => 'ASC',

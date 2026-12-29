@@ -800,3 +800,77 @@
 		padding: 0 26px;
 	}
 }
+
+/* A vehicle with a password ----------------------------------------------
+   WordPress's own form (get_the_password_form()) in the empty-state card; its
+   markup carries no class of ours, so its field and button are drawn here. */
+
+/* Padding, not a margin on the card: a margin would fall out of the shell. */
+.rvs-shell .rvs-vd-locked {
+	padding-block: 30px;
+}
+
+.rvs-shell .rvs-vd-locked .rvs-empty {
+	max-width: 640px;
+	margin-inline: auto;
+}
+
+.rvs-shell .rvs-vd-locked form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--rvs-s4);
+	width: 100%;
+	margin: 0;
+}
+
+.rvs-shell .rvs-vd-locked p:last-child {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 10px;
+}
+
+.rvs-shell .rvs-vd-locked label {
+	display: flex;
+	flex: 1 1 220px;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	color: var(--rvs-text);
+	font-size: 13px;
+}
+
+.rvs-shell .rvs-vd-locked input[type="password"] {
+	width: 100%;
+	min-height: 48px;
+	margin: 0;
+	padding: 0 12px;
+	border: 1px solid var(--rvs-line);
+	border-radius: var(--rvs-r);
+	background: var(--rvs-raised);
+	box-shadow: none;
+	color: var(--rvs-text);
+	font-size: 16px;
+}
+
+.rvs-shell .rvs-vd-locked input[type="submit"] {
+	min-height: 48px;
+	margin: 0;
+	padding: 0 24px;
+	border: 0;
+	border-radius: var(--rvs-r);
+	background: var(--rvs-accent-strong);
+	color: var(--rvs-on-accent);
+	font-size: 15px;
+	cursor: pointer;
+}
+
+.rvs-shell .rvs-vd-locked input[type="submit"]:hover {
+	background: var(--rvs-accent-deep);
+	color: var(--rvs-on-accent);
+}
+
+.rvs-shell .rvs-vd-locked .post-password-form-invalid-password p {
+	display: block;
+	color: var(--rvs-alert);
+}

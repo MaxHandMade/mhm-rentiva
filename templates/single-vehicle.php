@@ -24,8 +24,10 @@ get_header(); ?>
 					<a href="<?php echo esc_url(home_url('/')); ?>"><?php echo esc_html__('Home', 'mhm-rentiva'); ?></a>
 					<span class="separator">/</span>
 					<a href="<?php echo esc_url(\MHMRentiva\Admin\Core\ShortcodeUrlManager::get_page_url('rentiva_vehicles_list')); ?>"><?php echo esc_html__('Vehicles', 'mhm-rentiva'); ?></a>
-					<span class="separator">/</span>
-					<span class="current"><?php echo esc_html(get_the_title()); ?></span>
+					<?php if (! post_password_required()) : ?>
+						<span class="separator">/</span>
+						<span class="current"><?php echo esc_html(get_the_title()); ?></span>
+					<?php endif; ?>
 				</nav>
 
 				<div class="mhm-navigation-actions">

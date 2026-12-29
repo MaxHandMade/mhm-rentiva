@@ -807,7 +807,8 @@ final class AvailabilitySummaryTest extends WP_UnitTestCase
 			'Every vehicle called free is in the search.'
 		);
 		// What the search lists and the booking refuses, by name.
-		$this->assertEqualsCanonicalizing(array( $sample, $secret, $service, $long ), array_diff($found, $free));
+		$this->assertEqualsCanonicalizing(array( $sample, $service, $long ), array_diff($found, $free));
+		$this->assertNotContains($secret, $found, 'A vehicle with a password is in neither.');
 	}
 
 	/**

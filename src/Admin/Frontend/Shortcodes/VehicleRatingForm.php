@@ -332,7 +332,8 @@ final class VehicleRatingForm extends AbstractShortcode {
 		// straight into comment_post_ID and update_vehicle_rating_meta(), so a
 		// nonce-carrying submitter could attach a `review` comment and vehicle
 		// rating aggregates to any post on the site.
-		if (get_post_type($vid) !== 'mhmrentiva_vehicle') {
+		// And one this visitor may read: published, its password (if any) entered.
+		if (! \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::is_readable_by_visitor($vid)) {
 			wp_send_json_error(array( 'message' => __('Invalid vehicle or rating value', 'mhm-rentiva') ));
 		}
 
