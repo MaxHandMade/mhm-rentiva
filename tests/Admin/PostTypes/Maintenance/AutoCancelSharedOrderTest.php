@@ -100,8 +100,59 @@ final class AutoCancelSharedOrderTest extends WP_UnitTestCase
 			$this->assertSame('cancelled', get_post_meta($id, '_mhmrentiva_payment_status', true));
 			$this->assertNotSame('', (string) get_post_meta($id, '_mhmrentiva_auto_cancelled', true));
 			$this->assertNotSame('', (string) get_post_meta($id, '_mhmrentiva_auto_cancelled_reason', true));
+			$paid = array_filter(
+				(array) get_post_meta($id, '_mhmrentiva_booking_history', true),
+				static fn ($entry): bool => is_array($entry) && 'payment_update' === ( $entry['type'] ?? '' )
+			);
+			$this->assertSame(array( 'cancelled' ), array_values(array_column($paid, 'payment_to')), 'Each history tells what became of its payment.');
 		}
 		$this->assertSame(array( $a, $b ), $heard);
+	}
+
+	/** The second one is on the list the sweep read before it closed the order. */
+	public function test_the_booking_that_fell_with_the_order_is_no_refusal(): void
+	{
+		list($a, $b) = $this->expired_pair();
+		$errors      = array();
+		$listen      = static function ($check, $id, $key, $value) use (&$errors) {
+			if (is_string($value) && str_contains($value, 'Auto-cancel refused')) {
+				$errors[] = $value;
+			}
+
+			return $check;
+		};
+		$titles      = static function (array $data) use (&$errors): array {
+			if (str_contains($data['post_title'] . $data['post_content'], 'Auto-cancel refused')) {
+				$errors[] = $data['post_title'];
+			}
+
+			return $data;
+		};
+		add_filter('add_post_metadata', $listen, 10, 4);
+		add_filter('wp_insert_post_data', $titles);
+		AutoCancel::run();
+		remove_filter('add_post_metadata', $listen, 10);
+		remove_filter('wp_insert_post_data', $titles);
+
+		$this->assertSame(array( Status::CANCELLED, Status::CANCELLED ), array( $this->status_of($a), $this->status_of($b) ));
+		$this->assertSame(array(), $errors);
+	}
+
+	/** Money that arrived for the other one while this one was being closed is not written over. */
+	public function test_a_payment_settled_meanwhile_keeps_its_word(): void
+	{
+		list($a, $b) = $this->expired_pair();
+		$settle      = static function ($id) use ($a, $b): void {
+			if ( (int) $id === $a) {
+				update_post_meta($b, '_mhmrentiva_payment_status', 'refunded');
+			}
+		};
+		add_action('mhmrentiva_booking_auto_cancelled', $settle);
+		AutoCancel::run();
+		remove_action('mhmrentiva_booking_auto_cancelled', $settle);
+
+		$this->assertSame('refunded', get_post_meta($b, '_mhmrentiva_payment_status', true));
+		$this->assertSame('', (string) get_post_meta($b, '_mhmrentiva_auto_cancelled', true));
 	}
 
 	public function test_a_late_payment_after_that_revives_both(): void

@@ -744,6 +744,10 @@ final class AutoCancel {
 		if (PayAtPickup::is_marked($bid)) {
 			return;
 		}
+		// Selected before another booking of the same run took their order down.
+		if (Status::CANCELLED === Status::get($bid)) {
+			return;
+		}
 
 		// Payment-history scope (PaymentView): a cron run has no user, so the
 		// row reads "System".
@@ -849,8 +853,11 @@ final class AutoCancel {
 			// of a payment that ran out: they read as this one does.
 			foreach ($with_it as $other) {
 				wp_cache_delete($other, 'post_meta');
-				if (Status::CANCELLED === Status::get($other)) {
+				if (Status::CANCELLED === Status::get($other) && ! self::is_payment_settled($other)) {
+					// Its own payment history: the scope above is this booking's.
+					$beside = \MHMRentiva\Admin\Booking\Core\PaymentView::begin($other);
 					self::record_auto_cancel($other, $reason);
+					\MHMRentiva\Admin\Booking\Core\PaymentView::end($beside);
 					self::announce_cancelled($other, $reason);
 				}
 			}
@@ -882,6 +889,10 @@ final class AutoCancel {
 		}
 	}
 
+	private static function is_payment_settled( int $bid ): bool {
+		return in_array( (string) get_post_meta($bid, '_mhmrentiva_payment_status', true), self::SETTLED_PAYMENT_STATUSES, true);
+	}
+
 	/** What a booking keeps of its payment time having run out. */
 	private static function record_auto_cancel( int $bid, string $reason ): void {
 		update_post_meta($bid, '_mhmrentiva_payment_status', 'cancelled');
@@ -903,7 +914,7 @@ final class AutoCancel {
 			array_filter(
 				SharedUnpaidOrder::living_beside($order, $bid),
 				static fn (int $id): bool => ! PayAtPickup::is_marked($id)
-					&& ! in_array( (string) get_post_meta($id, '_mhmrentiva_payment_status', true), self::SETTLED_PAYMENT_STATUSES, true)
+					&& ! self::is_payment_settled($id)
 			)
 		);
 	}
@@ -1041,7 +1052,7 @@ final class AutoCancel {
 
 		return '' !== $pickup && $pickup < wp_date('Y-m-d')
 			&& metadata_exists('post', $bid, '_mhmrentiva_payment_status')
-			&& ! in_array( (string) get_post_meta($bid, '_mhmrentiva_payment_status', true), self::SETTLED_PAYMENT_STATUSES, true)
+			&& ! self::is_payment_settled($bid)
 			&& in_array( (string) get_post_meta($bid, '_mhmrentiva_status', true), self::selectable_status_values(), true)
 			&& ! in_array( (string) get_post_meta($bid, RefundStatus::META_KEY, true), self::parked_refund_statuses(), true)
 			&& ! ( 'admin_manual' === (string) get_post_meta($bid, '_mhmrentiva_created_via', true)

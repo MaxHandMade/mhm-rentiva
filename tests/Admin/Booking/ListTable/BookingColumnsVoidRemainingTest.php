@@ -98,6 +98,14 @@ final class BookingColumnsVoidRemainingTest extends WP_UnitTestCase
 		$this->assertStringContainsString('Paid', $this->full_payment_cell('pending', 'pending', '0'));
 	}
 
+	/** Staff opened it again after its payment had run out: the customer owes it. */
+	public function test_a_booking_opened_again_is_owed_again(): void
+	{
+		$cell = $this->full_payment_cell('cancelled', 'confirmed');
+		$this->assertStringContainsString('class="remaining-amount"', $cell);
+		$this->assertStringNotContainsString('Paid', $cell);
+	}
+
 	public function test_a_closed_full_payment_is_void_or_refunded(): void
 	{
 		$this->assertStringContainsString('is-void', $this->full_payment_cell('cancelled', 'cancelled'));
