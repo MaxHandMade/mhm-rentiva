@@ -9,7 +9,6 @@ if (!defined('ABSPATH')) {
 
 use MHMRentiva\Admin\Core\PostTypes\AbstractPostType;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
-use MHMRentiva\Admin\Vehicle\Taxonomies\VehicleCategory;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -21,26 +20,49 @@ final class Vehicle extends AbstractPostType {
 
 	public static function register(): void {
 		parent::register();
-		add_action( 'pre_get_posts', array( self::class, 'leave_protected_out_of_lists' ) );
+		add_filter( 'posts_where', array( self::class, 'leave_protected_out_of_lists' ), 10, 2 );
+		add_filter( 'comment_feed_where', array( self::class, 'leave_protected_out_of_comment_feed' ), 10, 2 );
 		add_filter( 'wp_sitemaps_posts_query_args', array( self::class, 'leave_protected_out_of_sitemap' ), 10, 2 );
 		add_filter( 'is_post_embeddable', array( self::class, 'do_not_embed_protected' ), 10, 2 );
 	}
 
 	/**
-	 * `pre_get_posts`: a list page of vehicles only (category archive, feed,
-	 * search within vehicles) does not name one with a password, as this plugin's
-	 * own lists do not. The vehicle's own address asks for the password.
+	 * `posts_where`: a list page (category archive, search, feed) names no vehicle
+	 * with a password, as this plugin's own lists do not. The condition is about
+	 * vehicles only, so it also holds when the address asks for several types at
+	 * once. The vehicle's own address asks for the password.
 	 *
+	 * @param mixed $where The WHERE clause.
 	 * @param mixed $query The query.
+	 * @return mixed
 	 */
-	public static function leave_protected_out_of_lists( $query ): void {
-		if ( ! $query instanceof \WP_Query || is_admin() || ! $query->is_main_query() || $query->is_singular() ) {
-			return;
+	public static function leave_protected_out_of_lists( $where, $query ) {
+		if ( ! is_string( $where ) || ! $query instanceof \WP_Query || is_admin() || ! $query->is_main_query() || $query->is_singular() ) {
+			return $where;
 		}
-		$types = array_values( array_filter( (array) $query->get( 'post_type' ) ) );
-		if ( array( self::POST_TYPE ) === $types || $query->is_tax( VehicleCategory::TAXONOMY ) ) {
-			$query->set( 'has_password', false );
-		}
+		$types = array_filter( (array) $query->get( 'post_type' ) );
+		return array() === $types || array() !== array_intersect( array( self::POST_TYPE, 'any' ), $types )
+			? $where . self::not_protected()
+			: $where;
+	}
+
+	/**
+	 * `comment_feed_where`: the site's comment feed titles each entry with its
+	 * post. A single post's feed does not join the posts table.
+	 *
+	 * @param mixed $where The WHERE clause.
+	 * @param mixed $query The query.
+	 * @return mixed
+	 */
+	public static function leave_protected_out_of_comment_feed( $where, $query ) {
+		return is_string( $where ) && $query instanceof \WP_Query && ! $query->is_singular()
+			? $where . self::not_protected()
+			: $where;
+	}
+
+	private static function not_protected(): string {
+		global $wpdb;
+		return $wpdb->prepare( " AND NOT ( {$wpdb->posts}.post_type = %s AND {$wpdb->posts}.post_password <> '' )", self::POST_TYPE );
 	}
 
 	/**

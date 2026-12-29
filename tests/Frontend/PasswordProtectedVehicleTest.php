@@ -416,16 +416,79 @@ final class PasswordProtectedVehicleTest extends WP_UnitTestCase
 		$sent($this->locked, 200);
 	}
 
-	public function test_the_booking_page_naming_it_is_sent_uncached(): void
+	/** What an opened vehicle shows can appear on any page: booking form, search, question box. */
+	public function test_every_page_is_sent_uncached_to_a_visitor_who_entered_a_password(): void
 	{
 		VehicleDetails::register();
 		$this->go_to(home_url('/'));
-
-		set_query_var('mhmrentiva_vehicle_id', (string) $this->open);
 		$this->assertArrayNotHasKey('Cache-Control', apply_filters('wp_headers', array()));
 
-		set_query_var('mhmrentiva_vehicle_id', (string) $this->locked);
+		$this->enter_password('vitrin');
 		$this->assertStringContainsString('no-store', apply_filters('wp_headers', array())['Cache-Control'] ?? '');
+	}
+
+	/** `_envelope` moves the answer's headers into its body; WordPress still sends its own. */
+	public function test_an_enveloped_answer_is_sent_uncached_too(): void
+	{
+		$request = new \WP_REST_Request('GET', '/mhm-rentiva/v1/vehicles/' . $this->open . '/blocked-dates');
+		$request->set_param('id', $this->open);
+		BlockedDates::get_blocked_dates($request);
+		$this->assertFalse(apply_filters('rest_send_nocache_headers', false));
+
+		$request->set_param('id', $this->locked);
+		BlockedDates::get_blocked_dates($request);
+		$this->assertTrue(apply_filters('rest_send_nocache_headers', false));
+	}
+
+	/**
+	 * @return array<string, array{string}>
+	 */
+	public static function mixed_lists(): array
+	{
+		return array(
+			'two types'      => array( '/?post_type[]=mhmrentiva_vehicle&post_type[]=post' ),
+			'two types feed' => array( '/?feed=rss2&post_type[]=mhmrentiva_vehicle&post_type[]=post' ),
+			'any type'       => array( '/?post_type=any' ),
+			'site search'    => array( '/?s=vitrinlik' ),
+		);
+	}
+
+	/**
+	 * @dataProvider mixed_lists
+	 */
+	public function test_a_list_of_several_types_leaves_only_the_vehicle_out(string $address): void
+	{
+		foreach (array( $this->locked, $this->open ) as $vehicle) {
+			wp_update_post(array( 'ID' => $vehicle, 'post_content' => 'vitrinlik' ));
+		}
+		$post = (int) self::factory()->post->create(array( 'post_title' => 'Protected post', 'post_content' => 'vitrinlik', 'post_password' => 'baska' ));
+		// WordPress's own search hides every protected post from a visitor, none from a signed-in one.
+		wp_set_current_user( (int) self::factory()->user->create(array( 'role' => 'subscriber' )));
+
+		$this->go_to(home_url($address));
+
+		$ids = wp_list_pluck($GLOBALS['wp_query']->posts, 'ID');
+		$this->assertContains($this->open, $ids);
+		$this->assertContains($post, $ids, 'Another type is WordPress\'s own business.');
+		$this->assertNotContains($this->locked, $ids);
+	}
+
+	public function test_the_site_comment_feed_leaves_it_out(): void
+	{
+		$comments = array();
+		foreach (array( $this->locked, $this->open ) as $vehicle) {
+			$comments[$vehicle] = (int) self::factory()->comment->create(array( 'comment_post_ID' => $vehicle, 'comment_approved' => '1' ));
+		}
+
+		foreach (array( '/?feed=comments-rss2', '/?feed=comments-rss2&post_type[]=mhmrentiva_vehicle&post_type[]=post' ) as $address) {
+			$this->go_to(home_url($address));
+			$ids = array_map('intval', wp_list_pluck($GLOBALS['wp_query']->comments, 'comment_ID'));
+			$this->assertContains($comments[$this->open], $ids, $address);
+			$this->assertNotContains($comments[$this->locked], $ids, $address);
+		}
+
+		$this->go_to(home_url('/?feed=rss2&withcomments=1&post_type=mhmrentiva_vehicle&p=' . $this->open));
+		$this->assertCount(1, $GLOBALS['wp_query']->comments, 'A single vehicle\'s feed still works.');
 	}
 
 	/** No list shows it, so its page offers neither the favorites nor the comparison. */

@@ -51,9 +51,10 @@ final class VehicleDetails extends AbstractShortcode {
 	}
 
 	/**
-	 * `wp_headers`: /vehicle-details/{slug}/ of a vehicle with a password, and a
-	 * booking page whose address names one, are sent uncached, as WordPress sends a
-	 * post with one. The page itself has none, so core cannot tell.
+	 * `wp_headers`: /vehicle-details/{slug}/ of a vehicle with a password is sent
+	 * uncached, as WordPress sends a post with one. The page itself has none, so
+	 * core cannot tell. Nor is any page kept that a visitor who has entered a
+	 * password reads: what it opened can show on every one of them.
 	 *
 	 * @param mixed $headers The response headers.
 	 * @return mixed
@@ -62,14 +63,10 @@ final class VehicleDetails extends AbstractShortcode {
 		if ( ! is_array( $headers ) ) {
 			return $headers;
 		}
-		$named   = get_query_var( 'mhmrentiva_vehicle_id', '' );
-		$vehicle = '' !== (string) get_query_var( 'mhmrentiva_vehicle_slug', '' )
-			? self::get_routed_vehicle_id()
-			: ( is_scalar( $named ) ? absint( $named ) : 0 );
-		if ( $vehicle < 1 || '' === (string) get_post_field( 'post_password', $vehicle, 'raw' ) ) {
-			return $headers;
-		}
-		return array_merge( $headers, wp_get_nocache_headers() );
+		$vehicle = '' !== (string) get_query_var( 'mhmrentiva_vehicle_slug', '' ) ? self::get_routed_vehicle_id() : 0;
+		$private = ( defined( 'COOKIEHASH' ) && isset( $_COOKIE[ 'wp-postpass_' . COOKIEHASH ] ) )
+			|| ( $vehicle > 0 && '' !== (string) get_post_field( 'post_password', $vehicle, 'raw' ) );
+		return $private ? array_merge( $headers, wp_get_nocache_headers() ) : $headers;
 	}
 
 	/**

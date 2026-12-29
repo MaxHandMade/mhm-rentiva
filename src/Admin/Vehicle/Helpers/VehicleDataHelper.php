@@ -232,12 +232,14 @@ class VehicleDataHelper {
 	/**
 	 * A REST answer about a vehicle not everyone may read is this visitor's: no
 	 * cache on the way may keep it. A refusal says the same for a vehicle with a
-	 * password, an unpublished one and one that does not exist.
+	 * password, an unpublished one and one that does not exist. `_envelope` moves
+	 * the answer's own headers into its body, so WordPress is told to send its own.
 	 */
 	public static function for_this_visitor(\WP_REST_Response $answer, int $vehicle_id): \WP_REST_Response
 	{
 		if (! self::is_publicly_readable($vehicle_id)) {
 			$answer->header('Cache-Control', 'no-cache, must-revalidate, max-age=0, no-store, private');
+			add_filter('rest_send_nocache_headers', '__return_true');
 		}
 
 		return $answer;
