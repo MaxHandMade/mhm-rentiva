@@ -187,6 +187,10 @@ trait PickupCheckouts
 	/**
 	 * POST /wc/store/v1/checkout, or /checkout/{id} for an order that exists.
 	 *
+	 * A test that pays this way runs in its own process: the route defines
+	 * WOOCOMMERCE_CHECKOUT for good, and a REST server left by an earlier test
+	 * has lost WooCommerce's payment handler (the order would stay pending).
+	 *
 	 * @param string|null $method Null sends no method at all.
 	 */
 	protected function store_api(?string $method, ?\WC_Order $order = null): \WP_REST_Response
@@ -205,15 +209,9 @@ trait PickupCheckouts
 		// WooCommerce tells a Store API request by its address.
 		$address                = $_SERVER['REQUEST_URI'] ?? null;
 		$_SERVER['REQUEST_URI'] = '/' . rest_get_url_prefix() . $request->get_route();
-		// A server of its own, as every request has: one left by an earlier test
-		// lists that test's payment methods, and WooCommerce's payment handler,
-		// hooked while that server started, went with that test's hooks.
-		$server                    = $GLOBALS['wp_rest_server'] ?? null;
-		$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		try {
 			return rest_get_server()->dispatch($request);
 		} finally {
-			$GLOBALS['wp_rest_server'] = $server; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 			if (null === $address) {
 				unset($_SERVER['REQUEST_URI']);
 			} else {

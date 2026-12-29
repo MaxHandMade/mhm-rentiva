@@ -115,7 +115,11 @@ final class TransferModeTest extends WP_UnitTestCase
 		$this->assertStringNotContainsStringIgnoringCase('rental', $notices[0]);
 	}
 
-	/** @dataProvider routes */
+	/**
+	 * @dataProvider routes
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	public function test_both_switches_send_a_rental_and_a_transfer_as_one_order(string $route): void
 	{
 		$this->turn_on();
@@ -260,24 +264,34 @@ final class TransferModeTest extends WP_UnitTestCase
 		}
 	}
 
-	/** @dataProvider routes */
-	public function test_a_shop_that_renamed_the_method_keeps_its_name_on_the_order(string $route): void
+	/** @return array<string, array{0: string, 1: string, 2: string}> */
+	public static function names_on_the_order(): array
 	{
-		$this->transfers_on();
-		add_filter('woocommerce_gateway_title', static fn ($title, $id) => self::OURS === $id ? 'Cash to the driver' : $title, 10, 2);
-		$this->choose($this->transfer_data($this->site_vehicle));
-
-		$this->assertSame('Cash to the driver', $this->send($route, self::OURS)->get_payment_method_title());
+		return array(
+			'the shop\'s name, classic'   => array( 'classic', 'Cash to the driver', 'Cash to the driver' ),
+			'the shop\'s name, store api' => array( 'store api', 'Cash to the driver', 'Cash to the driver' ),
+			// One of our own names is no choice of the shop: the order's lines decide.
+			'our name, classic'           => array( 'classic', 'Pay at pickup', 'Pay in the vehicle' ),
+			'our name, store api'         => array( 'store api', 'Pay at pickup', 'Pay in the vehicle' ),
+		);
 	}
 
-	/** One of our own names is no choice of the shop: the order's lines decide. */
-	public function test_our_own_name_follows_the_lines_of_the_order(): void
+	/**
+	 * The name is given to the order itself: WooCommerce 11.1 does not ask
+	 * woocommerce_gateway_title on the Store API route.
+	 *
+	 * @dataProvider names_on_the_order
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_a_name_the_shop_gave_the_method_stays_on_the_order(string $route, string $given, string $kept): void
 	{
-		$this->turn_on();
 		$this->transfers_on();
-		add_filter('woocommerce_gateway_title', static fn ($title, $id) => self::OURS === $id ? 'Pay at pickup' : $title, 10, 2);
+		$name = static fn (\WC_Order $order) => $order->set_payment_method_title($given);
+		add_action('woocommerce_checkout_create_order', $name);
+		add_action('woocommerce_store_api_checkout_update_order_from_request', $name, 1);
 		$this->choose($this->transfer_data($this->site_vehicle));
 
-		$this->assertSame('Pay in the vehicle', $this->send('store api', self::OURS)->get_payment_method_title());
+		$this->assertSame($kept, $this->send($route, self::OURS)->get_payment_method_title());
 	}
 }
