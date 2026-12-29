@@ -6,6 +6,7 @@ namespace MHMRentiva\Tests\Admin\Payment\Pickup;
 
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Helpers\CancellationHandler;
+use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Payment\Core\PaymentDeadline;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
@@ -148,26 +149,32 @@ final class TransferRequestTest extends WP_UnitTestCase
 
 	// ----------------------------------------------- the flight is late
 
+	/** In a transaction, as the code that moves the booking calls it. */
+	private function reschedule(int $id): bool
+	{
+		return Locker::withBookingLock($id, static fn (): bool => RequestExpiry::reschedule($id));
+	}
+
 	public function test_a_late_flight_leaves_the_time_to_answer_it(): void
 	{
 		list( $id ) = $this->transfer_request();
 		$sent       = $this->deadline($id) - (int) $this->meta($id, PaymentDeadline::WINDOW_META) * MINUTE_IN_SECONDS;
 		$planned    = time() + 3 * HOUR_IN_SECONDS;
 		$this->starts_at($id, $planned);
-		$this->assertTrue(RequestExpiry::reschedule($id));
+		$this->assertTrue($this->reschedule($id));
 		$this->assertEqualsWithDelta($planned, $this->deadline($id), 60.0, 'Cut at the pickup.');
 
 		$this->starts_at($id, $planned + 5 * HOUR_IN_SECONDS);
-		$this->assertTrue(RequestExpiry::reschedule($id));
+		$this->assertTrue($this->reschedule($id));
 		$this->assertEqualsWithDelta($planned + 5 * HOUR_IN_SECONDS, $this->deadline($id), 120.0);
 
 		// Far away: the site's own time to answer, from the moment it came in.
 		$this->starts_at($id, $planned + 5 * DAY_IN_SECONDS);
-		$this->assertTrue(RequestExpiry::reschedule($id));
+		$this->assertTrue($this->reschedule($id));
 		$this->assertEqualsWithDelta($sent + RequestExpiry::hours() * HOUR_IN_SECONDS, $this->deadline($id), 180.0);
 
 		$this->starts_at($id, $planned);
-		$this->assertTrue(RequestExpiry::reschedule($id));
+		$this->assertTrue($this->reschedule($id));
 		$this->assertEqualsWithDelta($planned, $this->deadline($id), 180.0, 'The delay was taken back.');
 	}
 
@@ -179,13 +186,13 @@ final class TransferRequestTest extends WP_UnitTestCase
 
 		$this->pickup_settings[ PayAtPickup::HOURS_OPTION_KEY ] = 1;
 		$this->assertSame(1, RequestExpiry::hours(), 'Fixture.');
-		$this->assertTrue(RequestExpiry::reschedule($id));
+		$this->assertTrue($this->reschedule($id));
 		$this->assertSame($promised, $this->deadline($id));
 
 		// The pickup still ends it.
 		$start = time() + 3 * HOUR_IN_SECONDS;
 		$this->starts_at($id, $start);
-		$this->assertTrue(RequestExpiry::reschedule($id));
+		$this->assertTrue($this->reschedule($id));
 		$this->assertEqualsWithDelta($start, $this->deadline($id), 60.0);
 	}
 
@@ -196,10 +203,10 @@ final class TransferRequestTest extends WP_UnitTestCase
 		$this->let_lapse($lapsed);
 		$until = $this->meta($lapsed, '_mhmrentiva_payment_deadline');
 
-		foreach (array( $approved, $lapsed, $this->hand_made(), $this->transfer($this->rental_data($this->pickup_vehicle('Clio')))[0], 0 ) as $id) {
-			$had = $id > 0 ? $this->meta($id, '_mhmrentiva_payment_deadline') : '';
-			$this->assertTrue(RequestExpiry::reschedule($id), 'Nothing to move is no failure: ' . $id);
-			$this->assertSame($had, $id > 0 ? $this->meta($id, '_mhmrentiva_payment_deadline') : '', (string) $id);
+		foreach (array( $approved, $lapsed, $this->hand_made(), $this->transfer($this->rental_data($this->pickup_vehicle('Clio')))[0] ) as $id) {
+			$had = $this->meta($id, '_mhmrentiva_payment_deadline');
+			$this->assertFalse($this->reschedule($id), (string) $id);
+			$this->assertSame($had, $this->meta($id, '_mhmrentiva_payment_deadline'), (string) $id);
 		}
 		$this->assertSame($until, $this->meta($lapsed, '_mhmrentiva_payment_deadline'));
 	}
@@ -211,10 +218,15 @@ final class TransferRequestTest extends WP_UnitTestCase
 		$this->starts_at($id, time() + 2 * HOUR_IN_SECONDS);
 		$refuse = static fn ($check, $object_id, $key) => '_mhmrentiva_payment_deadline' === $key ? false : $check;
 		add_filter('update_post_metadata', $refuse, 10, 3);
-		$stored = RequestExpiry::reschedule($id);
-		remove_filter('update_post_metadata', $refuse, 10);
+		try {
+			$this->reschedule($id);
+			$this->fail('The caller has to know.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('mhmrentiva_booking_write_failed', $e->getMessage());
+		} finally {
+			remove_filter('update_post_metadata', $refuse, 10);
+		}
 
-		$this->assertFalse($stored);
 		$this->assertSame($until, $this->meta($id, '_mhmrentiva_payment_deadline'));
 	}
 

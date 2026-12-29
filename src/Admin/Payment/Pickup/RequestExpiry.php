@@ -103,56 +103,22 @@ final class RequestExpiry {
 	}
 
 	/**
-	 * The start of a waiting request was moved, a delayed flight for one: work
-	 * its deadline out again from the moment it came in, so that it neither ends
-	 * at the old start nor outlasts the new one. A request whose time is over
-	 * stays so: its vehicle may be somebody else's by now.
+	 * The start of a waiting request is being moved, a delayed flight for one:
+	 * work its deadline out again from the moment it came in, so that it neither
+	 * ends at the old start nor outlasts the new one. Inside the caller's
+	 * transaction, after the new start was written: the two hold together or not
+	 * at all. A request whose time is over stays so: its vehicle may be somebody
+	 * else's by now.
 	 *
-	 * @return bool False when the deadline should have moved and did not: the
-	 *              request would still end at its old start. True when there was
-	 *              nothing to move as well.
+	 * @return bool Whether there was a deadline to move.
+	 * @throws \RuntimeException When it could not be read or stored.
 	 */
 	public static function reschedule(int $booking_id): bool
 	{
 		if (! PayAtPickup::is_marked($booking_id)) {
-			return true;
-		}
-
-		try {
-			if (Locker::isTransactionOpen()) {
-				throw new \RuntimeException('Another transaction is open.');
-			}
-			BookingMutex::run(
-				$booking_id,
-				static function () use ($booking_id): void {
-					if (null === Locker::withBookingLock($booking_id, static fn(): bool => self::reschedule_locked($booking_id))) {
-						throw new \RuntimeException('The booking could not be locked.');
-					}
-				},
-				BookingMutex::waitSeconds($booking_id)
-			);
-
-			return true;
-		} catch (\RuntimeException $e) {
-			AdvancedLogger::error_linked(
-				'The start of a request was moved, but the time to answer it could not be worked out again.',
-				$booking_id,
-				array( 'error' => $e->getMessage() ),
-				AdvancedLogger::CATEGORY_SYSTEM
-			);
-
 			return false;
-		} finally {
-			wp_cache_delete($booking_id, 'post_meta');
 		}
-	}
 
-	/**
-	 * @return bool Whether there was a deadline to move.
-	 * @throws \RuntimeException When it could not be read or stored.
-	 */
-	private static function reschedule_locked(int $booking_id): bool
-	{
 		$stored = BookingMetaReader::one($booking_id, '_mhmrentiva_payment_deadline', true);
 		$window = (int) BookingMetaReader::one($booking_id, PaymentDeadline::WINDOW_META, true);
 		$until  = '' === $stored ? false : strtotime($stored . ' UTC');

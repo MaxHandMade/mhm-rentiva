@@ -797,8 +797,8 @@ final class SettingsSanitizer {
 	 *
 	 * The four stand together. A save that does not send the type changes none of
 	 * them, and one that sends the type keeps whichever of the others it leaves
-	 * out. The earlier type is written on the way in only, from what is stored:
-	 * vendor vehicles go on with it, and leaving the mode finds it again. Running
+	 * out. On the way in the earlier type is the one that was stored, and it stays
+	 * for as long as the mode does: vendor vehicles go on with it. Running
 	 * twice over its own answer changes nothing (WordPress does that on the first
 	 * save of an option).
 	 *
