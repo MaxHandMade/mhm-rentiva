@@ -395,14 +395,14 @@ final class OnePageCheckoutTest extends WP_UnitTestCase
 	public function test_the_summary_adds_up_to_the_line_and_names_what_is_due(): void
 	{
 		$fragments = $this->fragments();
-		$this->assertStringContainsString(wp_strip_all_tags(wc_price(300)), wp_strip_all_tags($fragments['.rvs-op-summary']));
-		$this->assertStringContainsString(wp_strip_all_tags(wc_price(60)), wp_strip_all_tags($fragments['.rvs-op-due']));
-		$this->assertStringContainsString(wp_strip_all_tags(wc_price(240)), wp_strip_all_tags($fragments['.rvs-op-note']));
+		$this->assertStringContainsString(self::plain(wc_price(300)), self::plain($fragments['.rvs-op-summary']));
+		$this->assertStringContainsString(self::plain(wc_price(60)), self::plain($fragments['.rvs-op-due']));
+		$this->assertStringContainsString(self::plain(wc_price(240)), self::plain($fragments['.rvs-op-note']));
 		$this->assertStringContainsString('data-plain="1"', $fragments['.rvs-op-tablemark']);
 
 		// A price moved since: the card keeps the line's own total.
 		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '150');
-		$this->assertStringContainsString(wp_strip_all_tags(wc_price(300)), wp_strip_all_tags($this->fragments()['.rvs-op-summary']));
+		$this->assertStringContainsString(self::plain(wc_price(300)), self::plain($this->fragments()['.rvs-op-summary']));
 	}
 
 	public function test_a_fee_brings_the_order_table_back(): void
@@ -416,7 +416,7 @@ final class OnePageCheckoutTest extends WP_UnitTestCase
 		remove_action('woocommerce_cart_calculate_fees', $fee);
 
 		$this->assertStringContainsString('data-plain="0"', $fragments['.rvs-op-tablemark']);
-		$this->assertStringContainsString(wp_strip_all_tags(wc_price(67)), wp_strip_all_tags($fragments['.rvs-op-due']));
+		$this->assertStringContainsString(self::plain(wc_price(67)), self::plain($fragments['.rvs-op-due']));
 	}
 
 	public function test_a_retried_order_shows_the_rental_without_fields(): void
@@ -619,5 +619,11 @@ final class OnePageCheckoutTest extends WP_UnitTestCase
 	private function data(): array
 	{
 		return $this->line()['mhmrentiva_booking_data'];
+	}
+
+	/** What a reader sees: the dollar sign is &#036; or &#36; depending on the WordPress version. */
+	private static function plain(string $html): string
+	{
+		return html_entity_decode(wp_strip_all_tags($html), ENT_QUOTES, 'UTF-8');
 	}
 }
