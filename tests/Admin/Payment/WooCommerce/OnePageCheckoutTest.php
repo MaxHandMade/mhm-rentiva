@@ -443,6 +443,13 @@ final class OnePageCheckoutTest extends WP_UnitTestCase
 		$order->delete(true);
 	}
 
+	/**
+	 * Its own process: WooCommerce keeps the answer to "is this the checkout page"
+	 * for the whole request (CartCheckoutUtils), and other tests ask it too.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
 	public function test_the_page_loads_its_parts_and_only_there(): void
 	{
 		$page = (int) self::factory()->post->create(array( 'post_type' => 'page', 'post_content' => '[woocommerce_checkout]' ));

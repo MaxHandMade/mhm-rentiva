@@ -977,6 +977,13 @@ class PrefixRenamer {
 				0 => array( 'mhm_rentiva_booking_report_', 'mhm_rentiva_customer_report_', 'mhm_rentiva_dashboard_recent_bookings_v4', 'mhm_rentiva_dashboard_stats', 'mhm_rentiva_revenue_report_', 'mhm_rentiva_vehicle_report_', 'mhm_rentiva_vlist_', 'mhm_revenue_report_' ),
 			),
 		),
+		'tests/Admin/Settings/OnePageBookingSettingTest.php' => array(
+			'why'     => 'a site from before 6.0.0 must not be taken for a new one: the test empties and plants its options and its vehicle under the old names, next to today\'s',
+			'regions' => array(
+				0 => array( 'mhm_rentiva_db_version', 'mhm_rentiva_plugin_version', 'mhm_rentiva_settings', 'mhmrentiva_db_version', 'mhmrentiva_plugin_version', 'mhmrentiva_settings' ),
+				1 => array( 'mhm_rentiva_plugin_version', 'mhm_rentiva_settings', 'mhmrentiva_booking', 'mhmrentiva_vehicle' ),
+			),
+		),
 		'tests/Admin/Vehicle/GalleryMetaChokeTest.php' => array(
 			'why'     => 'plants a gallery under the pre-6.0.0 meta key to prove the front-end reader still filters sites that have not run the migration',
 			'regions' => array(
