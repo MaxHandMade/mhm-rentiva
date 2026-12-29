@@ -230,6 +230,20 @@ class VehicleDataHelper {
 	}
 
 	/**
+	 * A REST answer about a vehicle not everyone may read is this visitor's: no
+	 * cache on the way may keep it. A refusal says the same for a vehicle with a
+	 * password, an unpublished one and one that does not exist.
+	 */
+	public static function for_this_visitor(\WP_REST_Response $answer, int $vehicle_id): \WP_REST_Response
+	{
+		if (! self::is_publicly_readable($vehicle_id)) {
+			$answer->header('Cache-Control', 'no-cache, must-revalidate, max-age=0, no-store, private');
+		}
+
+		return $answer;
+	}
+
+	/**
 	 * The vehicles with a password, for a read that cannot carry `has_password`
 	 * (WP_Comment_Query, a booking's vehicle meta).
 	 *

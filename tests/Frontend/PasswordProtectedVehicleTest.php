@@ -9,7 +9,9 @@ use MHMRentiva\Admin\Frontend\Account\AccountRenderer;
 use MHMRentiva\Admin\Frontend\Shortcodes\Core\AbstractShortcode;
 use MHMRentiva\Admin\Frontend\Shortcodes\VehicleDetails;
 use MHMRentiva\Admin\Core\ShortcodeUrlManager;
+use MHMRentiva\Admin\REST\Availability;
 use MHMRentiva\Admin\REST\BlockedDates;
+use MHMRentiva\Admin\Vehicle\Taxonomies\VehicleCategory;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use MHMRentiva\Tests\Support\VehiclePassword;
@@ -276,6 +278,22 @@ final class PasswordProtectedVehicleTest extends WP_UnitTestCase
 		$this->assertSame(2, $count->invoke(null, array()), 'The total promises only what the list shows.');
 	}
 
+	public function test_its_reviews_use_up_no_row_of_the_list(): void
+	{
+		foreach (array( $this->open => '2026-01-01 10:00:00', $this->locked => '2026-02-01 10:00:00' ) as $vehicle => $date) {
+			$booking = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish', 'post_date' => $date ));
+			update_post_meta($booking, '_mhmrentiva_vehicle_id', $vehicle);
+			update_post_meta($booking, '_mhmrentiva_customer_review', $vehicle === $this->open ? 'Eski ama herkese' : 'Yeni ama kilitli');
+			update_post_meta($booking, '_mhmrentiva_review_approved', '1');
+			update_post_meta($booking, '_mhmrentiva_customer_rating', 5);
+		}
+
+		$html = do_shortcode('[rentiva_testimonials limit="1"]');
+
+		$this->assertStringContainsString('Eski ama herkese', $html);
+		$this->assertStringNotContainsString('Yeni ama kilitli', $html);
+	}
+
 	public function test_it_is_not_suggested_in_place_of_another_vehicle(): void
 	{
 		$third = $this->vehicle('Renault Clio', 'renault-clio', '');
@@ -343,5 +361,81 @@ final class PasswordProtectedVehicleTest extends WP_UnitTestCase
 
 		$request->set_param('id', $this->open);
 		$this->assertArrayNotHasKey('Cache-Control', BlockedDates::get_blocked_dates($request)->get_headers());
+	}
+
+	public function test_wordpress_own_lists_leave_it_out(): void
+	{
+		$term = self::factory()->term->create(array( 'taxonomy' => VehicleCategory::TAXONOMY ));
+		wp_set_object_terms($this->locked, $term, VehicleCategory::TAXONOMY);
+		wp_set_object_terms($this->open, $term, VehicleCategory::TAXONOMY);
+
+		foreach (array( (string) get_term_link($term, VehicleCategory::TAXONOMY), home_url('/?feed=rss2&post_type=mhmrentiva_vehicle'), home_url('/?s=a&post_type=mhmrentiva_vehicle') ) as $address) {
+			$this->go_to($address);
+			$ids = wp_list_pluck($GLOBALS['wp_query']->posts, 'ID');
+			$this->assertContains($this->open, $ids, $address);
+			$this->assertNotContains($this->locked, $ids, $address);
+		}
+
+		$this->go_to(home_url('/?post_type=mhmrentiva_vehicle&p=' . $this->locked));
+		$this->assertSame($this->locked, get_queried_object_id(), 'Its own address stays: it asks for the password.');
+
+		$sitemap = wp_json_encode(( new \WP_Sitemaps_Posts() )->get_url_list(1, 'mhmrentiva_vehicle'));
+		$this->assertStringContainsString('fiat-egea', (string) $sitemap);
+		$this->assertStringNotContainsString('lamborghini-reventon', (string) $sitemap);
+	}
+
+	/** WordPress asks an embedded post for no password, and hands out its title and picture. */
+	public function test_it_is_not_embedded_elsewhere(): void
+	{
+		$this->assertIsArray(get_oembed_response_data($this->open, 600));
+		$this->assertFalse(get_oembed_response_data($this->locked, 600));
+
+		$this->enter_password('vitrin');
+		$this->assertFalse(get_oembed_response_data($this->locked, 600), 'The answer is kept by other sites.');
+	}
+
+	public function test_its_availability_answer_is_never_cached(): void
+	{
+		$request = new \WP_REST_Request('GET', '/mhm-rentiva/v1/availability');
+		foreach (array( 'pickup_date' => gmdate('Y-m-d', strtotime('+20 days')), 'pickup_time' => '10:00', 'dropoff_date' => gmdate('Y-m-d', strtotime('+22 days')), 'dropoff_time' => '10:00' ) as $key => $value) {
+			$request->set_param($key, $value);
+		}
+		$sent = function (int $vehicle, int $status) use ($request): void {
+			$request->set_param('vehicle_id', $vehicle);
+			foreach (array( Availability::check($request), Availability::check_with_alternatives($request) ) as $answer) {
+				$this->assertSame($status, $answer->get_status());
+				$this->assertSame($vehicle !== $this->open, str_contains((string) ( $answer->get_headers()['Cache-Control'] ?? '' ), 'no-store'));
+			}
+		};
+
+		$sent($this->open, 200);
+		// The refusal says the same of a vehicle that does not exist.
+		$sent($this->locked, 400);
+		$sent(999999, 400);
+		$this->enter_password('vitrin');
+		$sent($this->locked, 200);
+	}
+
+	public function test_the_booking_page_naming_it_is_sent_uncached(): void
+	{
+		VehicleDetails::register();
+		$this->go_to(home_url('/'));
+
+		set_query_var('mhmrentiva_vehicle_id', (string) $this->open);
+		$this->assertArrayNotHasKey('Cache-Control', apply_filters('wp_headers', array()));
+
+		set_query_var('mhmrentiva_vehicle_id', (string) $this->locked);
+		$this->assertStringContainsString('no-store', apply_filters('wp_headers', array())['Cache-Control'] ?? '');
+	}
+
+	/** No list shows it, so its page offers neither the favorites nor the comparison. */
+	public function test_its_page_offers_no_list_to_add_it_to(): void
+	{
+		$this->enter_password('vitrin');
+		$locked = $this->routed('lamborghini-reventon');
+		$open   = $this->routed('fiat-egea');
+
+		$this->assertStringContainsString('rvs-vd__actions', $open);
+		$this->assertStringNotContainsString('rvs-vd__actions', $locked);
 	}
 }

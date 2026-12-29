@@ -70,29 +70,29 @@ final class BlockedDates {
 		 * not see".
 		 */
 		if ( ! VehicleDataHelper::is_readable_by_visitor( $vehicle_id ) ) {
-			return new \WP_REST_Response(
-				array(
-					'success' => false,
-					'data'    => 'Invalid vehicle ID',
+			return VehicleDataHelper::for_this_visitor(
+				new \WP_REST_Response(
+					array(
+						'success' => false,
+						'data'    => 'Invalid vehicle ID',
+					),
+					404
 				),
-				404
+				$vehicle_id
 			);
 		}
 
-		$response = new \WP_REST_Response(
-			array(
-				'success' => true,
-				'data'    => BlockedDatesMetaBox::get_blocked_dates( $vehicle_id ),
-				'states'  => self::day_states( $vehicle_id ),
+		return VehicleDataHelper::for_this_visitor(
+			new \WP_REST_Response(
+				array(
+					'success' => true,
+					'data'    => BlockedDatesMetaBox::get_blocked_dates( $vehicle_id ),
+					'states'  => self::day_states( $vehicle_id ),
+				),
+				200
 			),
-			200
+			$vehicle_id
 		);
-		// Behind a password the answer is this visitor's: no cache on the way may keep it.
-		if ( ! VehicleDataHelper::is_publicly_readable( $vehicle_id ) ) {
-			$response->header( 'Cache-Control', 'no-cache, must-revalidate, max-age=0, no-store, private' );
-		}
-
-		return $response;
 	}
 
 	/**

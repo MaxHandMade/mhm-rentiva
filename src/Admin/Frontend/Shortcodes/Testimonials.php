@@ -496,6 +496,8 @@ final class Testimonials extends AbstractShortcode {
 		if (null !== $rating_clause) {
 			$args['meta_query'] = array_merge($args['meta_query'], $rating_clause);
 		}
+		// In the query, not after it: a hidden review must not use up one of the rows.
+		$args['meta_query'] = array_merge($args['meta_query'], self::bookings_of_protected_vehicles_left_out());
 
 		$bookings     = get_posts($args);
 		$testimonials = array();
@@ -675,14 +677,7 @@ final class Testimonials extends AbstractShortcode {
 		}
 
 		// As in both reads: reviews of a vehicle behind a password are not shown.
-		$protected = \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::password_protected_ids();
-		if (array() !== $protected) {
-			$booking_args['meta_query'][] = array(
-				'key'     => '_mhmrentiva_vehicle_id',
-				'value'   => $protected,
-				'compare' => 'NOT IN',
-			);
-		}
+		$booking_args['meta_query'] = array_merge($booking_args['meta_query'], self::bookings_of_protected_vehicles_left_out());
 
 		$booking_query = new \WP_Query($booking_args);
 		$booking_count = (int) $booking_query->found_posts;
@@ -694,7 +689,7 @@ final class Testimonials extends AbstractShortcode {
 			// the list will not show and "load more" would promise them.
 			'post_status'  => 'publish',
 			'count'        => true,
-			'post__not_in' => $protected,
+			'post__not_in' => \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::password_protected_ids(),
 		) + \MHMRentiva\Admin\Vehicle\Helpers\RatingHelper::public_review_args();
 
 		if (! empty($atts['vehicle_id'])) {
@@ -715,6 +710,25 @@ final class Testimonials extends AbstractShortcode {
 		$comment_count = (int) get_comments($comment_args);
 
 		return $booking_count + $comment_count;
+	}
+
+	/**
+	 * Meta clauses that leave out the bookings of vehicles with a password; none
+	 * when no vehicle has one.
+	 *
+	 * @return list<array{key: string, value: list<int>, compare: string}>
+	 */
+	private static function bookings_of_protected_vehicles_left_out(): array
+	{
+		$protected = \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::password_protected_ids();
+
+		return array() === $protected ? array() : array(
+			array(
+				'key'     => '_mhmrentiva_vehicle_id',
+				'value'   => $protected,
+				'compare' => 'NOT IN',
+			),
+		);
 	}
 
 	private static function get_vehicle_name(int $vehicle_id): string

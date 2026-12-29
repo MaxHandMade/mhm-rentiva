@@ -51,18 +51,21 @@ final class VehicleDetails extends AbstractShortcode {
 	}
 
 	/**
-	 * `wp_headers`: /vehicle-details/{slug}/ of a vehicle with a password is sent
-	 * uncached, as WordPress sends a post with one. The page itself has none, so
-	 * core cannot tell.
+	 * `wp_headers`: /vehicle-details/{slug}/ of a vehicle with a password, and a
+	 * booking page whose address names one, are sent uncached, as WordPress sends a
+	 * post with one. The page itself has none, so core cannot tell.
 	 *
 	 * @param mixed $headers The response headers.
 	 * @return mixed
 	 */
 	public static function uncached_with_password( $headers ) {
-		if ( ! is_array( $headers ) || '' === (string) get_query_var( 'mhmrentiva_vehicle_slug', '' ) ) {
+		if ( ! is_array( $headers ) ) {
 			return $headers;
 		}
-		$vehicle = self::get_routed_vehicle_id();
+		$named   = get_query_var( 'mhmrentiva_vehicle_id', '' );
+		$vehicle = '' !== (string) get_query_var( 'mhmrentiva_vehicle_slug', '' )
+			? self::get_routed_vehicle_id()
+			: ( is_scalar( $named ) ? absint( $named ) : 0 );
 		if ( $vehicle < 1 || '' === (string) get_post_field( 'post_password', $vehicle, 'raw' ) ) {
 			return $headers;
 		}
@@ -444,6 +447,8 @@ final class VehicleDetails extends AbstractShortcode {
 
 		$template_data = array(
 			'vehicle_id'      => $vehicle_id,
+			// Behind a password no list shows it: neither the favorites nor the comparison.
+			'is_listed'       => \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::is_publicly_readable( $vehicle_id ),
 			'atts'            => $atts,
 			'view'            => VehicleDetailsView::build( $vehicle_id, $atts, UnifiedSearch::values( false ) ),
 			// A transfer-only vehicle, and a sample for a visitor, keeps its page but gets no rental booking card.

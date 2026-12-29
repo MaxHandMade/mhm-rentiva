@@ -294,9 +294,9 @@ abstract class AbstractShortcode {
 			}
 
 			$for_everyone = \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::password_checks() === $password_before;
-			if (! $for_everyone && class_exists('WC_Cache_Helper')) {
-				// The page around it is this visitor's too (page caches read DONOTCACHEPAGE).
-				\WC_Cache_Helper::set_nocache_constants();
+			if (! $for_everyone) {
+				// The page around it is this visitor's too, for a page cache and for a proxy.
+				self::keep_page_uncached();
 			}
 
 			// Performance: Cache HTML (now stores the already-minified output)
@@ -763,6 +763,18 @@ abstract class AbstractShortcode {
 		}
 
 		return $window;
+	}
+
+	/**
+	 * Page caches read DONOTCACHEPAGE. The header reaches a proxy only while it can
+	 * still be sent: before the output starts, as in a block theme.
+	 */
+	private static function keep_page_uncached(): void
+	{
+		if (! defined('DONOTCACHEPAGE')) {
+			define('DONOTCACHEPAGE', true); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- The name page caches read.
+		}
+		nocache_headers();
 	}
 
 	/**
