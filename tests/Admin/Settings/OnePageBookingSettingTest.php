@@ -7,6 +7,8 @@ namespace MHMRentiva\Tests\Admin\Settings;
 use MHMRentiva\Admin\Payment\WooCommerce\OnePageBooking;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
+use MHMRentiva\Admin\Vehicle\PostType\Vehicle;
+use MHMRentiva\Admin\Vehicle\Taxonomies\VehicleCategory;
 use MHMRentiva\Tests\Support\ForgetsMigrationLock;
 use WP_UnitTestCase;
 
@@ -36,6 +38,9 @@ final class OnePageBookingSettingTest extends WP_UnitTestCase
 	public function tearDown(): void
 	{
 		parent::tearDown();
+		// activate() took them away; the test library does not bring them back.
+		Vehicle::register_post_type();
+		VehicleCategory::register_now();
 		self::forget_migration_lock();
 	}
 
@@ -84,6 +89,7 @@ final class OnePageBookingSettingTest extends WP_UnitTestCase
 			'settings, before 6.0'  => array( static fn() => update_option('mhm_rentiva_settings', array( 'x' => 1 )) ),
 			'version, before 6.0'   => array( static fn() => update_option('mhm_rentiva_plugin_version', '5.9.0') ),
 			'a vehicle in the trash' => array( static fn() => wp_insert_post(array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'trash', 'post_title' => 'Car' )) ),
+			'only its bookings'     => array( static fn() => wp_insert_post(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish', 'post_title' => 'Booking' )) ),
 			'a vehicle, before 6.0' => array( static fn() => wp_insert_post(array( 'post_type' => 'vehicle', 'post_status' => 'publish', 'post_title' => 'Car' )) ),
 			// prefix-rename:ignore-end
 		);

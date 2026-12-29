@@ -1505,6 +1505,12 @@ final class BookingForm extends AbstractShortcode {
 	 */
 	public static function rental_line(VerifiedRequest $req, bool $agreement_later = false): array
 	{
+		// The form asked this when it was drawn; the member may have withdrawn the consent since.
+		$refusal = self::access_refusal();
+		if ('' !== $refusal) {
+			return self::failed($refusal);
+		}
+
 		try {
 			// Input validation. Public validator: this is a nopriv handler, so
 			// the id must be one an anonymous visitor could already read.

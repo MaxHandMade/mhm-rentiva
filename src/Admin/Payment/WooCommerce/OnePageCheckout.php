@@ -347,7 +347,8 @@ final class OnePageCheckout {
 	 * The rental and what it charges now, as one short text. The page posts the
 	 * one it was last given: when that is not the line's, the customer has not
 	 * seen what the order would be placed for (an answer that was lost, another
-	 * tab). Taxes and fees are not in it: WooCommerce counts those at the order.
+	 * tab, a coupon taken off there). Taxes and fees are not in it: WooCommerce
+	 * counts those at the order.
 	 *
 	 * @param array{key: string, data: array<string, mixed>, retried: bool} $line
 	 */
@@ -362,6 +363,7 @@ final class OnePageCheckout {
 					(string) ( $line['data']['payment_type'] ?? '' ),
 					Money::toMinor( (float) ( WC()->cart->get_cart_item($line['key'])['mhmrentiva_booking_price'] ?? 0 )),
 					get_woocommerce_currency(),
+					WC()->cart->get_applied_coupons(),
 				)
 			)
 		);

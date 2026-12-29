@@ -266,6 +266,24 @@ final class OnePageCheckoutTest extends WP_UnitTestCase
 		$this->assertSame(array(), $this->order($page)->get_error_messages());
 	}
 
+	public function test_a_coupon_taken_off_in_another_tab_is_not_paid_unseen(): void
+	{
+		$coupon = new \WC_Coupon();
+		$coupon->set_code('rental10');
+		$coupon->set_discount_type('fixed_cart');
+		$coupon->set_amount('10');
+		$coupon->save();
+		$this->assertTrue(WC()->cart->apply_coupon('rental10'));
+		wc_clear_notices();
+		$shown = $this->quote();
+		$this->assertSame(array(), $this->order($this->page(), $shown)->get_error_messages());
+
+		WC()->cart->remove_coupon('rental10');
+		WC()->cart->calculate_totals();
+		$this->assertSame(array( 'mhmrentiva_one_page_change' ), $this->order($this->page(), $shown)->get_error_codes());
+		$this->assertSame(array(), $this->order($this->page())->get_error_messages());
+	}
+
 	// ---------------------------------------------------------- the agreement
 
 	public function test_no_order_without_the_agreement(): void
@@ -311,6 +329,21 @@ final class OnePageCheckoutTest extends WP_UnitTestCase
 
 		$this->assertStringContainsString('data-rvs-agreement-consent', $this->draw('woocommerce_review_order_before_submit'));
 		$this->assertSame(array( 'mhmrentiva_agreement' ), $this->order($this->page(array( 'mhmrentiva_dropoff_date' => $this->day(45), 'terms_accepted' => null )))->get_error_codes());
+	}
+
+	public function test_a_change_does_not_carry_over_the_acceptance_of_an_older_text(): void
+	{
+		$key  = (string) array_key_first(WC()->cart->get_cart());
+		$line = &WC()->cart->cart_contents[ $key ];
+		unset($line[ WooCommerceBridge::TERMS_DUE ]);
+		$line['mhmrentiva_booking_data'] += array( 'terms_accepted_at' => '2026-01-01 10:00:00', 'terms_version' => hash('sha256', 'Older'), 'terms_text' => 'Older' );
+		unset($line);
+
+		$changed = array( 'mhmrentiva_dropoff_date' => $this->day(45), 'terms_accepted' => null );
+		$this->refresh($this->page($changed + array( 'terms_version' => null )));
+
+		$this->assertArrayNotHasKey('terms_accepted_at', $this->data());
+		$this->assertSame(array( 'mhmrentiva_agreement' ), $this->order($this->page($changed))->get_error_codes());
 	}
 
 	public function test_a_line_that_ends_in_two_steps_is_still_asked_for_it(): void

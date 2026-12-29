@@ -194,6 +194,9 @@ final class OnePageEntryTest extends WP_Ajax_UnitTestCase
 		wp_set_current_user(self::factory()->user->create());
 
 		$this->assertSame('', $this->follow());
+		// Nor from a form left open while the consent was withdrawn, in one step or two.
+		$this->assertStringContainsString('consent', $this->submit(array( 'one_page' => '1' ))['data']['message']);
+		$this->assertStringContainsString('consent', $this->submit(array())['data']['message']);
 		$this->assertSame(array(), $this->lines());
 	}
 
@@ -289,6 +292,7 @@ final class OnePageEntryTest extends WP_Ajax_UnitTestCase
 	 */
 	private function submit(array $fields): array
 	{
+		set_current_screen('ajax'); // go_to() took it away.
 		$_POST = array(
 			'nonce'        => wp_create_nonce('mhmrentiva_booking_form_nonce'),
 			'vehicle_id'   => (string) $this->vehicle_id,

@@ -585,7 +585,7 @@ function mhmrentiva_network_site_ids(): array
 
 /**
  * Whether this site never had the plugin before: no version, schema or
- * settings row under its current or pre-6.0.0 name, and no vehicle.
+ * settings row under its current or pre-6.0.0 name, no vehicle and no booking.
  *
  * Read before the activation writes anything.
  */
@@ -607,7 +607,11 @@ function mhmrentiva_is_first_installation(): bool
 	// registered yet, and neither of these is at this point.
 	return array() === get_posts(
 		array(
-			'post_type'        => array_merge(array( 'mhmrentiva_vehicle' ), array_keys($map::POST_TYPES, 'mhmrentiva_vehicle', true)),
+			'post_type'        => array_merge(
+				array( 'mhmrentiva_vehicle', 'mhmrentiva_booking' ),
+				array_keys($map::POST_TYPES, 'mhmrentiva_vehicle', true),
+				array_keys($map::POST_TYPES, 'mhmrentiva_booking', true)
+			),
 			'post_status'      => array_keys(get_post_stati()),
 			'numberposts'      => 1,
 			'fields'           => 'ids',

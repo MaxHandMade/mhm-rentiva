@@ -545,10 +545,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		// An agreement accepted for this line stays accepted: its text is the site's, not the window's.
-		$accepted                    = array_intersect_key(
+		// Unless the site has another text by now.
+		$accepted = array_intersect_key(
 			$line['mhmrentiva_booking_data'],
 			array_flip(array( 'terms_accepted_at', 'terms_version', 'terms_text' ))
 		);
+		$in_force = \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::agreement_acceptance();
+		if (array() !== $in_force && $in_force['terms_version'] !== ( $accepted['terms_version'] ?? '' )) {
+			$accepted = array();
+		}
 		$booking_data                = $accepted + $booking_data;
 		$booking_data['addon_lines'] = self::price_rental_addon_lines($booking_data);
 
