@@ -51,13 +51,14 @@ final class PickupBox {
 			__('Payment Type', 'mhm-rentiva') => PaymentMethodLabel::for_booking($booking_id)['label'],
 			__('Total Amount', 'mhm-rentiva') => BookingDepositMetaBox::format_price( (float) get_post_meta($booking_id, '_mhmrentiva_total_price', true)),
 		);
-		$days  = (int) get_post_meta($booking_id, '_mhmrentiva_rental_days', true);
+		$kind  = PickupWords::of_booking($booking_id);
+		$days  = PickupWords::TRANSFER === $kind ? 0 : (int) get_post_meta($booking_id, '_mhmrentiva_rental_days', true);
 		if ($days > 0) {
 			/* translators: %d: number of rental days */
 			$facts[ __('Rental Days', 'mhm-rentiva') ] = sprintf(_n('%d day', '%d days', $days, 'mhm-rentiva'), $days);
 		}
 		if (PickupView::owes($booking_id)) {
-			$facts[ __('To collect at pickup', 'mhm-rentiva') ] = PickupView::due_text($booking_id);
+			$facts[ PickupWords::to_collect($kind) ] = PickupView::due_text($booking_id);
 		} elseif (PickupView::CLOSED !== $state) {
 			$facts[ __('Received', 'mhm-rentiva') ] = PickupView::received_text($booking_id);
 			$returned                               = PickupView::refunded_text($booking_id);
@@ -76,7 +77,7 @@ final class PickupBox {
 	private static function render_status(int $booking_id, string $state): void
 	{
 		$view  = PaymentView::status($booking_id);
-		$label = PickupView::payment_label($state);
+		$label = PickupView::payment_label($state, PickupWords::of_booking($booking_id));
 		$look  = match ($state) {
 			PickupView::WAITING, PickupView::DUE => 'pending',
 			PickupView::UNMARKED => 'failed',
@@ -95,6 +96,7 @@ final class PickupBox {
 		$text    = '';
 		$buttons = array();
 		$due     = PickupView::due_text($booking_id);
+		$kind    = PickupWords::of_booking($booking_id);
 
 		switch ($state) {
 			case PickupView::WAITING:
@@ -113,18 +115,16 @@ final class PickupBox {
 				break;
 
 			case PickupView::DUE:
-				$text = sprintf(
-					/* translators: %s: amount with currency. */
-					esc_html__('Take %s from the customer when you hand over the vehicle, then mark it here. The booking is not cancelled because it is unpaid.', 'mhm-rentiva'),
+				$text    = sprintf(
+					esc_html(PickupWords::collect($kind)),
 					'<strong>' . esc_html($due) . '</strong>'
 				);
 				$buttons = self::received($booking_id, $due);
 				break;
 
 			case PickupView::UNMARKED:
-				$text = sprintf(
-					/* translators: 1: date and time of the pickup, 2: amount with currency. */
-					esc_html__('The pickup was planned for %1$s and %2$s is not marked as received yet. If you received the money, mark it; it does not count as revenue until you do.', 'mhm-rentiva'),
+				$text    = sprintf(
+					esc_html(PickupWords::unmarked($kind)),
 					'<strong>' . esc_html(PickupView::moment( (int) BookingTimeline::planned($booking_id)['pickup'])) . '</strong>',
 					esc_html($due)
 				);

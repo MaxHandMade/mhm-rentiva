@@ -20,6 +20,7 @@ use MHMRentiva\Admin\Payment\Core\PaymentGatewayInterface;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 use MHMRentiva\Admin\Payment\Pickup\RequestCartRule;
 use MHMRentiva\Admin\Payment\Pickup\RequestCheckout;
 use MHMRentiva\Admin\Payment\Pickup\RequestExpiry;
@@ -895,7 +896,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			}
 
 			$item_data[] = array(
-				'key'   => esc_html__('Pickup Date & Time', 'mhm-rentiva'),
+				'key'   => esc_html(PickupWords::pickup_time(PickupWords::of_booking( (int) $booking_id))),
 				'value' => $pickup_display,
 			);
 
@@ -962,7 +963,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			}
 
 			$item_data[] = array(
-				'key'   => esc_html__('Pickup Date & Time', 'mhm-rentiva'),
+				'key'   => esc_html(PickupWords::pickup_time(PickupWords::of_data($booking_data))),
 				'value' => $pickup_display,
 			);
 
@@ -987,7 +988,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			$payment_type = $booking_data['payment_type'] ?? 'deposit';
 			$type_label   = $payment_type === 'deposit' ? esc_html__('Deposit Payment', 'mhm-rentiva') : esc_html__('Full Payment', 'mhm-rentiva');
 			if (PayAtPickup::is_request_line($cart_item)) {
-				$type_label = esc_html__('Pay at pickup', 'mhm-rentiva');
+				$type_label = esc_html(PickupWords::method(PickupWords::of_data($booking_data)));
 			}
 
 			$item_data[] = array(
@@ -1139,7 +1140,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	private static function request_lines_have_no_deposit($cart): void
 	{
-		if (! $cart instanceof \WC_Cart || ! PayAtPickup::active() || self::is_order_pay_request()) {
+		if (! $cart instanceof \WC_Cart || ! PayAtPickup::any_active() || self::is_order_pay_request()) {
 			return;
 		}
 
@@ -1743,7 +1744,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			}
 			// The booking's own terms first: the vehicle's may have changed since
 			// it was made. Only a line without such a booking asks today's rule.
-			if (self::line_booking_takes_deposit($cart_item, $booking_data) ?? \MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed($vehicle_id, $start_ts)) {
+			if (self::line_booking_takes_deposit($cart_item, $booking_data) ?? \MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed($vehicle_id, $start_ts, null, self::is_transfer_booking($booking_data))) {
 				continue;
 			}
 
@@ -2192,7 +2193,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				$dropoff = self::format_booking_date( (string) ( $booking_data['dropoff_date'] ?? '' )) . ' ' . ( $booking_data['dropoff_time'] ?? '' );
 
 				// The cart's labels, so one row keeps one name from cart to order.
-				$item->add_meta_data(__('Pickup Date & Time', 'mhm-rentiva'), trim($pickup));
+				$item->add_meta_data(PickupWords::pickup_time(PickupWords::of_data($booking_data)), trim($pickup));
 				// A transfer has no return: its drop-off is the estimated arrival.
 				if (! self::is_transfer_booking($booking_data)) {
 					$item->add_meta_data(__('Return Date & Time', 'mhm-rentiva'), trim($dropoff));
@@ -2205,7 +2206,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				? __('Deposit Payment', 'mhm-rentiva')
 				: __('Full Payment', 'mhm-rentiva');
 			if (PayAtPickup::is_request_line($values)) {
-				$payment_type_label = __('Pay at pickup', 'mhm-rentiva');
+				$payment_type_label = PickupWords::method(PickupWords::of_data($booking_data));
 			}
 			$item->add_meta_data(__('Payment Type', 'mhm-rentiva'), $payment_type_label);
 
@@ -2271,11 +2272,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// Money may have moved: the lines are booked and linked as always,
 			// and the business reads what does not fit.
 			AdvancedLogger::error_linked(
-				sprintf(
-					/* translators: %d: the WooCommerce order id. */
-					__('Order #%d does not fit its payment method: a rental request and a paid booking are mixed up. Please check the order and its bookings.', 'mhm-rentiva'),
-					(int) $order_id
-				),
+				PickupWords::mixed_up(PickupWords::of_order($order), (int) $order_id),
 				0,
 				array( 'order_id' => (int) $order_id ),
 				AdvancedLogger::CATEGORY_PAYMENT
@@ -4721,7 +4718,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$is_deposit    = 'deposit' === $booking_data['payment_type'];
 		$own_answer    = $is_deposit && $replaces > 0 ? self::booking_takes_deposit($replaces) : null;
 		$carries_terms = true === $own_answer;
-		$may_deposit   = ! $is_deposit || \MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed( (int) $booking_data['vehicle_id'], $start_ts);
+		$may_deposit   = ! $is_deposit || \MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed( (int) $booking_data['vehicle_id'], $start_ts, null, self::is_transfer_booking($booking_data));
 		if ($halt && ! ( $own_answer ?? $may_deposit )) {
 			self::refresh_order_review();
 			self::halt_checkout(self::deposit_repriced_notice(), $order_id);
@@ -4977,7 +4974,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				if ('' !== $unpaid && $carries_terms) {
 					\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::carry_over($replaces, $booking_id);
 				} elseif (! $is_request) {
-					\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::apply($booking_id, (int) $booking_data['vehicle_id']);
+					\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::apply($booking_id, (int) $booking_data['vehicle_id'], self::is_transfer_booking($booking_data));
 				}
 
 				// Add booking history note
@@ -6796,7 +6793,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * Asked only before payment (add to cart, cart check, classic checkout,
 	 * Store API cart errors) -- never on the paid path, which must not refuse
 	 * (create_booking_from_data() notes a changed rule instead). A transfer is
-	 * exempt: it is priced by route and hour, not by day. Dates that do not
+	 * exempt (it is priced by route and hour, not by day) but for its pickup
+	 * time, when it is sent as a request. Dates that do not
 	 * parse are left to each caller's own date check.
 	 *
 	 * @param array<string, mixed> $booking_data Pending booking data.
@@ -6827,7 +6825,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	private static function rental_rule_check(array $booking_data): ?array
 	{
 		if (self::is_transfer_booking($booking_data)) {
-			return null;
+			return self::transfer_request_check($booking_data);
 		}
 
 		$span = self::rental_span($booking_data);
@@ -6869,6 +6867,30 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		return array(
 			'message'    => $result->get_error_message(),
+			'unreadable' => false,
+		);
+	}
+
+	/**
+	 * A transfer sent as a request: its pickup must still be ahead. Payment kept
+	 * a transfer from waiting in the cart for long; a request has none.
+	 *
+	 * @param array<string, mixed> $booking_data Pending booking data.
+	 * @return array{message: string, unreadable: bool}|null
+	 */
+	private static function transfer_request_check(array $booking_data): ?array
+	{
+		$start = self::parse_datetime_to_timestamp( (string) ( $booking_data['pickup_date'] ?? '' ), (string) ( $booking_data['pickup_time'] ?? '' ));
+		if (! $start || $start > time() || ! PayAtPickup::is_request($booking_data)) {
+			return null;
+		}
+		$booking_id = self::own_booking_of_cart_line($booking_data);
+		if ($booking_id > 0 && ! self::booking_lost_its_dates($booking_id)) {
+			return null;
+		}
+
+		return array(
+			'message'    => __('The pickup time of this transfer has passed. Please search again for a later time.', 'mhm-rentiva'),
 			'unreadable' => false,
 		);
 	}

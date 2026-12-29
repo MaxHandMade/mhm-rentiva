@@ -6,6 +6,7 @@ namespace MHMRentiva\Admin\Payment\WooCommerce;
 use MHMRentiva\Admin\Core\CurrencyHelper;
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 use MHMRentiva\Admin\Payment\Pickup\RequestPages;
 
 if (! defined('ABSPATH')) {
@@ -103,7 +104,7 @@ final class RentalMoneyLabels {
 	public static function open_cart_window(): void
 	{
 		if (array() !== RequestPages::cart_rentals()) {
-			self::open('Total', __('Due at pickup', 'mhm-rentiva'));
+			self::open('Total', PickupWords::due(PickupWords::of_cart()));
 		} elseif (null !== WooCommerceBridge::rental_cart_data()) {
 			self::open('Total', __('Due now', 'mhm-rentiva'));
 		}

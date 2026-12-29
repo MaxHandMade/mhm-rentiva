@@ -45,11 +45,14 @@ final class PolicyText {
 			. '<h2>' . esc_html__( 'Bookings', 'mhm-rentiva' ) . '</h2>'
 			. $p( esc_html__( 'When you book a vehicle we store your name, e-mail address, phone number, the rental dates, the vehicle, any notes you add and your payment status. Payments are taken through our WooCommerce payment provider; we do not store card details.', 'mhm-rentiva' ) )
 			. $p( esc_html__( 'Bookings are kept for our accounts. When you ask us to erase your data, your name, contact details and notes are removed from completed, cancelled and refunded bookings; dates, vehicle and amounts stay. Bookings that are still pending, confirmed or in progress are kept until they end.', 'mhm-rentiva' ) )
-			. ( \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::active()
+			. ( \MHMRentiva\Admin\Payment\Pickup\PayAtPickup::any_active()
 				? $p(
 					sprintf(
-						/* translators: %d: number of days. */
-						esc_html__( 'With a rental request that is paid at pickup we also store a scrambled form of your IP address, to limit how many requests one visitor can send. It is deleted when the request is answered, or %d days after the request ran out unanswered.', 'mhm-rentiva' ),
+						\MHMRentiva\Admin\Payment\Pickup\PickupWords::RENTAL === \MHMRentiva\Admin\Payment\Pickup\PickupWords::of_site()
+							/* translators: %d: number of days. */
+							? esc_html__( 'With a rental request that is paid at pickup we also store a scrambled form of your IP address, to limit how many requests one visitor can send. It is deleted when the request is answered, or %d days after the request ran out unanswered.', 'mhm-rentiva' )
+							/* translators: %d: number of days. */
+							: esc_html__( 'With a request that is paid later, at pickup or in the vehicle, we also store a scrambled form of your IP address, to limit how many requests one visitor can send. It is deleted when the request is answered, or %d days after the request ran out unanswered.', 'mhm-rentiva' ),
 						\MHMRentiva\Admin\Payment\Pickup\RequestLimit::LAPSED_DAYS
 					)
 				)

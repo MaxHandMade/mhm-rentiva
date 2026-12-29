@@ -34,9 +34,9 @@ final class RemainingFreeze {
 	 * Record the remainder terms on a booking just created. A `pickup` vehicle
 	 * gets nothing: its bookings keep following the live settings.
 	 */
-	public static function apply(int $booking_id, int $vehicle_id): void
+	public static function apply(int $booking_id, int $vehicle_id, bool $transfer = false): void
 	{
-		if (RemainingPolicy::ONLINE !== RemainingPolicy::for_vehicle($vehicle_id)) {
+		if (RemainingPolicy::ONLINE !== RemainingPolicy::for_vehicle($vehicle_id, $transfer)) {
 			return;
 		}
 
@@ -95,10 +95,11 @@ final class RemainingFreeze {
 	 * @param int      $vehicle_id Vehicle post ID.
 	 * @param int      $start_ts   Pickup (or transfer start) as a Unix timestamp.
 	 * @param int|null $now        The moment of the decision; null is now.
+	 * @param bool     $transfer   The start is a transfer's.
 	 */
-	public static function deposit_allowed(int $vehicle_id, int $start_ts, ?int $now = null): bool
+	public static function deposit_allowed(int $vehicle_id, int $start_ts, ?int $now = null, bool $transfer = false): bool
 	{
-		if (RemainingPolicy::ONLINE !== RemainingPolicy::for_vehicle($vehicle_id)) {
+		if (RemainingPolicy::ONLINE !== RemainingPolicy::for_vehicle($vehicle_id, $transfer)) {
 			return true;
 		}
 

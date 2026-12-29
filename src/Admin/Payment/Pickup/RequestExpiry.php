@@ -98,6 +98,55 @@ final class RequestExpiry {
 	}
 
 	/**
+	 * The start of a waiting request was moved, a delayed flight for one: work
+	 * its deadline out again from the moment it came in, so that it neither ends
+	 * at the old start nor outlasts the new one. A request whose time is over
+	 * stays so: its vehicle may be somebody else's by now.
+	 *
+	 * @return bool Whether the deadline was written.
+	 */
+	public static function reschedule(int $booking_id): bool
+	{
+		if (! PayAtPickup::is_marked($booking_id) || Locker::isTransactionOpen()) {
+			return false;
+		}
+
+		try {
+			return (bool) BookingMutex::run(
+				$booking_id,
+				static fn(): bool => true === Locker::withBookingLock($booking_id, static fn(): bool => self::reschedule_locked($booking_id)),
+				BookingMutex::waitSeconds($booking_id)
+			);
+		} catch (\RuntimeException $e) {
+			AdvancedLogger::error_linked(
+				'The start of a request was moved, but the time to answer it could not be worked out again.',
+				$booking_id,
+				array( 'error' => $e->getMessage() ),
+				AdvancedLogger::CATEGORY_SYSTEM
+			);
+
+			return false;
+		} finally {
+			wp_cache_delete($booking_id, 'post_meta');
+		}
+	}
+
+	/** @throws \RuntimeException When it could not be read or stored. */
+	private static function reschedule_locked(int $booking_id): bool
+	{
+		$stored = BookingMetaReader::one($booking_id, '_mhmrentiva_payment_deadline', true);
+		$window = (int) BookingMetaReader::one($booking_id, PaymentDeadline::WINDOW_META, true);
+		$until  = '' === $stored ? false : strtotime($stored . ' UTC');
+		if (false === $until || $until <= time() || $window <= 0 || Status::PENDING !== BookingMetaReader::one($booking_id, '_mhmrentiva_status', true)) {
+			return false;
+		}
+		wp_cache_delete($booking_id, 'post_meta');
+		RequestGate::store($booking_id, self::values($until - $window * MINUTE_IN_SECONDS, WooCommerceBridge::booking_window($booking_id)[1]));
+
+		return true;
+	}
+
+	/**
 	 * Did the time to answer this request run out, unanswered and unpaid? Read
 	 * from the database; what cannot be read is not due.
 	 *
@@ -310,10 +359,10 @@ final class RequestExpiry {
 		}
 
 		if (null !== $order->get_date_paid()) {
-			$order->add_order_note(__('The time to answer its rental requests ran out, but this order has a payment date, so it was not cancelled. Refund the payment, or create new bookings for the customer.', 'mhm-rentiva'));
+			$order->add_order_note(PickupWords::ran_out_with_a_payment(PickupWords::of_order($order)));
 		} elseif (SharedUnpaidOrder::waits_for_money($order)) {
 			if (SharedUnpaidOrder::holds_a_no_show($order)) {
-				$order->add_order_note(__('The time to answer its rental requests ran out, but the customer of another booking on this order did not show up, so the order was not cancelled. Decide what happens to it.', 'mhm-rentiva'));
+				$order->add_order_note(PickupWords::ran_out_beside_a_no_show(PickupWords::of_order($order)));
 
 				return self::KEPT;
 			}
@@ -324,7 +373,7 @@ final class RequestExpiry {
 				return self::FAILED;
 			}
 			if (null !== $order->get_date_paid()) {
-				$order->add_order_note(__('This order was paid at the moment it was cancelled, because the time to answer its rental requests ran out. Check the payment.', 'mhm-rentiva'));
+				$order->add_order_note(PickupWords::ran_out_while_paid(PickupWords::of_order($order)));
 			}
 		}
 

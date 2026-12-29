@@ -20,11 +20,12 @@ use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 
 /**
- * A site that takes rental requests without payment: the customer pays the
- * whole amount when the vehicle is handed over.
+ * A site that takes requests without payment: the customer pays the whole
+ * amount when the vehicle is handed over, or in the vehicle for a transfer.
  *
- * Two questions, answered only here. "Does a new rental of this vehicle go that
- * way" reads the setting. "Was this booking made that way" reads the booking's
+ * Two questions, answered only here. "Does a new booking of this vehicle go that
+ * way" reads the setting: rentals have their own here, transfers are answered
+ * for by the add-on that sells them. "Was this booking made that way" reads the booking's
  * own mark and never the setting, so turning the mode on or off reinterprets no
  * booking that exists.
  */
@@ -45,6 +46,10 @@ final class PayAtPickup {
 
 	/** The deposit type vendor vehicles keep, and the one the site returns to. */
 	public const BASE_OPTION_KEY = 'mhmrentiva_rental_deposit_type_base';
+
+	/** The same two for transfers; the add-on that sells them shows the setting. */
+	public const TRANSFER_TYPE_OPTION_KEY = 'mhmrentiva_transfer_deposit_type';
+	public const TRANSFER_BASE_OPTION_KEY = 'mhmrentiva_transfer_deposit_type_base';
 
 	/** Hours the business has to answer a request. */
 	public const HOURS_OPTION_KEY = 'mhmrentiva_booking_approval_hours';
@@ -74,6 +79,29 @@ final class PayAtPickup {
 	public static function applies_to_vehicle(int $vehicle_id): bool
 	{
 		return $vehicle_id > 0 && self::active() && RemainingPolicy::SIDE_SITE === RemainingPolicy::owner_side($vehicle_id);
+	}
+
+	/** Whether the site takes new transfers of its own vehicles as requests. */
+	public static function transfers_active(): bool
+	{
+		/**
+		 * Filters whether transfers are sent as requests and paid in the vehicle.
+		 *
+		 * @param bool $active False: a transfer is paid for when it is booked.
+		 */
+		return true === apply_filters('mhmrentiva_transfer_pay_at_pickup', false);
+	}
+
+	/** Whether a new transfer with this vehicle is a request: the site's own vehicles only. */
+	public static function applies_to_transfer(int $vehicle_id): bool
+	{
+		return $vehicle_id > 0 && self::transfers_active() && RemainingPolicy::SIDE_SITE === RemainingPolicy::owner_side($vehicle_id);
+	}
+
+	/** Whether the site takes requests at all, for rentals or for transfers. */
+	public static function any_active(): bool
+	{
+		return self::active() || self::transfers_active();
 	}
 
 	/**
@@ -171,7 +199,7 @@ final class PayAtPickup {
 	}
 
 	/**
-	 * Whether a cart line is a request: a new rental of the site's own vehicle.
+	 * Whether a cart line is a request: a new booking of the site's own vehicle.
 	 *
 	 * @param array<string, mixed> $cart_item
 	 */
@@ -184,28 +212,28 @@ final class PayAtPickup {
 	}
 
 	/**
-	 * Whether a rental about to be booked is a request.
+	 * Whether a rental or a transfer about to be booked is a request.
 	 *
-	 * @param array<string, mixed> $booking_data The rental's snapshot.
+	 * @param array<string, mixed> $booking_data The booking's snapshot.
 	 */
 	public static function is_request(array $booking_data): bool
 	{
-		return self::active() && self::can_be_request($booking_data);
+		$active = WooCommerceBridge::is_transfer_booking($booking_data) ? self::transfers_active() : self::active();
+
+		return $active && self::can_be_request($booking_data);
 	}
 
 	/**
-	 * Whether a rental is of the kind the mode is about, whatever the setting
-	 * says now: a rental of the site's own vehicle, no transfer.
+	 * Whether a booking is of the kind the mode is about, whatever the setting
+	 * says now: one of the site's own vehicle.
 	 *
-	 * @param array<string, mixed> $booking_data The rental's snapshot.
+	 * @param array<string, mixed> $booking_data The booking's snapshot.
 	 */
 	public static function can_be_request(array $booking_data): bool
 	{
 		$vehicle_id = (int) ( $booking_data['vehicle_id'] ?? 0 );
 
-		return $vehicle_id > 0
-			&& ! WooCommerceBridge::is_transfer_booking($booking_data)
-			&& RemainingPolicy::SIDE_SITE === RemainingPolicy::owner_side($vehicle_id);
+		return $vehicle_id > 0 && RemainingPolicy::SIDE_SITE === RemainingPolicy::owner_side($vehicle_id);
 	}
 
 	/**
@@ -215,7 +243,7 @@ final class PayAtPickup {
 	 */
 	public static function covers_cart(?\WC_Cart $cart = null): bool
 	{
-		if (! self::active()) {
+		if (! self::any_active()) {
 			return false;
 		}
 		$cart ??= function_exists('WC') && WC()->cart instanceof \WC_Cart ? WC()->cart : null;
@@ -235,7 +263,7 @@ final class PayAtPickup {
 	 */
 	public static function holds_request(\WC_Order $order): bool
 	{
-		if (! self::active()) {
+		if (! self::any_active()) {
 			return false;
 		}
 		$bookings = WooCommerceBridge::bookings_of_order($order);
@@ -254,7 +282,7 @@ final class PayAtPickup {
 	 */
 	public static function covers_order(\WC_Order $order): bool
 	{
-		if (! self::active()) {
+		if (! self::any_active()) {
 			return false;
 		}
 		$bookings = WooCommerceBridge::bookings_of_order($order);

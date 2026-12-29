@@ -7,6 +7,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 use MHMRentiva\Admin\Payment\Pickup\RequestMails;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Settings\Core\SettingsHelper;
@@ -222,8 +223,26 @@ final class EmailSettings {
 
 	/**
 	 * GOLD STANDARD TEMPLATE: Reminder
+	 *
+	 * @param string $kind A transfer has a route and an arrival, and asks for no driving licence.
 	 */
-	public static function get_default_booking_reminder_body(): string {
+	public static function get_default_booking_reminder_body( string $kind = PickupWords::RENTAL ): string {
+		if ( PickupWords::TRANSFER === $kind ) {
+			return '
+<p>' . __( 'Dear {salutation_name},', 'mhm-rentiva' ) . '</p>
+<p>' . __( 'This is a friendly reminder that your transfer is coming up very soon!', 'mhm-rentiva' ) . '</p>
+
+<div style="background: #fff9c4; padding: 20px; border-radius: 8px; border: 1px solid #fbc02d; margin: 20px 0;">
+    <h4 style="margin-top: 0; color: #f57f17;">' . __( 'Transfer Details', 'mhm-rentiva' ) . '</h4>
+    <p><strong>' . __( 'Route:', 'mhm-rentiva' ) . '</strong> {transfer_route}</p>
+    <p><strong>' . _x( 'Pickup Date:', 'transfer: the passenger is picked up', 'mhm-rentiva' ) . '</strong> {pickup_datetime}</p>
+    <p><strong>' . __( 'Estimated Arrival:', 'mhm-rentiva' ) . '</strong> {return_datetime}</p>
+    <p><strong>' . __( 'Vehicle:', 'mhm-rentiva' ) . '</strong> {vehicle_title}</p>
+</div>
+
+<p>' . __( 'Please be ready at the pickup point on time. We look forward to seeing you!', 'mhm-rentiva' ) . '</p>';
+		}
+
 		return '
 <p>' . __( 'Dear {salutation_name},', 'mhm-rentiva' ) . '</p>
 <p>' . __( 'This is a friendly reminder that your upcoming rental starts very soon!', 'mhm-rentiva' ) . '</p>
@@ -250,15 +269,26 @@ final class EmailSettings {
 	 * sentence that depends on the payment is a placeholder
 	 * (PickupView::mail_context()), so an edited body keeps following it.
 	 *
-	 * @param string $key One of RequestMails::KEYS.
+	 * @param string $key  One of RequestMails::KEYS.
+	 * @param string $kind What was requested (PickupWords).
 	 */
-	public static function get_default_request_body( string $key ): string {
-		$text = match ( $key ) {
+	public static function get_default_request_body( string $key, string $kind = PickupWords::RENTAL ): string {
+		$is_transfer = PickupWords::TRANSFER === $kind;
+		$text        = $is_transfer ? match ( $key ) {
+			RequestMails::RECEIVED => __( 'Your request reached us and the vehicle is held for you. {request_note_received}', 'mhm-rentiva' ),
+			RequestMails::APPROVED => __( 'Your transfer is confirmed. {request_note_approved}', 'mhm-rentiva' ),
+			default                => __( 'We could not approve your transfer request, and your booking is cancelled. {request_note_declined} You can send a new request for another time or another vehicle.', 'mhm-rentiva' ),
+		} : match ( $key ) {
 			RequestMails::RECEIVED => __( 'Your request reached us and the vehicle is held for you. {request_note_received}', 'mhm-rentiva' ),
 			RequestMails::APPROVED => __( 'Your booking is confirmed. {request_note_approved} Please bring your driving licence and your ID with you.', 'mhm-rentiva' ),
 			default                => __( 'We could not approve your request for these dates, and your booking is cancelled. {request_note_declined} You can send a new request for other dates or another vehicle.', 'mhm-rentiva' ),
 		};
-		$rows = array(
+		$rows = $is_transfer ? array(
+			array( __( 'Route', 'mhm-rentiva' ), '{transfer_route}' ),
+			array( PickupWords::pickup( $kind ), '{pickup_datetime}' ),
+			array( __( 'Arrival (estimated)', 'mhm-rentiva' ), '{return_datetime}' ),
+			array( __( 'Vehicle', 'mhm-rentiva' ), '{vehicle_title}' ),
+		) : array(
 			array( __( 'Vehicle', 'mhm-rentiva' ), '{vehicle_title}' ),
 			array( __( 'Pickup', 'mhm-rentiva' ), '{pickup_datetime}' ),
 			array( _x( 'Return', 'handover box tab: the vehicle coming back', 'mhm-rentiva' ), '{return_datetime}' ),
@@ -486,12 +516,78 @@ final class EmailSettings {
 	}
 
 	/**
+	 * Is this the default text of an e-mail that words a transfer differently,
+	 * stored word for word? The template screen posts every field as it shows
+	 * it, so a site that saved the screen once holds texts nobody wrote. Read as
+	 * not saved, each booking gets the default for what it is.
+	 *
+	 * The default was stored in the language of the administrator who saved, so
+	 * every language of the site is tried. The markup counts: a text whose
+	 * colours were changed is the administrator's own.
+	 */
+	public static function is_untouched_text( string $option, string $value ): bool {
+		$defaults = array(
+			'mhmrentiva_booking_reminder_body' => static fn ( string $kind ): string => self::get_default_booking_reminder_body( $kind ),
+		);
+		foreach ( array(
+			'mhmrentiva_request_received' => RequestMails::RECEIVED,
+			'mhmrentiva_request_approved' => RequestMails::APPROVED,
+			'mhmrentiva_request_declined' => RequestMails::DECLINED,
+		) as $name => $key ) {
+			$defaults[ $name . '_subject' ] = static fn ( string $kind ): string => (string) self::default_subject( $key, $kind );
+			$defaults[ $name . '_body' ]    = static fn ( string $kind ): string => self::get_default_request_body( $key, $kind );
+		}
+		$value = self::comparable( $value );
+		if ( ! isset( $defaults[ $option ] ) || '' === $value ) {
+			return false;
+		}
+
+		static $known = array();
+		$asked        = $option . '|' . md5( $value );
+		if ( isset( $known[ $asked ] ) ) {
+			return $known[ $asked ];
+		}
+
+		// Whichever of the two the screen showed.
+		$is_default = static fn (): bool => in_array(
+			$value,
+			array( self::comparable( $defaults[ $option ]( PickupWords::RENTAL ) ), self::comparable( $defaults[ $option ]( PickupWords::TRANSFER ) ) ),
+			true
+		);
+
+		$known[ $asked ] = $is_default();
+		foreach ( array_unique( array( 'en_US', ...get_available_languages() ) ) as $locale ) {
+			if ( $known[ $asked ] ) {
+				break;
+			}
+			// False: the language is on already, and was compared.
+			if ( switch_to_locale( $locale ) ) {
+				try {
+					$known[ $asked ] = $is_default();
+				} finally {
+					restore_previous_locale();
+				}
+			}
+		}
+
+		return $known[ $asked ];
+	}
+
+	/** A text as it is after a round through the form: its line ends and spaces do not count. */
+	private static function comparable( string $text ): string {
+		return trim( (string) preg_replace( '/\s+/u', ' ', html_entity_decode( wp_kses_post( $text ), ENT_QUOTES, 'UTF-8' ) ) );
+	}
+
+	/**
 	 * The subject a template goes out with when the operator saved none --
 	 * the one the Settings screen shows, so the screen and the sent e-mail
 	 * agree. Null for a template the screen has no subject field
 	 * for (the registry's subject applies).
+	 *
+	 * @param string $kind What the booking is (PickupWords).
 	 */
-	public static function default_subject( string $key ): ?string {
+	public static function default_subject( string $key, string $kind = PickupWords::RENTAL ): ?string {
+		$is_transfer = PickupWords::TRANSFER === $kind;
 		switch ( $key ) {
 			case 'booking_created_customer':
 				// Received, not confirmed: this e-mail goes out when the booking is
@@ -507,11 +603,11 @@ final class EmailSettings {
 			case 'booking_cancelled':
 				return __( 'Booking Cancelled: #{booking_id}', 'mhm-rentiva' );
 			case RequestMails::RECEIVED:
-				return __( 'We received your rental request (#{request_reference})', 'mhm-rentiva' );
+				return $is_transfer ? __( 'We received your transfer request (#{request_reference})', 'mhm-rentiva' ) : __( 'We received your rental request (#{request_reference})', 'mhm-rentiva' );
 			case RequestMails::APPROVED:
 				return __( 'Your booking is confirmed (#{request_reference})', 'mhm-rentiva' );
 			case RequestMails::DECLINED:
-				return __( 'We could not approve your rental request (#{request_reference})', 'mhm-rentiva' );
+				return $is_transfer ? __( 'We could not approve your transfer request (#{request_reference})', 'mhm-rentiva' ) : __( 'We could not approve your rental request (#{request_reference})', 'mhm-rentiva' );
 			case 'booking_reminder_customer':
 				return __( 'Reminder: Your Booking #{booking_id} Starts Soon', 'mhm-rentiva' );
 			case 'welcome_customer':

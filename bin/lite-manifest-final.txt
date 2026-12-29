@@ -249,6 +249,7 @@ src/Admin/Payment/Pickup/PayAtPickupGateway.php
 src/Admin/Payment/Pickup/PickupBox.php
 src/Admin/Payment/Pickup/PickupPayment.php
 src/Admin/Payment/Pickup/PickupView.php
+src/Admin/Payment/Pickup/PickupWords.php
 src/Admin/Payment/Pickup/RequestCartRule.php
 src/Admin/Payment/Pickup/RequestCheckout.php
 src/Admin/Payment/Pickup/RequestExpiry.php

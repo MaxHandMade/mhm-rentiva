@@ -19,6 +19,7 @@ use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -127,7 +128,7 @@ final class BookingExporter {
 			// A closed booking's former order: no link names it any more.
 			__( 'Order number', 'mhm-rentiva' )         => $meta( '_mhmrentiva_detached_order_id' ),
 			__( 'Payment status', 'mhm-rentiva' )       => '' !== $payment ? PaymentView::label( $payment ) : '',
-			__( 'Payment collection', 'mhm-rentiva' )   => PayAtPickup::is_marked( $id ) ? __( 'Pay at pickup', 'mhm-rentiva' ) : '',
+			__( 'Payment collection', 'mhm-rentiva' )   => PayAtPickup::is_marked( $id ) ? PickupWords::method( PickupWords::of_booking( (int) $id ) ) : '',
 			__( 'Amount collected', 'mhm-rentiva' )     => '' !== $meta( PickupPayment::COLLECTED_META ) ? (string) Money::toMajor( (int) $meta( PickupPayment::COLLECTED_META ) ) : '',
 			__( 'Cancellation reason', 'mhm-rentiva' )  => is_scalar( $cancellation['cancellation_reason'] ?? null ) ? (string) $cancellation['cancellation_reason'] : '',
 			__( 'Cancelled via', 'mhm-rentiva' )        => is_scalar( $cancellation['cancelled_via'] ?? null ) ? (string) $cancellation['cancelled_via'] : '',

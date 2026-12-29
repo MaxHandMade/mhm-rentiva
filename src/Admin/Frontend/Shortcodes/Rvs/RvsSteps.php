@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Frontend\Shortcodes\Rvs;
 
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
+
 if (! defined('ABSPATH')) {
 	exit;
 }
@@ -26,15 +28,16 @@ final class RvsSteps {
 	 * @param int  $current The step the customer is on, 1..3; out-of-range values are clamped.
 	 * @param bool $request A rental request (pay at pickup): nothing is paid on the way.
 	 * @param bool $one_page One-page booking: 1 booking and payment, 2 confirmation.
+	 * @param string $kind What a request is for (PickupWords).
 	 * @return list<array{num: int, label: string, state: 'done'|'current'|'todo'}>
 	 */
-	public static function items(int $current, bool $request = false, bool $one_page = false): array
+	public static function items(int $current, bool $request = false, bool $one_page = false, string $kind = PickupWords::RENTAL): array
 	{
 		$labels  = $one_page ? array(
 			1 => __('Booking and payment', 'mhm-rentiva'),
 			2 => __('Confirmation', 'mhm-rentiva'),
 		) : array(
-			1 => __('Dates and extras', 'mhm-rentiva'),
+			1 => PickupWords::first_step($request ? $kind : PickupWords::RENTAL),
 			2 => $request ? __('Your details', 'mhm-rentiva') : __('Details and payment', 'mhm-rentiva'),
 			3 => $request ? __('Request received', 'mhm-rentiva') : __('Confirmation', 'mhm-rentiva'),
 		);

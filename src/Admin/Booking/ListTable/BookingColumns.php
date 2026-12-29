@@ -20,6 +20,7 @@ use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupBox;
 use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 use MHMRentiva\Admin\Payment\Pickup\PickupView;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 use MHMRentiva\Admin\Customers\CustomerIdentity;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -654,7 +655,7 @@ final class BookingColumns {
 
 				// Paid at pickup: what is still to be collected, and since when.
 				$pickup_state = PickupView::state( $post_id );
-				$pickup_label = PickupView::payment_label( $pickup_state );
+				$pickup_label = PickupView::payment_label( $pickup_state, PickupWords::of_booking( (int) $post_id ) );
 				if ( '' !== $pickup_label ) {
 					$label       = $pickup_label;
 					$status_slug = match ( $pickup_state ) {

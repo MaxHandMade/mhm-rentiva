@@ -1,6 +1,6 @@
 /**
- * Payment tab: show what belongs to the chosen rental payment type, and make
- * the checkout page when it is missing.
+ * Payment tab and Transfer tab: show what belongs to the payment type chosen
+ * there, and make the checkout page when it is missing.
  *
  * Only shows and hides. Hidden fields are sent with the form, so their values
  * stay, and without this script everything is on the screen.
@@ -15,7 +15,7 @@
 		return document.querySelector( '[name="mhmrentiva_settings[mhmrentiva_' + key + ']"]' );
 	}
 
-	var type = field( 'rental_deposit_type' );
+	var type = field( 'rental_deposit_type' ) || field( 'transfer_deposit_type' );
 	if ( ! type ) {
 		return;
 	}
@@ -41,8 +41,9 @@
 		document.querySelectorAll( '[data-mhm-pickup]' ).forEach( function ( element ) {
 			element.hidden = pickup !== ( 'on' === element.getAttribute( 'data-mhm-pickup' ) );
 		} );
-		showRow( field( 'rental_deposit_rate' ), 'percentage' === type.value );
-		showRow( field( 'booking_approval_hours' ), pickup );
+		showRow( field( 'rental_deposit_rate' ) || field( 'transfer_deposit_rate' ), 'percentage' === type.value );
+		// Transfers that are requests wait as long as rentals do.
+		showRow( field( 'booking_approval_hours' ), pickup || !! cfg.transfers );
 		showRow( document.querySelector( '.mhm-pickup-scope' ), pickup );
 	}
 

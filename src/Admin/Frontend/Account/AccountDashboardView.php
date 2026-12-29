@@ -263,7 +263,7 @@ final class AccountDashboardView {
 				);
 			case AccountPaymentSummary::AT_PICKUP:
 				return array(
-					'label'       => __('Due at pickup', 'mhm-rentiva'),
+					'label'       => \MHMRentiva\Admin\Payment\Pickup\PickupWords::due(\MHMRentiva\Admin\Payment\Pickup\PickupWords::of_booking($booking_id)),
 					'amount_html' => esc_html(\MHMRentiva\Admin\Payment\Pickup\PickupView::due_text($booking_id)),
 					'note'        => null,
 				);

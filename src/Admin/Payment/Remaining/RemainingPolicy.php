@@ -55,11 +55,15 @@ final class RemainingPolicy {
 
 	/**
 	 * Policy that applies to new bookings of a vehicle.
+	 *
+	 * @param bool $transfer A transfer; its requests have a setting of their own.
 	 */
-	public static function for_vehicle(int $vehicle_id): string
+	public static function for_vehicle(int $vehicle_id, bool $transfer = false): string
 	{
+		$is_request = $transfer ? PayAtPickup::applies_to_transfer($vehicle_id) : PayAtPickup::applies_to_vehicle($vehicle_id);
+
 		// Nothing of a pay at pickup request is collected through the site.
-		return PayAtPickup::applies_to_vehicle($vehicle_id) ? self::PICKUP : self::for_vehicle_outside_the_mode($vehicle_id);
+		return $is_request ? self::PICKUP : self::for_vehicle_outside_the_mode($vehicle_id);
 	}
 
 	/**

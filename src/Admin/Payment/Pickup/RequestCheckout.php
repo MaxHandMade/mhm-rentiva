@@ -57,7 +57,7 @@ final class RequestCheckout {
 	 */
 	public static function add_gateway($gateways)
 	{
-		if (is_array($gateways) && PayAtPickup::active()) {
+		if (is_array($gateways) && PayAtPickup::any_active()) {
 			$gateways[] = PayAtPickupGateway::class;
 		}
 
@@ -238,7 +238,7 @@ final class RequestCheckout {
 	public static function order_needs_payment($needs_payment, $order = null, $valid_statuses = array())
 	{
 		return $order instanceof \WC_Order && WooCommerceBridge::is_placing_store_order()
-			&& PayAtPickup::active() && PayAtPickup::GATEWAY_ID === $order->get_payment_method() && $order->has_status($valid_statuses)
+			&& PayAtPickup::any_active() && PayAtPickup::GATEWAY_ID === $order->get_payment_method() && $order->has_status($valid_statuses)
 			? true
 			: $needs_payment;
 	}
@@ -263,12 +263,32 @@ final class RequestCheckout {
 			);
 		}
 		if ('' === $refusal) {
+			self::name_method($order);
+
 			return;
 		}
 		$order->set_payment_method('');
 		$order->set_payment_method_title('');
 		$order->save();
 		WooCommerceBridge::halt_checkout($refusal, (int) $order->get_id());
+	}
+
+	/**
+	 * The method's name on the order, by the order's own lines: the Store API
+	 * names it before it has the cart. A name the site gave it stays.
+	 */
+	private static function name_method(\WC_Order $order): void
+	{
+		if (PayAtPickup::GATEWAY_ID !== $order->get_payment_method()) {
+			return;
+		}
+		$name  = PickupWords::method(PickupWords::of_order($order));
+		$title = (string) $order->get_payment_method_title();
+		$ours  = array_map(PickupWords::method(...), array( PickupWords::RENTAL, PickupWords::TRANSFER, PickupWords::MIXED ));
+		if ($name !== $title && in_array($title, $ours, true)) {
+			$order->set_payment_method_title($name);
+			$order->save();
+		}
 	}
 
 	/** Why the order may not go on with the method it has; '' when it may. */
@@ -372,11 +392,11 @@ final class RequestCheckout {
 
 	private static function request_only_notice(): string
 	{
-		return __('This site takes rental requests without payment. Please refresh the page and send your request again.', 'mhm-rentiva');
+		return PickupWords::only_as_request(PickupWords::of_site());
 	}
 
 	private static function not_for_this_order_notice(): string
 	{
-		return __('Pay at pickup is not available for this order. Please refresh the page and choose another payment method.', 'mhm-rentiva');
+		return PickupWords::not_for_this_order(PickupWords::of_site());
 	}
 }

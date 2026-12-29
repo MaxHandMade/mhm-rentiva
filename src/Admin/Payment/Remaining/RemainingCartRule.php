@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Admin\Payment\Remaining;
 
 use MHMRentiva\Admin\Payment\Pickup\RequestCartRule;
+use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -113,7 +114,7 @@ final class RemainingCartRule {
 	{
 		$vehicle_id = (int) ( $booking_data['vehicle_id'] ?? 0 );
 
-		return $vehicle_id > 0 && RemainingPolicy::ONLINE === RemainingPolicy::for_vehicle($vehicle_id);
+		return $vehicle_id > 0 && RemainingPolicy::ONLINE === RemainingPolicy::for_vehicle($vehicle_id, WooCommerceBridge::is_transfer_booking($booking_data));
 	}
 
 	/**

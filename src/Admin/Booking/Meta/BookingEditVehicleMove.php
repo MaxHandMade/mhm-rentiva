@@ -12,6 +12,7 @@ namespace MHMRentiva\Admin\Booking\Meta;
 use MHMRentiva\Admin\Booking\Helpers\CancellationWindow;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 use MHMRentiva\Admin\Payment\Remaining\RemainingFreeze;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\Remaining\RemainingSchedule;
@@ -50,7 +51,7 @@ final class BookingEditVehicleMove {
 			return false;
 		}
 		if ( PayAtPickup::is_marked( $post_id ) && RemainingPolicy::SIDE_SITE !== RemainingPolicy::owner_side( $vehicle_id ) ) {
-			self::notify( $post_id, __( 'A booking that is paid at pickup can only move to one of the site\'s own vehicles.', 'mhm-rentiva' ) );
+			self::notify( $post_id, PickupWords::only_own_vehicles( PickupWords::of_booking( $post_id ) ) );
 
 			return true;
 		}

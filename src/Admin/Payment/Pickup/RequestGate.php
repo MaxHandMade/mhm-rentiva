@@ -334,7 +334,7 @@ final class RequestGate {
 		}
 
 		if (Status::PENDING_PAYMENT === $to) {
-			return __('This booking is paid at pickup, so it does not wait for an online payment.', 'mhm-rentiva');
+			return PickupWords::no_online_payment(PickupWords::of_booking($booking_id));
 		}
 		if (Status::PENDING === $from && Status::COMPLETED === $to) {
 			return self::approve_first_message();

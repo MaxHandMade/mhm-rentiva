@@ -50,7 +50,7 @@ final class EmailPreview {
 		$labels = Templates::labels();
 		foreach ( array_keys( $registry ) as $key ) {
 			// The e-mails of a rental request are listed while pay at pickup is on.
-			if ( in_array( $key, RequestMails::KEYS, true ) && ! PayAtPickup::active() ) {
+			if ( in_array( $key, RequestMails::KEYS, true ) && ! PayAtPickup::any_active() ) {
 				continue;
 			}
 			echo '<option value="' . esc_attr( (string) $key ) . '">' . esc_html( Templates::label( (string) $key, $labels ) ) . '</option>';

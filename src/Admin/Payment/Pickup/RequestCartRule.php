@@ -111,13 +111,13 @@ final class RequestCartRule {
 	/** The cart holds a request, and something else is there or on its way. */
 	public static function refusal_notice(): string
 	{
-		return __('Rental requests are sent on their own. Send the request in your cart or remove it, then continue.', 'mhm-rentiva');
+		return PickupWords::not_alone(PickupWords::of_site());
 	}
 
 	/** The cart holds something else, and a request is on its way. */
 	private static function arrival_notice(): string
 	{
-		return __('A rental request is sent on its own. Complete or remove the other items in your cart first, then send your request.', 'mhm-rentiva');
+		return PickupWords::arrives_alone(PickupWords::of_site());
 	}
 
 	/**
@@ -128,7 +128,7 @@ final class RequestCartRule {
 	private static function count_lines($cart, array $except_keys = array()): array
 	{
 		$count = array( 0, 0 );
-		if (! PayAtPickup::active()) {
+		if (! PayAtPickup::any_active()) {
 			return $count;
 		}
 		if (null === $cart && function_exists('WC')) {

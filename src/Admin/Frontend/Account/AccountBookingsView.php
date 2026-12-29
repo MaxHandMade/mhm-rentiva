@@ -6,6 +6,7 @@ namespace MHMRentiva\Admin\Frontend\Account;
 use MHMRentiva\Admin\Booking\Helpers\SiteTime;
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsStatus;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -84,7 +85,7 @@ final class AccountBookingsView {
 				'image'       => (string) ( $row['vehicle_image'] ?? '' ),
 				'dates'       => self::dates( (string) ( $row['pickup_date'] ?? '' ), (string) ( $row['return_day'] ?? $row['dropoff_date'] ?? '' )),
 				'amount_html' => '' !== $due ? esc_html($due) : ( is_numeric($total) ? PriceDisplay::for_cart( (float) $total)['html'] : '' ),
-				'amount_note' => '' !== $due ? __('Due at pickup', 'mhm-rentiva') : '',
+				'amount_note' => '' !== $due ? PickupWords::due($id > 0 ? PickupWords::of_booking($id) : PickupWords::RENTAL) : '',
 				'status'      => RvsStatus::for( (string) ( $row['status'] ?? '' )),
 				'url'         => (string) ( $row['view_url'] ?? '' ),
 			);

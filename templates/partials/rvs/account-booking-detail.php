@@ -36,6 +36,7 @@ declare(strict_types=1);
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Frontend\Account\AccountRenderer;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -108,7 +109,7 @@ $mhmrentiva_bd_to       = (string) ( $mhmrentiva_bd_vehicle['return_place'] ?? (
 			<h2 id="<?php echo esc_attr($mhmrentiva_bd_uid . '-car'); ?>"><?php echo esc_html( (string) ( $mhmrentiva_bd_vehicle['name'] ?? '' )); ?></h2>
 			<dl class="rvs-account-detail__when">
 				<div>
-					<dt><?php esc_html_e('Pickup', 'mhm-rentiva'); ?></dt>
+					<dt><?php echo esc_html(PickupWords::pickup($mhmrentiva_bd_transfer ? PickupWords::TRANSFER : PickupWords::RENTAL)); ?></dt>
 					<dd>
 						<strong><?php echo esc_html( (string) ( $mhmrentiva_bd_vehicle['pickup'] ?? '' )); ?></strong>
 						<?php if ('' !== $mhmrentiva_bd_from) : ?>

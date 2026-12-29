@@ -46,6 +46,21 @@ final class BookingPlaces {
 	}
 
 	/**
+	 * The same for a transfer that is still a cart or an order line.
+	 *
+	 * @param array<string, mixed> $booking_data
+	 * @return array{transfer: bool, pickup: ?string, return: ?string}
+	 */
+	public static function for_transfer_data(array $booking_data): array
+	{
+		return array(
+			'transfer' => true,
+			'pickup'   => self::transfer_end( (int) ( $booking_data['transfer_origin_id'] ?? 0 )),
+			'return'   => self::transfer_end( (int) ( $booking_data['transfer_destination_id'] ?? 0 )),
+		);
+	}
+
+	/**
 	 * "Origin → Destination" for a transfer whose two ends are known, '' otherwise.
 	 *
 	 * @param array{transfer: bool, pickup: ?string, return: ?string} $places

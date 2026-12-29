@@ -152,11 +152,10 @@ final class RequestMails {
 
 		$deadline = PickupView::WAITING === $state ? PickupView::deadline_text($booking_id) : '';
 		$due      = PickupView::due_text($booking_id);
+		$kind     = PickupWords::of_booking($booking_id);
 		$text     = $by_hand || '' === $deadline
-			/* translators: %s: an amount of money. */
-			? sprintf(__('%s is due at pickup.', 'mhm-rentiva'), $due)
-			/* translators: 1: date and time, 2: an amount of money. */
-			: sprintf(__('This request is waiting for your approval. Answer it by %1$s, or it is cancelled. %2$s is due at pickup.', 'mhm-rentiva'), $deadline, $due);
+			? PickupWords::due_sentence($kind, $due)
+			: PickupWords::waiting_notice($kind, $deadline, $due);
 
 		return '
 <div style="background: #fff8e1; padding: 15px; border-radius: 6px; border-left: 4px solid #f9a825; margin: 20px 0;">

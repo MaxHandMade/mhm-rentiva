@@ -10,6 +10,7 @@ if (!defined('ABSPATH')) {
 use MHMRentiva\Admin\Emails\Core\EmailFormRenderer;
 use MHMRentiva\Admin\Emails\Core\Templates;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 use MHMRentiva\Admin\Payment\Pickup\RequestMails;
 use MHMRentiva\Admin\Settings\Groups\EmailSettings;
 
@@ -38,7 +39,7 @@ final class BookingNotifications {
 		$get_val = function ( string $key, callable $default_callback ): string {
 			$val = (string) get_option( $key, '' );
 			// An old shipped default counts as not saved, as the sender reads it.
-			if ( trim( $val ) === '' || EmailSettings::is_legacy_default_value( $key, $val ) ) {
+			if ( trim( $val ) === '' || EmailSettings::is_legacy_default_value( $key, $val ) || EmailSettings::is_untouched_text( $key, $val ) ) {
 				return (string) $default_callback();
 			}
 			return $val;
@@ -240,7 +241,7 @@ final class BookingNotifications {
 			$welcome_fields
 		);
 
-		if ( PayAtPickup::active() ) {
+		if ( PayAtPickup::any_active() ) {
 			self::render_request_mails( $get_val );
 		}
 
@@ -279,12 +280,19 @@ final class BookingNotifications {
 	private static function render_request_mails( callable $get_val ): void {
 		echo '<input type="hidden" name="' . esc_attr( RequestMails::SHOWN_FIELD ) . '" value="1" />';
 
+		$site     = PickupWords::of_site();
+		$kind     = PickupWords::TRANSFER === $site ? PickupWords::TRANSFER : PickupWords::RENTAL;
+		$hints    = PickupWords::template_hints( $site );
 		$sections = array(
-			RequestMails::RECEIVED => array( 'mhmrentiva_request_received', __( 'Sent instead of the new booking e-mail when a customer sends a rental request.', 'mhm-rentiva' ) ),
-			RequestMails::APPROVED => array( 'mhmrentiva_request_approved', __( 'Sent when you approve a rental request.', 'mhm-rentiva' ) ),
-			RequestMails::DECLINED => array( 'mhmrentiva_request_declined', __( 'Sent when you decline a rental request or do not answer it in time.', 'mhm-rentiva' ) ),
+			RequestMails::RECEIVED => array( 'mhmrentiva_request_received', $hints[ RequestMails::RECEIVED ] ),
+			RequestMails::APPROVED => array( 'mhmrentiva_request_approved', $hints[ RequestMails::APPROVED ] ),
+			RequestMails::DECLINED => array( 'mhmrentiva_request_declined', $hints[ RequestMails::DECLINED ] ),
 		);
-		$labels   = Templates::labels();
+		// What a transfer changes about the text below.
+		$transfers = PayAtPickup::transfers_active()
+			? ' ' . __( 'While you leave the text as it is, a transfer and a rental each get their own wording. A text you change is sent for both; {transfer_route} is the route of a transfer.', 'mhm-rentiva' )
+			: '';
+		$labels    = Templates::labels();
 		foreach ( $sections as $template_key => $section ) {
 			list( $option, $description ) = $section;
 			EmailFormRenderer::render_form(
@@ -301,20 +309,20 @@ final class BookingNotifications {
 						'type'        => 'text',
 						'name'        => $option . '_subject',
 						'label'       => __( 'Subject', 'mhm-rentiva' ),
-						'value'       => $get_val( $option . '_subject', static fn() => EmailSettings::default_subject( $template_key ) ),
+						'value'       => $get_val( $option . '_subject', static fn() => EmailSettings::default_subject( $template_key, $kind ) ),
 						'description' => __( '{request_reference} is the booking number, with the name of the vehicle when several were requested together.', 'mhm-rentiva' ),
 					),
 					array(
 						'type'        => 'textarea',
 						'name'        => $option . '_body',
 						'label'       => __( 'Content (HTML)', 'mhm-rentiva' ),
-						'value'       => $get_val( $option . '_body', static fn() => EmailSettings::get_default_request_body( $template_key ) ),
+						'value'       => $get_val( $option . '_body', static fn() => EmailSettings::get_default_request_body( $template_key, $kind ) ),
 						'rows'        => 12,
 						'description' => sprintf(
 							/* translators: %s: a placeholder such as {request_note_received}. */
 							__( '%s is a sentence that follows the payment. Also available: {request_deadline}, {request_due_label}, {request_due}, {request_reference}.', 'mhm-rentiva' ),
 							'{' . str_replace( 'mhmrentiva_request_', 'request_note_', $option ) . '}'
-						),
+						) . $transfers,
 					),
 				)
 			);

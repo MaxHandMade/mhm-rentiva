@@ -90,14 +90,18 @@ final class PickupSettingsFields {
 					esc_attr( PayAtPickup::HOURS_OPTION_KEY ),
 					is_numeric( $hours ) ? (int) $hours : 24
 				);
+				// Always there when transfers are requests, whatever is chosen for rentals.
+				$shown = PayAtPickup::transfers_active() ? '' : ' data-mhm-pickup="on"';
 				printf(
-					'<p class="description" data-mhm-pickup="on">%s</p>',
+					'<p class="description"%s>%s</p>',
+					$shown, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- One of two fixed strings, just above.
 					esc_html__( 'A request you do not approve in this time is cancelled, the vehicle can be rented again and the customer gets an e-mail. If the pickup is sooner, the time ends at the pickup.', 'mhm-rentiva' )
 				);
 				$refused = RequestLimit::refused_in_last_days();
 				if ( $refused > 0 ) {
 					printf(
-						'<p class="description mhm-pickup-refused" data-mhm-pickup="on">%s</p>',
+						'<p class="description mhm-pickup-refused"%s>%s</p>',
+						$shown, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- As above.
 						esc_html(
 							sprintf(
 								/* translators: %d: number of rental requests. */
@@ -147,7 +151,8 @@ final class PickupSettingsFields {
 		return $page > 0 && in_array( get_post_status( $page ), array( 'draft', 'pending', 'private', 'future' ), true ) ? 'hidden' : 'missing';
 	}
 
-	private static function render_page_alert(): void {
+	/** Also drawn beside the transfer's own payment type. */
+	public static function render_page_alert(): void {
 		$state = self::page_state();
 		if ( 'ready' === $state ) {
 			return;
@@ -168,8 +173,8 @@ final class PickupSettingsFields {
 		echo '</div>';
 	}
 
-	/** The customer hears of a request by e-mail only, so a switched-off one is worth a word here. */
-	private static function render_mail_alert(): void {
+	/** The customer hears of a request by e-mail only, so a switched-off one is worth a word where the mode is chosen. */
+	public static function render_mail_alert(): void {
 		$silenced = count( RequestMails::silenced() );
 		if ( 0 === $silenced ) {
 			return;
@@ -226,9 +231,9 @@ final class PickupSettingsFields {
 		wp_send_json_success( array( 'state' => $state ) + ( 'hidden' === $state ? array( 'edit' => self::edit_link() ) : array() ) );
 	}
 
-	/** Called by SettingsCore::enqueue_assets(), which has already checked the screen. */
+	/** Both tabs with a payment type. Called by SettingsCore::enqueue_assets(), which has already checked the screen. */
 	public static function enqueue_assets(): void {
-		if ( 'payment' !== Settings::current_tab() ) {
+		if ( ! in_array( Settings::current_tab(), array( 'payment', 'transfer' ), true ) ) {
 			return;
 		}
 
@@ -237,9 +242,10 @@ final class PickupSettingsFields {
 			'mhm-rentiva-pickup-settings',
 			'mhmPickupSettings',
 			array(
-				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-				'nonce'   => wp_create_nonce( self::CREATE_PAGE ),
-				'i18n'    => array(
+				'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
+				'nonce'     => wp_create_nonce( self::CREATE_PAGE ),
+				'transfers' => PayAtPickup::transfers_active() ? '1' : '',
+				'i18n'      => array(
 					'creating' => __( 'Creating…', 'mhm-rentiva' ),
 					'failed'   => __( 'The page could not be created. Reload this screen and try again.', 'mhm-rentiva' ),
 					'hidden'   => self::hidden_text(),

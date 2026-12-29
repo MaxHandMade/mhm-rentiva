@@ -995,7 +995,7 @@ final class AccountRenderer {
 				if (AccountPaymentSummary::REFUNDED === $summary['kind'] || \MHMRentiva\Admin\Booking\Core\Status::REFUNDED === $booking_status || 'refunded' === $status_key) {
 					$status_label = \MHMRentiva\Admin\Booking\Core\Status::get_label(\MHMRentiva\Admin\Booking\Core\Status::REFUNDED);
 				} elseif ($due_at_pickup) {
-					$status_label = __('Due at pickup', 'mhm-rentiva');
+					$status_label = \MHMRentiva\Admin\Payment\Pickup\PickupWords::due(\MHMRentiva\Admin\Payment\Pickup\PickupWords::of_booking( (int) $booking->ID));
 				}
 
 				// Format Gateway/Method

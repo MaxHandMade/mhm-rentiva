@@ -28,7 +28,8 @@ use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 
 /**
  * WooCommerce's cart, checkout and thank-you page, in the words of a request:
- * nothing is paid now, the whole amount at pickup. Only while the cart is a
+ * nothing is paid now, the whole amount at pickup or, for a transfer, in the
+ * vehicle (PickupWords). Only while the cart is a
  * request (cart_rentals()) or the order holds one (order_requests()); every
  * other cart and order keeps what CheckoutJourney and RentalMoneyLabels draw.
  *
@@ -102,7 +103,7 @@ final class RequestPages {
 			return false;
 		}
 		echo '<div class="rvs-shell rvs-journey">';
-		Templates::render('partials/rvs/steps', array( 'items' => RvsSteps::items(2, true) ));
+		Templates::render('partials/rvs/steps', array( 'items' => RvsSteps::items(2, true, false, PickupWords::of_cart()) ));
 		self::render_cart_summary();
 		echo '</div>';
 
@@ -137,10 +138,7 @@ final class RequestPages {
 				'partials/rvs/request-summary',
 				array(
 					'vehicles'    => $vehicles,
-					'total_label' => $several
-						/* translators: %d: number of vehicles in the request. */
-						? sprintf(__('Total, %d vehicles', 'mhm-rentiva'), count($rentals))
-						: __('Total', 'mhm-rentiva'),
+					'total_label' => $several ? PickupWords::total_together(PickupWords::of_cart(), count($rentals)) : __('Total', 'mhm-rentiva'),
 					'total'       => $total,
 				),
 				$return
@@ -156,33 +154,23 @@ final class RequestPages {
 			return;
 		}
 
-		$count  = count($rentals);
-		$total  = (float) WC()->cart->get_total('edit');
-		$amount = wc_price($total);
-		if (1 === $count) {
-			/* translators: %s: the whole amount, with its currency. */
-			$sentence = __('No payment is taken on this page. You pay the whole %s when you pick up the vehicle.', 'mhm-rentiva');
-			$steps    = array(
-				self::hold_sentence($rentals),
-				__('We get in touch with you and approve the request.', 'mhm-rentiva'),
-				__('When it is approved, you get an e-mail and your booking is confirmed.', 'mhm-rentiva'),
-			);
-		} else {
-			/* translators: %s: the whole amount, with its currency. */
-			$sentence = __('No payment is taken on this page. You pay the whole %s when you pick up the vehicles.', 'mhm-rentiva');
-			$steps    = array(
-				self::hold_sentence($rentals),
-				__('We get in touch with you and approve each vehicle separately.', 'mhm-rentiva'),
-				__('You get an e-mail for each vehicle that is approved. If you cancel one of them, the others are not affected.', 'mhm-rentiva'),
-			);
-		}
-
-		if (0 >= Money::toMinor($total)) {
-			$sentence = PickupView::free_text();
-		}
+		$count    = count($rentals);
+		$kind     = PickupWords::of_cart();
+		$total    = (float) WC()->cart->get_total('edit');
+		$amount   = wc_price($total);
+		$sentence = 0 >= Money::toMinor($total) ? PickupView::free_text() : PickupWords::box_sentence($kind, $count);
+		$steps    = array(
+			self::hold_sentence($rentals),
+			...( 1 === $count
+				? array(
+					__('We get in touch with you and approve the request.', 'mhm-rentiva'),
+					__('When it is approved, you get an e-mail and your booking is confirmed.', 'mhm-rentiva'),
+				)
+				: PickupWords::answered_one_by_one($kind) ),
+		);
 
 		echo '<div class="rvs-request-box">';
-		echo '<h3 class="rvs-request-box__title">' . esc_html__('Payment at pickup', 'mhm-rentiva') . '</h3>';
+		echo '<h3 class="rvs-request-box__title">' . esc_html(PickupWords::box_title($kind)) . '</h3>';
 		echo '<p class="rvs-request-box__text">' . wp_kses(sprintf(esc_html($sentence), $amount), PriceDisplay::allowed_html()) . '</p>';
 		echo '<ol class="rvs-request-box__steps">';
 		foreach ($steps as $step) {
@@ -199,26 +187,18 @@ final class RequestPages {
 	 */
 	private static function hold_sentence(array $rentals): string
 	{
+		$kind  = PickupWords::of_cart();
 		$count = count($rentals);
 		$hours = RequestExpiry::hours();
 		$until = time() + $hours * HOUR_IN_SECONDS;
 		foreach ($rentals as $data) {
 			$pickup = CancellationWindow::pickup_ts( (string) ( $data['pickup_date'] ?? '' ), (string) ( $data['pickup_time'] ?? '' ));
 			if (null === $pickup || $pickup < $until) {
-				return 1 === $count
-					? __('Your request reaches us; the vehicle is held for you until it is answered.', 'mhm-rentiva')
-					/* translators: %d: number of vehicles in the request. */
-					: sprintf(__('Your request reaches us; the %d vehicles are held for you until it is answered.', 'mhm-rentiva'), $count);
+				return PickupWords::held($kind, $count, 0);
 			}
 		}
 
-		if (1 === $count) {
-			/* translators: %d: number of hours. */
-			return sprintf(_n('Your request reaches us and the vehicle is held for you for %d hour.', 'Your request reaches us and the vehicle is held for you for %d hours.', $hours, 'mhm-rentiva'), $hours);
-		}
-
-		/* translators: 1: number of vehicles in the request, 2: number of hours. */
-		return sprintf(_n('Your request reaches us and the %1$d vehicles are held for you for %2$d hour.', 'Your request reaches us and the %1$d vehicles are held for you for %2$d hours.', $hours, 'mhm-rentiva'), $count, $hours);
+		return PickupWords::held($kind, $count, $hours);
 	}
 
 	/** "Billing details": nothing is billed here. */
@@ -243,7 +223,7 @@ final class RequestPages {
 		}
 	}
 
-	/** Nothing, in the order table's own words; the total below it is due at pickup. */
+	/** Nothing, in the order table's own words; the total below it is paid later. */
 	public static function render_due_now_row(): void
 	{
 		if (array() === self::cart_rentals()) {
@@ -263,7 +243,7 @@ final class RequestPages {
 
 	public static function send_label(): string
 	{
-		return __('Send rental request', 'mhm-rentiva');
+		return PickupWords::send(PickupWords::of_cart());
 	}
 
 	/**
@@ -282,7 +262,7 @@ final class RequestPages {
 
 	/**
 	 * The requests of an order, by order line; none when a line is something
-	 * else than a rental sent as a request.
+	 * else than a booking sent as a request.
 	 *
 	 * @return list<int> Booking ids.
 	 */
@@ -300,7 +280,7 @@ final class RequestPages {
 		return $ids;
 	}
 
-	/** Does the rental of one of these bookings still stand, whatever its order says? */
+	/** Does one of these bookings still stand, whatever its order says? */
 	public static function one_stands(\WC_Order $order): bool
 	{
 		foreach (self::order_requests($order) as $booking_id) {
@@ -327,7 +307,7 @@ final class RequestPages {
 		}
 		$total = Money::toMinor($order->get_total());
 		if ($total === $due) {
-			return __('Due at pickup:', 'mhm-rentiva');
+			return PickupWords::due_colon(PickupWords::of_bookings(self::order_requests($order)));
 		}
 
 		return 0 === $due && $total === $paid ? __('Paid:', 'mhm-rentiva') : __('Total recorded on the order:', 'mhm-rentiva');
@@ -343,7 +323,7 @@ final class RequestPages {
 	 * is no request, or when one of its vehicles was answered: the page then
 	 * reads as for any booking.
 	 *
-	 * @return array{sentences: list<string>, deadline: string, note: string, vehicles: list<array{title: string, rows: list<array{label: string, value: string}>}>, total_label: string, total: string, link: string}|null
+	 * @return array{sentences: list<string>, deadline: string, note: string, vehicles: list<array{title: string, rows: list<array{label: string, value: string}>}>, total_label: string, total: string, link: string, kind: string}|null
 	 */
 	public static function received(\WC_Order $order): ?array
 	{
@@ -357,6 +337,7 @@ final class RequestPages {
 			return null;
 		}
 
+		$kind      = PickupWords::of_bookings($ids);
 		$several   = count($ids) > 1;
 		$deadlines = array_map(PickupView::deadline_text(...), $ids);
 		$same      = 1 === count(array_unique($deadlines));
@@ -365,38 +346,49 @@ final class RequestPages {
 		foreach ($ids as $i => $booking_id) {
 			$sum  += PickupPayment::due_minor($booking_id);
 			$name  = PickupView::vehicle_among($booking_id, $ids);
-			$rows  = array( self::fact(__('Request no', 'mhm-rentiva'), '#' . mhmrentiva_get_display_id($booking_id)) );
+			$rows  = array( 'number' => self::fact(__('Request no', 'mhm-rentiva'), '#' . mhmrentiva_get_display_id($booking_id)) );
 			$when  = BookingTimeline::planned($booking_id);
 			$where = BookingPlaces::for_booking($booking_id);
-			if (! $several) {
-				$rows[] = self::fact(__('Vehicle', 'mhm-rentiva'), $name);
+			$title = $name;
+			if ($where['transfer']) {
+				$route              = BookingPlaces::route_text($where);
+				$title              = '' !== $route ? $route : $name;
+				$guests             = (int) get_post_meta($booking_id, '_mhmrentiva_guests', true);
+				$rows['pickup']     = self::fact(PickupWords::pickup(PickupWords::TRANSFER), self::moment_and_place($when['pickup'], $where['pickup']));
+				$rows['arrival']    = self::fact(__('Arrival', 'mhm-rentiva'), self::moment_and_place($when['return'], $where['return'], true));
+				$rows['vehicle']    = self::fact(__('Vehicle', 'mhm-rentiva'), $name);
+				$rows['passengers'] = self::fact(
+					__('Passengers', 'mhm-rentiva'),
+					/* translators: %s: number of people travelling. */
+					$guests > 0 ? sprintf(_n('%s person', '%s people', $guests, 'mhm-rentiva'), number_format_i18n($guests)) : ''
+				);
+			} else {
+				if (! $several) {
+					$rows['vehicle'] = self::fact(__('Vehicle', 'mhm-rentiva'), $name);
+				}
+				$rows['pickup'] = self::fact(__('Pickup', 'mhm-rentiva'), self::moment_and_place($when['pickup'], $where['pickup']));
+				$rows['return'] = self::fact(__('Return', 'mhm-rentiva'), self::moment_and_place($when['return'], $where['return']));
 			}
-			$rows[] = self::fact(__('Pickup', 'mhm-rentiva'), self::moment_and_place($when['pickup'], $where['pickup']));
-			$rows[] = self::fact(__('Return', 'mhm-rentiva'), self::moment_and_place($when['return'], $where['return']));
-			$rows[] = self::fact(__('Due at pickup', 'mhm-rentiva'), PickupView::due_text($booking_id));
+			$rows['due'] = self::fact(PickupWords::due(PickupWords::of_booking($booking_id)), PickupView::due_text($booking_id));
 			if (! $same) {
-				$rows[] = self::fact(__('Answer by', 'mhm-rentiva'), $deadlines[ $i ]);
+				$rows['deadline'] = self::fact(__('Answer by', 'mhm-rentiva'), $deadlines[ $i ]);
 			}
 			$vehicles[] = array(
-				'title' => $several ? $name : '',
-				'rows'  => array_values(array_filter($rows, static fn (array $row): bool => '' !== $row['value'])),
+				'title' => $several ? $title : '',
+				'rows'  => self::shown_rows($rows, $booking_id),
 			);
 		}
 
 		$note = __('There is nothing to pay now.', 'mhm-rentiva');
 		if (array() !== array_filter($deadlines)) {
 			$note .= ' ' . ( $several
-				? __('A vehicle that is not approved in this time is cancelled by itself and we let you know.', 'mhm-rentiva')
+				? PickupWords::lapses_one_by_one($kind)
 				: __('If the request is not approved in this time, it is cancelled by itself and we let you know.', 'mhm-rentiva') );
 		}
 
 		return array(
 			'sentences'   => $several
-				? array(
-					/* translators: %d: number of vehicles in the request. */
-					sprintf(__('The %d vehicles are held for you until your request is answered.', 'mhm-rentiva'), count($ids)),
-					__('We send a separate e-mail for each vehicle we approve.', 'mhm-rentiva'),
-				)
+				? PickupWords::received_together($kind, count($ids))
 				: array(
 					__('The vehicle is held for you until your request is answered.', 'mhm-rentiva'),
 					__('When it is approved, we send you an e-mail and your booking is confirmed.', 'mhm-rentiva'),
@@ -404,10 +396,10 @@ final class RequestPages {
 			'deadline'    => $same ? $deadlines[0] : '',
 			'note'        => $note,
 			'vehicles'    => $vehicles,
-			/* translators: %d: number of vehicles in the request. */
-			'total_label' => $several ? sprintf(__('Due at pickup, %d vehicles', 'mhm-rentiva'), count($ids)) : '',
+			'total_label' => $several ? PickupWords::due_together($kind, count($ids)) : '',
 			'total'       => $several ? PickupView::amount($sum, $order->get_currency()) : '',
 			'link'        => CheckoutJourney::bookings_link($order),
+			'kind'        => $kind,
 		);
 	}
 
@@ -420,15 +412,62 @@ final class RequestPages {
 		);
 	}
 
-	public static function moment_and_place(?int $time, ?string $place): string
+	/**
+	 * The rows as printed: an add-on may tell more about the booking.
+	 *
+	 * @param array<string, array{label: string, value: string}> $rows
+	 * @return list<array{label: string, value: string}>
+	 */
+	private static function shown_rows(array $rows, int $booking_id): array
 	{
-		return implode(' · ', array_filter(array( null === $time ? '' : PickupView::moment($time), (string) $place )));
+		/**
+		 * Filters what the page says about one booking of a request that was
+		 * just sent. Rows are printed in their order; one without a value is
+		 * left out. The keys are number, vehicle, pickup, return, due and
+		 * deadline for a rental; a transfer has arrival and passengers instead
+		 * of return.
+		 *
+		 * @param array<string, array{label: string, value: string}> $rows       Plain text; it is escaped when printed.
+		 * @param int                                                $booking_id Booking post ID.
+		 */
+		$shown = apply_filters('mhmrentiva_request_received_rows', $rows, $booking_id);
+		$clean = array();
+		foreach (is_array($shown) ? $shown : $rows as $row) {
+			if (! is_array($row) || ! is_string($row['label'] ?? null) || ! is_string($row['value'] ?? null)) {
+				// Something else came back: the page keeps its own rows.
+				return self::with_a_value($rows);
+			}
+			$clean[] = self::fact($row['label'], $row['value']);
+		}
+
+		return self::with_a_value($clean);
+	}
+
+	/**
+	 * @param array<array{label: string, value: string}> $rows
+	 * @return list<array{label: string, value: string}>
+	 */
+	private static function with_a_value(array $rows): array
+	{
+		return array_values(array_filter($rows, static fn (array $row): bool => '' !== trim($row['value'])));
+	}
+
+	/** @param bool $estimated The moment is worked out from the length of the journey. */
+	public static function moment_and_place(?int $time, ?string $place, bool $estimated = false): string
+	{
+		$moment = null === $time ? '' : PickupView::moment($time);
+		if ($estimated && '' !== $moment) {
+			/* translators: %s: date and time. */
+			$moment = sprintf(__('%s (estimated)', 'mhm-rentiva'), $moment);
+		}
+
+		return implode(' · ', array_filter(array( $moment, (string) $place )));
 	}
 
 	/** @param array<string, mixed> $view received(). */
 	public static function render_received(array $view): void
 	{
-		$steps                         = RvsSteps::items(RvsSteps::TOTAL, true);
+		$steps                         = RvsSteps::items(RvsSteps::TOTAL, true, false, (string) $view['kind']);
 		$steps[ RvsSteps::TOTAL - 1 ] += array( 'finished' => true );
 		echo '<div class="rvs-shell rvs-journey rvs-journey--received">';
 		Templates::render('partials/rvs/steps', array( 'items' => $steps ));

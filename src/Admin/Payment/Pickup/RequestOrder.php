@@ -175,11 +175,7 @@ final class RequestOrder {
 		}
 		if ('cancelled' === $new && Status::COMPLETED === Status::get($booking_id)) {
 			$order->add_order_note(
-				sprintf(
-					/* translators: %d: the booking number. */
-					__('The order was cancelled, but booking #%d stays completed: the rental took place.', 'mhm-rentiva'),
-					$booking_id
-				)
+				PickupWords::stays_completed(PickupWords::of_booking($booking_id), $booking_id)
 			);
 		}
 
@@ -399,7 +395,7 @@ final class RequestOrder {
 						return null !== $order && $order->has_status('completed');
 					}
 
-					self::own_move($order_id, static fn() => $order->update_status('completed', __('Every rental on this order was completed and paid.', 'mhm-rentiva')));
+					self::own_move($order_id, static fn() => $order->update_status('completed', PickupWords::all_done(PickupWords::of_order($order))));
 					$after = SharedUnpaidOrder::stored($order_id, array(), 0);
 					if (null === $after || ! $after->has_status('completed')) {
 						throw new \RuntimeException('mhmrentiva_order_write_failed');

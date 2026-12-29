@@ -43,9 +43,9 @@ final class RemainingCopy {
 	 * The deadline a booking made now for this vehicle and start would get, or
 	 * null when the vehicle's remainder is collected at pickup.
 	 */
-	public static function deadline_before_booking(int $vehicle_id, int $start_ts): ?int
+	public static function deadline_before_booking(int $vehicle_id, int $start_ts, bool $transfer = false): ?int
 	{
-		if ($start_ts <= 0 || RemainingPolicy::ONLINE !== RemainingPolicy::for_vehicle($vehicle_id)) {
+		if ($start_ts <= 0 || RemainingPolicy::ONLINE !== RemainingPolicy::for_vehicle($vehicle_id, $transfer)) {
 			return null;
 		}
 
