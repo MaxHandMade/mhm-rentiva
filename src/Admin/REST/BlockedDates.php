@@ -69,7 +69,7 @@ final class BlockedDates {
 		 * response does not distinguish "not a vehicle" from "a vehicle you may
 		 * not see".
 		 */
-		if ( ! VehicleDataHelper::is_publicly_readable( $vehicle_id ) ) {
+		if ( ! VehicleDataHelper::is_readable_by_visitor( $vehicle_id ) ) {
 			return new \WP_REST_Response(
 				array(
 					'success' => false,
@@ -79,7 +79,7 @@ final class BlockedDates {
 			);
 		}
 
-		return new \WP_REST_Response(
+		$response = new \WP_REST_Response(
 			array(
 				'success' => true,
 				'data'    => BlockedDatesMetaBox::get_blocked_dates( $vehicle_id ),
@@ -87,6 +87,12 @@ final class BlockedDates {
 			),
 			200
 		);
+		// Behind a password the answer is this visitor's: no cache on the way may keep it.
+		if ( ! VehicleDataHelper::is_publicly_readable( $vehicle_id ) ) {
+			$response->header( 'Cache-Control', 'no-cache, must-revalidate, max-age=0, no-store, private' );
+		}
+
+		return $response;
 	}
 
 	/**

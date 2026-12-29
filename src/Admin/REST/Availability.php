@@ -180,7 +180,7 @@ final class Availability {
 	 * @return array{ok:bool,code:string,message:string}|null Null when allowed.
 	 */
 	private static function reject_non_public_vehicle( int $vehicle_id ): ?array {
-		if ( \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::is_publicly_readable( $vehicle_id ) ) {
+		if ( \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::is_readable_by_visitor( $vehicle_id ) ) {
 			return null;
 		}
 

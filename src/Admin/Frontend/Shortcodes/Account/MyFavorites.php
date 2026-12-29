@@ -84,6 +84,7 @@ class MyFavorites extends AbstractShortcode {
 			$args = array(
 				'post_type'      => PT_Vehicle::POST_TYPE,
 				'post_status'    => 'publish',
+				'has_password'   => false, // Its own page asks for the password; a list does not name it.
 				'posts_per_page' => $limit,
 				'post__in'       => $favorite_ids,
 				'orderby'        => 'post__in',

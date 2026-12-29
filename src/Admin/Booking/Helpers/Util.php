@@ -698,6 +698,7 @@ final class Util {
 		$query_args = array(
 			'post_type'      => 'mhmrentiva_vehicle',
 			'post_status'    => 'publish',
+			'has_password'   => false,
 			'posts_per_page' => 20, // Limit to at most 20 vehicles
 			'meta_query'     => array(
 				'relation' => 'AND',

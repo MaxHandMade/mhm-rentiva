@@ -140,7 +140,7 @@ final class CustomFieldKeys {
 		if ( false === $field || 'mhmrentiva_vehicle' !== get_post_type( $vehicle_id ) ) {
 			return array();
 		}
-		if ( ! VehicleDataHelper::is_publicly_readable( $vehicle_id ) && ! current_user_can( 'edit_post', $vehicle_id ) ) {
+		if ( ! VehicleDataHelper::is_readable_by_visitor( $vehicle_id ) && ! current_user_can( 'edit_post', $vehicle_id ) ) {
 			return array();
 		}
 

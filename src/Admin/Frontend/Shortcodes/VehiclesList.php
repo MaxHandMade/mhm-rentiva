@@ -211,6 +211,7 @@ final class VehiclesList extends AbstractShortcode {
 		$args = array(
 			'post_type'      => 'mhmrentiva_vehicle',
 			'post_status'    => 'publish',
+			'has_password'   => false, // Its own page asks for the password; a list does not name it.
 			'posts_per_page' => intval($atts['limit'] ?? 12),
 			'orderby'        => $atts['orderby'] ?? 'title',
 			'order'          => $atts['order'] ?? 'ASC',

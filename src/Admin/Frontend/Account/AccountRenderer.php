@@ -524,6 +524,8 @@ final class AccountRenderer {
 		if (! is_array($favorites) || empty($favorites)) {
 			$favorites = array();
 		}
+		// As the favourites shortcode: a vehicle off the site, or behind a password, is not drawn.
+		$favorites = array_values(array_filter($favorites, static fn($id): bool => \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::is_publicly_readable( (int) $id)));
 
 		// The favourites page renders the front-end standard card inside its own
 		// .rvs-shell (templates/account/favorites.php): the rvs chain + rvs-card.css,

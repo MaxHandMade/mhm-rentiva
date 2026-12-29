@@ -392,8 +392,8 @@ final class SecurityHelper {
 	 * surfaces ask for the public validator by name.
 	 *
 	 * @param mixed $id Raw id from the request.
-	 * @return int Validated, publicly readable vehicle ID.
-	 * @throws \InvalidArgumentException When malformed, or not publicly readable.
+	 * @return int Validated vehicle ID this visitor may read.
+	 * @throws \InvalidArgumentException When malformed, or not readable by this visitor.
 	 */
 	public static function validate_public_vehicle_id($id): int
 	{
@@ -401,7 +401,8 @@ final class SecurityHelper {
 
 		// Same message and exception type as a malformed id: an unpublished
 		// vehicle must not be distinguishable from one that does not exist.
-		if (! \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::is_publicly_readable($vehicle_id)) {
+		// The answer goes to this visitor alone, so an entered password counts.
+		if (! \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::is_readable_by_visitor($vehicle_id)) {
 			throw new \InvalidArgumentException(esc_html__('Invalid vehicle ID.', 'mhm-rentiva'));
 		}
 

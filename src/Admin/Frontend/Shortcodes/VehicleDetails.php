@@ -46,6 +46,44 @@ final class VehicleDetails extends AbstractShortcode {
 		add_filter( 'document_title_parts', array( self::class, 'document_title_parts' ) );
 		// Before core's redirect_canonical (10), which would send the 404 to the bare page.
 		add_action( 'template_redirect', array( self::class, 'refuse_unknown_vehicle' ), 1 );
+		add_filter( 'wp_headers', array( self::class, 'uncached_with_password' ) );
+		add_action( 'post_updated', array( self::class, 'retire_pages_on_password' ), 10, 3 );
+	}
+
+	/**
+	 * `wp_headers`: /vehicle-details/{slug}/ of a vehicle with a password is sent
+	 * uncached, as WordPress sends a post with one. The page itself has none, so
+	 * core cannot tell.
+	 *
+	 * @param mixed $headers The response headers.
+	 * @return mixed
+	 */
+	public static function uncached_with_password( $headers ) {
+		if ( ! is_array( $headers ) || '' === (string) get_query_var( 'mhmrentiva_vehicle_slug', '' ) ) {
+			return $headers;
+		}
+		$vehicle = self::get_routed_vehicle_id();
+		if ( $vehicle < 1 || '' === (string) get_post_field( 'post_password', $vehicle, 'raw' ) ) {
+			return $headers;
+		}
+		return array_merge( $headers, wp_get_nocache_headers() );
+	}
+
+	/**
+	 * `post_updated`: a vehicle that got, changed or lost its password must not go
+	 * on being served from HTML cached before it.
+	 *
+	 * @param int   $post_id The post.
+	 * @param mixed $after   After the update.
+	 * @param mixed $before  Before the update.
+	 */
+	public static function retire_pages_on_password( $post_id, $after, $before ): void {
+		unset( $post_id );
+		if ( $after instanceof \WP_Post && $before instanceof \WP_Post
+			&& 'mhmrentiva_vehicle' === $after->post_type
+			&& (string) $after->post_password !== (string) $before->post_password ) {
+			self::flush_all_html_caches();
+		}
 	}
 
 	/**
@@ -109,16 +147,16 @@ final class VehicleDetails extends AbstractShortcode {
 	}
 
 	/**
-	 * A published vehicle offered for rental from the request, or a JSON error.
+	 * A vehicle this visitor may read, offered for rental, or a JSON error.
 	 * The vehicle page's and the availability calendar's endpoints share it.
 	 */
 	public static function requested_vehicle( VerifiedRequest $req ): int {
 		$vehicle_id = $req->int( 'vehicle_id' );
-		// Published, public and without a password -- an unreadable vehicle is
+		// Published and public, its password (if any) entered -- an unreadable vehicle is
 		// indistinguishable from a missing one. These endpoints answer about rental
 		// days and prices, which a transfer-only vehicle does not have.
 		if ( $vehicle_id <= 0
-			|| ! \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::is_publicly_readable( $vehicle_id )
+			|| ! \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::is_readable_by_visitor( $vehicle_id )
 			|| ! \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::allows_service( $vehicle_id, 'rental' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Vehicle not found.', 'mhm-rentiva' ) ) );
 		}
@@ -375,9 +413,19 @@ final class VehicleDetails extends AbstractShortcode {
 		// An explicit id is checked by the shared rule; the URL slug is only consulted
 		// when none is given. Neither a rejected id nor a missing context renders the
 		// page skeleton: render_template() draws a short empty state instead.
-		$given = (int) ( $atts['vehicle_id'] ?? 0 );
+		$given  = (int) ( $atts['vehicle_id'] ?? 0 );
+		$routed = 0 === $given ? self::get_routed_vehicle_id() : 0;
 
-		[ $vehicle_id, $badge ] = PreviewSamples::resolve_vehicle( $given, 0 === $given ? self::get_routed_vehicle_id() : 0 );
+		// The vehicle's own page asks for its password; nothing else of it is drawn.
+		$locked = 0 === $given ? PreviewSamples::awaiting_password( $routed ) : 0;
+		if ( $locked > 0 ) {
+			return array(
+				'vehicle_id'     => 0,
+				'locked_vehicle' => $locked,
+			);
+		}
+
+		[ $vehicle_id, $badge ] = PreviewSamples::resolve_vehicle( $given, $routed );
 		if ( $vehicle_id <= 0 ) {
 			return array(
 				'vehicle_id'            => 0,
@@ -411,6 +459,31 @@ final class VehicleDetails extends AbstractShortcode {
 	}
 
 	/**
+	 * WordPress's own form: its text, translation, cookie and filters. It returns
+	 * to the permalink and says "Invalid password." only to a visitor coming from
+	 * it; a vehicle's permalink redirects to this page, so for the form's sake the
+	 * permalink is this page's address, with the rental dates it was opened with.
+	 */
+	private static function password_form( int $vehicle_id ): string {
+		$vehicle = get_post( $vehicle_id );
+		if ( ! $vehicle instanceof \WP_Post ) {
+			return '';
+		}
+
+		$query_args = array();
+		wp_parse_str( (string) wp_parse_url( add_query_arg( array() ), PHP_URL_QUERY ), $query_args );
+		$here    = \MHMRentiva\Plugin::vehicle_redirect_url( $vehicle, $query_args );
+		$address = static fn( $link, $post ) => $post instanceof \WP_Post && $post->ID === $vehicle_id ? $here : $link;
+
+		add_filter( 'post_type_link', $address, PHP_INT_MAX, 2 );
+		try {
+			return get_the_password_form( $vehicle );
+		} finally {
+			remove_filter( 'post_type_link', $address, PHP_INT_MAX );
+		}
+	}
+
+	/**
 	 * The badge (if any) is prefixed by the base class; a missing vehicle is a short
 	 * empty state, never the page skeleton and never an internal path.
 	 *
@@ -419,6 +492,11 @@ final class VehicleDetails extends AbstractShortcode {
 	protected static function render_template( array $template_data ): string {
 		if ( (int) ( $template_data['vehicle_id'] ?? 0 ) > 0 ) {
 			return parent::render_template( $template_data );
+		}
+
+		$locked = (int) ( $template_data['locked_vehicle'] ?? 0 );
+		if ( $locked > 0 ) {
+			return '<div class="rvs-vd-locked"><div class="rvs-empty rvs-state" data-rvs-empty="vehicle_locked">' . self::password_form( $locked ) . '</div></div>';
 		}
 
 		// A badge with no vehicle is the invalid-vehicle badge: it already says what

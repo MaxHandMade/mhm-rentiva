@@ -252,6 +252,8 @@ abstract class AbstractShortcode {
 			// A render that could not price (calendar unreadable) is not cached:
 			// the message must not outlive the error (spec §2).
 			$unpriced_before = \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::reported_count();
+			// Nor is one that turned on a vehicle's password: it is this visitor's.
+			$password_before = \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::password_checks();
 			if ($flagged) {
 				++self::$rvs_shell_depth;
 			}
@@ -291,8 +293,14 @@ abstract class AbstractShortcode {
 				$html = sprintf(self::RVS_SHELL_OPEN, esc_attr($tag)) . $html . '</div>';
 			}
 
+			$for_everyone = \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::password_checks() === $password_before;
+			if (! $for_everyone && class_exists('WC_Cache_Helper')) {
+				// The page around it is this visitor's too (page caches read DONOTCACHEPAGE).
+				\WC_Cache_Helper::set_nocache_constants();
+			}
+
 			// Performance: Cache HTML (now stores the already-minified output)
-			if (! $is_preview && \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::reported_count() === $unpriced_before) {
+			if (! $is_preview && $for_everyone && \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable::reported_count() === $unpriced_before) {
 				static::cache_html($cache_key, $html);
 			}
 

@@ -502,8 +502,8 @@ final class Testimonials extends AbstractShortcode {
 
 		foreach ($bookings as $booking) {
 			$vid = (int) get_post_meta($booking->ID, '_mhmrentiva_vehicle_id', true);
-			// As in the comment source: a vehicle off the site keeps no public reviews.
-			if ($vid > 0 && 'publish' !== get_post_status($vid)) {
+			// As in the comment source: a vehicle off the site, or behind a password, keeps no public reviews.
+			if ($vid > 0 && ! \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::is_publicly_readable($vid)) {
 				continue;
 			}
 			$testimonials[] = array(
@@ -549,14 +549,16 @@ final class Testimonials extends AbstractShortcode {
 	private static function read_vehicle_comments(array $atts, int $fetch_limit, array $sort, ?array $rating_clause): array
 	{
 		$comment_args = array(
-			'post_type'   => 'mhmrentiva_vehicle',
+			'post_type'    => 'mhmrentiva_vehicle',
 			// A comment query does not inherit the post's visibility: without
 			// this, reviews of a draft or private vehicle are listed on a public
 			// page. WP_Comment_Query applies it to the parent post.
-			'post_status' => 'publish',
+			'post_status'  => 'publish',
 			// Bounded for the same reason as the booking read above.
-			'number'      => max(1, min($fetch_limit, self::MAX_ROWS)),
-			'orderby'     => $sort,
+			'number'       => max(1, min($fetch_limit, self::MAX_ROWS)),
+			// Nor does it know the post's password.
+			'post__not_in' => \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::password_protected_ids(),
+			'orderby'      => $sort,
 		) + \MHMRentiva\Admin\Vehicle\Helpers\RatingHelper::public_review_args();
 
 		if (! empty($atts['vehicle_id'])) {
@@ -672,16 +674,27 @@ final class Testimonials extends AbstractShortcode {
 			);
 		}
 
+		// As in both reads: reviews of a vehicle behind a password are not shown.
+		$protected = \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::password_protected_ids();
+		if (array() !== $protected) {
+			$booking_args['meta_query'][] = array(
+				'key'     => '_mhmrentiva_vehicle_id',
+				'value'   => $protected,
+				'compare' => 'NOT IN',
+			);
+		}
+
 		$booking_query = new \WP_Query($booking_args);
 		$booking_count = (int) $booking_query->found_posts;
 
 		// Count vehicle comments
 		$comment_args = array(
-			'post_type'   => 'mhmrentiva_vehicle',
+			'post_type'    => 'mhmrentiva_vehicle',
 			// Same restriction as the read above, or the total would count rows
 			// the list will not show and "load more" would promise them.
-			'post_status' => 'publish',
-			'count'       => true,
+			'post_status'  => 'publish',
+			'count'        => true,
+			'post__not_in' => $protected,
 		) + \MHMRentiva\Admin\Vehicle\Helpers\RatingHelper::public_review_args();
 
 		if (! empty($atts['vehicle_id'])) {

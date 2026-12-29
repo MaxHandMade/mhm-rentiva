@@ -71,10 +71,11 @@ final class PreviewSamples {
 	/**
 	 * The one rule that decides which vehicle a vehicle-bound widget shows.
 	 *
-	 * An explicit id is used only when it names a publicly readable vehicle;
+	 * An explicit id is used only when it names a vehicle this visitor may read;
 	 * otherwise it is rejected, never replaced by a routed id, the page or a
 	 * sample. Without one: the routed vehicle (URL slug), then the current post
-	 * if it is a vehicle. In an editor preview with none of these, the
+	 * if it is a vehicle; one whose password is still to be entered is no vehicle
+	 * here (awaiting_password() names it). In an editor preview with none of these, the
 	 * lowest-ID sample vehicle stands in, with its badge.
 	 *
 	 * @param int $given  The widget's explicit vehicle id (0 = not given; any other value is explicit).
@@ -84,19 +85,15 @@ final class PreviewSamples {
 	public static function resolve_vehicle(int $given, int $routed = 0): array
 	{
 		if (0 !== $given) {
-			if ($given > 0 && VehicleDataHelper::is_publicly_readable($given)) {
+			if ($given > 0 && VehicleDataHelper::is_readable_by_visitor($given)) {
 				return array( $given, '' );
 			}
 			return array( 0, __('Preview: invalid vehicle. Check the vehicle ID in the widget settings.', 'mhm-rentiva') );
 		}
 
-		if ($routed > 0) {
-			return array( $routed, '' );
-		}
-
-		$page_id = (int) get_the_ID();
-		if ($page_id > 0 && Vehicle::POST_TYPE === get_post_type($page_id)) {
-			return array( $page_id, '' );
+		$own = self::own_vehicle($routed);
+		if ($own > 0) {
+			return array( self::awaiting_password($routed) > 0 ? 0 : $own, '' );
 		}
 
 		if (RenderContext::current()->allows_sample()) {
@@ -231,6 +228,33 @@ final class PreviewSamples {
 	{
 		self::$vehicle_cache     = array();
 		self::$vehicle_exhausted = false;
+	}
+
+	/**
+	 * The routed or current vehicle when this visitor still has to enter its
+	 * password; 0 otherwise.
+	 *
+	 * @param int $routed A vehicle id the URL already resolved (0 = none).
+	 */
+	public static function awaiting_password(int $routed = 0): int
+	{
+		$own = self::own_vehicle($routed);
+		if ($own <= 0 || '' === (string) get_post_field('post_password', $own, 'raw')) {
+			return 0;
+		}
+
+		return VehicleDataHelper::is_readable_by_visitor($own) ? 0 : $own;
+	}
+
+	/** The vehicle the address names: the routed one, else the current post if it is a vehicle. */
+	private static function own_vehicle(int $routed): int
+	{
+		if ($routed > 0) {
+			return $routed;
+		}
+		$page_id = (int) get_the_ID();
+
+		return $page_id > 0 && Vehicle::POST_TYPE === get_post_type($page_id) ? $page_id : 0;
 	}
 
 	/**

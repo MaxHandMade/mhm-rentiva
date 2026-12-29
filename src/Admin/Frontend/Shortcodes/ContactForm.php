@@ -403,11 +403,12 @@ final class ContactForm extends AbstractShortcode {
 	{
 		$vehicles = get_posts(
 			array(
-				'post_type'   => 'mhmrentiva_vehicle',
-				'post_status' => 'publish',
-				'numberposts' => -1,
-				'orderby'     => 'title',
-				'order'       => 'ASC',
+				'post_type'    => 'mhmrentiva_vehicle',
+				'post_status'  => 'publish',
+				'has_password' => false,
+				'numberposts'  => -1,
+				'orderby'      => 'title',
+				'order'        => 'ASC',
 			)
 		);
 

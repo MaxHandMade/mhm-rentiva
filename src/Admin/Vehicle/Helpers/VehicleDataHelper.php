@@ -190,6 +190,70 @@ class VehicleDataHelper {
 		return is_post_publicly_viewable($post);
 	}
 
+	/** How often this request's answer depended on a vehicle's password. */
+	private static int $password_checks = 0;
+
+	/**
+	 * May THIS visitor read the vehicle: is_publicly_readable(), or its password
+	 * has been entered (WordPress's own form and cookie).
+	 *
+	 * For answers made per request only: the vehicle's own page, its price and
+	 * availability requests, the booking form. Lists, and anything kept in a
+	 * cache visitors share, ask is_publicly_readable() -- its answer does not
+	 * move with the visitor. A shortcode whose render asked this about a vehicle
+	 * with a password is not kept (password_checks()).
+	 */
+	public static function is_readable_by_visitor(int $vehicle_id): bool
+	{
+		$post = get_post($vehicle_id);
+		if (! $post instanceof \WP_Post || \MHMRentiva\Admin\Vehicle\PostType\Vehicle::POST_TYPE !== $post->post_type) {
+			return false;
+		}
+
+		if ('' !== (string) $post->post_password) {
+			++self::$password_checks;
+			if (post_password_required($post)) {
+				return false;
+			}
+		}
+
+		return is_post_publicly_viewable($post);
+	}
+
+	/**
+	 * A count to compare before and after a render: when it moved, the render
+	 * belongs to the visitor it was made for.
+	 */
+	public static function password_checks(): int
+	{
+		return self::$password_checks;
+	}
+
+	/**
+	 * The vehicles with a password, for a read that cannot carry `has_password`
+	 * (WP_Comment_Query, a booking's vehicle meta).
+	 *
+	 * @return list<int>
+	 */
+	public static function password_protected_ids(): array
+	{
+		return array_values(
+			array_map(
+				'intval',
+				get_posts(
+					array(
+						'post_type'      => \MHMRentiva\Admin\Vehicle\PostType\Vehicle::POST_TYPE,
+						'post_status'    => 'publish',
+						'has_password'   => true,
+						'posts_per_page' => -1,
+						'fields'         => 'ids',
+						'no_found_rows'  => true,
+					)
+				)
+			)
+		);
+	}
+
 	/** Service type values stored in MetaKeys::VEHICLE_SERVICE_TYPE. */
 	public const SERVICE_RENTAL   = 'rental';
 	public const SERVICE_TRANSFER = 'transfer';

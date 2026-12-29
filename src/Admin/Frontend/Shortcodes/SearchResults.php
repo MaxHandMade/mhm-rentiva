@@ -957,6 +957,7 @@ final class SearchResults extends AbstractShortcode {
 			array(
 				'post_type'        => PT_Vehicle::POST_TYPE,
 				'post_status'      => 'publish',
+				'has_password'     => false,
 				'posts_per_page'   => -1,
 				'fields'           => 'ids',
 				'no_found_rows'    => true,
@@ -1098,6 +1099,7 @@ final class SearchResults extends AbstractShortcode {
 		$args = array(
 			'post_type'      => PT_Vehicle::POST_TYPE,
 			'post_status'    => 'publish',
+			'has_password'   => false, // Its own page asks for the password; a list does not name it.
 			'posts_per_page' => (int) $atts['results_per_page'],
 			'paged'          => $params['page'] ?? 1,
 			'meta_query'     => array(),

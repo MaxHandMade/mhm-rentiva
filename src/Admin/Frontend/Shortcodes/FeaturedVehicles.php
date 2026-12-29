@@ -242,6 +242,7 @@ final class FeaturedVehicles extends AbstractShortcode {
 		$args = array(
 			'post_type'      => PT_Vehicle::POST_TYPE,
 			'post_status'    => 'publish',
+			'has_password'   => false, // Its own page asks for the password; a list does not name it.
 			'posts_per_page' => (int) ( $atts['limit'] ?? 6 ),
 			'orderby'        => sanitize_key( (string) ( $atts['orderby'] ?? 'date' )),
 			'order'          => sanitize_key( (string) ( $atts['order'] ?? 'DESC' )),
