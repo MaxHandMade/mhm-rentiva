@@ -1045,6 +1045,7 @@ final class VehicleSettings {
 		) );
 
 		$custom_meta = (array) get_option( 'mhmrentiva_custom_field_meta', array() );
+		$theme_keys  = CustomFieldKeys::all();
 
 		$card_ids   = self::selection_to_ids( \MHMRentiva\Admin\Vehicle\Helpers\VehicleFeatureHelper::get_selected_card_fields() );
 		$detail_ids = self::selection_to_ids( \MHMRentiva\Admin\Vehicle\Helpers\VehicleFeatureHelper::get_selected_detail_fields() );
@@ -1062,21 +1063,22 @@ final class VehicleSettings {
 				$core = ( 'detail' === $type && in_array( $key, $core_keys, true ) );
 
 				$fields[] = array(
-					'id'      => $id,
-					'type'    => $type,
-					'key'     => $key,
-					'label'   => (string) $label,
+					'id'       => $id,
+					'type'     => $type,
+					'key'      => $key,
+					'label'    => (string) $label,
 					// Active = the field is in use, per the frontend render predicate (details:
 					// core or selected; features/equipment: selected). Matches what actually renders.
-					'enabled' => \MHMRentiva\Admin\Vehicle\Helpers\VehicleFeatureHelper::is_field_active( $type, $key ),
-					'core'    => $core,
-					'custom'  => isset( $custom[ $type ][ $key ] ),
-					'meta'    => ( 'detail' === $type && isset( $custom_meta[ $key ] ) && is_array( $custom_meta[ $key ] ) )
+					'enabled'  => \MHMRentiva\Admin\Vehicle\Helpers\VehicleFeatureHelper::is_field_active( $type, $key ),
+					'core'     => $core,
+					'custom'   => isset( $custom[ $type ][ $key ] ),
+					'themeKey' => $theme_keys[ $key ] ?? '',
+					'meta'     => ( 'detail' === $type && isset( $custom_meta[ $key ] ) && is_array( $custom_meta[ $key ] ) )
 						? $custom_meta[ $key ]
 						: null,
-					'card'    => in_array( $id, $card_ids, true ),
-					'detail'  => in_array( $id, $detail_ids, true ),
-					'compare' => (
+					'card'     => in_array( $id, $card_ids, true ),
+					'detail'   => in_array( $id, $detail_ids, true ),
+					'compare'  => (
 						isset( $comparison[ $category ] )
 						&& is_array( $comparison[ $category ] )
 						&& in_array( $key, array_map( 'strval', $comparison[ $category ] ), true )
@@ -1315,9 +1317,26 @@ final class VehicleSettings {
 			$sanitized_labels[ $key ] = mb_convert_encoding( $label, 'UTF-8', 'auto' );
 		}
 
+		// Keys first: a refused key leaves the names alone too, so the dialog can stay open.
+		$refused = CustomFieldKeys::assign( self::sanitize_array_option( $req->arr( 'theme_keys' ) ) );
+		if ( '' !== $refused ) {
+			wp_send_json_error( self::refused_key_message( $refused ) );
+		}
+
 		self::apply_label_updates( $type, $sanitized_labels );
 
-		wp_send_json_success( __( 'Field names updated successfully!', 'mhm-rentiva' ) );
+		wp_send_json_success( array(
+			'message'   => __( 'Field names updated successfully!', 'mhm-rentiva' ),
+			'themeKeys' => (object) CustomFieldKeys::all(),
+		) );
+	}
+
+	/**
+	 * Why a lasting key was refused.
+	 */
+	private static function refused_key_message( string $key ): string {
+		/* translators: %s: the key the site owner typed. */
+		return sprintf( __( 'The key "%s" cannot be used: another field has it, or it has no letters or digits. Choose another one.', 'mhm-rentiva' ), $key );
 	}
 
 	/**
@@ -1416,6 +1435,8 @@ final class VehicleSettings {
 				unset( $custom_details[ $field_key ] );
 				update_option( 'mhmrentiva_custom_details', $custom_details );
 
+				CustomFieldKeys::forget( $field_key );
+
 				// Clean related post meta
 				global $wpdb;
 				$wpdb->delete(
@@ -1452,6 +1473,8 @@ final class VehicleSettings {
 				unset( $custom_features[ $field_key ] );
 				update_option( 'mhmrentiva_custom_features', $custom_features );
 
+				CustomFieldKeys::forget( $field_key );
+
 				// Clean related post meta
 				global $wpdb;
 				$wpdb->delete(
@@ -1480,6 +1503,8 @@ final class VehicleSettings {
 			if ( isset( $custom_equipment[ $field_key ] ) ) {
 				unset( $custom_equipment[ $field_key ] );
 				update_option( 'mhmrentiva_custom_equipment', $custom_equipment );
+
+				CustomFieldKeys::forget( $field_key );
 
 				// Clean related post meta
 				global $wpdb;
@@ -1524,10 +1549,22 @@ final class VehicleSettings {
 		// Encoding fix - For Turkish characters
 		$field_label = mb_convert_encoding( $field_label, 'UTF-8', 'auto' );
 
+		if ( ! in_array( $field_type, array( 'details', 'features', 'equipment' ), true ) ) {
+			wp_send_json_error( esc_html__( 'Invalid field type', 'mhm-rentiva' ) );
+		}
+
+		// The name a theme finds the field by: typed, or made from the field's name.
+		$typed_key = $req->line( 'theme_key' );
+		$theme_key = '' === $typed_key ? CustomFieldKeys::suggest( $field_label ) : CustomFieldKeys::normalize( $typed_key );
+		if ( '' !== $typed_key && ( '' === $theme_key || ! CustomFieldKeys::is_free( $theme_key ) ) ) {
+			wp_send_json_error( self::refused_key_message( $typed_key ) );
+		}
+
 		if ( 'details' === $field_type ) {
 			$custom_details               = get_option( 'mhmrentiva_custom_details', array() );
 			$custom_details[ $field_key ] = $field_label;
 			update_option( 'mhmrentiva_custom_details', $custom_details );
+			CustomFieldKeys::assign( array( $field_key => $theme_key ) );
 
 			// Save extended meta (Type & Options)
 			if ( '' !== $req->text( 'type' ) ) {
@@ -1540,29 +1577,32 @@ final class VehicleSettings {
 			}
 
 			wp_send_json_success( array(
-				'key'     => $field_key,
-				'message' => esc_html__( 'Custom detail added successfully', 'mhm-rentiva' ),
+				'key'      => $field_key,
+				'themeKey' => $theme_key,
+				'message'  => esc_html__( 'Custom detail added successfully', 'mhm-rentiva' ),
 			) );
 		} elseif ( 'features' === $field_type ) {
 			$custom_features               = get_option( 'mhmrentiva_custom_features', array() );
 			$custom_features[ $field_key ] = $field_label;
 			update_option( 'mhmrentiva_custom_features', $custom_features );
+			CustomFieldKeys::assign( array( $field_key => $theme_key ) );
 
 			wp_send_json_success( array(
-				'key'     => $field_key,
-				'message' => esc_html__( 'Custom feature added successfully', 'mhm-rentiva' ),
+				'key'      => $field_key,
+				'themeKey' => $theme_key,
+				'message'  => esc_html__( 'Custom feature added successfully', 'mhm-rentiva' ),
 			) );
-		} elseif ( 'equipment' === $field_type ) {
+		} else {
 			$custom_equipment               = get_option( 'mhmrentiva_custom_equipment', array() );
 			$custom_equipment[ $field_key ] = $field_label;
 			update_option( 'mhmrentiva_custom_equipment', $custom_equipment );
+			CustomFieldKeys::assign( array( $field_key => $theme_key ) );
 
 			wp_send_json_success( array(
-				'key'     => $field_key,
-				'message' => esc_html__( 'Custom equipment added successfully', 'mhm-rentiva' ),
+				'key'      => $field_key,
+				'themeKey' => $theme_key,
+				'message'  => esc_html__( 'Custom equipment added successfully', 'mhm-rentiva' ),
 			) );
-		} else {
-			wp_send_json_error( esc_html__( 'Invalid field type', 'mhm-rentiva' ) );
 		}
 	}
 

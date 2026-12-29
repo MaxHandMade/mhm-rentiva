@@ -146,6 +146,29 @@ function mhmrentiva_get_location_details(int $location_id): array
 }
 
 /**
+ * A vehicle's custom field, for themes: found by the lasting key the site owner
+ * sees and can change on the Vehicle Settings page, whatever the field is called.
+ *
+ * Returns `label`; `group` (details, features, equipment); `type` (text, number
+ * or select for details, flag for the others); `value`: what the vehicle has, as
+ * text ('' when not given), or for a flag whether the vehicle has it. An empty
+ * array: no field has this key, the field is passive, or the visitor may not
+ * see the vehicle.
+ *
+ * Texts are plain: escape them on output.
+ *
+ * @since 6.10.0
+ *
+ * @param int    $vehicle_id Vehicle.
+ * @param string $key        The field's key, e.g. `length`.
+ * @return array{label: string, group: string, type: string, value: string|bool}|array{}
+ */
+function mhmrentiva_get_custom_field(int $vehicle_id, string $key): array
+{
+	return \MHMRentiva\Admin\Vehicle\Settings\CustomFieldKeys::read($vehicle_id, $key);
+}
+
+/**
  * Render a standard admin error notice for bootstrap/dependency failures.
  *
  * @param string $message Notice body text.

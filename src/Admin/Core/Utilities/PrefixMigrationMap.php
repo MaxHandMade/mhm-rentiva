@@ -958,6 +958,9 @@ final class PrefixMigrationMap {
         // summary's evidence that step 4 was saved. New in 6.4.0, no legacy
         // spelling; swept by the `mhmrentiva%` LIKE.
         'mhmrentiva_setup_frontend_saved',
+        // Lasting keys of custom vehicle fields (6.10.0): CustomFieldKeys::OPTION.
+        // New in 6.10.0, no legacy spelling; swept by the `mhmrentiva%` LIKE.
+        'mhmrentiva_custom_field_keys',
         // Pricing calendar (6.7.0, K3): the calendar itself (PricingCalendarStore::OPTION),
         // its done-flag (FLAG), and the three notice flags (missing option,
         // welcome, timezone). New in 6.7.0, no legacy spelling.

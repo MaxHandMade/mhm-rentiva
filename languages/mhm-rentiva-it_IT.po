@@ -19511,3 +19511,31 @@ msgstr "Indirizzo di arrivo"
 #: src/Admin/Privacy/BookingExporter.php:123
 msgid "Drop-off position"
 msgstr "Posizione di arrivo"
+
+#: src/Admin/Core/AssetManager.php:1518
+msgid "Lasting key:"
+msgstr "Chiave permanente:"
+
+#: src/Admin/Core/AssetManager.php:1519
+msgid "e.g. length"
+msgstr "es. length"
+
+#: src/Admin/Core/AssetManager.php:1520
+msgid "Your theme finds the field by this key; it stays the same when you rename the field. Leave empty to make one from the name."
+msgstr "Il tema trova il campo con questa chiave, che resta uguale quando rinomini il campo. Lascia vuoto per crearla dal nome."
+
+#. translators: %s: field name
+#: src/Admin/Core/AssetManager.php:1522
+#, php-format
+msgid "Lasting key of %s"
+msgstr "Chiave permanente di %s"
+
+#: src/Admin/Core/AssetManager.php:1523
+msgid "Change the key on the left only if your theme asks for it. The values entered on vehicles stay."
+msgstr "Modifica la chiave a sinistra solo se il tema lo richiede. I valori inseriti nei veicoli restano."
+
+#. translators: %s: the key the site owner typed.
+#: src/Admin/Vehicle/Settings/VehicleSettings.php:1339
+#, php-format
+msgid "The key \"%s\" cannot be used: another field has it, or it has no letters or digits. Choose another one."
+msgstr "La chiave \"%s\" non può essere usata: appartiene già a un altro campo oppure non contiene lettere né cifre. Scegline un'altra."

@@ -581,3 +581,62 @@
 	flex-wrap: wrap;
 	gap: 14px;
 }
+
+/* ---- Lasting key of a custom field ---- */
+.rv-vs__row-label:has(.rv-vs__theme-key) {
+	flex-wrap: wrap;
+	row-gap: 2px;
+}
+
+.rv-vs .rv-vs__theme-key {
+	flex: 1 0 100%;
+	padding: 0;
+	background: none;
+	font-size: 11px;
+	font-weight: 400;
+	color: #646970;
+	overflow-wrap: anywhere;
+}
+
+.rv-vs__theme-key-row {
+	flex: 1 0 100%;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.rv-vs__theme-key-row .rv-vs__subtitle {
+	flex: 1 1 320px;
+}
+
+.rv-vs .rv-vs__theme-key-input {
+	flex: 0 1 220px;
+	font-family: Consolas, Monaco, monospace;
+}
+
+.rv-vs .rv-vs__rename-theme-key {
+	flex: 0 0 34%;
+	min-width: 0;
+	box-sizing: border-box;
+	font-family: Consolas, Monaco, monospace;
+	font-size: 12px;
+}
+
+/* On a phone the list is narrower than the inputs' usual minimum. */
+.rv-vs .rv-vs__rename-row .rv-vs__input {
+	min-width: 0;
+}
+
+.rv-vs__rename-hint,
+.rv-vs__rename-problem {
+	margin: 0;
+}
+
+.rv-vs__rename-problem {
+	color: #b32d2e;
+}
+
+.rv-vs__rename-problem:empty {
+	display: none;
+}

@@ -758,6 +758,7 @@ src/Admin/Vehicle/Samples/SampleGate.php
 src/Admin/Vehicle/Samples/SampleScreen.php
 src/Admin/Vehicle/Samples/SampleVehicles.php
 src/Admin/Vehicle/Settings/VehiclePricingSettings.php
+src/Admin/Vehicle/Settings/CustomFieldKeys.php
 src/Admin/Vehicle/Settings/VehicleSettings.php
 src/Admin/Vehicle/Taxonomies/VehicleCategory.php
 src/Admin/Vehicle/Templates/vehicle-gallery.php

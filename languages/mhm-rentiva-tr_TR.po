@@ -23526,3 +23526,31 @@ msgstr "Bırakılacağı adres"
 #: src/Admin/Privacy/BookingExporter.php:123
 msgid "Drop-off position"
 msgstr "Bırakılacağı konum"
+
+#: src/Admin/Core/AssetManager.php:1518
+msgid "Lasting key:"
+msgstr "Kalıcı anahtar:"
+
+#: src/Admin/Core/AssetManager.php:1519
+msgid "e.g. length"
+msgstr "örn. length"
+
+#: src/Admin/Core/AssetManager.php:1520
+msgid "Your theme finds the field by this key; it stays the same when you rename the field. Leave empty to make one from the name."
+msgstr "Temanız bu alanı bu anahtarla bulur; alanın adını değiştirseniz de aynı kalır. Boş bırakırsanız addan oluşturulur."
+
+#. translators: %s: field name
+#: src/Admin/Core/AssetManager.php:1522
+#, php-format
+msgid "Lasting key of %s"
+msgstr "%s alanının kalıcı anahtarı"
+
+#: src/Admin/Core/AssetManager.php:1523
+msgid "Change the key on the left only if your theme asks for it. The values entered on vehicles stay."
+msgstr "Soldaki anahtarı yalnız temanız istiyorsa değiştirin. Araçlara girilen değerler korunur."
+
+#. translators: %s: the key the site owner typed.
+#: src/Admin/Vehicle/Settings/VehicleSettings.php:1339
+#, php-format
+msgid "The key \"%s\" cannot be used: another field has it, or it has no letters or digits. Choose another one."
+msgstr "\"%s\" anahtarı kullanılamaz: başka bir alanda var ya da içinde harf veya rakam yok. Başka bir anahtar seçin."
