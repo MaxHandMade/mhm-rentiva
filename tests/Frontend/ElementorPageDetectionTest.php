@@ -116,9 +116,11 @@ final class ElementorPageDetectionTest extends WP_UnitTestCase
 
 	public function test_a_miss_is_remembered_until_the_cache_is_cleared(): void
 	{
+		// Saving a page clears the lookups; its Elementor data comes after that.
+		$page = $this->elementor_page( array( 'widgetType' => 'text' ) );
 		$this->assertNull( ShortcodeUrlManager::get_page_id( 'rentiva_booking_form' ) );
 
-		$page = $this->elementor_page( array( 'widgetType' => 'rv-booking-form' ) );
+		update_post_meta( $page, '_elementor_data', wp_slash( '[{"id":"w1","elType":"widget","widgetType":"rv-booking-form","settings":[],"elements":[]}]' ) );
 		$this->assertNull( ShortcodeUrlManager::get_page_id( 'rentiva_booking_form' ), 'the miss is cached' );
 
 		ShortcodeUrlManager::clear_cache_on_page_update( $page );

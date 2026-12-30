@@ -142,4 +142,38 @@ final class PatternPageDetectionTest extends WP_UnitTestCase
 		do_action( 'switch_theme' );
 		$this->assertNull( ShortcodeUrlManager::get_page_id( self::TAG ) );
 	}
+
+	public function test_a_page_that_no_longer_shows_the_pattern_is_dropped(): void
+	{
+		$page = $this->page( $this->pattern( 'qa/booking', '[rentiva_booking_form]' ) );
+		$this->assertSame( $page, ShortcodeUrlManager::get_page_id( self::TAG ) );
+
+		wp_update_post( array( 'ID' => $page, 'post_content' => '' ) );
+		$this->assertNull( ShortcodeUrlManager::get_page_id( self::TAG ) );
+	}
+
+	public function test_a_synced_pattern_with_a_password_shows_nothing(): void
+	{
+		$block = $this->page( '[rentiva_booking_form]', 'publish', 'wp_block' );
+		wp_update_post( array( 'ID' => $block, 'post_password' => 'qa' ) );
+		$this->page( '<!-- wp:block {"ref":' . $block . '} /-->' );
+
+		$this->assertNull( ShortcodeUrlManager::get_page_id( self::TAG ) );
+	}
+
+	/** The account endpoints ask at init 5, a theme registers its patterns at init 10. */
+	public function test_an_answer_given_before_the_patterns_does_not_stay_and_does_not_change(): void
+	{
+		$page  = $this->page( $this->pattern( 'qa/booking', '[rentiva_booking_form]' ) );
+		$early = static function (): ?int {
+			$GLOBALS['wp_current_filter'][] = 'init';
+			$found                          = ShortcodeUrlManager::get_page_id( self::TAG );
+			array_pop( $GLOBALS['wp_current_filter'] );
+			return $found;
+		};
+
+		$this->assertNull( $early() );
+		$this->assertSame( $page, ShortcodeUrlManager::get_page_id( self::TAG ) );
+		$this->assertNull( $early(), 'an endpoint slug that depended on the cache would move between requests' );
+	}
 }

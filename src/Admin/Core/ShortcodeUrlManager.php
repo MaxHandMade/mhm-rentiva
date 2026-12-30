@@ -262,7 +262,7 @@ final class ShortcodeUrlManager {
 				if ( 'pattern' === $reference[1] && is_string( $name ) ) {
 					$pattern = \WP_Block_Patterns_Registry::get_instance()->get_registered( $name );
 					$inner   = (string) ( $pattern['content'] ?? '' );
-				} elseif ( is_int( $name ) && 'wp_block' === get_post_type( $name ) && 'publish' === get_post_status( $name ) ) {
+				} elseif ( is_int( $name ) && 'wp_block' === get_post_type( $name ) && 'publish' === get_post_status( $name ) && '' === get_post_field( 'post_password', $name, 'raw' ) ) {
 					$inner = (string) get_post_field( 'post_content', $name, 'raw' );
 				}
 				$known[ $key ] = 1 === preg_match( $regex, $inner ) || self::shows_through_patterns( $inner, $regex, $known );
@@ -284,7 +284,11 @@ final class ShortcodeUrlManager {
 	public static function get_page_id( string $shortcode ): ?int {
 		global $wpdb;
 
-		$cache_key = 'page_id_' . $shortcode;
+		// Patterns are registered during init. An earlier caller (the account
+		// endpoints) gets the answer without them, remembered apart, so it is the
+		// same on every request.
+		$patterns  = did_action( 'init' ) && ! doing_action( 'init' );
+		$cache_key = ( $patterns ? 'page_id_' : 'page_id_early_' ) . $shortcode;
 		$cached_id = wp_cache_get( $cache_key, self::CACHE_GROUP );
 
 		if ( false !== $cached_id ) {
@@ -323,8 +327,13 @@ final class ShortcodeUrlManager {
 			)
 		);
 
-		$page_id = $page_id ? (int) $page_id : self::find_pattern_page( $regex );
-		$page_id = $page_id ? $page_id : self::find_elementor_page( $shortcode );
+		$page_id = (int) $page_id;
+		if ( 0 === $page_id && $patterns ) {
+			$page_id = self::find_pattern_page( $regex );
+		}
+		if ( 0 === $page_id ) {
+			$page_id = self::find_elementor_page( $shortcode );
+		}
 		if ( $page_id > 0 ) {
 			wp_cache_set( $cache_key, $page_id, self::CACHE_GROUP, HOUR_IN_SECONDS );
 		} else {
@@ -475,6 +484,7 @@ final class ShortcodeUrlManager {
 
 		foreach ( $shortcodes as $sc ) {
 			wp_cache_delete( 'page_id_' . $sc, self::CACHE_GROUP );
+			wp_cache_delete( 'page_id_early_' . $sc, self::CACHE_GROUP );
 			delete_transient( 'mhmrentiva_miss_sc_' . md5( $sc ) );
 		}
 
@@ -482,40 +492,14 @@ final class ShortcodeUrlManager {
 	}
 
 	/**
-	 * Invalidate cache on page updates if shortcodes are detected.
+	 * Forget the page lookups when a page or a synced pattern is saved: the new
+	 * content may show a shortcode, and the old one may have.
 	 *
 	 * @param int $post_id
 	 */
 	public static function clear_cache_on_page_update( int $post_id ): void {
-		$type = get_post_type( $post_id );
-		// A synced pattern may be what a page shows.
-		if ( 'wp_block' === $type ) {
+		if ( in_array( get_post_type( $post_id ), array( 'page', 'wp_block' ), true ) ) {
 			self::clear_cache();
-			return;
-		}
-		if ( wp_is_post_revision( $post_id ) || 'page' !== $type ) {
-			return;
-		}
-
-		// An Elementor page keeps its widgets in meta, often with empty content.
-		if ( 'builder' === get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
-			self::clear_cache();
-			return;
-		}
-
-		$content = (string) get_post_field( 'post_content', $post_id, 'raw' );
-		if ( 1 === preg_match( '~<!-- wp:(mhm-rentiva/|pattern |block )~', $content ) ) {
-			self::clear_cache();
-			return;
-		}
-		if ( empty( $content ) ) {
-			return;
-		}
-
-		foreach ( self::get_all_shortcodes() as $shortcode ) {
-			if ( has_shortcode( $content, $shortcode ) ) {
-				self::clear_cache( $shortcode );
-			}
 		}
 	}
 }
