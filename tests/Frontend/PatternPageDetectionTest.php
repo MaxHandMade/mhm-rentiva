@@ -115,6 +115,15 @@ final class PatternPageDetectionTest extends WP_UnitTestCase
 		$this->assertSame( $page, ShortcodeUrlManager::get_page_id( self::TAG ), 'the remembered miss goes when a pattern page is saved' );
 	}
 
+	/** An add-on's page is looked up here too, and its shortcode is not in the list of this plugin. */
+	public function test_the_page_of_an_add_on_is_found_as_soon_as_it_is_saved(): void
+	{
+		$this->assertNull( ShortcodeUrlManager::get_page_id( 'rentiva_qa_add_on' ) );
+
+		$page = $this->page( '[rentiva_qa_add_on]' );
+		$this->assertSame( $page, ShortcodeUrlManager::get_page_id( 'rentiva_qa_add_on' ) );
+	}
+
 	public function test_a_page_with_a_rentiva_block_is_found_as_soon_as_it_is_saved(): void
 	{
 		$this->assertNull( ShortcodeUrlManager::get_page_id( self::TAG ) );
@@ -161,19 +170,47 @@ final class PatternPageDetectionTest extends WP_UnitTestCase
 		$this->assertNull( ShortcodeUrlManager::get_page_id( self::TAG ) );
 	}
 
-	/** The account endpoints ask at init 5, a theme registers its patterns at init 10. */
+	/** The account endpoints ask at init 5, a theme registers its patterns at init 10, the vehicle address rule asks after that. */
 	public function test_an_answer_given_before_the_patterns_does_not_stay_and_does_not_change(): void
 	{
-		$page  = $this->page( $this->pattern( 'qa/booking', '[rentiva_booking_form]' ) );
-		$early = static function (): ?int {
-			$GLOBALS['wp_current_filter'][] = 'init';
-			$found                          = ShortcodeUrlManager::get_page_id( self::TAG );
-			array_pop( $GLOBALS['wp_current_filter'] );
-			return $found;
+		$page = $this->page( $this->pattern( 'qa/booking', '[rentiva_booking_form]' ) );
+		$asked = array();
+		$ask   = static function () use ( &$asked ): void {
+			$asked[] = ShortcodeUrlManager::get_page_id( self::TAG );
 		};
 
-		$this->assertNull( $early() );
+		$hooks                       = $GLOBALS['wp_filter']['init'] ?? null;
+		$GLOBALS['wp_filter']['init'] = new \WP_Hook();
+		add_action( 'init', $ask, 5 );
+		add_action( 'init', $ask, 15 );
+		do_action( 'init' );
+		do_action( 'init' );
+		$GLOBALS['wp_filter']['init'] = $hooks;
+
+		$this->assertSame( array( null, $page, null, $page ), $asked, 'an endpoint slug that depended on the cache would move between requests' );
 		$this->assertSame( $page, ShortcodeUrlManager::get_page_id( self::TAG ) );
-		$this->assertNull( $early(), 'an endpoint slug that depended on the cache would move between requests' );
+	}
+
+	/** A vehicle's address is built on the details page, so its rule must know that page too. */
+	public function test_the_vehicle_address_rule_is_registered_after_the_patterns(): void
+	{
+		$at = array();
+		foreach ( $GLOBALS['wp_filter']['init']->callbacks as $priority => $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				if ( is_array( $callback['function'] ) && 'register_vehicle_rewrite_rules' === $callback['function'][1] ) {
+					$at[] = $priority;
+				}
+			}
+		}
+
+		$this->assertSame( array( 998 ), $at, 'after every pattern, before the rules are flushed at 999' );
+	}
+
+	public function test_a_reference_written_as_text_is_the_same_pattern(): void
+	{
+		$block = $this->page( '[rentiva_booking_form]', 'publish', 'wp_block' );
+		$page  = $this->page( '<!-- wp:block {"ref":"' . $block . '"} /-->' );
+
+		$this->assertSame( $page, ShortcodeUrlManager::get_page_id( self::TAG ) );
 	}
 }

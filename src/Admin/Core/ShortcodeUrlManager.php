@@ -255,15 +255,17 @@ final class ShortcodeUrlManager {
 		foreach ( $references as $reference ) {
 			$attributes = json_decode( $reference[2], true );
 			$name       = $attributes[ 'pattern' === $reference[1] ? 'slug' : 'ref' ] ?? '';
-			$key        = is_scalar( $name ) ? $reference[1] . ':' . $name : '';
+			$name       = is_scalar( $name ) ? (string) $name : '';
+			$key        = $reference[1] . ':' . $name;
 			if ( ! isset( $known[ $key ] ) ) {
 				$known[ $key ] = false;
 				$inner         = '';
-				if ( 'pattern' === $reference[1] && is_string( $name ) ) {
+				if ( 'pattern' === $reference[1] ) {
 					$pattern = \WP_Block_Patterns_Registry::get_instance()->get_registered( $name );
 					$inner   = (string) ( $pattern['content'] ?? '' );
-				} elseif ( is_int( $name ) && 'wp_block' === get_post_type( $name ) && 'publish' === get_post_status( $name ) && '' === get_post_field( 'post_password', $name, 'raw' ) ) {
-					$inner = (string) get_post_field( 'post_content', $name, 'raw' );
+				} else {
+					$block = (int) $name > 0 ? get_post( (int) $name ) : null;
+					$inner = $block && 'wp_block' === $block->post_type && 'publish' === $block->post_status && '' === $block->post_password ? $block->post_content : '';
 				}
 				$known[ $key ] = 1 === preg_match( $regex, $inner ) || self::shows_through_patterns( $inner, $regex, $known );
 			}
@@ -284,11 +286,12 @@ final class ShortcodeUrlManager {
 	public static function get_page_id( string $shortcode ): ?int {
 		global $wpdb;
 
-		// Patterns are registered during init. An earlier caller (the account
-		// endpoints) gets the answer without them, remembered apart, so it is the
-		// same on every request.
-		$patterns  = did_action( 'init' ) && ! doing_action( 'init' );
-		$cache_key = ( $patterns ? 'page_id_' : 'page_id_early_' ) . $shortcode;
+		// A theme's patterns are registered at init 10. An earlier caller (the
+		// account endpoints) gets the answer without them, remembered apart, so it
+		// is the same on every request.
+		$init      = $GLOBALS['wp_filter']['init'] ?? null;
+		$patterns  = did_action( 'init' ) && ( ! doing_action( 'init' ) || ( $init instanceof \WP_Hook && (int) $init->current_priority() > 10 ) );
+		$cache_key = self::cache_key( $shortcode, ! $patterns );
 		$cached_id = wp_cache_get( $cache_key, self::CACHE_GROUP );
 
 		if ( false !== $cached_id ) {
@@ -483,12 +486,26 @@ final class ShortcodeUrlManager {
 		$shortcodes = $shortcode ? array( $shortcode ) : self::get_all_shortcodes();
 
 		foreach ( $shortcodes as $sc ) {
-			wp_cache_delete( 'page_id_' . $sc, self::CACHE_GROUP );
-			wp_cache_delete( 'page_id_early_' . $sc, self::CACHE_GROUP );
+			wp_cache_delete( self::cache_key( $sc, false ), self::CACHE_GROUP );
+			wp_cache_delete( self::cache_key( $sc, true ), self::CACHE_GROUP );
 			delete_transient( 'mhmrentiva_miss_sc_' . md5( $sc ) );
 		}
 
+		// An add-on's shortcodes are not in the list: every answer goes.
+		if ( null === $shortcode ) {
+			wp_cache_set_last_changed( self::CACHE_GROUP );
+		}
+
 		self::$runtime_cache = array();
+	}
+
+	/**
+	 * Where the page of a shortcode is remembered.
+	 *
+	 * @param bool $early Whether it was asked before patterns were registered.
+	 */
+	private static function cache_key( string $shortcode, bool $early ): string {
+		return ( $early ? 'page_id_early_' : 'page_id_' ) . $shortcode . ':' . wp_cache_get_last_changed( self::CACHE_GROUP );
 	}
 
 	/**

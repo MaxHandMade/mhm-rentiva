@@ -770,7 +770,8 @@ final class Plugin {
 		// uninstall_direct(), called from uninstall.php) is untouched.
 
 		// Vehicle detail page rewrite rules (SEO-friendly sub-path URLs)
-		add_action('init', array( $this, 'register_vehicle_rewrite_rules' ), 15);
+		// After every pattern a theme registers: the details page may be one.
+		add_action('init', array( $this, 'register_vehicle_rewrite_rules' ), 998);
 
 		// One-time flush after a change to the rules THEMSELVES (see
 		// REWRITE_RULES_VERSION). Priority 999: every post type, taxonomy and
