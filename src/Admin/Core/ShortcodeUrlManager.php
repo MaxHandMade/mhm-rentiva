@@ -229,7 +229,7 @@ final class ShortcodeUrlManager {
                   AND post_status = 'publish'
                   AND post_content REGEXP %s
                   ORDER BY post_date DESC",
-				'<!-- wp:(pattern|block) '
+				'<!--[[:space:]]+wp:(pattern|block)[[:space:]]'
 			)
 		);
 		$known = array();
@@ -251,7 +251,7 @@ final class ShortcodeUrlManager {
 	 *                                     pattern is being read, so a circle ends.
 	 */
 	private static function shows_through_patterns( string $content, string $regex, array &$known ): bool {
-		preg_match_all( '~<!-- wp:(pattern|block) (\{.*?\}) /?-->~s', $content, $references, PREG_SET_ORDER );
+		preg_match_all( '~<!--\s+wp:(pattern|block)\s+(\{(?:(?!-->).)*?\})\s+/?-->~s', $content, $references, PREG_SET_ORDER );
 		foreach ( $references as $reference ) {
 			$attributes = json_decode( $reference[2], true );
 			$name       = $attributes[ 'pattern' === $reference[1] ? 'slug' : 'ref' ] ?? '';

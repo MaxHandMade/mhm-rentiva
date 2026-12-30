@@ -206,6 +206,16 @@ final class PatternPageDetectionTest extends WP_UnitTestCase
 		$this->assertSame( array( 998 ), $at, 'after every pattern, before the rules are flushed at 999' );
 	}
 
+	/** WordPress reads any white space in a block comment. */
+	public function test_white_space_in_the_comment_does_not_matter(): void
+	{
+		$other = $this->page( 'nothing', 'publish', 'wp_block' );
+		$block = $this->page( '[rentiva_booking_form]', 'publish', 'wp_block' );
+		$page  = $this->page( '<!--  wp:block  {"ref":' . $other . "}  /-->\n<!-- wp:block\t{\"ref\":" . $block . '} /-->' );
+
+		$this->assertSame( $page, ShortcodeUrlManager::get_page_id( self::TAG ) );
+	}
+
 	public function test_a_reference_written_as_text_is_the_same_pattern(): void
 	{
 		$block = $this->page( '[rentiva_booking_form]', 'publish', 'wp_block' );
