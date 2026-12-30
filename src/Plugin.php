@@ -785,6 +785,10 @@ final class Plugin {
 
 		// Shortcode URL cache temizleme
 		add_action('save_post', array( Admin\Core\ShortcodeUrlManager::class, 'clear_cache_on_page_update' ));
+		// A page may be only a pattern, and another theme brings other patterns.
+		add_action('switch_theme', static function (): void {
+			Admin\Core\ShortcodeUrlManager::clear_cache();
+		});
 		// Elementor saves its data after save_post; forget page lookups once it has.
 		add_action('elementor/document/after_save', static function (): void {
 			Admin\Core\ShortcodeUrlManager::clear_cache();
