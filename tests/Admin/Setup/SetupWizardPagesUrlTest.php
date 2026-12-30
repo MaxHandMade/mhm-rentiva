@@ -102,7 +102,7 @@ final class SetupWizardPagesUrlTest extends WP_UnitTestCase
 			);
 			$this->assertNotNull(\WP_Block_Type_Registry::get_instance()->get_registered($block), $block . ' is not a registered block');
 
-			wp_cache_delete('page_id_' . $page['shortcode'], 'mhmrentiva_shortcodes');
+			\MHMRentiva\Admin\Core\ShortcodeUrlManager::clear_cache();
 			$this->assertSame($post_id, $this->call('locate_shortcode_page', $page['shortcode']), $page['shortcode']);
 		}
 	}

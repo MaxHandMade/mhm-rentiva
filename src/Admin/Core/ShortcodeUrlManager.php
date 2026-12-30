@@ -212,6 +212,72 @@ final class ShortcodeUrlManager {
 	}
 
 	/**
+	 * The newest published page that shows the shortcode through a pattern: the
+	 * page holds only a reference (a block theme's page is one `wp:pattern`, a
+	 * synced pattern one `wp:block`), so its own content does not name it.
+	 *
+	 * @param string $regex What to look for, as get_page_id() searches it.
+	 * @return int Page ID, 0 when none.
+	 */
+	private static function find_pattern_page( string $regex ): int {
+		global $wpdb;
+
+		$pages = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT ID, post_content FROM {$wpdb->posts}
+                  WHERE post_type = 'page'
+                  AND post_status = 'publish'
+                  AND post_content REGEXP %s
+                  ORDER BY post_date DESC",
+				'<!--[[:space:]]+wp:(pattern|block)[[:space:]]'
+			)
+		);
+		$known = array();
+		foreach ( $pages as $page ) {
+			if ( self::shows_through_patterns( (string) $page->post_content, '~' . $regex . '~', $known ) ) {
+				return (int) $page->ID;
+			}
+		}
+
+		return 0;
+	}
+
+	/**
+	 * Whether a pattern this content refers to, or one inside it, matches.
+	 *
+	 * @param string              $content Block markup.
+	 * @param string              $regex   PCRE.
+	 * @param array<string, bool> $known   Answers so far by reference; false while a
+	 *                                     pattern is being read, so a circle ends.
+	 */
+	private static function shows_through_patterns( string $content, string $regex, array &$known ): bool {
+		preg_match_all( '~<!--\s+wp:(pattern|block)\s+(\{(?:(?!-->).)*?\})\s+/?-->~s', $content, $references, PREG_SET_ORDER );
+		foreach ( $references as $reference ) {
+			$attributes = json_decode( $reference[2], true );
+			$name       = $attributes[ 'pattern' === $reference[1] ? 'slug' : 'ref' ] ?? '';
+			$name       = is_scalar( $name ) ? (string) $name : '';
+			$key        = $reference[1] . ':' . $name;
+			if ( ! isset( $known[ $key ] ) ) {
+				$known[ $key ] = false;
+				$inner         = '';
+				if ( 'pattern' === $reference[1] ) {
+					$pattern = \WP_Block_Patterns_Registry::get_instance()->get_registered( $name );
+					$inner   = (string) ( $pattern['content'] ?? '' );
+				} else {
+					$block = (int) $name > 0 ? get_post( (int) $name ) : null;
+					$inner = $block && 'wp_block' === $block->post_type && 'publish' === $block->post_status && '' === $block->post_password ? $block->post_content : '';
+				}
+				$known[ $key ] = 1 === preg_match( $regex, $inner ) || self::shows_through_patterns( $inner, $regex, $known );
+			}
+			if ( $known[ $key ] ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Find page ID containing the shortcode OR Gutenberg block.
 	 *
 	 * @param string $shortcode Shortcode name.
@@ -220,7 +286,12 @@ final class ShortcodeUrlManager {
 	public static function get_page_id( string $shortcode ): ?int {
 		global $wpdb;
 
-		$cache_key = 'page_id_' . $shortcode;
+		// A theme's patterns are registered at init 10. An earlier caller (the
+		// account endpoints) gets the answer without them, remembered apart, so it
+		// is the same on every request.
+		$init      = $GLOBALS['wp_filter']['init'] ?? null;
+		$patterns  = did_action( 'init' ) && ( ! doing_action( 'init' ) || ( $init instanceof \WP_Hook && (int) $init->current_priority() > 10 ) );
+		$cache_key = self::cache_key( $shortcode, ! $patterns );
 		$cached_id = wp_cache_get( $cache_key, self::CACHE_GROUP );
 
 		if ( false !== $cached_id ) {
@@ -259,7 +330,13 @@ final class ShortcodeUrlManager {
 			)
 		);
 
-		$page_id = $page_id ? (int) $page_id : self::find_elementor_page( $shortcode );
+		$page_id = (int) $page_id;
+		if ( 0 === $page_id && $patterns ) {
+			$page_id = self::find_pattern_page( $regex );
+		}
+		if ( 0 === $page_id ) {
+			$page_id = self::find_elementor_page( $shortcode );
+		}
 		if ( $page_id > 0 ) {
 			wp_cache_set( $cache_key, $page_id, self::CACHE_GROUP, HOUR_IN_SECONDS );
 		} else {
@@ -409,38 +486,37 @@ final class ShortcodeUrlManager {
 		$shortcodes = $shortcode ? array( $shortcode ) : self::get_all_shortcodes();
 
 		foreach ( $shortcodes as $sc ) {
-			wp_cache_delete( 'page_id_' . $sc, self::CACHE_GROUP );
+			wp_cache_delete( self::cache_key( $sc, false ), self::CACHE_GROUP );
+			wp_cache_delete( self::cache_key( $sc, true ), self::CACHE_GROUP );
 			delete_transient( 'mhmrentiva_miss_sc_' . md5( $sc ) );
+		}
+
+		// An add-on's shortcodes are not in the list: every answer goes.
+		if ( null === $shortcode ) {
+			wp_cache_set_last_changed( self::CACHE_GROUP );
 		}
 
 		self::$runtime_cache = array();
 	}
 
 	/**
-	 * Invalidate cache on page updates if shortcodes are detected.
+	 * Where the page of a shortcode is remembered.
+	 *
+	 * @param bool $early Whether it was asked before patterns were registered.
+	 */
+	private static function cache_key( string $shortcode, bool $early ): string {
+		return ( $early ? 'page_id_early_' : 'page_id_' ) . $shortcode . ':' . wp_cache_get_last_changed( self::CACHE_GROUP );
+	}
+
+	/**
+	 * Forget the page lookups when a page or a synced pattern is saved: the new
+	 * content may show a shortcode, and the old one may have.
 	 *
 	 * @param int $post_id
 	 */
 	public static function clear_cache_on_page_update( int $post_id ): void {
-		if ( wp_is_post_revision( $post_id ) || get_post_type( $post_id ) !== 'page' ) {
-			return;
-		}
-
-		// An Elementor page keeps its widgets in meta, often with empty content.
-		if ( 'builder' === get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
+		if ( in_array( get_post_type( $post_id ), array( 'page', 'wp_block' ), true ) ) {
 			self::clear_cache();
-			return;
-		}
-
-		$content = get_post_field( 'post_content', $post_id );
-		if ( empty( $content ) ) {
-			return;
-		}
-
-		foreach ( self::get_all_shortcodes() as $shortcode ) {
-			if ( has_shortcode( $content, $shortcode ) ) {
-				self::clear_cache( $shortcode );
-			}
 		}
 	}
 }

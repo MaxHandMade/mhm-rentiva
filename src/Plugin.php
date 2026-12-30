@@ -770,7 +770,8 @@ final class Plugin {
 		// uninstall_direct(), called from uninstall.php) is untouched.
 
 		// Vehicle detail page rewrite rules (SEO-friendly sub-path URLs)
-		add_action('init', array( $this, 'register_vehicle_rewrite_rules' ), 15);
+		// After every pattern a theme registers: the details page may be one.
+		add_action('init', array( $this, 'register_vehicle_rewrite_rules' ), 998);
 
 		// One-time flush after a change to the rules THEMSELVES (see
 		// REWRITE_RULES_VERSION). Priority 999: every post type, taxonomy and
@@ -785,6 +786,10 @@ final class Plugin {
 
 		// Shortcode URL cache temizleme
 		add_action('save_post', array( Admin\Core\ShortcodeUrlManager::class, 'clear_cache_on_page_update' ));
+		// A page may be only a pattern, and another theme brings other patterns.
+		add_action('switch_theme', static function (): void {
+			Admin\Core\ShortcodeUrlManager::clear_cache();
+		});
 		// Elementor saves its data after save_post; forget page lookups once it has.
 		add_action('elementor/document/after_save', static function (): void {
 			Admin\Core\ShortcodeUrlManager::clear_cache();
