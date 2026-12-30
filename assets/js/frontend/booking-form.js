@@ -43,6 +43,8 @@
             // may re-enable submit while it is set.
             this.availabilityBlocked = false;
             this.submitting = false;
+            // The booking was accepted and the browser is on its way to the cart.
+            this.leaving = false;
 
             // Blocked dates for the currently selected vehicle (populated via AJAX).
             this.blockedDates = [];
@@ -98,6 +100,15 @@
             this.submitBtn.on('click', (e) => {
                 e.preventDefault();
                 this.submitForm();
+            });
+
+            // Back or forward to a page the browser kept as it was left: no
+            // script runs again, so the busy button is given back here.
+            window.addEventListener('pageshow', (e) => {
+                if (e.persisted && this.leaving) {
+                    this.leaving = false;
+                    this.setSubmitting(false);
+                }
             });
 
             // Vehicle chosen from the select (Case B).
@@ -1141,7 +1152,6 @@
             });
             this.appendAddonQuantities(requestData, formData.addon_qty);
 
-            let leaving = false;
             $.ajax({
                 url: window.mhmRentivaBookingForm?.ajax_url || '',
                 type: 'POST',
@@ -1152,7 +1162,7 @@
                     if (response.success) {
                         if (response.data.redirect_url) {
                             // Stays busy while the browser leaves for the cart.
-                            leaving = true;
+                            this.leaving = true;
                             window.location.href = response.data.redirect_url;
                         } else {
                             this.showSuccess(response.data.message || this.getMessage('booking_created'));
@@ -1167,7 +1177,7 @@
                     this.revealMessages();
                 },
                 complete: () => {
-                    if (!leaving) {
+                    if (!this.leaving) {
                         this.setSubmitting(false);
                     }
                 }

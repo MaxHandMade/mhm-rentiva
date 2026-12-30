@@ -14,6 +14,21 @@
 
 		var cfg  = window.mhmRentivaPayRemaining || {};
 		var i18n = cfg.i18n || {};
+		var leaving = false;
+
+		function release() {
+			btn.disabled    = false;
+			btn.textContent = i18n.payRemaining || '';
+		}
+
+		// Back or forward to a page the browser kept as it was left: no script
+		// runs again, so the button is given back here.
+		window.addEventListener('pageshow', function (event) {
+			if (event.persisted && leaving) {
+				leaving = false;
+				release();
+			}
+		});
 
 		btn.addEventListener('click', function () {
 			var bookingId   = this.dataset.bookingId;
@@ -34,20 +49,17 @@
 				.then(function (r) { return r.json(); })
 				.then(function (data) {
 					if (data.success && data.data && data.data.payment_url) {
+						leaving = true;
 						window.location.href = data.data.payment_url;
 					} else {
 						var msg = (data.data && data.data.message)
 							? data.data.message
 							: (i18n.error || '');
 						alert(msg);
-						btn.disabled    = false;
-						btn.textContent = i18n.payRemaining || '';
+						release();
 					}
 				})
-				.catch(function () {
-					btn.disabled    = false;
-					btn.textContent = i18n.payRemaining || '';
-				});
+				.catch(release);
 		});
 	}
 
