@@ -486,14 +486,111 @@ final class OwnShareRefundTest extends WP_UnitTestCase
 		remove_action('woocommerce_order_partially_refunded', $fail);
 
 		$this->assertSame(0, $this->refunded($order), 'PREMISE: WooCommerce kept no record.');
-		$this->assertSame((string) Money::toMinor('40'), (string) wc_get_order($order->get_id())->get_meta(PaymentState::META_SENT_UNRECORDED, true));
+		$this->assertSame($first . ':' . Money::toMinor('40'), (string) wc_get_order($order->get_id())->get_meta(PaymentState::META_SENT_UNRECORDED, true));
 		$this->assertNotEmpty(preg_grep('/Do not refund it again/', $this->notes($order)));
 		$this->assertFalse(BookingDepositMetaBox::can_refund_from_deposit_screen($first));
+		$box = $this->refund_box($first);
+		$this->assertStringContainsString('The refund was sent, but the order has no record of it', $box);
+		$this->assertStringContainsString('Do not refund it again', $box);
+		$this->assertStringNotContainsString('It can be refunded from the WooCommerce order screen', $box);
 
 		$this->assertWPError(Service::processFullRefund($first, '', $this->admin_id, 'admin_deposit'));
 		$this->cancel($second);
 		$this->assertSame(0, $this->refunded($order), 'The order holds less than it says: the other share waits too.');
 		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($second));
+	}
+
+	/** The save after the payment threw too: the money had left all the same. */
+	public function test_money_sent_is_known_before_its_record_is_saved(): void
+	{
+		list( $first, , $order ) = $this->pair();
+		$unsaved = static function ($refund): void {
+			if ($refund->get_refunded_payment()) {
+				throw new \Exception('disk full');
+			}
+		};
+		$fail    = static function (): void {
+			throw new \Exception('mail server down');
+		};
+		add_action('woocommerce_before_order_refund_object_save', $unsaved);
+		add_action('woocommerce_order_partially_refunded', $fail);
+		$this->cancel($first);
+		remove_action('woocommerce_before_order_refund_object_save', $unsaved);
+		remove_action('woocommerce_order_partially_refunded', $fail);
+
+		$this->assertSame(0, $this->refunded($order), 'PREMISE: WooCommerce kept no record.');
+		$this->assertWPError(Service::processFullRefund($first, '', $this->admin_id, 'admin_deposit'));
+	}
+
+	/** Staff wrote the missing refund on its line, as the note asks: the order is whole again. */
+	public function test_a_refund_written_by_hand_frees_the_other_share(): void
+	{
+		list( $first, $second, $order ) = $this->pair();
+		$fail = static function (): void {
+			throw new \Exception('mail server down');
+		};
+		add_action('woocommerce_order_partially_refunded', $fail);
+		$this->cancel($first);
+		remove_action('woocommerce_order_partially_refunded', $fail);
+
+		$order = wc_get_order($order->get_id());
+		wc_create_refund(
+			array(
+				'order_id'   => $order->get_id(),
+				'amount'     => '40',
+				'line_items' => array( array_key_first($order->get_items()) => array( 'qty' => 1, 'refund_total' => '40' ) ),
+			)
+		);
+		$this->cancel($second);
+
+		$this->assertSame(Money::toMinor('100'), $this->refunded($order));
+		$this->assertSame(RefundStatus::COMPLETED, RefundStatus::get($second));
+	}
+
+	/** An extension repeats the request as soon as the refund is marked as started. */
+	public function test_a_refund_repeated_at_its_start_moves_once(): void
+	{
+		list( $first, $second, $order ) = $this->pair();
+		$inner = null;
+		$hook  = function () use (&$hook, &$inner, $first): void {
+			remove_action('mhmrentiva_refund_status_changed', $hook);
+			$inner = Service::process($first, Money::toMinor('15'), '', $this->admin_id, 'admin_deposit');
+		};
+		add_action('mhmrentiva_refund_status_changed', $hook);
+
+		Service::process($first, Money::toMinor('15'), '', $this->admin_id, 'admin_deposit');
+
+		$this->assertSame('0', $inner['mhmrentiva_refund'] ?? '', 'The inner call is refused.');
+		$this->assertSame(Money::toMinor('15'), $this->refunded($order));
+		$this->assertUntouched($second, '60');
+	}
+
+	/** Another booking of the order got its money while this one's refund failed. */
+	public function test_another_refund_inside_is_not_taken_for_this_one(): void
+	{
+		list( $first, , $order ) = $this->pair();
+		$lines = array_keys($order->get_items());
+		$hook  = function ($refund, $args) use (&$hook, $order, $lines): void {
+			remove_action('woocommerce_create_refund', $hook);
+			wc_create_refund(
+				array(
+					'order_id'       => $order->get_id(),
+					'amount'         => '60',
+					'refund_payment' => true,
+					'line_items'     => array( $lines[1] => array( 'qty' => 1, 'refund_total' => '60' ) ),
+				)
+			);
+			throw new \Exception('refused');
+		};
+		add_action('woocommerce_create_refund', $hook, 10, 2);
+
+		$this->cancel($first);
+
+		// WooCommerce cached the sum while the refund it then deleted was still there.
+		wp_cache_flush();
+		$this->assertCount(1, wc_get_order($order->get_id())->get_refunds(), 'PREMISE: only the other booking was refunded.');
+		$this->assertSame(Money::toMinor('60'), $this->refunded($order));
+		$this->assertSame('', (string) wc_get_order($order->get_id())->get_meta(PaymentState::META_SENT_UNRECORDED, true));
 	}
 
 	/** Another request refunded the order after this one had read its refunds. */

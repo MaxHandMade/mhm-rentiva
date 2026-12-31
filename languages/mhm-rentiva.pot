@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T07:17:37+00:00\n"
+"POT-Creation-Date: 2026-12-31T07:38:35+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -1299,7 +1299,7 @@ msgstr ""
 #. translators: %d: minutes until an orphaned refund lock clears on its own.
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:979
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:1275
-#: src/Admin/Payment/Refunds/Service.php:530
+#: src/Admin/Payment/Refunds/Service.php:538
 #, php-format
 msgid "This booking's refund lock is already held by another attempt. If that attempt is still running it will finish shortly; if it failed without releasing the lock, this becomes available again within %d minute."
 msgid_plural "This booking's refund lock is already held by another attempt. If that attempt is still running it will finish shortly; if it failed without releasing the lock, this becomes available again within %d minutes."
@@ -1322,7 +1322,7 @@ msgid "This refund is not awaiting a hand transfer."
 msgstr ""
 
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:1065
-#: src/Admin/Payment/Refunds/Service.php:1151
+#: src/Admin/Payment/Refunds/Service.php:1178
 msgid "Refund notification could not be sent:"
 msgstr ""
 
@@ -1420,7 +1420,7 @@ msgstr ""
 #: src/Admin/Booking/ListTable/BookingColumns.php:615
 #: src/Admin/Booking/ListTable/BookingColumns.php:717
 #: src/Admin/Booking/ListTable/BookingColumns.php:734
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:124
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:128
 #: src/Admin/Payment/Pickup/PickupView.php:222
 msgid "Paid"
 msgstr ""
@@ -2146,7 +2146,7 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingMeta.php:911
 #: src/Admin/Booking/Meta/BookingMeta.php:999
 #: src/Admin/Booking/Meta/BookingMeta.php:1008
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:285
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:293
 msgid "Note"
 msgstr ""
 
@@ -3256,7 +3256,7 @@ msgstr ""
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:1294
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:263
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:123
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:127
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:722
 msgid "Offline"
 msgstr ""
@@ -3403,7 +3403,7 @@ msgid "Enter the reason for the booking history first."
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:127
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:290
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:298
 msgid "Confirm this refund was handed over and is complete?"
 msgstr ""
 
@@ -4423,130 +4423,138 @@ msgstr ""
 msgid "Refund"
 msgstr ""
 
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:97
+msgid "The payment method sent the refund of this booking, but the order has no record of it. Do not refund it again: check it with the payment method, then record it by hand on the order."
+msgstr ""
+
 #. translators: %s: amount with currency.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:106
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:110
 #, php-format
 msgid "This booking shares its order with other items. The refund gives back only the share of this booking: %s."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:111
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:115
 msgid "This booking has a refundable WooCommerce payment."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:114
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:118
 msgid "It can be refunded from the WooCommerce order screen."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:118
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:122
 msgid "No refundable payment found for this booking."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:123
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:127
 msgid "Channel"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:125
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:129
 msgid "Already refunded"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:126
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:130
 msgid "Remaining refundable"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:134
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:138
 msgid "Unrecognised refund status"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:143
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:147
 msgid "Needs review — the payment of this booking was refunded"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:144
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:148
 msgid "The payment of this booking was refunded"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:146
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:150
 msgid "Needs review — the refund is recorded; check that the money was sent"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:152
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:156
+msgid "The refund was sent, but the order has no record of it"
+msgstr ""
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:160
 msgid "Refund status:"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:186
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:194
 msgid "Payment reference (optional)"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:189
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:197
 msgid "Confirm hand transfer"
 msgstr ""
 
 #. translators: %s: amount with currency.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:261
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:269
 #, php-format
 msgid "The refund of this booking is recorded on its order, but WooCommerce did not send the money itself. Check that %s has reached the customer; if it has not, transfer it by hand. Then write a short note and close the review. Do not record the refund again."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:266
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:274
 msgid "The payment of this booking was refunded; do not refund it again. Write a short note and close the review."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:274
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:282
 msgid "This booking is cancelled, and its share can be given back with the \"Process Refund\" button below. If you have already given this money back by hand, do not use the button: write a short note and close the review."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:279
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:287
 msgid "This booking is already cancelled. Refund its paid order from the WooCommerce order screen, then close this review below once the money has actually moved."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:282
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:290
 msgid "Cancel and start the refund"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:285
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:293
 msgid "Why is no refund due?"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:287
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:295
 msgid "Confirm no refund is due for this booking?"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:291
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:299
 msgid "Close this review? The payment of this booking was refunded."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:294
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:302
 msgid "Close the review"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:294
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:302
 msgid "No refund is due"
 msgstr ""
 
 #. translators: 1: amount with currency, 2: WooCommerce order id.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:322
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:330
 #, php-format
 msgid "%1$s was already refunded on order #%2$s without an order line, so it is recorded on no booking. Check whether it was for this booking before you refund anything."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:335
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:343
 msgid "This booking is cancelled, but its order also holds other items. On the WooCommerce order screen, refund only what belongs to this booking, then close this review below once the money has actually moved."
 msgstr ""
 
 #. translators: %s: WooCommerce order id.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:345
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:353
 #, php-format
 msgid "Order #%s: the order does not record which amount belongs to this booking."
 msgstr ""
 
 #. translators: 1: WooCommerce order id, 2: amount.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:348
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:356
 #, php-format
 msgid "Order #%1$s, only the line of this booking: %2$s"
 msgstr ""
 
 #. translators: 1: WooCommerce order id, 2: amount.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:351
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:359
 #, php-format
 msgid "Order #%1$s: %2$s"
 msgstr ""
@@ -12745,13 +12753,13 @@ msgid "Already fully refunded"
 msgstr ""
 
 #: src/Admin/Payment/Refunds/RefundValidator.php:205
-#: src/Admin/Payment/Refunds/Service.php:341
-#: src/Admin/Payment/Refunds/Service.php:783
+#: src/Admin/Payment/Refunds/Service.php:349
+#: src/Admin/Payment/Refunds/Service.php:808
 msgid "No amount left to refund"
 msgstr ""
 
 #: src/Admin/Payment/Refunds/RefundValidator.php:212
-#: src/Admin/Payment/Refunds/Service.php:300
+#: src/Admin/Payment/Refunds/Service.php:308
 msgid "Invalid refund amount"
 msgstr ""
 
@@ -12759,107 +12767,107 @@ msgstr ""
 msgid "Refund amount exceeds remaining balance"
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:89
-#: src/Admin/Payment/Refunds/Service.php:159
-#: src/Admin/Payment/Refunds/Service.php:234
+#: src/Admin/Payment/Refunds/Service.php:97
+#: src/Admin/Payment/Refunds/Service.php:167
+#: src/Admin/Payment/Refunds/Service.php:242
 msgid "You do not have permission to move money on this booking."
 msgstr ""
 
 #. translators: 1: the booking's current refund status, 2: the WooCommerce order id.
-#: src/Admin/Payment/Refunds/Service.php:254
+#: src/Admin/Payment/Refunds/Service.php:262
 #, php-format
 msgid "The refund record of this booking ('%1$s') cannot take another refund, so nothing was refunded. Refund order #%2$d from its WooCommerce order screen."
 msgstr ""
 
 #. translators: %d: the WooCommerce order id.
-#: src/Admin/Payment/Refunds/Service.php:318
+#: src/Admin/Payment/Refunds/Service.php:326
 #, php-format
 msgid "Order #%d is not an order of this booking, so it was not refunded."
 msgstr ""
 
 #. translators: %d: the WooCommerce order id.
-#: src/Admin/Payment/Refunds/Service.php:326
+#: src/Admin/Payment/Refunds/Service.php:334
 #, php-format
 msgid "Order #%d was never paid, so there is nothing to refund on it."
 msgstr ""
 
 #. translators: %d: the WooCommerce order id.
-#: src/Admin/Payment/Refunds/Service.php:334
+#: src/Admin/Payment/Refunds/Service.php:342
 #, php-format
 msgid "Order #%d also contains other items, so the share of this booking cannot be refunded automatically. Refund it by hand from the order."
 msgstr ""
 
 #. translators: %d: the WooCommerce order id.
-#: src/Admin/Payment/Refunds/Service.php:346
+#: src/Admin/Payment/Refunds/Service.php:354
 #, php-format
 msgid "The refund amount is more than order #%d can still give back."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:375
+#: src/Admin/Payment/Refunds/Service.php:383
 msgid "This booking has a late payment waiting for review. Use the late payment actions to refund or reopen it."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:431
+#: src/Admin/Payment/Refunds/Service.php:439
 msgid "This booking was already waiting for a refund review, so nothing was refunded automatically. Open the booking and finish the review there."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:432
+#: src/Admin/Payment/Refunds/Service.php:440
 msgid "This booking was paid in an order with other items, so its share cannot be refunded automatically. Refund it by hand from the order."
 msgstr ""
 
 #. translators: %s: the booking's current refund status, which has no edge to needs_review.
-#: src/Admin/Payment/Refunds/Service.php:451
+#: src/Admin/Payment/Refunds/Service.php:459
 #, php-format
 msgid "This booking was paid in an order with other items, so its share cannot be refunded automatically, and it could not be flagged for review: its refund status is '%s'. Refund it by hand from the order."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:489
+#: src/Admin/Payment/Refunds/Service.php:497
 msgid "Refund not attempted: this request was not attributed to a user allowed to move money."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:669
+#: src/Admin/Payment/Refunds/Service.php:679
 msgid "The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:731
+#: src/Admin/Payment/Refunds/Service.php:752
 msgid "Refund processed from MHM Rentiva panel"
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:761
+#: src/Admin/Payment/Refunds/Service.php:786
 msgid "Failed to create WooCommerce refund"
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:801
+#: src/Admin/Payment/Refunds/Service.php:826
 msgid "Refund could not be completed in full"
 msgstr ""
 
 #. translators: 1: amount with currency, 2: booking id.
-#: src/Admin/Payment/Refunds/Service.php:814
+#: src/Admin/Payment/Refunds/Service.php:841
 #, php-format
 msgid "The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order."
 msgstr ""
 
 #. translators: 1: booking id, 2: amount with currency.
-#: src/Admin/Payment/Refunds/Service.php:838
+#: src/Admin/Payment/Refunds/Service.php:865
 #, php-format
 msgid "Booking #%1$d got its own share of this order back. The fees and shipping of the order (%2$s) were not refunded."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:881
+#: src/Admin/Payment/Refunds/Service.php:908
 msgid "The refund could not be saved, so nothing was recorded. Please try again in a moment."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:893
+#: src/Admin/Payment/Refunds/Service.php:920
 msgid "Refund successful"
 msgstr ""
 
 #. translators: 1: the amount already refunded before the failure, 2: the underlying error that stopped the rest
-#: src/Admin/Payment/Refunds/Service.php:914
+#: src/Admin/Payment/Refunds/Service.php:941
 #, php-format
 msgid "%1$s was already refunded before this failed: %2$s"
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:1072
+#: src/Admin/Payment/Refunds/Service.php:1099
 msgid "A mhmrentiva_refund_completed listener failed:"
 msgstr ""
 

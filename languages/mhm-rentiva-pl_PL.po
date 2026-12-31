@@ -20013,31 +20013,39 @@ msgstr[1] "%s punkty"
 msgstr[2] "%s punktów"
 
 #. translators: %s: amount with currency.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:106
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:110
 #, php-format
 msgid "This booking shares its order with other items. The refund gives back only the share of this booking: %s."
 msgstr "Zamówienie tej rezerwacji zawiera też inne pozycje. Zwrot środków obejmuje tylko część dotyczącą tej rezerwacji: %s."
 
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:274
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:282
 msgid "This booking is cancelled, and its share can be given back with the \"Process Refund\" button below. If you have already given this money back by hand, do not use the button: write a short note and close the review."
 msgstr "Ta rezerwacja jest anulowana, a środki za jej część można zwrócić przyciskiem „Przetwórz zwrot środków” poniżej. Jeśli te pieniądze zostały już zwrócone ręcznie, nie używaj przycisku: wpisz krótką notatkę i zamknij przegląd."
 
-#: src/Admin/Payment/Refunds/Service.php:669
+#: src/Admin/Payment/Refunds/Service.php:679
 msgid "The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again."
 msgstr "Zamówienie tej rezerwacji zmieniło się podczas przygotowywania zwrotu środków, więc nic nie zostało zwrócone. Sprawdź zamówienie, a następnie spróbuj ponownie."
 
-#: src/Admin/Payment/Refunds/Service.php:431
+#: src/Admin/Payment/Refunds/Service.php:439
 msgid "This booking was already waiting for a refund review, so nothing was refunded automatically. Open the booking and finish the review there."
 msgstr "Ta rezerwacja już oczekiwała na przegląd zwrotu środków, więc nic nie zostało zwrócone automatycznie. Otwórz rezerwację i dokończ tam przegląd."
 
 #. translators: 1: amount with currency, 2: booking id.
-#: src/Admin/Payment/Refunds/Service.php:814
+#: src/Admin/Payment/Refunds/Service.php:841
 #, php-format
 msgid "The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order."
 msgstr "Metoda płatności zwróciła %1$s za rezerwację #%2$d, ale nie udało się zapisać zwrotu środków w zamówieniu. Nie zwracaj ich ponownie: sprawdź to w metodzie płatności, a następnie zapisz zwrot ręcznie w zamówieniu."
 
 #. translators: 1: booking id, 2: amount with currency.
-#: src/Admin/Payment/Refunds/Service.php:838
+#: src/Admin/Payment/Refunds/Service.php:865
 #, php-format
 msgid "Booking #%1$d got its own share of this order back. The fees and shipping of the order (%2$s) were not refunded."
 msgstr "Zwrócono środki za część zamówienia dotyczącą rezerwacji #%1$d. Opłaty i wysyłka zamówienia (%2$s) nie zostały zwrócone."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:156
+msgid "The refund was sent, but the order has no record of it"
+msgstr "Zwrot środków został wysłany, ale w zamówieniu nie ma jego zapisu"
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:97
+msgid "The payment method sent the refund of this booking, but the order has no record of it. Do not refund it again: check it with the payment method, then record it by hand on the order."
+msgstr "Metoda płatności wysłała zwrot środków za tę rezerwację, ale w zamówieniu nie ma jego zapisu. Nie zwracaj ich ponownie: sprawdź to w metodzie płatności, a następnie zapisz zwrot ręcznie w zamówieniu."

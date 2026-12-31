@@ -997,7 +997,7 @@ final class PaymentState {
 
 		$explained = 0;
 		foreach ($back as $id => $amount) {
-			$line       = $charged[ $id ] ?? 0;
+			$line = $charged[ $id ] ?? 0;
 			// Below 0: a discount written as a fee, which a refund takes back.
 			$explained += $line < 0 ? max($line, min(0, $amount)) : min($line, $amount);
 		}
@@ -1033,9 +1033,38 @@ final class PaymentState {
 	/**
 	 * Order meta: the payment method sent a refund of this order back, but
 	 * WooCommerce could not keep the record. What is left of the order is less
-	 * than it says, so no share of it goes back without a human.
+	 * than it says, so no share of it goes back without a human, until the
+	 * refund is written on the booking's line by hand.
+	 *
+	 * '<booking id>:<what its lines have given back once it is written>', in
+	 * minor units.
 	 */
 	public const META_SENT_UNRECORDED = '_mhmrentiva_refund_sent_unrecorded';
+
+	/** Does a refund this order's payment method sent still miss its record? */
+	private static function missesARefund(\WC_Order $order): bool
+	{
+		$mark = (string) $order->get_meta(self::META_SENT_UNRECORDED, true);
+		if ('' === $mark) {
+			return false;
+		}
+		list( $booking_id, $due ) = array_map('intval', explode(':', $mark . ':'));
+
+		return $booking_id <= 0 || $due <= 0 || self::refundedOnLinesOf($order, $booking_id) < $due;
+	}
+
+	/** What the refunds of an order gave back on a booking's lines, with tax, in minor units. */
+	public static function refundedOnLinesOf(\WC_Order $order, int $booking_id): int
+	{
+		$back = 0;
+		foreach ($order->get_items() as $item) {
+			if ($item instanceof \WC_Order_Item_Product && $booking_id === (int) $item->get_meta('_mhmrentiva_booking_id', true)) {
+				$back += self::refundedOnLine($order, (int) $item->get_id());
+			}
+		}
+
+		return $back;
+	}
 
 	/** Did this refund name no line it gives money back on? */
 	private static function namesNoLine(\WC_Order_Refund $refund): bool
@@ -1095,7 +1124,7 @@ final class PaymentState {
 		if (! $share['known']) {
 			return 'no_line';
 		}
-		if ('' !== (string) $order->get_meta(self::META_SENT_UNRECORDED, true)) {
+		if (self::missesARefund($order)) {
 			return 'refund_not_recorded';
 		}
 		if (self::unassignedRefund($order) > 0) {
@@ -1418,6 +1447,25 @@ final class PaymentState {
 		}
 
 		return '';
+	}
+
+	/**
+	 * Did the payment method send this booking's refund while its order still
+	 * has no record of it (META_SENT_UNRECORDED)?
+	 */
+	public function refundSentUnrecorded(): bool
+	{
+		foreach (array_keys($this->own) as $order_id) {
+			$order = wc_get_order($order_id);
+			if ($order instanceof \WC_Order
+				&& (int) $order->get_meta(self::META_SENT_UNRECORDED, true) === $this->booking_id
+				&& self::missesARefund($order)
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

@@ -93,6 +93,10 @@ final class BookingRefundMetaBox {
 		$currency  = $state->currency() ?: (string) \MHMRentiva\Admin\Settings\Core\SettingsCore::get( 'mhmrentiva_currency', 'USD' );
 
 		if ( $remaining <= 0 ) {
+			if ( $state->refundSentUnrecorded() ) {
+				echo '<p class="description">' . esc_html__( 'The payment method sent the refund of this booking, but the order has no record of it. Do not refund it again: check it with the payment method, then record it by hand on the order.', 'mhm-rentiva' ) . '</p>';
+				return;
+			}
 			if ( $state->ownRefundable() > 0 ) {
 				// This booking's money is genuinely refundable; "no refundable
 				// payment found" would be false. With the button above the
@@ -146,6 +150,10 @@ final class BookingRefundMetaBox {
 					$label = __( 'Needs review — the refund is recorded; check that the money was sent', 'mhm-rentiva' );
 				}
 			}
+		}
+
+		if ( RefundStatus::FAILED === $status && \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id )->refundSentUnrecorded() ) {
+			$label = __( 'The refund was sent, but the order has no record of it', 'mhm-rentiva' );
 		}
 
 		echo '<p class="mhm-refund-status"><strong>'

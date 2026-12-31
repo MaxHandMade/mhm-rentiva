@@ -41,6 +41,14 @@ final class Service {
 	private static array $inFlight = array();
 
 	/**
+	 * Bookings whose money step this request is in, from the lock to its
+	 * release (withLock()).
+	 *
+	 * @var array<int, bool>
+	 */
+	private static array $locked = array();
+
+	/**
 	 * Is a Service-driven refund operation running for this booking right now?
 	 *
 	 * WooCommerceBridge::handle_order_refunded() asks this to decide whether it
@@ -503,8 +511,8 @@ final class Service {
 	 */
 	private static function withLock( int $bookingId, callable $operation, string $surface = '' ): array {
 		// The lock is re-entrant, so it does not stop a listener that asks for
-		// the same refund while WooCommerce is still writing the first one.
-		if ( isset( self::$inFlight[ $bookingId ] ) || ! RefundLock::acquire( $bookingId ) ) {
+		// the same refund while this one is still being decided or written.
+		if ( isset( self::$locked[ $bookingId ] ) || ! RefundLock::acquire( $bookingId ) ) {
 			// Was "another refund is already running",
 			// stated as fact. RefundLock::acquire() cannot tell that apart
 			// from an orphaned lock a dead request left behind (RefundLock.php's
@@ -560,11 +568,13 @@ final class Service {
 		// without it, a direct caller's terminal write would be silently refused
 		// by the matrix and the booking would carry no record at all of what its
 		// own refund operation just did.
-		RefundStatus::transition( $bookingId, RefundStatus::PENDING, array( 'surface' => $surface ) );
-
+		self::$locked[ $bookingId ] = true;
 		try {
+			RefundStatus::transition( $bookingId, RefundStatus::PENDING, array( 'surface' => $surface ) );
+
 			return $operation();
 		} finally {
+			unset( self::$locked[ $bookingId ] );
 			RefundLock::release( $bookingId );
 		}
 	}
@@ -715,31 +725,46 @@ final class Service {
 			}
 
 			// WooCommerce deletes the refund when a listener throws after the
-			// payment method has sent the money (wc_create_refund()).
+			// payment method has sent the money (wc_create_refund()). It marks
+			// the refund as paid right after the method answered, and saves it:
+			// asked before that save, on this very refund and no other.
 			$sent = false;
-			$note = static function ( $saved ) use ( &$sent, $orderId ): void {
-				if ( $saved instanceof \WC_Order_Refund && (int) $saved->get_parent_id() === $orderId && $saved->get_refunded_payment() ) {
+			$ours = null;
+			$name = static function ( $created, $args ) use ( &$ours, $bookingId ): void {
+				if ( is_array( $args ) && ( $args['mhmrentiva_booking_id'] ?? 0 ) === $bookingId ) {
+					$ours = $created;
+				}
+			};
+			$note = static function ( $saved ) use ( &$sent, &$ours ): void {
+				if ( null !== $ours && $saved === $ours && $saved->get_refunded_payment() ) {
 					$sent = true;
 				}
 			};
-			add_action( 'woocommerce_after_order_refund_object_save', $note, PHP_INT_MIN );
+			add_action( 'woocommerce_create_refund', $name, PHP_INT_MIN, 2 );
+			add_action( 'woocommerce_before_order_refund_object_save', $note, PHP_INT_MIN );
 
-			$refund = wc_create_refund(
-				array(
-					'order_id'       => $orderId,
-					'amount'         => Money::toMajor( $leg ),
-					'reason'         => '' !== $reason ? $reason : __( 'Refund processed from MHM Rentiva panel', 'mhm-rentiva' ),
-					'refund_payment' => RefundValidator::MODE_AUTO === $mode,
-					'line_items'     => $lines,
-				)
-			);
-			remove_action( 'woocommerce_after_order_refund_object_save', $note, PHP_INT_MIN );
+			$before = ( $share['shared'] ?? false ) ? PaymentState::refundedOnLinesOf( $order, $bookingId ) : 0;
+			try {
+				$refund = wc_create_refund(
+					array(
+						'order_id'              => $orderId,
+						'amount'                => Money::toMajor( $leg ),
+						'reason'                => '' !== $reason ? $reason : __( 'Refund processed from MHM Rentiva panel', 'mhm-rentiva' ),
+						'refund_payment'        => RefundValidator::MODE_AUTO === $mode,
+						'line_items'            => $lines,
+						'mhmrentiva_booking_id' => $bookingId,
+					)
+				);
+			} finally {
+				remove_action( 'woocommerce_create_refund', $name, PHP_INT_MIN );
+				remove_action( 'woocommerce_before_order_refund_object_save', $note, PHP_INT_MIN );
+			}
 
 			// A refund without an id was not saved, and its payment was not asked for.
 			if ( is_wp_error( $refund ) || $refund->get_id() <= 0 ) {
 				$message = is_wp_error( $refund ) ? $refund->get_error_message() : '';
 				if ( $sent && ( $share['shared'] ?? false ) ) {
-					$message = self::keepSentUnrecorded( $order, $bookingId, $leg );
+					$message = self::keepSentUnrecorded( $order, $bookingId, $leg, $before );
 				}
 				// The flow stops here. Refunds already made are NOT rolled back
 				// -- WooCommerce has no such operation -- so the caller records
@@ -769,14 +794,14 @@ final class Service {
 				$manualRefunded += $leg;
 			}
 
-			if ( $share['shared'] ?? false ) {
-				self::noteExtras( $orderId, $bookingId );
-			}
-
 			$txnIds[]                 = (string) $refund->get_id();
 			$orderRefunds[ $orderId ] = (string) $refund->get_id();
 			$refunded                += $leg;
 			$outstanding             -= $leg;
+
+			if ( $share['shared'] ?? false ) {
+				self::noteExtras( $orderId, $bookingId );
+			}
 		}
 
 		if ( 0 === $refunded ) {
@@ -807,8 +832,10 @@ final class Service {
 	 * The payment method sent the money and the record is gone. Marks the
 	 * order, so nothing of it goes back again by itself
 	 * (PaymentState::META_SENT_UNRECORDED), and returns what staff must know.
+	 *
+	 * @param int $before What the booking's lines had given back before this refund.
 	 */
-	private static function keepSentUnrecorded( \WC_Order $order, int $bookingId, int $amount ): string {
+	private static function keepSentUnrecorded( \WC_Order $order, int $bookingId, int $amount, int $before ): string {
 		$message = sprintf(
 			/* translators: 1: amount with currency, 2: booking id. */
 			__( 'The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order.', 'mhm-rentiva' ),
@@ -816,7 +843,7 @@ final class Service {
 			$bookingId
 		);
 
-		$order->update_meta_data( PaymentState::META_SENT_UNRECORDED, (string) $amount );
+		$order->update_meta_data( PaymentState::META_SENT_UNRECORDED, $bookingId . ':' . ( $before + $amount ) );
 		$order->save_meta_data();
 		$order->add_order_note( $message );
 
