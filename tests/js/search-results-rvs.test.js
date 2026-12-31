@@ -459,6 +459,48 @@ describe( 'rvs search results', () => {
 		expect( blocked( main ) ).toBe( false );
 	} );
 
+	test( 'the filters close into the drawer only where the column is too narrow for both', async () => {
+		await boot();
+		const root = document.querySelector( '[data-rvs-results]' );
+		const width = jest.spyOn( jQuery.fn, 'width' );
+
+		width.mockReturnValue( 625 );
+		window.dispatchEvent( new Event( 'resize' ) );
+		expect( root.classList.contains( 'is-narrow' ) ).toBe( true );
+
+		width.mockReturnValue( 850 );
+		window.dispatchEvent( new Event( 'resize' ) );
+		expect( root.classList.contains( 'is-narrow' ) ).toBe( false );
+
+		// A hidden tab measures 0: that says nothing about the column.
+		width.mockReturnValue( 0 );
+		window.dispatchEvent( new Event( 'resize' ) );
+		expect( root.classList.contains( 'is-narrow' ) ).toBe( false );
+		width.mockRestore();
+	} );
+
+	test( 'a column that changes without a window resize is measured again', async () => {
+		let changed;
+		const observed = [];
+		window.ResizeObserver = class {
+			constructor( callback ) {
+				changed = callback;
+			}
+			observe( node ) {
+				observed.push( node );
+			}
+		};
+		await boot();
+		const root = document.querySelector( '[data-rvs-results]' );
+		expect( observed ).toEqual( [ root ] );
+
+		const width = jest.spyOn( jQuery.fn, 'width' ).mockReturnValue( 625 );
+		changed();
+		expect( root.classList.contains( 'is-narrow' ) ).toBe( true );
+		width.mockRestore();
+		delete window.ResizeObserver;
+	} );
+
 	test( 'Tab wraps inside the drawer', async () => {
 		await boot();
 		document.getElementById( 'opener' ).click();
