@@ -432,16 +432,15 @@ final class ComparisonView {
 			) : array();
 			$card      = RvsCardView::from_vehicle($vehicle, $card_atts, $dates, $extra);
 			$price     = $card['price'];
-			// The pricing calendar cannot be read: the card's message in the price
-			// cell, and no "Select" (a booking with no price, spec §2).
-			$unpriced = ! empty($price['unavailable']);
-
+			// No price (the pricing calendar cannot be read, spec §2, or the price is
+			// on request): the card's words in the price cell, and no "Select" -- the
+			// booking form refuses both.
 			$columns[] = array(
 				'id'            => $id,
 				'title'         => $card['title'],
 				'permalink'     => $card['permalink'],
 				'image'         => $card['image'],
-				'has_price'     => $price['has_price'] || $unpriced,
+				'has_price'     => '' !== $price['primary_html'],
 				'is_total'      => $price['is_total'],
 				'price_html'    => $price['primary_html'] . $price['suffix'],
 				'days_label'    => self::days_label($price),
@@ -449,7 +448,7 @@ final class ComparisonView {
 				'booked_note'   => $card['booked_note'],
 				// A booked car goes to the vehicle page on its next free window, as on its card.
 				// A sample can be compared, not chosen: there is no link for a visitor.
-				'booking_url'   => $card['booked'] ? $card['booked_url'] : ( $unpriced || SampleGate::refuses($id) ? '' : $card['booking']['url'] ),
+				'booking_url'   => $card['booked'] ? $card['booked_url'] : ( ! $price['has_price'] || SampleGate::refuses($id) ? '' : $card['booking']['url'] ),
 				'booking_label' => $card['booked']
 					? __('See from that date', 'mhm-rentiva')
 					: _x('Select', 'comparison: choose this vehicle', 'mhm-rentiva'),

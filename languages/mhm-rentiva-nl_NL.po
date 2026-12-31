@@ -20014,6 +20014,10 @@ msgstr "Je kunt annuleren tot %s."
 msgid "The time to cancel has passed. This booking could be cancelled until %s."
 msgstr "De annuleringstermijn is verstreken. Deze boeking kon worden geannuleerd tot %s."
 
+#: src/Admin/Vehicle/Helpers/VehicleDataHelper.php:75
+msgid "The price of this car is on request. Contact us to book it."
+msgstr "De prijs van deze auto is op aanvraag. Neem contact met ons op om hem te boeken."
+
 #. translators: %s: what was booked, e.g. "Airport - City centre".
 #: src/Admin/Booking/Resource/ResourceGate.php:222
 #, php-format

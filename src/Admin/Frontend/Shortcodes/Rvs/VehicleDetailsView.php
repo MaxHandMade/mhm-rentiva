@@ -253,6 +253,20 @@ final class VehicleDetailsView {
 	 */
 	public static function booking(int $vehicle_id, array $atts, array $window): array
 	{
+		// No price of its own: a quote would be 0, or the required services
+		// alone, and the booking form refuses it.
+		if (VehicleDataHelper::is_price_on_request($vehicle_id)) {
+			return array_merge(
+				self::unpriced_booking($vehicle_id, $atts, $window),
+				array(
+					'deposit_text' => '',
+					'cancel_text'  => '',
+					'message'      => VehicleDataHelper::price_on_request_message(),
+					'code'         => 'price_on_request',
+				)
+			);
+		}
+
 		try {
 			return self::priced_booking($vehicle_id, $atts, $window);
 		} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
@@ -348,9 +362,10 @@ final class VehicleDetailsView {
 
 		return array(
 			'window'        => $window,
-			// Dates in the wrong order (a hand-edited link) are kept and reported,
-			// but not priced: the card shows the message, not a total beside it.
-			'priced'        => $start > 0 && $end > $start,
+			// Dates in the wrong order (a hand-edited link) and a pickup that has
+			// passed (an old one) are kept and reported, but not priced: the card
+			// shows the message, not a total beside it.
+			'priced'        => $start > 0 && $end > $start && null === Util::pickup_refusal($start),
 			'days'          => $quote->days,
 			'breakdown'     => RvsBreakdown::from_quote($quote, $deposit, array(), $rate, \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_before_booking($vehicle_id, (int) $start)),
 			'deposit_text'  => self::deposit_text($vehicle_id, $rate),

@@ -59,6 +59,23 @@ class VehicleDataHelper {
 	}
 
 	/**
+	 * A vehicle without a daily price ("Price on request" in the lists): no
+	 * total can be quoted for it and the booking form refuses it.
+	 */
+	public static function is_price_on_request(int $vehicle_id): bool
+	{
+		return self::get_price_per_day($vehicle_id) <= 0;
+	}
+
+	/**
+	 * What a visitor reads instead of a total for such a vehicle.
+	 */
+	public static function price_on_request_message(): string
+	{
+		return __('The price of this car is on request. Contact us to book it.', 'mhm-rentiva');
+	}
+
+	/**
 	 * Get vehicle year
 	 *
 	 * @param int $vehicle_id Vehicle ID

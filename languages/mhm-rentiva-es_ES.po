@@ -20110,6 +20110,10 @@ msgstr "Puedes cancelar hasta el %s."
 msgid "The time to cancel has passed. This booking could be cancelled until %s."
 msgstr "El plazo de cancelación ha pasado. Esta reserva se podía cancelar hasta el %s."
 
+#: src/Admin/Vehicle/Helpers/VehicleDataHelper.php:75
+msgid "The price of this car is on request. Contact us to book it."
+msgstr "El precio de este coche es a consultar. Ponte en contacto con nosotros para reservarlo."
+
 #. translators: %s: what was booked, e.g. "Airport - City centre".
 #: src/Admin/Booking/Resource/ResourceGate.php:222
 #, php-format

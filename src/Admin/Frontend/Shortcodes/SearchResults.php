@@ -1109,25 +1109,6 @@ final class SearchResults extends AbstractShortcode {
 		// Only show active vehicles (excludes maintenance/inactive).
 		$args['meta_query'][] = \MHMRentiva\Admin\Core\Utilities\MetaQueryHelper::get_active_vehicle_meta_query();
 
-		// ⭐ Submission Integrity: Enforce minimum rental days
-		$pickup_date = ! empty($params['pickup_date']) ? $params['pickup_date'] : ( ! empty($params['start_date']) ? $params['start_date'] : '' );
-		$return_date = ! empty($params['return_date']) ? $params['return_date'] : ( ! empty($params['end_date']) ? $params['end_date'] : '' );
-
-		if (! empty($pickup_date) && ! empty($return_date)) {
-			$min_days = BookingForm::min_rental_days();
-			$start_ts = strtotime($pickup_date);
-			$end_ts   = strtotime($return_date);
-
-			if ($start_ts && $end_ts) {
-				$diff_days = round(( $end_ts - $start_ts ) / ( 60 * 60 * 24 ));
-				if ($diff_days < $min_days) {
-					// Logic: If user bypassed JS and sent invalid date range
-					// Force an impossible condition to return no results safely
-					$args['post__in'] = array( 0 );
-				}
-			}
-		}
-
 		// Keyword search
 		if (! empty($params['keyword'])) {
 			$args['s'] = $params['keyword'];
@@ -1643,7 +1624,8 @@ final class SearchResults extends AbstractShortcode {
 	 */
 	public static function empty_state(array $params, int $total, array $extras = array()): ?string
 	{
-		// Dates that cannot be booked (return before pickup, a refused pickup) are
+		// Dates that cannot be booked (return before pickup, a refused pickup, a
+		// rental shorter or longer than the site offers) are
 		// the answer whatever the list holds: "no cars are free" or "choose
 		// dates" would send the visitor looking for the wrong problem.
 		if ('' !== self::date_problem($params)) {
@@ -1666,7 +1648,7 @@ final class SearchResults extends AbstractShortcode {
 				return 'none_yet';
 			}
 			// No dates given and still nothing: the catalogue is empty. Dates given
-			// (even a range the minimum rental refuses) ruled the cars out.
+			// ruled the cars out.
 			return $dated ? 'no_results' : 'no_vehicles';
 		}
 
@@ -1695,22 +1677,49 @@ final class SearchResults extends AbstractShortcode {
 	/**
 	 * Why the searched dates cannot be booked: 'order' (return at or before the
 	 * pickup), Util::pickup_refusal()'s code (the pickup has passed, or its date
-	 * is one the settings do not offer) or '' (fine, or not both given -- a
+	 * is one the settings do not offer), 'min_days' / 'max_days' (shorter or
+	 * longer than a rental may be) or '' (fine, or not both given -- a
 	 * missing or unreadable date is "not searched", not a problem to name).
 	 *
 	 * @param array<string, mixed> $params Search params (logical keys).
 	 */
 	public static function date_problem(array $params): string
 	{
+		return (string) ( self::date_refusal($params)['code'] ?? '' );
+	}
+
+	/**
+	 * What date_problem() names, with the sentence the visitor reads; null without a problem.
+	 * The rules are the booking form's; the search has no vehicle yet.
+	 *
+	 * @param array<string, mixed> $params Search params (logical keys).
+	 * @return array{code: string, message: string}|null
+	 */
+	private static function date_refusal(array $params): ?array
+	{
 		$raw = self::raw_window($params, true);
 		if (null === $raw) {
-			return '';
+			return null;
 		}
 		if ($raw[1] <= $raw[0]) {
-			return 'order';
+			return array(
+				'code'    => 'order',
+				'message' => __('Return date must be after pickup date.', 'mhm-rentiva'),
+			);
 		}
+		$refusal = Util::pickup_refusal($raw[0]);
+		if (null !== $refusal) {
+			return array(
+				'code'    => $refusal['code'],
+				'message' => $refusal['message'],
+			);
+		}
+		$duration = Util::validate_rental_duration($raw[0], $raw[1], 0, array( 'path' => 'form' ));
 
-		return (string) ( Util::pickup_refusal($raw[0])['code'] ?? '' );
+		return is_wp_error($duration) ? array(
+			'code'    => (string) $duration->get_error_code(),
+			'message' => $duration->get_error_message(),
+		) : null;
 	}
 
 	/**
@@ -2036,14 +2045,10 @@ final class SearchResults extends AbstractShortcode {
 			), true);
 		}
 		if ('bad_dates' === $empty_state) {
-			// No window here: the return is not after the pickup.
-			$raw     = self::raw_window($params);
-			$refusal = null === $raw ? null : Util::pickup_refusal($raw[0]);
-
 			return Templates::render('partials/search/rvs-empty', array(
 				'kind'       => 'bad_dates',
 				'change_url' => $change_url,
-				'title'      => $refusal['message'] ?? __('Return date must be after pickup date.', 'mhm-rentiva'),
+				'title'      => self::date_refusal($params)['message'] ?? '',
 			), true);
 		}
 		if (! in_array($empty_state, self::NOTICE_STATES, true)) {

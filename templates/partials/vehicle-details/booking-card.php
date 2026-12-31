@@ -43,8 +43,8 @@ $mhmrentiva_taken   = ! empty($mhmrentiva_booking['taken']);
 $mhmrentiva_totaled = $mhmrentiva_priced && ! $mhmrentiva_taken;
 $mhmrentiva_daily   = $mhmrentiva_taken ? (string) ( $mhmrentiva_booking['daily_html'] ?? '' ) : '';
 $mhmrentiva_html    = PriceDisplay::allowed_html();
-$mhmrentiva_bd      = static function () use ($mhmrentiva_taken, $mhmrentiva_booking): void {
-	if ($mhmrentiva_taken) {
+$mhmrentiva_bd      = static function () use ($mhmrentiva_totaled, $mhmrentiva_booking): void {
+	if (! $mhmrentiva_totaled) {
 		return;
 	}
 	Templates::render(
@@ -118,7 +118,7 @@ $mhmrentiva_continue   = static function (string $extra_class) use ($mhmrentiva_
 		<?php endif; ?>
 
 		<?php if ($mhmrentiva_price) : ?>
-			<div data-rvs-vd-breakdown<?php echo $mhmrentiva_taken ? ' hidden' : ''; ?>>
+			<div data-rvs-vd-breakdown<?php echo $mhmrentiva_totaled ? '' : ' hidden'; ?>>
 				<?php $mhmrentiva_bd(); ?>
 			</div>
 		<?php endif; ?>
@@ -136,7 +136,7 @@ $mhmrentiva_continue   = static function (string $extra_class) use ($mhmrentiva_
 		<?php $mhmrentiva_continue('rvs-btn--lg rvs-vd__continue'); ?>
 
 		<ul class="rvs-vd__assurances">
-			<li data-rvs-vd-deposit-text><?php echo esc_html( (string) $mhmrentiva_booking['deposit_text']); ?></li>
+			<li data-rvs-vd-deposit-text<?php echo '' === (string) $mhmrentiva_booking['deposit_text'] ? ' hidden' : ''; ?>><?php echo esc_html( (string) $mhmrentiva_booking['deposit_text']); ?></li>
 			<?php if ('' !== (string) $mhmrentiva_booking['cancel_text']) : ?>
 				<li><?php echo esc_html( (string) $mhmrentiva_booking['cancel_text']); ?></li>
 			<?php endif; ?>
@@ -177,7 +177,7 @@ $mhmrentiva_continue   = static function (string $extra_class) use ($mhmrentiva_
 					<h2 class="rvs-dialog__title" id="<?php echo esc_attr($mhmrentiva_uid); ?>-breakdown-title"><?php esc_html_e('Price breakdown', 'mhm-rentiva'); ?></h2>
 					<button type="button" class="rvs-btn rvs-btn--icon rvs-dialog__close" data-rvs-dialog-close aria-label="<?php esc_attr_e('Close', 'mhm-rentiva'); ?>"><span aria-hidden="true">×</span></button>
 				</div>
-				<div class="rvs-dialog__body" data-rvs-vd-breakdown<?php echo $mhmrentiva_taken ? ' hidden' : ''; ?>>
+				<div class="rvs-dialog__body" data-rvs-vd-breakdown<?php echo $mhmrentiva_totaled ? '' : ' hidden'; ?>>
 					<?php $mhmrentiva_bd(); ?>
 				</div>
 			</div>
