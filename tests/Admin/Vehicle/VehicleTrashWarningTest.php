@@ -158,4 +158,52 @@ final class VehicleTrashWarningTest extends WP_UnitTestCase
 		wp_untrash_post($page);
 		$this->assertSame('draft', get_post_status($page), 'Other post types keep core\'s behaviour.');
 	}
+
+	private function hold(int $vehicle, int $start, int $end, string $label): void
+	{
+		add_filter('mhmrentiva_vehicle_holds', static fn() => array( $vehicle => array( array( 'start' => $start, 'end' => $end, 'label' => $label ) ) ));
+	}
+
+	public function test_a_vehicle_in_use_without_a_booking_is_reported_too(): void
+	{
+		$v     = $this->vehicle('qa-Vito');
+		$start = time() + 5 * DAY_IN_SECONDS;
+		$this->hold($v, $start, $start + HOUR_IN_SECONDS, 'Airport <b>line</b>');
+
+		wp_trash_post($v);
+		$html = $this->notice();
+
+		$this->assertStringContainsString('qa-Vito', $html);
+		$this->assertStringContainsString('Reserved for:', $html);
+		$this->assertStringContainsString('Airport &lt;b&gt;line&lt;/b&gt;', $html);
+		$this->assertStringContainsString( (string) wp_date( (string) get_option('date_format'), $start), $html);
+		$this->assertStringContainsString('action=untrash', $html);
+		$this->assertStringNotContainsString('Bookings:', $html, 'There is no booking to list.');
+	}
+
+	public function test_bookings_and_other_uses_share_one_notice(): void
+	{
+		$v = $this->vehicle();
+		$b = $this->booking($v, 'confirmed', time() + 5 * DAY_IN_SECONDS, time() + 7 * DAY_IN_SECONDS);
+		$this->hold($v, time() + 9 * DAY_IN_SECONDS, time() + 10 * DAY_IN_SECONDS, 'Airport line');
+
+		wp_trash_post($v);
+		$html = $this->notice();
+
+		$this->assertSame(1, substr_count($html, 'mhm-vehicle-trash-warning'));
+		$this->assertStringContainsString('#' . $b, $html);
+		$this->assertStringContainsString('Reserved for:', $html);
+	}
+
+	public function test_a_use_that_ended_before_the_notice_is_not_reported(): void
+	{
+		$v = $this->vehicle();
+		$this->hold($v, time() + 5 * DAY_IN_SECONDS, time() + 6 * DAY_IN_SECONDS, 'Airport line');
+		wp_trash_post($v);
+		remove_all_filters('mhmrentiva_vehicle_holds');
+		$this->hold($v, time() - HOUR_IN_SECONDS, time() - 5, 'Airport line');
+
+		$this->assertNotEmpty(\MHMRentiva\Admin\Booking\Helpers\BookingConflicts::vehicle_holds(array( $v ), time(), time() + DAY_IN_SECONDS), 'Premise: the buffer still picks it.');
+		$this->assertSame('', $this->notice());
+	}
 }

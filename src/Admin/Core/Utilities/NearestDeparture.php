@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Core\Utilities;
 
+use MHMRentiva\Admin\Booking\Helpers\BookingConflicts;
 use MHMRentiva\Admin\Booking\Helpers\SiteTime;
 
 if (! defined('ABSPATH')) {
@@ -16,7 +17,8 @@ if (! defined('ABSPATH')) {
  * next pickup is soonest sits on top, the ones with nothing coming up sink to
  * the bottom. "Next pickup" is the earliest start instant at or after a
  * reference moment among the vehicle's open bookings (pending and confirmed;
- * a transfer is a booking too). Bookings saved under the older meta keys
+ * a transfer is a booking too) and the uses add-ons report through
+ * `mhmrentiva_vehicle_holds`. Bookings saved under the older meta keys
  * (`_mhmrentiva_booking_vehicle_id`, `_mhmrentiva_booking_status`,
  * `_mhmrentiva_booking_pickup_date`) are read the same way the occupancy map
  * reads them, a missing status counting as pending. The start instant is the stored
@@ -100,7 +102,7 @@ final class NearestDeparture {
 	/**
 	 * Vehicle ids ordered by nearest departure from $reference.
 	 *
-	 * Vehicles with no open booking at or after the reference follow the rest.
+	 * Vehicles with nothing starting at or after the reference follow the rest.
 	 * Ties, and that trailing group, are ordered by title (natural,
 	 * case-insensitive), then id.
 	 *
@@ -158,12 +160,18 @@ final class NearestDeparture {
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- SQL is a private constant whose placeholders are bound in order above (the sniff cannot read a constant); the id list is one %d per id; every value goes through prepare(). Read once per calendar render and not cached: a booking change must show at once.
 		$rows = $wpdb->get_results($wpdb->prepare(self::SQL_HEAD . $holders . self::SQL_MID . $holders . self::SQL_TAIL, $args));
 
+		// An unreadable answer leaves the order the bookings give.
+		$holds   = BookingConflicts::vehicle_holds($ids, $reference, $reference + 100 * YEAR_IN_SECONDS) ?? array();
 		$entries = array();
 		foreach ( (array) $rows as $row) {
+			$starts = array_filter(array_column($holds[ (int) $row->vehicle_id ] ?? array(), 'start'), static fn(int $start): bool => $start >= $reference);
+			if (null !== $row->next_ts) {
+				$starts[] = (int) $row->next_ts;
+			}
 			$entries[] = array(
 				'id'    => (int) $row->vehicle_id,
 				'title' => (string) $row->title,
-				'next'  => null === $row->next_ts ? null : (int) $row->next_ts,
+				'next'  => array() === $starts ? null : min($starts),
 			);
 		}
 

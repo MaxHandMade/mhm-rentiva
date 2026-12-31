@@ -332,4 +332,39 @@ final class OccupancyMapServiceTest extends WP_UnitTestCase
 		$this->assertSame( 'is-blocked', $strip[3]['class'], 'Blocked day wins' );
 		$this->assertSame( 'is-free', $strip[6]['class'], 'Untouched day is free' );
 	}
+
+	public function test_week_strip_names_a_use_that_is_not_a_booking(): void
+	{
+		$held  = self::factory()->post->create( array( 'post_type' => 'mhmrentiva_vehicle' ) );
+		$both  = self::factory()->post->create( array( 'post_type' => 'mhmrentiva_vehicle' ) );
+		$today = current_time( 'Y-m-d' );
+
+		$booking = self::factory()->post->create( array( 'post_type' => 'mhmrentiva_booking' ) );
+		update_post_meta( $booking, '_mhmrentiva_vehicle_id', $both );
+		update_post_meta( $booking, '_mhmrentiva_status', 'pending' );
+		update_post_meta( $booking, '_mhmrentiva_pickup_date', $today );
+		update_post_meta( $booking, '_mhmrentiva_dropoff_date', $today );
+
+		$start = (int) \MHMRentiva\Admin\Booking\Helpers\SiteTime::instant( $today, '12:00' );
+		$use   = array( array( 'start' => $start, 'end' => $start + HOUR_IN_SECONDS, 'label' => 'Airport line' ) );
+		add_filter( 'mhmrentiva_vehicle_holds', static fn() => array( $held => $use, $both => $use ) );
+		OccupancyMapService::invalidate();
+
+		$day = VehicleColumns::get_week_strip( $held )[0];
+		$this->assertSame( 'is-confirmed', $day['class'] );
+		$this->assertStringEndsWith( ' · Airport line', $day['title'] );
+
+		$this->assertStringEndsWith( ' · ' . \MHMRentiva\Admin\Booking\Core\Status::get_label( 'pending' ) . ', Airport line', VehicleColumns::get_week_strip( $both )[0]['title'] );
+	}
+
+	public function test_describe_names_the_booking_and_every_use(): void
+	{
+		$entry = static fn( int $booking, string $status, string $label = '' ): array => array( 'booking_id' => $booking, 'status' => $status ) + ( $booking > 0 ? array() : array( 'label' => $label ) );
+
+		$this->assertSame( 'Pending', OccupancyMapService::describe( array( $entry( 5, 'completed' ), $entry( 6, 'pending' ) ) ) );
+		$this->assertSame( 'Confirmed', OccupancyMapService::describe( array( $entry( 0, 'confirmed' ) ) ), 'No name: the status it is painted with.' );
+		$this->assertSame( 'Completed, Confirmed', OccupancyMapService::describe( array( $entry( 5, 'completed' ), $entry( 0, 'confirmed' ) ) ), 'An unnamed use beside a booking still explains the color.' );
+		$this->assertSame( 'Confirmed', OccupancyMapService::describe( array( $entry( 5, 'confirmed' ), $entry( 0, 'confirmed' ) ) ) );
+		$this->assertSame( 'Pending, Line A, 0', OccupancyMapService::describe( array( $entry( 0, 'confirmed', 'Line A' ), $entry( 0, 'confirmed', '0' ), $entry( 0, 'confirmed', 'Line A' ), $entry( 5, 'pending' ) ) ) );
+	}
 }

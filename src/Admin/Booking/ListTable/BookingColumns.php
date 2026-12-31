@@ -1878,6 +1878,12 @@ final class BookingColumns {
 			}
 		}
 
+		// A vehicle in use for something that is not a booking gets a row too.
+		// The filters and the search ask about bookings, so not under them.
+		if ( '' === $search && '' === $gateway_filter && '' === $status_filter ) {
+			$vehicle_ids += array_fill_keys( OccupancyMapService::held_vehicle_ids( $start, $end ), true );
+		}
+
 		return array(
 			'vehicle_ids'       => array_map( 'intval', array_keys( $vehicle_ids ) ),
 			'vehicleless_count' => $vehicleless_count,

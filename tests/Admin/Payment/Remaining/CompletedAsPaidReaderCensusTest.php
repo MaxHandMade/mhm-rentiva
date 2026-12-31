@@ -77,11 +77,12 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Booking/Handover/HandoverAjax::seal'                                    => array( self::LIFECYCLE, 2 ), // A handover from Completed back to In progress; a return to Completed.
 		'Admin/Booking/Handover/HandoverMetaBox::pickup_form'                          => array( self::LIFECYCLE, 1 ), // Offers the In progress option.
 		'Admin/Booking/Handover/HandoverMetaBox::return_form'                          => array( self::DISPLAY, 1 ), // Names the status the option sets.
-		'Admin/Booking/Helpers/BookingConflicts::(file scope)'                         => array( self::LIFECYCLE, 2 ), // Dates held.
+		'Admin/Booking/Helpers/BookingConflicts::(file scope)'                         => array( self::LIFECYCLE, 3 ), // Dates held.
 		'Admin/Booking/Helpers/BookingConflicts::booked_vehicle_ids'                   => array( self::LIFECYCLE, 2 ), // STATUS_SQL: dates held.
 		'Admin/Booking/Helpers/BookingConflicts::booking_intervals'                    => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
-		'Admin/Booking/Helpers/BookingConflicts::bookings_overlap'                     => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
+		'Admin/Booking/Helpers/BookingConflicts::overlap_known'                        => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
 		'Admin/Booking/Helpers/BookingConflicts::count_booking_overlaps_locked'        => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
+		'Admin/Booking/Helpers/BookingConflicts::holding_ids'                          => array( self::LIFECYCLE, 1 ), // HOLDS_SQL: dates held.
 		'Admin/Booking/Helpers/BookingConflicts::upcoming_booking_ids'                 => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
 		'Admin/Booking/Helpers/CancellationHandler::status_refusal'                    => array( self::LIFECYCLE, 1 ),
 		'Admin/Booking/Helpers/CancellationHandler::user_can_cancel'                   => array( self::LIFECYCLE, 1 ),

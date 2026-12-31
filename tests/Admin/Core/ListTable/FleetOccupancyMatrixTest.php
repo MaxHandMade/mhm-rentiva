@@ -526,4 +526,75 @@ final class FleetOccupancyMatrixTest extends WP_UnitTestCase
 
         $this->assertStringContainsString( 'mhm-occupancy-matrix', $html );
     }
+
+    // --- Vehicles in use without a booking of their own -------------------
+
+    private function hold( int $vehicle_id, string $day, string $label ): void
+    {
+        $start = (int) \MHMRentiva\Admin\Booking\Helpers\SiteTime::instant( $day, '10:00' );
+        add_filter( 'mhmrentiva_vehicle_holds', static fn() => array( $vehicle_id => array( array( 'start' => $start, 'end' => $start + HOUR_IN_SECONDS, 'label' => $label ) ) ) );
+    }
+
+    public function test_a_held_day_names_its_use_and_opens_no_popup(): void
+    {
+        $vehicle = $this->makeVehicle();
+        $this->hold( $vehicle->ID, '2027-05-15', 'Airport "line"' );
+        // The global post must not leak into a cell that has no booking.
+        $GLOBALS['post'] = get_post( self::factory()->post->create( array( 'post_date' => '2001-02-03 04:05:06' ) ) );
+
+        $html = $this->render( array( $vehicle ), 5, 2027 );
+
+        $this->assertSame( 1, preg_match_all( '/<td class="day-cell booked status-confirmed is-held"[^>]*>/', $html, $cells ) );
+        $this->assertStringContainsString( 'title="Airport &quot;line&quot; · 15"', $cells[0][0] );
+        $this->assertStringNotContainsString( 'data-booking', $cells[0][0] );
+        $this->assertStringNotContainsString( '2001', $cells[0][0] );
+    }
+
+    public function test_a_held_day_without_a_label_shows_the_status(): void
+    {
+        $vehicle = $this->makeVehicle();
+        $this->hold( $vehicle->ID, '2027-05-15', '' );
+
+        $this->assertStringContainsString( 'is-held" title="Confirmed · 15"', $this->render( array( $vehicle ), 5, 2027 ) );
+    }
+
+    public function test_a_held_day_with_a_booking_opens_the_booking(): void
+    {
+        $vehicle = $this->makeVehicle();
+        $booking = $this->makeBooking( $vehicle->ID, 'pending', '2027-05-15', '2027-05-15' );
+        $this->hold( $vehicle->ID, '2027-05-15', 'Airport line' );
+
+        $html = $this->render( array( $vehicle ), 5, 2027 );
+
+        $this->assertSame( 1, preg_match( '/<td class="day-cell booked status-confirmed"[^>]*>/', $html, $cell ) );
+        $this->assertStringContainsString( 'data-booking-id="' . $booking . '"', $cell[0] );
+        $this->assertStringContainsString( 'data-booking-popup', $cell[0] );
+        $this->assertStringContainsString( 'Airport line', $cell[0], 'The tooltip still says what else takes the day.' );
+        $this->assertStringNotContainsString( '&quot;booking_id&quot;:0', $cell[0] );
+    }
+
+    public function test_a_status_filter_shows_bookings_only(): void
+    {
+        $vehicle = $this->makeVehicle();
+        $this->hold( $vehicle->ID, '2027-05-15', 'Airport line' );
+
+        $html = $this->render( array( $vehicle ), 5, 2027, array( 'filter_statuses' => array( 'confirmed' ) ) );
+
+        $this->assertStringNotContainsString( 'is-held', $html );
+    }
+
+    public function test_a_use_that_wins_the_color_leaves_the_attrs_to_the_strongest_booking(): void
+    {
+        $vehicle = $this->makeVehicle();
+        $this->makeBooking( $vehicle->ID, 'completed', '2027-05-15', '2027-05-15' );
+        $pending = $this->makeBooking( $vehicle->ID, 'pending', '2027-05-15', '2027-05-15' );
+        $this->hold( $vehicle->ID, '2027-05-15', 'Airport line' );
+
+        $html = $this->render( array( $vehicle ), 5, 2027 );
+
+        $this->assertSame( 1, preg_match( '/<td class="day-cell booked status-confirmed"[^>]*>/', $html, $cell ) );
+        $this->assertStringContainsString( 'data-booking-id="' . $pending . '"', $cell[0] );
+        $this->assertStringContainsString( 'data-status="pending"', $cell[0] );
+        $this->assertStringContainsString( 'title="' . \MHMRentiva\Admin\Booking\Core\Status::get_label( 'pending' ) . ', Airport line · 15"', $cell[0] );
+    }
 }
