@@ -140,18 +140,18 @@ final class BookingResourcesTest extends WP_UnitTestCase
 
 		foreach (array(
 			BookingResources::for_data(array( 'resource' => 'run:7' )),
-			// The vehicle beside the key is not a way out either.
-			BookingResources::for_booking($this->booking(array( BookingResources::META => 'run:7', '_mhmrentiva_vehicle_id' => $this->vehicle_id ))),
+			BookingResources::for_booking($this->booking(array( BookingResources::META => 'run:7' ))),
 		) as $resource) {
 			$this->assertInstanceOf(UnavailableResource::class, $resource);
 			$this->assertSame('run:7', $resource->key());
 		}
 	}
 
-	public function test_a_line_with_a_key_and_a_vehicle_refuses(): void
+	public function test_a_key_beside_a_vehicle_refuses(): void
 	{
 		$this->answer(new FakeBookingResource('run:7'));
 
+		$this->assertInstanceOf(UnavailableResource::class, BookingResources::for_booking($this->booking(array( BookingResources::META => 'run:7', '_mhmrentiva_vehicle_id' => $this->vehicle_id ))));
 		$this->assertInstanceOf(UnavailableResource::class, BookingResources::for_data(array( 'resource' => 'run:7', 'vehicle_id' => $this->vehicle_id )));
 	}
 

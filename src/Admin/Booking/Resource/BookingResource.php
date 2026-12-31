@@ -53,8 +53,12 @@ interface BookingResource {
 
 	/**
 	 * What stands in the way of this many places for [start, end): 0 when
-	 * they fit, null when it could not be read. Asked under lock(); null
-	 * refuses, it never reads as free.
+	 * they fit, null when it could not be read. Asked under lock(). Only 0
+	 * is free: null refuses, and so does a number below 0.
+	 *
+	 * Count the bookings by what they are now, their status and payment
+	 * deadline, not by what attach() wrote: a booking that is cancelled lets
+	 * go, and one that is revived holds again, without a word to the resource.
 	 *
 	 * @param int   $units   Places wanted, this booking's and any other of the same sale.
 	 * @param int[] $exclude Bookings to leave out: the sale's own, on a retry.
@@ -63,7 +67,9 @@ interface BookingResource {
 
 	/**
 	 * Keep what the resource itself records of a booking just made. Runs under
-	 * lock(), in the transaction that makes the booking.
+	 * lock(), in the transaction that makes the booking, and may still be
+	 * rolled back after this returns: write through $wpdb, to a table that
+	 * takes part in transactions, and neither COMMIT nor tell anybody.
 	 *
 	 * @throws \RuntimeException 'mhmrentiva_booking_write_failed' when it was
 	 *                           not kept: a return value would be committed.
@@ -71,7 +77,9 @@ interface BookingResource {
 	public function attach(int $booking_id): void;
 
 	/**
-	 * May a deposit still be taken for this start?
+	 * May a deposit still be taken for this start? Asked before payment. A
+	 * booking made again in place of the customer's own unpaid one keeps that
+	 * one's deposit terms, whatever this answers.
 	 */
 	public function deposit_allowed(int $start): bool;
 }

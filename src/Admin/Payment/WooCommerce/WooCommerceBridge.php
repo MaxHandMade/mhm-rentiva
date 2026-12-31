@@ -3562,7 +3562,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					return array( 'held' );
 				}
 				$overlaps = $resource->conflicts($start_ts, $end_ts, $resource->units(), array( $booking_id ));
-				if (null === $overlaps) {
+				if (null === $overlaps || $overlaps < 0) {
 					return array( 'unknown' );
 				}
 				if ($overlaps > 0) {
@@ -4052,7 +4052,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 						return array( 'gone', $from );
 					}
 					$overlaps = $resource->conflicts($start_ts, $end_ts, $resource->units(), array( $booking_id ));
-					if (null === $overlaps) {
+					if (null === $overlaps || $overlaps < 0) {
 						return array( 'unknown', $from );
 					}
 					if ($overlaps > 0) {
@@ -4927,7 +4927,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// count that could not be read books nothing (null: the caller's
 			// "could not be created" path, not "taken by someone").
 			$overlaps = $resource->conflicts($start_ts, $end_ts, $resource->units(), '' !== $unpaid ? array( $replaces ) : array());
-			if (null === $overlaps) {
+			if (null === $overlaps || $overlaps < 0) {
 				return null;
 			}
 			if ($overlaps > 0) {

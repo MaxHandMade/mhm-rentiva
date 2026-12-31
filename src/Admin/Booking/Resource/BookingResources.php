@@ -46,12 +46,10 @@ final class BookingResources {
 	{
 		$vehicle_id = (int) ( $booking_data['vehicle_id'] ?? 0 );
 		$key        = $booking_data[ self::DATA_KEY ] ?? '';
-		if ('' !== $key) {
-			// Both: the vehicle would be taken without its lock.
-			return $vehicle_id > 0 ? new UnavailableResource(is_string($key) ? $key : '') : self::answered($key, $booking_data, 0);
-		}
 
-		return self::vehicle($vehicle_id, WooCommerceBridge::is_transfer_booking($booking_data));
+		return '' !== $key
+			? self::answered($key, $vehicle_id, $booking_data, 0)
+			: self::vehicle($vehicle_id, WooCommerceBridge::is_transfer_booking($booking_data));
 	}
 
 	/**
@@ -59,12 +57,12 @@ final class BookingResources {
 	 */
 	public static function for_booking(int $booking_id): BookingResource
 	{
-		$key = get_post_meta($booking_id, self::META, true);
-		if ('' !== $key) {
-			return self::answered($key, array(), $booking_id);
-		}
+		$vehicle_id = (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true);
+		$key        = get_post_meta($booking_id, self::META, true);
 
-		return self::vehicle( (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true), BookingMeta::is_transfer_booking($booking_id));
+		return '' !== $key
+			? self::answered($key, $vehicle_id, array(), $booking_id)
+			: self::vehicle($vehicle_id, BookingMeta::is_transfer_booking($booking_id));
 	}
 
 	private static function vehicle(int $vehicle_id, bool $transfer): BookingResource
@@ -76,10 +74,14 @@ final class BookingResources {
 	 * @param mixed                $key
 	 * @param array<string, mixed> $booking_data
 	 */
-	private static function answered($key, array $booking_data, int $booking_id): BookingResource
+	private static function answered($key, int $vehicle_id, array $booking_data, int $booking_id): BookingResource
 	{
 		if (! is_string($key)) {
 			return new UnavailableResource('');
+		}
+		// Both: the vehicle would be taken without its lock.
+		if ($vehicle_id > 0) {
+			return new UnavailableResource($key);
 		}
 
 		/**
@@ -87,6 +89,8 @@ final class BookingResources {
 		 *
 		 * Answer only for keys your add-on wrote, also while it may not sell:
 		 * a booking already sold still has to be paid, confirmed and named.
+		 * Sell nothing while BookingResources::CONTRACT is below 1: some paths
+		 * do not ask the resource yet, and would confirm it unchecked.
 		 *
 		 * @since 6.10.0
 		 *

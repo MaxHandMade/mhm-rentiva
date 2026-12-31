@@ -202,6 +202,7 @@ final class ResourceSaleTest extends WP_UnitTestCase
 		return array(
 			'full'                => array( static fn(FakeBookingResource $r) => $r->conflicts = 1, 'Airport 10:00' ),
 			'unreadable'          => array( static fn(FakeBookingResource $r) => $r->conflicts = null, 'could not be created' ),
+			'below zero'          => array( static fn(FakeBookingResource $r) => $r->conflicts = -1, 'could not be created' ),
 			'not lockable'        => array( static fn(FakeBookingResource $r) => $r->lockable = false, 'could not be created' ),
 			'its record not kept' => array( static fn(FakeBookingResource $r) => $r->attach_fails = true, 'could not be created' ),
 		);
@@ -270,6 +271,32 @@ final class ResourceSaleTest extends WP_UnitTestCase
 		$this->assertNull($this->create($this->line()));
 		$this->assertSame(array( 'START TRANSACTION', 'ROLLBACK' ), $this->transactions);
 		$this->assertSame(array(), $this->resource->attached);
+	}
+
+	/** With the database's own transaction, not a recorded one. */
+	public function test_a_record_that_was_not_kept_leaves_no_booking_behind(): void
+	{
+		global $wpdb;
+		remove_all_filters('query');
+		$rows = static fn(): array => array(
+			(int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'mhmrentiva_booking'"),
+			(int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = %s", BookingResources::META)),
+		);
+		$before = $rows();
+		$made   = 0;
+		add_action('save_post_mhmrentiva_booking', static function ($id) use (&$made): void {
+			$made = (int) $id;
+		});
+		$this->resource->attach_fails = true;
+
+		$this->assertNull($this->create($this->line()));
+
+		$this->assertGreaterThan(0, $made, 'It was written first.');
+		$this->assertSame($before, $rows());
+		$this->assertNull(get_post($made), 'The cache does not serve it either.');
+		// START TRANSACTION committed what setUp() wrote.
+		wp_delete_post($this->product->get_id(), true);
+		self::commit_transaction();
 	}
 
 	public function test_the_deposit_rule_is_the_resources(): void
