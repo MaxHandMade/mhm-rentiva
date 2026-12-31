@@ -33,7 +33,6 @@ final class TransferWindowNoticeTest extends WP_UnitTestCase
 		update_option('woocommerce_bacs_settings', array( 'enabled' => 'yes' ));
 		self::forget_migration_lock();
 		wp_set_current_user(self::factory()->user->create(array( 'role' => 'administrator' )));
-		set_current_screen('toplevel_page_mhm-rentiva');
 	}
 
 	public function tearDown(): void
@@ -96,6 +95,7 @@ final class TransferWindowNoticeTest extends WP_UnitTestCase
 		}
 
 		if ($active) {
+			set_current_screen('dashboard');
 			\mhmrentiva_run_version_drift_lane();
 			$this->assertSame(MHMRENTIVA_VERSION, get_option('mhmrentiva_plugin_version'));
 		} else {
@@ -119,6 +119,7 @@ final class TransferWindowNoticeTest extends WP_UnitTestCase
 	{
 		update_option('mhmrentiva_plugin_version', '6.8.0');
 		update_option('mhmrentiva_first_installation', '1');
+		set_current_screen('dashboard');
 		\mhmrentiva_run_version_drift_lane();
 
 		$this->assertSame(MHMRENTIVA_VERSION, get_option('mhmrentiva_plugin_version'));
@@ -303,6 +304,11 @@ final class TransferWindowNoticeTest extends WP_UnitTestCase
 
 	private function shown(): string
 	{
+		// Not in setUp(): post types and taxonomies registered on an admin screen
+		// keep their pretty links for every test that follows.
+		if (! is_admin()) {
+			set_current_screen('toplevel_page_mhm-rentiva');
+		}
 		ob_start();
 		TransferWindowNotice::render();
 
