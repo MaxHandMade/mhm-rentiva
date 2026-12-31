@@ -15,7 +15,7 @@
 	min-height: 44px;
 	margin: 0;
 	padding: var(--rvs-s3);
-	border: 1px solid var(--rvs-line);
+	border: 1px solid var(--rvs-field-line);
 	border-radius: var(--rvs-r);
 	background: var(--rvs-raised);
 	color: var(--rvs-text);
@@ -24,7 +24,7 @@
 }
 
 .rvs-shell .rvs-option:hover {
-	border-color: var(--rvs-line-strong);
+	border-color: var(--rvs-field-line-hover);
 }
 
 /* A chosen option: a heavier accent edge, so the choice is not told by the
@@ -113,7 +113,7 @@
 	display: inline-flex;
 	flex: none;
 	align-items: center;
-	border: 1px solid var(--rvs-line);
+	border: 1px solid var(--rvs-field-line);
 	border-radius: var(--rvs-r);
 	background: var(--rvs-bg);
 }
@@ -353,7 +353,7 @@
 	display: inline-flex;
 	max-width: 100%;
 	overflow-x: auto;
-	border: 1px solid var(--rvs-line);
+	border: 1px solid var(--rvs-field-line);
 	border-radius: var(--rvs-r);
 }
 
@@ -413,7 +413,7 @@
 }
 
 .rvs-shell .rvs-seg--choice > label + label {
-	border-inline-start: 1px solid var(--rvs-line);
+	border-inline-start: 1px solid var(--rvs-field-line);
 }
 
 .rvs-shell .rvs-seg--choice > label > input {
