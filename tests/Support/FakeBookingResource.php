@@ -54,6 +54,10 @@ final class FakeBookingResource implements BookingResource
 	/** @var list<int> Bookings asked about under its lock. */
 	public array $asked = array();
 
+	public string $label = 'Airport 10:00';
+
+	public ?\Throwable $label_fails = null;
+
 	private bool $held = false;
 
 	public function __construct(private string $key)
@@ -72,7 +76,11 @@ final class FakeBookingResource implements BookingResource
 
 	public function label(): string
 	{
-		return 'Airport 10:00';
+		if (null !== $this->label_fails) {
+			throw $this->label_fails;
+		}
+
+		return $this->label;
 	}
 
 	public function units(): int

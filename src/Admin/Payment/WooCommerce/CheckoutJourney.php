@@ -5,6 +5,7 @@ namespace MHMRentiva\Admin\Payment\WooCommerce;
 
 use MHMRentiva\Admin\Addons\AddonManager;
 use MHMRentiva\Admin\Booking\Pricing\RentalQuote;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Core\AssetManager;
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Frontend\Account\AccountController;
@@ -641,9 +642,12 @@ final class CheckoutJourney {
 	private static function summary_vars(array $snap, string $heading, string $link, string $summary_link = '', string $state = RentalMoneyLabels::STATE_DUE, int $booking_id = 0): array
 	{
 		$vehicle_id = (int) ( $snap['vehicle_id'] ?? 0 );
-		$title      = $vehicle_id > 0 ? get_the_title($vehicle_id) : '';
+		$booked     = BookingResources::label_of_data($snap);
+		$title      = $vehicle_id > 0 ? get_the_title($vehicle_id) : $booked;
 		$dates      = self::window_text($snap);
-		if (WooCommerceBridge::is_transfer_booking($snap)) {
+		if ('' !== $booked && WooCommerceBridge::is_transfer_booking($snap)) {
+			$dates = self::transfer_facts($snap, '');
+		} elseif (WooCommerceBridge::is_transfer_booking($snap)) {
 			// A transfer is known by where it goes; the vehicle is one of its facts.
 			$route = BookingPlaces::route_text(BookingPlaces::for_transfer_data($snap));
 			$dates = self::transfer_facts($snap, '' !== $route ? $title : '');

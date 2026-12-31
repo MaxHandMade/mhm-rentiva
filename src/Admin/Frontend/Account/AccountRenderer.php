@@ -11,6 +11,7 @@ if (! defined('ABSPATH')) {
 
 
 
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Core\ShortcodeUrlManager;
 use MHMRentiva\Admin\Payment\Core\Money;
@@ -402,8 +403,8 @@ final class AccountRenderer {
 	 * for a booking, read exactly as the template used to read them per row
 	 * (same metas, same fallbacks, raw values; the template formats them).
 	 *
-	 * `vehicle_title` is null when the vehicle post is missing (the template
-	 * prints "N/A"); `vehicle_image` is the thumbnail URL or '' (the template
+	 * `vehicle_title` is what was booked for a booking without a vehicle, and
+	 * null when the vehicle post is missing (the template prints "N/A"); `vehicle_image` is the thumbnail URL or '' (the template
 	 * falls back to the placeholder); `view_url` is '' for a row without a
 	 * details page (preview samples).
 	 *
@@ -411,8 +412,10 @@ final class AccountRenderer {
 	 */
 	public static function booking_view_row(\WP_Post $booking): array
 	{
-		$vehicle_id = get_post_meta($booking->ID, '_mhmrentiva_vehicle_id', true);
-		$vehicle    = get_post($vehicle_id);
+		$vehicle_id = (int) get_post_meta($booking->ID, '_mhmrentiva_vehicle_id', true);
+		// get_post( 0 ) would answer with the page the list is on.
+		$vehicle = $vehicle_id > 0 ? get_post($vehicle_id) : null;
+		$booked  = BookingResources::label_of( (int) $booking->ID);
 		// Pickup time with fallbacks.
 		$pickup_time = get_post_meta($booking->ID, '_mhmrentiva_start_time', true);
 		if (! $pickup_time) {
@@ -421,14 +424,14 @@ final class AccountRenderer {
 		if (! $pickup_time) {
 			$pickup_time = get_post_meta($booking->ID, '_mhmrentiva_booking_pickup_time', true);
 		}
-		$vehicle_image = get_the_post_thumbnail_url($vehicle_id, 'thumbnail');
+		$vehicle_image = $vehicle_id > 0 ? get_the_post_thumbnail_url($vehicle_id, 'thumbnail') : false;
 
 		return array(
 			'id'            => (int) $booking->ID,
 			// The number every other screen and email shows (the order number
 			// when there is one); the raw post ID made one booking two numbers.
 			'display_id'    => mhmrentiva_get_display_id( (int) $booking->ID),
-			'vehicle_title' => $vehicle instanceof \WP_Post ? $vehicle->post_title : null,
+			'vehicle_title' => $vehicle instanceof \WP_Post ? $vehicle->post_title : ( '' !== $booked ? $booked : null ),
 			'vehicle_image' => is_string($vehicle_image) ? $vehicle_image : '',
 			'status'        => get_post_meta($booking->ID, '_mhmrentiva_status', true),
 			'pickup_date'   => get_post_meta($booking->ID, '_mhmrentiva_pickup_date', true),
@@ -1026,8 +1029,9 @@ final class AccountRenderer {
 				$receipt_attachment_id = (int) get_post_meta($booking->ID, '_mhmrentiva_receipt_attachment_id', true);
 
 				// The title is the car, the number the one every screen shows.
-				$vehicle_post  = get_post( (int) get_post_meta($booking->ID, '_mhmrentiva_vehicle_id', true));
-				$vehicle_title = $vehicle_post instanceof \WP_Post && '' !== $vehicle_post->post_title ? $vehicle_post->post_title : __('N/A', 'mhm-rentiva');
+				$vehicle_id    = (int) get_post_meta($booking->ID, '_mhmrentiva_vehicle_id', true);
+				$vehicle_post  = $vehicle_id > 0 ? get_post($vehicle_id) : null;
+				$vehicle_title = $vehicle_post instanceof \WP_Post && '' !== $vehicle_post->post_title ? $vehicle_post->post_title : BookingResources::label_of( (int) $booking->ID, __('N/A', 'mhm-rentiva'));
 
 				// Money that moved is shown as recorded (gross, its own currency);
 				// a row nobody paid shows what is expected.

@@ -6,6 +6,7 @@ namespace MHMRentiva\Admin\Frontend\Account;
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Helpers\SiteTime;
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsStatus;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper;
 
@@ -158,7 +159,7 @@ final class AccountDashboardView {
 			'status'      => RvsStatus::for($status),
 			'in_progress' => $in_progress,
 			'kicker'      => $kicker,
-			'vehicle'     => $vehicle instanceof \WP_Post ? $vehicle->post_title : __('N/A', 'mhm-rentiva'),
+			'vehicle'     => $vehicle instanceof \WP_Post ? $vehicle->post_title : BookingResources::label_of($booking_id, __('N/A', 'mhm-rentiva')),
 			'image'       => (string) $image,
 			'pickup'      => self::pickup_text($booking_id),
 			'return'      => self::return_text($booking_id),

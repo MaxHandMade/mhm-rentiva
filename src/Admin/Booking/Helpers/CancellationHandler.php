@@ -14,6 +14,7 @@ if (!defined('ABSPATH')) {
 
 
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Payment\Pickup\RequestOrder;
 use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
@@ -435,7 +436,8 @@ final class CancellationHandler {
 			// 9474 carry no pickup date, so throwing here turned the operator's
 			// cancel button into "Cancellation failed: Invalid booking data for
 			// availability update." Logged rather than swallowed.
-			$availability_freed = self::free_vehicle_availability( $booking_id );
+			// A booking without a vehicle has none to release.
+			$availability_freed = BookingResources::is_without_vehicle( $booking_id ) ? true : self::free_vehicle_availability( $booking_id );
 			if ( is_wp_error( $availability_freed ) ) {
 				\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::add(
 					array(
@@ -973,17 +975,19 @@ final class CancellationHandler {
 		$customer_email = get_post_meta( $booking_id, '_mhmrentiva_customer_email', true );
 
 		$vehicle_id = (int) get_post_meta( $booking_id, '_mhmrentiva_vehicle_id', true );
+		$booked     = BookingResources::label_of( $booking_id );
 		$actor      = $user_id > 0 ? get_userdata( $user_id ) : false;
 
 		$message = self::get_admin_cancellation_email_content(
 			$booking_id,
 			(string) get_post_meta( $booking_id, '_mhmrentiva_customer_name', true ),
 			(string) $customer_email,
-			(string) get_the_title( $vehicle_id ),
+			$vehicle_id > 0 ? (string) get_the_title( $vehicle_id ) : $booked,
 			(string) get_post_meta( $booking_id, '_mhmrentiva_pickup_date', true ),
 			(string) get_post_meta( $booking_id, '_mhmrentiva_dropoff_date', true ),
 			$reason,
-			$actor ? (string) $actor->display_name : __( 'System', 'mhm-rentiva' )
+			$actor ? (string) $actor->display_name : __( 'System', 'mhm-rentiva' ),
+			'' !== $booked
 		);
 
 		$admin_email   = \MHMRentiva\Admin\Settings\Groups\EmailSettings::admin_delivery_address( 'booking' );
@@ -1004,11 +1008,12 @@ final class CancellationHandler {
 	 * @param int    $booking_id     Booking ID
 	 * @param string $customer_name  Customer name
 	 * @param string $customer_email Customer e-mail
-	 * @param string $vehicle_name   Vehicle name
+	 * @param string $vehicle_name   Vehicle name, or what was booked instead
 	 * @param string $pickup_date    Pickup date
 	 * @param string $dropoff_date   Dropoff date
 	 * @param string $reason         Cancellation reason
 	 * @param string $cancelled_by   Name of whoever cancelled
+	 * @param bool   $is_service     Whether $vehicle_name names a service, not a vehicle
 	 * @return string Email HTML content
 	 */
 	private static function get_admin_cancellation_email_content(
@@ -1019,14 +1024,15 @@ final class CancellationHandler {
 		string $pickup_date,
 		string $dropoff_date,
 		string $reason,
-		string $cancelled_by
+		string $cancelled_by,
+		bool $is_service
 	): string {
 		$rows = array(
 			array( __( 'Booking No:', 'mhm-rentiva' ), '#' . mhmrentiva_get_display_id( $booking_id ) ),
 			array( __( 'Cancelled by:', 'mhm-rentiva' ), $cancelled_by ),
 			array( __( 'Customer:', 'mhm-rentiva' ), $customer_name ),
 			array( __( 'Email:', 'mhm-rentiva' ), $customer_email ),
-			array( __( 'Vehicle:', 'mhm-rentiva' ), $vehicle_name ),
+			array( $is_service ? __( 'Booked service:', 'mhm-rentiva' ) : __( 'Vehicle:', 'mhm-rentiva' ), $vehicle_name ),
 			array( __( 'Pickup Date:', 'mhm-rentiva' ), $pickup_date ),
 			array( __( 'Dropoff Date:', 'mhm-rentiva' ), $dropoff_date ),
 		);

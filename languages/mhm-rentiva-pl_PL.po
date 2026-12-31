@@ -20129,3 +20129,10 @@ msgstr "Dodatek, który sprzedał tę rezerwację, nie jest aktywny, więc nie m
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:812
 msgid "The dates and times of this booking are those of the service and are not changed here."
 msgstr "Daty i godziny tej rezerwacji są datami i godzinami usługi i nie zmienia się ich tutaj."
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1035
+#: src/Admin/Booking/Meta/BookingMeta.php:450
+#: src/Admin/Booking/Meta/BookingMeta.php:530
+#: src/Admin/Booking/Meta/BookingStatusBox.php:70
+msgid "Booked service:"
+msgstr "Zarezerwowana usługa:"

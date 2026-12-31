@@ -20139,3 +20139,10 @@ msgstr "Die Erweiterung, die diese Buchung verkauft hat, ist nicht aktiv, daher 
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:812
 msgid "The dates and times of this booking are those of the service and are not changed here."
 msgstr "Datum und Uhrzeit dieser Buchung sind die der Leistung und werden hier nicht geändert."
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1035
+#: src/Admin/Booking/Meta/BookingMeta.php:450
+#: src/Admin/Booking/Meta/BookingMeta.php:530
+#: src/Admin/Booking/Meta/BookingStatusBox.php:70
+msgid "Booked service:"
+msgstr "Gebuchte Leistung:"

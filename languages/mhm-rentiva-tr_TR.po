@@ -24155,3 +24155,10 @@ msgstr "Bu rezervasyonu satan eklenti etkin değil, bu yüzden yerleri kontrol e
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:812
 msgid "The dates and times of this booking are those of the service and are not changed here."
 msgstr "Bu rezervasyonun tarih ve saatleri hizmetin kendi tarih ve saatleridir, buradan değiştirilmez."
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1035
+#: src/Admin/Booking/Meta/BookingMeta.php:450
+#: src/Admin/Booking/Meta/BookingMeta.php:530
+#: src/Admin/Booking/Meta/BookingStatusBox.php:70
+msgid "Booked service:"
+msgstr "Rezerve edilen hizmet:"

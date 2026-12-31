@@ -181,6 +181,15 @@ final class ResourceStatusTest extends WP_UnitTestCase
 		$this->assertSame(array( array( self::START, self::END, 3, array( $id ), true ) ), $this->resource->counted, 'Counted once, under the lock, without its own places.');
 	}
 
+	public function test_a_name_that_cannot_be_read_does_not_hide_the_refusal(): void
+	{
+		$id                          = $this->booking(array( '_mhmrentiva_status' => 'cancelled' ));
+		$this->resource->conflicts   = 2;
+		$this->resource->label_fails = new \RuntimeException('no name');
+
+		$this->refused($id, 'confirmed', str_replace('Airport 10:00', 'Booked service', self::TAKEN));
+	}
+
 	/**
 	 * @dataProvider let_go
 	 * @param array<string, string> $meta
@@ -583,6 +592,18 @@ final class ResourceStatusTest extends WP_UnitTestCase
 		$this->assertSame(BookingResource::HOLDS, BookingResources::state_of_booking($id));
 		$this->assertSame('', $this->notices());
 		$this->assertSame(array(), $this->changes, 'Its status is the one it had.');
+	}
+
+	public function test_restored_without_a_readable_name_it_says_why_it_stays_a_draft(): void
+	{
+		$id = $this->booking(array( '_mhmrentiva_status' => 'confirmed' ));
+
+		$this->assertSame('draft', $this->back_from_trash($id, function (): void {
+			$this->resource->conflicts   = 1;
+			$this->resource->label_fails = new \RuntimeException('no name');
+		}));
+
+		$this->assertStringContainsString('There is not enough room left on "Booked service" for this booking, so it stays a draft', $this->notices());
 	}
 
 	public function test_restored_after_its_places_went_it_stays_a_draft(): void

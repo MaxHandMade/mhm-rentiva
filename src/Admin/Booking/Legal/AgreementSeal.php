@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Booking\Legal;
 
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Core\LocationContext;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
@@ -201,7 +202,7 @@ final class AgreementSeal {
 				'phone'   => self::meta( $booking_id, '_mhmrentiva_customer_phone' ),
 				'address' => null,
 			),
-			'vehicle'               => self::vehicle( $vehicle_id ),
+			'vehicle'               => self::booked( $booking_id, $vehicle_id ),
 			'rental'                => array(
 				'start_ts'      => $start_ts,
 				'end_ts'        => $end_ts,
@@ -219,6 +220,19 @@ final class AgreementSeal {
 			'cancellation'          => self::cancellation( $booking_id ),
 			'status'                => 'accepted',
 		);
+	}
+
+	/**
+	 * What the booking takes: its vehicle, or by its name alone what was booked
+	 * instead of one.
+	 *
+	 * @return array<string, int|string>
+	 */
+	private static function booked( int $booking_id, int $vehicle_id ): array {
+		$vehicle = self::vehicle( $vehicle_id );
+		$label   = BookingResources::label_of( $booking_id );
+
+		return '' === $label ? $vehicle : array_merge( $vehicle, array( 'title' => $label ) );
 	}
 
 	/**

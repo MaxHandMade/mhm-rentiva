@@ -20140,3 +20140,10 @@ msgstr "Il componente aggiuntivo che ha venduto questa prenotazione non è attiv
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:812
 msgid "The dates and times of this booking are those of the service and are not changed here."
 msgstr "Le date e gli orari di questa prenotazione sono quelli del servizio e non si modificano qui."
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1035
+#: src/Admin/Booking/Meta/BookingMeta.php:450
+#: src/Admin/Booking/Meta/BookingMeta.php:530
+#: src/Admin/Booking/Meta/BookingStatusBox.php:70
+msgid "Booked service:"
+msgstr "Servizio prenotato:"

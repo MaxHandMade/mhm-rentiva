@@ -414,6 +414,7 @@ final class BookingMeta extends AbstractMetaBox {
 
 		// Booking details
 		$vehicle_id    = (int) get_post_meta($post->ID, '_mhmrentiva_vehicle_id', true);
+		$booked        = BookingResources::label_of($post->ID);
 		$pickup_date   = get_post_meta($post->ID, '_mhmrentiva_pickup_date', true);
 		$pickup_time   = get_post_meta($post->ID, '_mhmrentiva_pickup_time', true);
 		$dropoff_date  = get_post_meta($post->ID, '_mhmrentiva_dropoff_date', true);
@@ -445,6 +446,8 @@ final class BookingMeta extends AbstractMetaBox {
 				echo esc_html($vehicle_title);
 			}
 			echo '</p>';
+		} elseif ('' !== $booked) {
+			echo '<p><strong>' . esc_html__('Booked service:', 'mhm-rentiva') . '</strong> ' . esc_html($booked) . '</p>';
 		}
 
 		// Editable booking details
@@ -523,6 +526,8 @@ final class BookingMeta extends AbstractMetaBox {
 				echo esc_html($vehicle_title);
 			}
 			echo '</p>';
+		} elseif ('' !== $booked) {
+			echo '<p><strong>' . esc_html__('Booked service:', 'mhm-rentiva') . '</strong> ' . esc_html($booked) . '</p>';
 		}
 
 		// Days count (read-only) - Can be updated via JavaScript

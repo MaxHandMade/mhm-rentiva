@@ -106,6 +106,73 @@ final class BookingResources {
 	}
 
 	/**
+	 * Whether a booking takes no vehicle but names what it takes. One that
+	 * carries both is left to its vehicle: no resource answers for it.
+	 */
+	public static function is_without_vehicle(int $booking_id): bool
+	{
+		return self::is_named_booking($booking_id) && (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true) <= 0;
+	}
+
+	/**
+	 * What a booking without a vehicle is called, wherever a vehicle's booking
+	 * shows the vehicle's name. Plain text. $unnamed for a vehicle's booking and
+	 * while nobody can tell the name (its add-on is switched off): what the
+	 * caller prints for a vehicle that is gone. Never throws: a list, an e-mail
+	 * or an order does not fail over a name.
+	 */
+	public static function label_of(int $booking_id, string $unnamed = ''): string
+	{
+		try {
+			return self::is_without_vehicle($booking_id) ? self::name_of(self::for_booking($booking_id), $unnamed) : $unnamed;
+		} catch (\Throwable $e) {
+			return $unnamed;
+		}
+	}
+
+	/**
+	 * The same for booking data not booked yet.
+	 *
+	 * @param array<string, mixed> $booking_data
+	 */
+	public static function label_of_data(array $booking_data, string $unnamed = ''): string
+	{
+		try {
+			return self::is_named($booking_data) ? self::name_of(self::for_data($booking_data), $unnamed) : $unnamed;
+		} catch (\Throwable $e) {
+			return $unnamed;
+		}
+	}
+
+	/**
+	 * A resource's label, or $unnamed when it has none or cannot tell it. A
+	 * vehicle keeps its title, an empty one too.
+	 */
+	public static function name_of(BookingResource $resource, string $unnamed = ''): string
+	{
+		try {
+			$label = $resource->label();
+		} catch (\Throwable $e) {
+			$label = '';
+		}
+
+		return '' !== $label || $resource instanceof VehicleResource ? $label : $unnamed;
+	}
+
+	/**
+	 * Whether somebody answers for what a booking takes; no while the add-on
+	 * that sold it is switched off.
+	 */
+	public static function is_answered(int $booking_id): bool
+	{
+		try {
+			return ! self::for_booking($booking_id) instanceof UnavailableResource;
+		} catch (\Throwable $e) {
+			return false;
+		}
+	}
+
+	/**
 	 * What the booking itself says of its hold, for a resource that is no
 	 * vehicle: GONE when it is not published, else HOLDS or LOST by its status
 	 * and payment deadline. From the database, under the resource's lock; the
@@ -203,7 +270,7 @@ final class BookingResources {
 			? sprintf(
 				/* translators: %s: what was booked, e.g. "Airport - City centre". */
 				__('There is not enough room left on "%s" for this booking, so nothing was changed. Move the booking to another time, or cancel and refund it.', 'mhm-rentiva'),
-				$resource->label()
+				self::name_of($resource, __('Booked service', 'mhm-rentiva'))
 			)
 			: __('What this booking was made for has been called off, or the booking itself was removed, so nothing was changed. Move the booking to another time, or cancel and refund it.', 'mhm-rentiva');
 	}

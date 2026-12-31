@@ -20140,3 +20140,10 @@ msgstr "L’extension qui a vendu cette réservation n’est pas active, ses pla
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:812
 msgid "The dates and times of this booking are those of the service and are not changed here."
 msgstr "Les dates et heures de cette réservation sont celles de la prestation et ne se modifient pas ici."
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1035
+#: src/Admin/Booking/Meta/BookingMeta.php:450
+#: src/Admin/Booking/Meta/BookingMeta.php:530
+#: src/Admin/Booking/Meta/BookingStatusBox.php:70
+msgid "Booked service:"
+msgstr "Prestation réservée :"

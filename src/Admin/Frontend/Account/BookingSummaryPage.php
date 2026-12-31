@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Admin\Frontend\Account;
 
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsStatus;
@@ -186,6 +187,7 @@ final class BookingSummaryPage {
 	{
 		$vehicle_id = (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true);
 		$vehicle    = $vehicle_id > 0 ? get_post($vehicle_id) : null;
+		$booked     = BookingResources::label_of($booking_id);
 		$places     = BookingPlaces::for_booking($booking_id);
 		$planned    = BookingTimeline::planned($booking_id);
 		$breakdown  = RvsBreakdown::from_booking($booking_id);
@@ -204,7 +206,9 @@ final class BookingSummaryPage {
 			'number'       => (string) mhmrentiva_get_display_id($booking_id),
 			'status'       => RvsStatus::for(Status::get($booking_id)),
 			'customer'     => $customer,
-			'vehicle'      => $vehicle instanceof \WP_Post ? $vehicle->post_title : __('Unknown Vehicle', 'mhm-rentiva'),
+			'vehicle'      => $vehicle instanceof \WP_Post ? $vehicle->post_title : ( '' !== $booked ? $booked : __('Unknown Vehicle', 'mhm-rentiva') ),
+			// No vehicle: the document names a service.
+			'service'      => '' !== $booked,
 			'pickup'       => BookingTimeline::moment_text($planned['pickup']),
 			'return'       => BookingTimeline::moment_text($planned['return']),
 			'transfer'     => $places['transfer'],
