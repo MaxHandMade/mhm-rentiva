@@ -12,6 +12,7 @@ use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Core\MetaBoxes\AbstractMetaBox;
 use MHMRentiva\Admin\Payment\Core\MoneyAuthorization;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupBox;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
@@ -195,6 +196,12 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 		// by line (Refunds\Service::refuseUnattributable()): no button that only
 		// refuses.
 		$state = PaymentState::forBooking( $booking_id );
+
+		// A closed review of a shared order: its share may have been given back
+		// by hand, and nothing on the order says so.
+		if ( $state->sharesAnOrder() && RefundStatus::NOT_REQUIRED === RefundStatus::get( $booking_id ) ) {
+			return false;
+		}
 
 		return $state->ownRefundable() > 0 && '' === $state->ownShareRefusal();
 	}

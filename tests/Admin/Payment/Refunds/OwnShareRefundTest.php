@@ -300,6 +300,9 @@ final class OwnShareRefundTest extends WP_UnitTestCase
 			'a refund without a line'  => static function (\WC_Order $order): void {
 				wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '10' ));
 			},
+			'a cent without a line'    => static function (\WC_Order $order): void {
+				wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '0.02' ));
+			},
 			'a discount fee'           => static function (\WC_Order $order): void {
 				$fee = new \WC_Order_Item_Fee();
 				$fee->set_total('-20');
@@ -433,6 +436,135 @@ final class OwnShareRefundTest extends WP_UnitTestCase
 		$this->assertSame(0, $this->refunded($remainder));
 		$this->assertSame(RefundStatus::FAILED, RefundStatus::get($booking_id));
 		$this->assertSame('confirmed', $this->meta($other, '_mhmrentiva_status'));
+	}
+
+	/** An extension asks for the same refund while WooCommerce is still writing it. */
+	public function test_a_refund_asked_again_from_inside_moves_the_share_once(): void
+	{
+		list( $first, $second, $order ) = $this->pair();
+		$inner = null;
+		$hook  = function () use (&$hook, &$inner, $first): void {
+			remove_action('woocommerce_create_refund', $hook);
+			$inner = Service::processFullRefund($first, '', $this->admin_id, 'admin_deposit');
+		};
+		add_action('woocommerce_create_refund', $hook);
+
+		$this->cancel($first);
+
+		$this->assertSame('0', $inner['mhmrentiva_refund'] ?? '', 'The inner call is refused.');
+		$this->assertSame(Money::toMinor('40'), $this->refunded($order));
+		$this->assertSame(RefundStatus::COMPLETED, RefundStatus::get($first));
+		$this->assertUntouched($second, '60');
+	}
+
+	/** WooCommerce hands back a refund it could not save: no money moved. */
+	public function test_a_refund_woocommerce_could_not_save_is_no_refund(): void
+	{
+		list( $first, $second, $order ) = $this->pair();
+		$fail = static function (): void {
+			throw new \Exception('disk full');
+		};
+		add_action('woocommerce_before_order_refund_object_save', $fail);
+
+		$this->cancel($first);
+		remove_action('woocommerce_before_order_refund_object_save', $fail);
+
+		$this->assertSame(0, $this->refunded($order));
+		$this->assertSame(RefundStatus::FAILED, RefundStatus::get($first));
+		$this->assertUntouched($second, '60');
+	}
+
+	/** The card was refunded, then a listener threw and WooCommerce deleted the record. */
+	public function test_money_sent_without_a_record_is_not_sent_again(): void
+	{
+		list( $first, $second, $order ) = $this->pair();
+		$fail = static function (): void {
+			throw new \Exception('mail server down');
+		};
+		add_action('woocommerce_order_partially_refunded', $fail);
+		$this->cancel($first);
+		remove_action('woocommerce_order_partially_refunded', $fail);
+
+		$this->assertSame(0, $this->refunded($order), 'PREMISE: WooCommerce kept no record.');
+		$this->assertSame((string) Money::toMinor('40'), (string) wc_get_order($order->get_id())->get_meta(PaymentState::META_SENT_UNRECORDED, true));
+		$this->assertNotEmpty(preg_grep('/Do not refund it again/', $this->notes($order)));
+		$this->assertFalse(BookingDepositMetaBox::can_refund_from_deposit_screen($first));
+
+		$this->assertWPError(Service::processFullRefund($first, '', $this->admin_id, 'admin_deposit'));
+		$this->cancel($second);
+		$this->assertSame(0, $this->refunded($order), 'The order holds less than it says: the other share waits too.');
+		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($second));
+	}
+
+	/** Another request refunded the order after this one had read its refunds. */
+	public function test_a_refund_of_another_request_is_seen(): void
+	{
+		list( $first, $second, $order ) = $this->pair();
+		$prefix = \WC_Cache_Helper::get_cache_prefix('orders');
+		$stale  = array();
+		$loaded = wc_get_order($order->get_id());
+		$loaded->get_refunds();
+		$loaded->get_total_refunded();
+		foreach (array( 'refund_ids', 'total_refunded' ) as $key) {
+			$stale[ $prefix . $key . $order->get_id() ] = wp_cache_get($prefix . $key . $order->get_id(), 'orders');
+		}
+		wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '40' ));
+		foreach ($stale as $key => $value) {
+			$this->assertNotFalse($value, 'PREMISE: WooCommerce caches it.');
+			wp_cache_set($key, $value, 'orders');
+		}
+
+		$this->cancel($first);
+
+		wp_cache_flush();
+		$this->assertSame(Money::toMinor('40'), $this->refunded($order));
+		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($first));
+		$this->assertSame('confirmed', $this->meta($second, '_mhmrentiva_status'));
+	}
+
+	/** Closed with "no refund is due": the share may have been given back by hand. */
+	public function test_a_closed_review_offers_no_refund_button(): void
+	{
+		list( $first, , $order ) = $this->pair();
+		$this->share_not_certain();
+		$this->cancel($first);
+		remove_all_filters('mhmrentiva_own_share_refund_refusal');
+		$this->assertTrue(BookingDepositMetaBox::can_refund_from_deposit_screen($first), 'PREMISE: an open review offers it.');
+
+		$this->assertTrue(RefundLock::acquire($first));
+		$this->assertTrue(RefundStatus::transition($first, RefundStatus::NOT_REQUIRED, array( 'surface' => 'admin_deposit' )));
+		RefundLock::release($first);
+
+		$this->assertFalse(BookingDepositMetaBox::can_refund_from_deposit_screen($first));
+		$this->assertStringNotContainsString('id="process-refund"', $this->refund_box($first));
+		$this->assertSame(0, $this->refunded($order));
+	}
+
+	/** A booking on two lines gets both back; a fee stays, and the order says so. */
+	public function test_every_line_of_the_booking_goes_back_and_the_fee_stays(): void
+	{
+		$first  = $this->booking('40');
+		$second = $this->booking('60');
+		$order  = $this->by_card($this->paid_order(array( array( $first, '30' ), array( $first, '10' ), array( $second, '60' ) )));
+		$fee    = new \WC_Order_Item_Fee();
+		$fee->set_name('Delivery');
+		$fee->set_total('12');
+		$order->add_item($fee);
+		$order->set_total('112');
+		$order->save();
+
+		$this->cancel($first);
+
+		$this->assertSame(Money::toMinor('40'), $this->refunded($order));
+		$this->assertCount(2, wc_get_order($order->get_id())->get_refunds()[0]->get_items());
+		$this->assertNotEmpty(preg_grep('/fees and shipping of the order \\(.*12.*\\) were not refunded/', $this->notes($order)));
+		$this->assertUntouched($second, '60');
+	}
+
+	/** @return string[] */
+	private function notes(\WC_Order $order): array
+	{
+		return array_map(static fn(object $note): string => (string) $note->content, wc_get_order_notes(array( 'order_id' => $order->get_id() )));
 	}
 
 	/** Its line was refunded by hand before the cancellation: nothing is owed any more. */

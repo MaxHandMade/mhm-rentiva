@@ -513,6 +513,12 @@ final class PaymentState {
 		$order_cache = wc_get_container()->get(\Automattic\WooCommerce\Caches\OrderCache::class);
 		foreach ($ids as $order_id) {
 			$order_cache->remove($order_id);
+			// The refunds of an order and their sums are kept apart from it
+			// (WC_Order::get_refunds(), get_total_refunded() and the like).
+			foreach (array( 'refund_ids', 'total_refunded', 'total_tax_refunded', 'total_shipping_refunded', 'total_shipping_tax_refunded' ) as $key) {
+				wp_cache_delete(\WC_Cache_Helper::get_cache_prefix('orders') . $key . $order_id, 'orders');
+			}
+			wp_cache_delete('order-items-' . $order_id, 'orders');
 		}
 
 		// The setting's reader is in WooCommerce 9.6 and later.
@@ -1025,6 +1031,50 @@ final class PaymentState {
 	}
 
 	/**
+	 * Order meta: the payment method sent a refund of this order back, but
+	 * WooCommerce could not keep the record. What is left of the order is less
+	 * than it says, so no share of it goes back without a human.
+	 */
+	public const META_SENT_UNRECORDED = '_mhmrentiva_refund_sent_unrecorded';
+
+	/** Did this refund name no line it gives money back on? */
+	private static function namesNoLine(\WC_Order_Refund $refund): bool
+	{
+		foreach ($refund->get_items(array( 'line_item', 'fee', 'shipping' )) as $line) {
+			if ($line instanceof \WC_Order_Item_Product || $line instanceof \WC_Order_Item_Fee || $line instanceof \WC_Order_Item_Shipping) {
+				if (0 !== self::refundLineAmount($line)) {
+					return false;
+				}
+			}
+		}
+
+		return Money::toMinor($refund->get_amount()) > 0;
+	}
+
+	/**
+	 * What the fees and shipping of an order still hold, in minor units. They
+	 * are no booking's share.
+	 */
+	public static function extrasLeft(\WC_Order $order): int
+	{
+		$charged = 0;
+		foreach ($order->get_items(array( 'fee', 'shipping' )) as $item) {
+			if ($item instanceof \WC_Order_Item_Fee || $item instanceof \WC_Order_Item_Shipping) {
+				$charged += max(0, self::chargedOnLine($item));
+			}
+		}
+		foreach ($order->get_refunds() as $refund) {
+			foreach ($refund->get_items(array( 'fee', 'shipping' )) as $line) {
+				if ($line instanceof \WC_Order_Item_Fee || $line instanceof \WC_Order_Item_Shipping) {
+					$charged -= self::refundLineAmount($line);
+				}
+			}
+		}
+
+		return max(0, $charged);
+	}
+
+	/**
 	 * Why this booking's share of a shared order cannot be given back without
 	 * a human: a short code for the log, or '' when it can. An order of its own
 	 * and one with nothing left are never refused.
@@ -1045,8 +1095,17 @@ final class PaymentState {
 		if (! $share['known']) {
 			return 'no_line';
 		}
+		if ('' !== (string) $order->get_meta(self::META_SENT_UNRECORDED, true)) {
+			return 'refund_not_recorded';
+		}
 		if (self::unassignedRefund($order) > 0) {
 			return 'refund_without_line';
+		}
+		// However small: the sum above forgives a rounding of the lines.
+		foreach ($order->get_refunds() as $refund) {
+			if (self::namesNoLine($refund)) {
+				return 'refund_without_line';
+			}
 		}
 
 		$items = 0;
