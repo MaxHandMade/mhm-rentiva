@@ -82,6 +82,7 @@ src/Admin/Booking/Pricing/RentalPricing.php
 src/Admin/Booking/Pricing/RentalQuote.php
 src/Admin/Booking/Resource/BookingResource.php
 src/Admin/Booking/Resource/BookingResources.php
+src/Admin/Booking/Resource/ResourceGate.php
 src/Admin/Booking/Resource/UnavailableResource.php
 src/Admin/Booking/Resource/VehicleResource.php
 src/Admin/Booking/Rules/RuleOverride.php

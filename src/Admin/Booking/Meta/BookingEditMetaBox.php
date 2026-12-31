@@ -11,12 +11,13 @@ use MHMRentiva\Admin\Core\MetaBoxes\AbstractMetaBox;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
 use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Resource\BookingResource;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Booking\Rules\RuleOverride;
 use MHMRentiva\Admin\Addons\AddonManager;
 use MHMRentiva\Admin\Addons\AddonSelection;
 use MHMRentiva\Admin\Core\MetaKeys;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
-use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -229,60 +230,13 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 
 		echo '</div>';
 
-		// Vehicle selection (editable)
-		echo '<div class="mhm-field-group">';
-		echo '<label for="mhmrentiva_booking_edit_vehicle_id" class="mhm-field-label">' . esc_html__( 'Vehicle', 'mhm-rentiva' ) . '</label>';
-
-		// Get all available vehicles
-		$vehicles = get_posts(
-			array(
-				'post_type'      => 'mhmrentiva_vehicle',
-				'post_status'    => 'publish',
-				'posts_per_page' => -1,
-				'orderby'        => 'title',
-				'order'          => 'ASC',
-			)
-		);
-
-		// The booking's own vehicle is offered whatever its status: listing
-		// published vehicles only left a booking whose vehicle went to the
-		// Trash (or back to draft) on "Select Vehicle", with no sign of the
-		// vehicle it holds (manager-lens #15). Other unpublished vehicles are
-		// not offered.
-		$vehicle_id  = (int) $vehicle_id;
-		$own_vehicle = $vehicle_id > 0 ? get_post( $vehicle_id ) : null;
-		$own_status  = '';
-		if ( $own_vehicle instanceof \WP_Post && 'mhmrentiva_vehicle' === $own_vehicle->post_type && 'publish' !== $own_vehicle->post_status ) {
-			$own_status = $own_vehicle->post_status;
-			array_unshift( $vehicles, $own_vehicle );
+		// What takes no vehicle shows its name; its times are not edited here.
+		$named = BookingResources::is_named_booking( $post->ID ) ? BookingResources::for_booking( $post->ID ) : null;
+		if ( null !== $named ) {
+			self::render_named( $named );
+		} else {
+			self::render_vehicle_select( (int) $vehicle_id );
 		}
-
-		echo '<select id="mhmrentiva_booking_edit_vehicle_id" name="mhmrentiva_edit_vehicle_id" class="mhm-field-select">';
-		echo '<option value="">' . esc_html__( 'Select Vehicle', 'mhm-rentiva' ) . '</option>';
-
-		foreach ( $vehicles as $vehicle_option ) {
-			$plate         = get_post_meta( $vehicle_option->ID, '_mhmrentiva_license_plate', true );
-			$plate_display = $plate ? ' (' . $plate . ')' : '';
-			$status_note   = '';
-			if ( '' !== $own_status && (int) $vehicle_option->ID === $vehicle_id ) {
-				$status_note = ' — ' . self::vehicle_status_label( $own_status );
-			}
-			// The plate stays last: the edit screen's script reads it from "(PLATE)" at the end.
-			echo '<option value="' . esc_attr( (string) $vehicle_option->ID ) . '"' . selected( $vehicle_id, (int) $vehicle_option->ID, false ) . '>' . esc_html( $vehicle_option->post_title . $status_note . $plate_display ) . '</option>';
-		}
-
-		echo '</select>';
-
-		if ( '' !== $own_status ) {
-			$note = 'trash' === $own_status
-				? __( 'This vehicle is in the Trash: customers can no longer open its page. Restore it from the Vehicles list, or pick another vehicle.', 'mhm-rentiva' )
-				: __( 'This vehicle is not published: customers can no longer open its page.', 'mhm-rentiva' );
-			echo '<p class="description mhm-vehicle-status-note" data-vehicle-id="' . esc_attr( (string) $vehicle_id ) . '">' . esc_html( $note ) . '</p>';
-		}
-
-		// Plate is shown inside the vehicle dropdown option and updated dynamically by JS
-
-		echo '</div>';
 
 		// Booking details
 		echo '<div class="mhm-booking-details">';
@@ -291,28 +245,30 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		echo '<div class="mhm-field-row">';
 		echo '<div class="mhm-field-group mhm-field-half">';
 		echo '<label for="mhmrentiva_booking_edit_pickup_date" class="mhm-field-label">' . esc_html__( 'Pickup Date', 'mhm-rentiva' ) . '</label>';
-		echo '<input type="date" id="mhmrentiva_booking_edit_pickup_date" name="mhmrentiva_edit_pickup_date" class="mhm-field-input" value="' . esc_attr( $pickup_date ) . '">';
+		echo '<input type="date" id="mhmrentiva_booking_edit_pickup_date" name="mhmrentiva_edit_pickup_date" class="mhm-field-input" value="' . esc_attr( $pickup_date ) . '"' . wp_readonly( null !== $named, true, false ) . '>';
 		echo '</div>';
 
 		echo '<div class="mhm-field-group mhm-field-half">';
 		echo '<label for="mhmrentiva_booking_edit_pickup_time" class="mhm-field-label">' . esc_html__( 'Pickup Time', 'mhm-rentiva' ) . '</label>';
-		echo '<input type="time" id="mhmrentiva_booking_edit_pickup_time" name="mhmrentiva_edit_pickup_time" class="mhm-field-input" value="' . esc_attr( $pickup_time ) . '">';
+		echo '<input type="time" id="mhmrentiva_booking_edit_pickup_time" name="mhmrentiva_edit_pickup_time" class="mhm-field-input" value="' . esc_attr( $pickup_time ) . '"' . wp_readonly( null !== $named, true, false ) . '>';
 		echo '</div>';
 		echo '</div>';
 
 		echo '<div class="mhm-field-row">';
 		echo '<div class="mhm-field-group mhm-field-half">';
 		echo '<label for="mhmrentiva_booking_edit_dropoff_date" class="mhm-field-label">' . esc_html__( 'Return Date', 'mhm-rentiva' ) . '</label>';
-		echo '<input type="date" id="mhmrentiva_booking_edit_dropoff_date" name="mhmrentiva_edit_dropoff_date" class="mhm-field-input" value="' . esc_attr( $dropoff_date ) . '">';
+		echo '<input type="date" id="mhmrentiva_booking_edit_dropoff_date" name="mhmrentiva_edit_dropoff_date" class="mhm-field-input" value="' . esc_attr( $dropoff_date ) . '"' . wp_readonly( null !== $named, true, false ) . '>';
 		echo '</div>';
 
 		echo '<div class="mhm-field-group mhm-field-half">';
 		echo '<label for="mhmrentiva_booking_edit_dropoff_time" class="mhm-field-label">' . esc_html__( 'Return Time', 'mhm-rentiva' ) . '</label>';
-		echo '<input type="time" id="mhmrentiva_booking_edit_dropoff_time" name="mhmrentiva_edit_dropoff_time" class="mhm-field-input" value="' . esc_attr( $dropoff_time ) . '">';
+		echo '<input type="time" id="mhmrentiva_booking_edit_dropoff_time" name="mhmrentiva_edit_dropoff_time" class="mhm-field-input" value="' . esc_attr( $dropoff_time ) . '"' . wp_readonly( null !== $named, true, false ) . '>';
 		echo '</div>';
 		echo '</div>';
 
-		RuleOverride::render_checkbox();
+		if ( null === $named ) {
+			RuleOverride::render_checkbox();
+		}
 
 		echo '<div class="mhm-field-row">';
 		echo '<div class="mhm-field-group mhm-field-half">';
@@ -603,7 +559,8 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		$remaining_before = \MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::snapshot( $post_id );
 
 		// Fetch and persist data
-		$new_vehicle_id = $request->int( 'mhmrentiva_edit_vehicle_id' );
+		// What takes no vehicle is not given one: its places would stay sold.
+		$new_vehicle_id = BookingResources::is_named_booking( $post_id ) ? 0 : $request->int( 'mhmrentiva_edit_vehicle_id' );
 		$pickup_date    = $request->text( 'mhmrentiva_edit_pickup_date' );
 		$pickup_time    = $request->text( 'mhmrentiva_edit_pickup_time' );
 		$dropoff_date   = $request->text( 'mhmrentiva_edit_dropoff_date' );
@@ -615,8 +572,9 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		$guests        = max( 1, $request->int( 'mhmrentiva_edit_guests', 1 ) );
 		// Without the status field (a form that does not carry it) the booking
 		// keeps its status -- the old 'pending' default silently reset it.
-		$status_posted = $request->has( 'mhmrentiva_edit_status' );
-		$status        = $status_posted ? $request->text( 'mhmrentiva_edit_status', 'pending' ) : Status::get( $post_id );
+		$status        = BookingMeta::posted_status( $request );
+		$status_posted = '' !== $status;
+		$status        = $status_posted ? $status : Status::get( $post_id );
 
 		// Get special notes - always save if field exists
 		$special_notes = $request->textarea( 'mhmrentiva_edit_special_notes' );
@@ -662,19 +620,22 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		// before anything else does, so the availability check has to come before
 		// that. A refused edit writes nothing; see guard_edit_availability().
 		// The rental duration rule is decided there too, with the override box.
-		if ( ! BookingMeta::guard_edit_availability( $post_id, $new_vehicle_id, $check_range[0], $check_range[1], $check_range[2], $check_range[3], $status, RuleOverride::from_request( $request ) ) ) {
+		// What was counted is written there, so the old vehicle is read first.
+		$old_vehicle_id = get_post_meta( $post_id, '_mhmrentiva_vehicle_id', true );
+		if ( ! BookingMeta::guard_edit_availability( $post_id, $new_vehicle_id, $check_range[0], $check_range[1], $check_range[2], $check_range[3], $status, RuleOverride::from_request( $request ), array( $pickup_date, $pickup_time, $dropoff_date, $dropoff_time ), true ) ) {
 			return;
 		}
 
 		// Update vehicle if changed
 		$vehicle_changed = false;
-		$old_vehicle_id  = get_post_meta( $post_id, '_mhmrentiva_vehicle_id', true );
 		if ( $new_vehicle_id > 0 && $new_vehicle_id != $old_vehicle_id ) {
 			// Verify vehicle exists
 			$vehicle_post = get_post( $new_vehicle_id );
 			if ( $vehicle_post && $vehicle_post->post_type === 'mhmrentiva_vehicle' ) {
-				update_post_meta( $post_id, '_mhmrentiva_vehicle_id', $new_vehicle_id );
-				update_post_meta( $post_id, '_mhmrentiva_booking_vehicle_id', $new_vehicle_id ); // Legacy support
+				if ( ! BookingMeta::edit_range_is_written( $post_id ) ) {
+					update_post_meta( $post_id, '_mhmrentiva_vehicle_id', $new_vehicle_id );
+					update_post_meta( $post_id, '_mhmrentiva_booking_vehicle_id', $new_vehicle_id ); // Legacy support
+				}
 
 				// Update booking title to reflect new vehicle
 				$new_title = sprintf(
@@ -698,12 +659,7 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		}
 
 		// Update meta values
-		update_post_meta( $post_id, '_mhmrentiva_pickup_date', $pickup_date );
-		update_post_meta( $post_id, '_mhmrentiva_start_time', $pickup_time );
-		update_post_meta( $post_id, '_mhmrentiva_pickup_time', $pickup_time );
-		update_post_meta( $post_id, '_mhmrentiva_dropoff_date', $dropoff_date );
-		update_post_meta( $post_id, '_mhmrentiva_end_time', $dropoff_time );
-		update_post_meta( $post_id, '_mhmrentiva_dropoff_time', $dropoff_time );
+		BookingMeta::write_edit_range( $post_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time );
 		if ( $guests_posted ) {
 			update_post_meta( $post_id, '_mhmrentiva_guests', $guests );
 		}
@@ -758,7 +714,7 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		// below: whether the vehicle is free is asked about those.
 		$is_request = PayAtPickup::is_marked( $post_id );
 		if ( $status_posted && ! $is_request ) {
-			Status::update_status( $post_id, $status, get_current_user_id() );
+			BookingMeta::write_edit_status( $post_id, $status );
 		}
 
 		// Update legacy meta keys for backward compatibility
@@ -771,8 +727,8 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		}
 
 		BookingMeta::sync_booking_timestamps( $post_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time );
-		if ( $status_posted && $is_request && ! Status::update_status( $post_id, $status, get_current_user_id() ) ) {
-			RequestGate::tell_editor( $post_id );
+		if ( $status_posted && $is_request ) {
+			BookingMeta::write_edit_status( $post_id, $status );
 		}
 		BookingMeta::invalidate_edit_caches( (int) $old_vehicle_id, (int) get_post_meta( $post_id, '_mhmrentiva_vehicle_id', true ) );
 		BookingMeta::blocked_day_notice_after_write( $post_id );
@@ -781,6 +737,80 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		// events follow, and a customer left with less than a day is not
 		// cancelled automatically.
 		\MHMRentiva\Admin\Payment\Remaining\RemainingSchedule::after_admin_edit( $post_id, $remaining_before );
+	}
+
+	/**
+	 * The vehicle field of the edit form.
+	 */
+	private static function render_vehicle_select( int $vehicle_id ): void {
+		echo '<div class="mhm-field-group">';
+		echo '<label for="mhmrentiva_booking_edit_vehicle_id" class="mhm-field-label">' . esc_html__( 'Vehicle', 'mhm-rentiva' ) . '</label>';
+
+		// Get all available vehicles
+		$vehicles = get_posts(
+			array(
+				'post_type'      => 'mhmrentiva_vehicle',
+				'post_status'    => 'publish',
+				'posts_per_page' => -1,
+				'orderby'        => 'title',
+				'order'          => 'ASC',
+			)
+		);
+
+		// The booking's own vehicle is offered whatever its status: listing
+		// published vehicles only left a booking whose vehicle went to the
+		// Trash (or back to draft) on "Select Vehicle", with no sign of the
+		// vehicle it holds (manager-lens #15). Other unpublished vehicles are
+		// not offered.
+		$own_vehicle = $vehicle_id > 0 ? get_post( $vehicle_id ) : null;
+		$own_status  = '';
+		if ( $own_vehicle instanceof \WP_Post && 'mhmrentiva_vehicle' === $own_vehicle->post_type && 'publish' !== $own_vehicle->post_status ) {
+			$own_status = $own_vehicle->post_status;
+			array_unshift( $vehicles, $own_vehicle );
+		}
+
+		echo '<select id="mhmrentiva_booking_edit_vehicle_id" name="mhmrentiva_edit_vehicle_id" class="mhm-field-select">';
+		echo '<option value="">' . esc_html__( 'Select Vehicle', 'mhm-rentiva' ) . '</option>';
+
+		foreach ( $vehicles as $vehicle_option ) {
+			$plate         = get_post_meta( $vehicle_option->ID, '_mhmrentiva_license_plate', true );
+			$plate_display = $plate ? ' (' . $plate . ')' : '';
+			$status_note   = '';
+			if ( '' !== $own_status && (int) $vehicle_option->ID === $vehicle_id ) {
+				$status_note = ' — ' . self::vehicle_status_label( $own_status );
+			}
+			// The plate stays last: the edit screen's script reads it from "(PLATE)" at the end.
+			echo '<option value="' . esc_attr( (string) $vehicle_option->ID ) . '"' . selected( $vehicle_id, (int) $vehicle_option->ID, false ) . '>' . esc_html( $vehicle_option->post_title . $status_note . $plate_display ) . '</option>';
+		}
+
+		echo '</select>';
+
+		if ( '' !== $own_status ) {
+			$note = 'trash' === $own_status
+				? __( 'This vehicle is in the Trash: customers can no longer open its page. Restore it from the Vehicles list, or pick another vehicle.', 'mhm-rentiva' )
+				: __( 'This vehicle is not published: customers can no longer open its page.', 'mhm-rentiva' );
+			echo '<p class="description mhm-vehicle-status-note" data-vehicle-id="' . esc_attr( (string) $vehicle_id ) . '">' . esc_html( $note ) . '</p>';
+		}
+
+		// Plate is shown inside the vehicle dropdown option and updated dynamically by JS
+
+		echo '</div>';
+	}
+
+	/**
+	 * What stands in its place for a booking without a vehicle.
+	 */
+	private static function render_named( BookingResource $resource ): void {
+		$label = $resource->label();
+
+		echo '<div class="mhm-field-group">';
+		echo '<span class="mhm-field-label">' . esc_html__( 'Booked service', 'mhm-rentiva' ) . '</span>';
+		echo '<strong>' . esc_html( '' !== $label ? $label : '—' ) . '</strong>';
+		if ( '' === $label ) {
+			echo '<p class="description">' . esc_html__( 'The add-on that sold this booking is not active, so its places cannot be checked.', 'mhm-rentiva' ) . '</p>';
+		}
+		echo '<p class="description">' . esc_html__( 'The dates and times of this booking are those of the service and are not changed here.', 'mhm-rentiva' ) . '</p>';
+		echo '</div>';
 	}
 
 	/**

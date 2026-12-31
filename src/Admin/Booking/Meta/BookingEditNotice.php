@@ -125,6 +125,18 @@ final class BookingEditNotice {
 	}
 
 	/**
+	 * Add a warning to what is already queued for this booking. Two savers ask
+	 * per Update; the same sentence is said once.
+	 */
+	public static function add( int $booking_id, string $message ): void {
+		$earlier = self::peek( $booking_id );
+		if ( '' === $message || str_contains( $earlier, $message ) ) {
+			return;
+		}
+		self::queue( $booking_id, trim( $earlier . ' ' . $message ), 'warning' );
+	}
+
+	/**
 	 * The queued message for this booking, without consuming it.
 	 */
 	public static function peek( int $booking_id ): string {

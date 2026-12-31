@@ -11,6 +11,7 @@ namespace MHMRentiva\Admin\Booking\Meta;
 
 use MHMRentiva\Admin\Addons\AddonSelection;
 use MHMRentiva\Admin\Booking\Core\BookingPricingInputs;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
@@ -314,8 +315,9 @@ final class BookingEditPriceFloor {
 	}
 
 	private static function decide( int $post_id, int $vehicle_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time, AddonSelection $selection ): string {
-		// A transfer is not re-priced (BookingMeta::recalculate_booking_costs()).
-		if ( BookingMeta::is_transfer_booking( $post_id ) ) {
+		// Neither a transfer nor what is no vehicle is re-priced
+		// (BookingMeta::recalculate_booking_costs()).
+		if ( BookingMeta::is_transfer_booking( $post_id ) || BookingResources::is_named_booking( $post_id ) ) {
 			return '';
 		}
 
