@@ -20140,6 +20140,50 @@ msgstr "El complemento que vendió esta reserva no está activo, así que no se 
 msgid "The dates and times of this booking are those of the service and are not changed here."
 msgstr "Las fechas y horas de esta reserva son las del servicio y no se cambian aquí."
 
+#. translators: %s: refund amount.
+#: src/Admin/Frontend/Account/AccountPaymentSummary.php:101
+#, php-format
+msgid "Your refund of %s will be transferred to you"
+msgstr "Te transferiremos tu reembolso de %s"
+
+#. translators: 1: amount already refunded, 2: refund amount still to be transferred.
+#: src/Admin/Frontend/Account/AccountPaymentSummary.php:106
+#, php-format
+msgid "%1$s refunded, %2$s will be transferred to you"
+msgstr "%1$s reembolsado; %2$s se te transferirá"
+
+#: src/Admin/Frontend/Account/AccountRenderer.php:999
+#: src/Admin/Frontend/Account/BookingSummaryPage.php:181
+msgctxt "payment box label"
+msgid "Refund to be transferred"
+msgstr "Reembolso por transferir"
+
+#. translators: %s: refund amount.
+#: src/Admin/Frontend/Account/BookingTimeline.php:98
+#, php-format
+msgid "Refund to be transferred · %s"
+msgstr "Reembolso por transferir · %s"
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:96
+msgid "Bank"
+msgstr "Banco"
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:97
+msgid "Account number"
+msgstr "Número de cuenta"
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:98
+msgid "Sort code"
+msgstr "Código de sucursal"
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:99
+msgid "IBAN"
+msgstr "IBAN"
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:100
+msgid "BIC"
+msgstr "BIC"
+
 #: src/Admin/Booking/Helpers/CancellationHandler.php:1035
 #: src/Admin/Booking/Meta/BookingMeta.php:450
 #: src/Admin/Booking/Meta/BookingMeta.php:530

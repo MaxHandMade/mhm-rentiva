@@ -130,8 +130,14 @@ final class EmailSettings {
 
 	/**
 	 * GOLD STANDARD TEMPLATE: Customer Confirmation
+	 *
+	 * @param string $kind A transfer has a route and an arrival instead of a return.
 	 */
-	public static function get_default_customer_confirmation_body(): string {
+	public static function get_default_customer_confirmation_body( string $kind = PickupWords::RENTAL ): string {
+		$is_transfer = PickupWords::TRANSFER === $kind;
+		$route       = $is_transfer ? '
+    <tr><td style="padding: 10px 15px; border-bottom: 1px solid #eee; color: #666;">' . __( 'Route:', 'mhm-rentiva' ) . '</td><td style="padding: 10px 15px; border-bottom: 1px solid #eee; text-align: right;">{transfer_route}</td></tr>' : '';
+
 		return '
 <p>' . __( 'Dear {salutation_name},', 'mhm-rentiva' ) . '</p>
 <p>' . __( 'Your booking #{booking_id} has been successfully created. Below are your reservation details:', 'mhm-rentiva' ) . '</p>
@@ -139,9 +145,9 @@ final class EmailSettings {
 <table style="width: 100%; border-collapse: collapse; margin: 25px 0; background: #f9f9f9; border: 1px solid #eee; border-radius: 8px; overflow: hidden;">
     <tr style="background: #f1f1f1;"><th colspan="2" style="padding: 12px 15px; text-align: left; border-bottom: 2px solid #ddd;">' . __( 'Reservation Details', 'mhm-rentiva' ) . '</th></tr>
     <tr><td style="padding: 10px 15px; border-bottom: 1px solid #eee; color: #666;">' . __( 'Reservation No:', 'mhm-rentiva' ) . '</td><td style="padding: 10px 15px; border-bottom: 1px solid #eee; text-align: right; font-weight: bold;">#{booking_id}</td></tr>
-    <tr><td style="padding: 10px 15px; border-bottom: 1px solid #eee; color: #666;">' . __( 'Vehicle:', 'mhm-rentiva' ) . '</td><td style="padding: 10px 15px; border-bottom: 1px solid #eee; text-align: right;">{vehicle_title}</td></tr>
-    <tr><td style="padding: 10px 15px; border-bottom: 1px solid #eee; color: #666;">' . __( 'Pickup Date:', 'mhm-rentiva' ) . '</td><td style="padding: 10px 15px; border-bottom: 1px solid #eee; text-align: right;">{pickup_datetime}</td></tr>
-    <tr><td style="padding: 10px 15px; border-bottom: 1px solid #eee; color: #666;">' . __( 'Return Date:', 'mhm-rentiva' ) . '</td><td style="padding: 10px 15px; border-bottom: 1px solid #eee; text-align: right;">{return_datetime}</td></tr>
+    <tr><td style="padding: 10px 15px; border-bottom: 1px solid #eee; color: #666;">' . __( 'Vehicle:', 'mhm-rentiva' ) . '</td><td style="padding: 10px 15px; border-bottom: 1px solid #eee; text-align: right;">{vehicle_title}</td></tr>' . $route . '
+    <tr><td style="padding: 10px 15px; border-bottom: 1px solid #eee; color: #666;">' . self::pickup_label( $is_transfer ) . '</td><td style="padding: 10px 15px; border-bottom: 1px solid #eee; text-align: right;">{pickup_datetime}</td></tr>
+    <tr><td style="padding: 10px 15px; border-bottom: 1px solid #eee; color: #666;">' . self::end_label( $is_transfer ) . '</td><td style="padding: 10px 15px; border-bottom: 1px solid #eee; text-align: right;">{return_datetime}</td></tr>
     <tr style="background: #fff8e1;"><td style="padding: 12px 15px; color: #333; font-weight: bold;">' . __( 'Total Amount:', 'mhm-rentiva' ) . '</td><td style="padding: 12px 15px; text-align: right; font-size: 18px; color: #d32f2f; font-weight: bold;">{total_price}</td></tr>
 </table>
 
@@ -259,9 +265,24 @@ final class EmailSettings {
 
 	/**
 	 * GOLD STANDARD TEMPLATE: Cancelled (Manual)
+	 *
+	 * @param string $kind A transfer has a route and an arrival instead of a return.
 	 */
-	public static function get_default_booking_cancelled_body(): string {
-		return '<p>' . __( 'Dear {salutation_name},', 'mhm-rentiva' ) . '</p><p>' . __( 'Your booking #{booking_id} has been cancelled.', 'mhm-rentiva' ) . '</p><table style="width: 100%; border-collapse: collapse; margin: 15px 0; background: #f8f9fa; border-radius: 8px;"><tr><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; color: #555;"><strong>' . __( 'Booking ID:', 'mhm-rentiva' ) . '</strong></td><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; text-align: right;">#{booking_id}</td></tr><tr><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; color: #555;"><strong>' . __( 'Vehicle:', 'mhm-rentiva' ) . '</strong></td><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; text-align: right;">{vehicle_title}</td></tr><tr><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; color: #555;"><strong>' . __( 'Pickup Date:', 'mhm-rentiva' ) . '</strong></td><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; text-align: right;">{pickup_datetime}</td></tr><tr><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; color: #555;"><strong>' . __( 'Return Date:', 'mhm-rentiva' ) . '</strong></td><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; text-align: right;">{return_datetime}</td></tr><tr><td style="padding: 10px 15px; color: #555;"><strong>' . __( 'Status:', 'mhm-rentiva' ) . '</strong></td><td style="padding: 10px 15px; text-align: right; color: #dc3545; font-weight: bold;">' . __( 'Cancelled', 'mhm-rentiva' ) . '</td></tr></table>';
+	public static function get_default_booking_cancelled_body( string $kind = PickupWords::RENTAL ): string {
+		$is_transfer = PickupWords::TRANSFER === $kind;
+		$route       = $is_transfer ? '<tr><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; color: #555;"><strong>' . __( 'Route:', 'mhm-rentiva' ) . '</strong></td><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; text-align: right;">{transfer_route}</td></tr>' : '';
+
+		return '<p>' . __( 'Dear {salutation_name},', 'mhm-rentiva' ) . '</p><p>' . __( 'Your booking #{booking_id} has been cancelled.', 'mhm-rentiva' ) . '</p><table style="width: 100%; border-collapse: collapse; margin: 15px 0; background: #f8f9fa; border-radius: 8px;"><tr><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; color: #555;"><strong>' . __( 'Booking ID:', 'mhm-rentiva' ) . '</strong></td><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; text-align: right;">#{booking_id}</td></tr><tr><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; color: #555;"><strong>' . __( 'Vehicle:', 'mhm-rentiva' ) . '</strong></td><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; text-align: right;">{vehicle_title}</td></tr>' . $route . '<tr><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; color: #555;"><strong>' . self::pickup_label( $is_transfer ) . '</strong></td><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; text-align: right;">{pickup_datetime}</td></tr><tr><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; color: #555;"><strong>' . self::end_label( $is_transfer ) . '</strong></td><td style="padding: 10px 15px; border-bottom: 1px solid #e9ecef; text-align: right;">{return_datetime}</td></tr><tr><td style="padding: 10px 15px; color: #555;"><strong>' . __( 'Status:', 'mhm-rentiva' ) . '</strong></td><td style="padding: 10px 15px; text-align: right; color: #dc3545; font-weight: bold;">' . __( 'Cancelled', 'mhm-rentiva' ) . '</td></tr></table>';
+	}
+
+	/** A customer takes a car over; a passenger is picked up. */
+	private static function pickup_label( bool $is_transfer ): string {
+		return $is_transfer ? _x( 'Pickup Date:', 'transfer: the passenger is picked up', 'mhm-rentiva' ) : __( 'Pickup Date:', 'mhm-rentiva' );
+	}
+
+	/** A car comes back; a journey ends when its length says it will. */
+	private static function end_label( bool $is_transfer ): string {
+		return $is_transfer ? __( 'Estimated Arrival:', 'mhm-rentiva' ) : __( 'Return Date:', 'mhm-rentiva' );
 	}
 
 	/**
@@ -527,7 +548,9 @@ final class EmailSettings {
 	 */
 	public static function is_untouched_text( string $option, string $value ): bool {
 		$defaults = array(
-			'mhmrentiva_booking_reminder_body' => static fn ( string $kind ): string => self::get_default_booking_reminder_body( $kind ),
+			'mhmrentiva_booking_created_body'   => static fn ( string $kind ): string => self::get_default_customer_confirmation_body( $kind ),
+			'mhmrentiva_booking_cancelled_body' => static fn ( string $kind ): string => self::get_default_booking_cancelled_body( $kind ),
+			'mhmrentiva_booking_reminder_body'  => static fn ( string $kind ): string => self::get_default_booking_reminder_body( $kind ),
 		);
 		foreach ( array(
 			'mhmrentiva_request_received' => RequestMails::RECEIVED,

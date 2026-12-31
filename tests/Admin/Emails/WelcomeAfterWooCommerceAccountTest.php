@@ -157,4 +157,16 @@ final class WelcomeAfterWooCommerceAccountTest extends WP_UnitTestCase
 
         $this->assertSame( 1, $this->welcomeMailsTo( 'sofia.rossi@example.com' ) );
     }
+
+    /** "Manage your bookings from your account" is no sentence for a guest. */
+    public function test_a_guest_without_an_account_gets_no_welcome(): void
+    {
+        $booking = self::factory()->post->create( array( 'post_type' => 'mhmrentiva_booking' ) );
+        update_post_meta( $booking, '_mhmrentiva_customer_email', 'guest.jones@example.com' );
+        update_post_meta( $booking, '_mhmrentiva_customer_first_name', 'Grace' );
+
+        $this->sendWelcome( $booking );
+
+        $this->assertSame( 0, $this->welcomeMailsTo( 'guest.jones@example.com' ) );
+    }
 }

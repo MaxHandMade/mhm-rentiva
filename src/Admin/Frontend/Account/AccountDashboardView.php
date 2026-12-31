@@ -251,8 +251,7 @@ final class AccountDashboardView {
 		switch ($summary['kind']) {
 			case AccountPaymentSummary::REFUNDED:
 				return array(
-					/* translators: %s: refunded amount. */
-					'label'       => sprintf(__('%s refunded', 'mhm-rentiva'), wp_strip_all_tags(BookingTimeline::recorded_html($summary['refunded_minor'], $summary['currency']))),
+					'label'       => AccountPaymentSummary::refund_line($booking_id, \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id)),
 					'amount_html' => null,
 					'note'        => null,
 				);

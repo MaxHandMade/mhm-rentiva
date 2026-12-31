@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T22:00:45+00:00\n"
+"POT-Creation-Date: 2026-12-31T22:03:15+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -576,7 +576,7 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:134
 #: src/Admin/Core/AssetManager.php:1265
 #: src/Admin/Core/AssetManager.php:1727
-#: src/Admin/Emails/Core/EmailTemplates.php:611
+#: src/Admin/Emails/Core/EmailTemplates.php:612
 #: src/Admin/Frontend/Account/AccountController.php:289
 #: src/Admin/Frontend/Account/AccountController.php:344
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:353
@@ -588,7 +588,7 @@ msgstr ""
 #: src/Admin/Addons/AddonScreen.php:112
 #: src/Admin/Core/AssetManager.php:1397
 #: src/Admin/Core/AssetManager.php:1443
-#: src/Admin/Emails/Core/EmailTemplates.php:612
+#: src/Admin/Emails/Core/EmailTemplates.php:613
 #: src/Admin/Frontend/Account/AccountController.php:322
 msgid "An error occurred. Please try again."
 msgstr ""
@@ -1413,8 +1413,8 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:276
 #: src/Admin/Booking/Meta/BookingMeta.php:2171
 #: src/Admin/Core/AssetManager.php:1281
-#: src/Admin/Emails/Core/EmailTemplates.php:553
-#: src/Admin/Emails/Notifications/BookingNotifications.php:330
+#: src/Admin/Emails/Core/EmailTemplates.php:554
+#: src/Admin/Emails/Notifications/BookingNotifications.php:320
 #: src/Admin/Frontend/Account/AccountRenderer.php:994
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:337
 #: src/Admin/Frontend/Widgets/Elementor/MyBookingsWidget.php:79
@@ -1463,13 +1463,13 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:286
 #: src/Admin/Booking/Meta/BookingMeta.php:2175
 #: src/Admin/Core/AssetManager.php:1285
-#: src/Admin/Emails/Notifications/BookingNotifications.php:334
+#: src/Admin/Emails/Notifications/BookingNotifications.php:324
 #: src/Admin/Emails/Templates/EmailPreview.php:237
 #: src/Admin/Frontend/Account/AccountRenderer.php:996
 #: src/Admin/Frontend/Account/BookingTimeline.php:79
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:339
 #: src/Admin/Frontend/Widgets/Elementor/MyBookingsWidget.php:83
-#: src/Admin/Settings/Groups/EmailSettings.php:264
+#: src/Admin/Settings/Groups/EmailSettings.php:275
 #: templates/emails/booking-created-admin.html.php:67
 #: assets/blocks/my-bookings/index.js:41
 #: assets/blocks/payment-history/index.js:40
@@ -1495,7 +1495,7 @@ msgid "Draft"
 msgstr ""
 
 #: src/Admin/Booking/Core/Status.php:145
-#: src/Admin/Emails/Notifications/BookingNotifications.php:335
+#: src/Admin/Emails/Notifications/BookingNotifications.php:325
 msgid "Pending Payment"
 msgstr ""
 
@@ -1503,8 +1503,8 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:277
 #: src/Admin/Booking/Meta/BookingMeta.php:2172
 #: src/Admin/Core/AssetManager.php:1282
-#: src/Admin/Emails/Core/EmailTemplates.php:554
-#: src/Admin/Emails/Notifications/BookingNotifications.php:331
+#: src/Admin/Emails/Core/EmailTemplates.php:555
+#: src/Admin/Emails/Notifications/BookingNotifications.php:321
 #: src/Admin/Frontend/Account/BookingTimeline.php:71
 #: src/Admin/Frontend/Widgets/Elementor/MyBookingsWidget.php:80
 #: src/Admin/Settings/Groups/FrontendColorsSection.php:118
@@ -1518,7 +1518,7 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:278
 #: src/Admin/Booking/Meta/BookingMeta.php:2173
 #: src/Admin/Core/AssetManager.php:1283
-#: src/Admin/Emails/Notifications/BookingNotifications.php:332
+#: src/Admin/Emails/Notifications/BookingNotifications.php:322
 #: src/Admin/Frontend/Widgets/Elementor/MyBookingsWidget.php:81
 #: assets/blocks/my-bookings/index.js:39
 #: src-react/admin/dashboard/components/RecentBookings.jsx:12
@@ -1530,9 +1530,9 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:279
 #: src/Admin/Booking/Meta/BookingMeta.php:2174
 #: src/Admin/Core/AssetManager.php:1284
-#: src/Admin/Emails/Notifications/BookingNotifications.php:333
+#: src/Admin/Emails/Notifications/BookingNotifications.php:323
 #: src/Admin/Frontend/Account/AccountRenderer.php:995
-#: src/Admin/Frontend/Account/BookingTimeline.php:110
+#: src/Admin/Frontend/Account/BookingTimeline.php:122
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:338
 #: src/Admin/Frontend/Widgets/Elementor/MyBookingsWidget.php:82
 #: src/Admin/Setup/SetupWizard.php:250
@@ -1700,7 +1700,7 @@ msgstr ""
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:571
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:623
 #: templates/account/payment-history.php:181
-#: templates/partials/rvs/account-booking-detail.php:188
+#: templates/partials/rvs/account-booking-detail.php:193
 #: src-react/admin/shortcode-pages/components/ShortcodeRow.jsx:58
 #: src-react/admin/shortcode-pages/ShortcodePagesPage.jsx:57
 msgid "Remove"
@@ -1750,7 +1750,7 @@ msgid "Not given"
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:162
-#: src/Admin/Settings/Groups/EmailSettings.php:294
+#: src/Admin/Settings/Groups/EmailSettings.php:315
 msgctxt "handover box tab: the vehicle coming back"
 msgid "Return"
 msgstr ""
@@ -2135,14 +2135,14 @@ msgstr ""
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:238
 #: src/Admin/Frontend/Shortcodes/ContactForm.php:916
 #: src/Admin/Payment/Pickup/RequestPages.php:359
-#: src/Admin/Payment/Pickup/RequestPages.php:367
+#: src/Admin/Payment/Pickup/RequestPages.php:411
 #: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:506
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:894
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:953
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2256
 #: src/Admin/Privacy/BookingExporter.php:115
-#: src/Admin/Settings/Groups/EmailSettings.php:290
-#: src/Admin/Settings/Groups/EmailSettings.php:292
+#: src/Admin/Settings/Groups/EmailSettings.php:311
+#: src/Admin/Settings/Groups/EmailSettings.php:313
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:212
 #: src/Admin/Vehicle/PostType/Vehicle.php:102
 #: templates/account/booking-summary.php:65
@@ -2387,7 +2387,7 @@ msgstr ""
 #: src/Admin/Booking/Helpers/CancellationHandler.php:1033
 #: src/Admin/Booking/Meta/BookingMeta.php:807
 #: src/Admin/Booking/Meta/BookingPortalMetaBox.php:52
-#: src/Admin/Settings/Groups/EmailSettings.php:185
+#: src/Admin/Settings/Groups/EmailSettings.php:191
 #: templates/emails/booking-status-changed-admin.html.php:17
 #: templates/emails/offline-receipt-uploaded-admin.html.php:34
 #: templates/emails/refund-admin.html.php:17
@@ -2406,11 +2406,11 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingMeta.php:522
 #: src/Admin/Booking/Meta/BookingStatusBox.php:66
 #: src/Admin/Frontend/Shortcodes/ContactForm.php:1053
-#: src/Admin/Settings/Groups/EmailSettings.php:142
-#: src/Admin/Settings/Groups/EmailSettings.php:186
-#: src/Admin/Settings/Groups/EmailSettings.php:240
-#: src/Admin/Settings/Groups/EmailSettings.php:252
-#: src/Admin/Settings/Groups/EmailSettings.php:264
+#: src/Admin/Settings/Groups/EmailSettings.php:148
+#: src/Admin/Settings/Groups/EmailSettings.php:192
+#: src/Admin/Settings/Groups/EmailSettings.php:246
+#: src/Admin/Settings/Groups/EmailSettings.php:258
+#: src/Admin/Settings/Groups/EmailSettings.php:275
 #: templates/emails/booking-cancelled.html.php:67
 #: templates/emails/booking-created-admin.html.php:37
 #: templates/emails/booking-created-customer.html.php:24
@@ -2423,9 +2423,8 @@ msgid "Vehicle:"
 msgstr ""
 
 #: src/Admin/Booking/Helpers/CancellationHandler.php:1036
-#: src/Admin/Settings/Groups/EmailSettings.php:143
-#: src/Admin/Settings/Groups/EmailSettings.php:253
-#: src/Admin/Settings/Groups/EmailSettings.php:264
+#: src/Admin/Settings/Groups/EmailSettings.php:259
+#: src/Admin/Settings/Groups/EmailSettings.php:280
 #: templates/emails/booking-cancelled.html.php:75
 #: templates/emails/booking-created-admin.html.php:41
 #: templates/emails/booking-created-customer.html.php:28
@@ -2890,8 +2889,8 @@ msgstr ""
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:167
 #: src/Admin/Booking/ListTable/BookingColumns.php:435
 #: src/Admin/Payment/Pickup/PickupWords.php:100
-#: src/Admin/Payment/Pickup/RequestPages.php:369
-#: src/Admin/Settings/Groups/EmailSettings.php:293
+#: src/Admin/Payment/Pickup/RequestPages.php:361
+#: src/Admin/Settings/Groups/EmailSettings.php:314
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:786
 #: templates/admin/partials/booking-popup.php:85
 #: templates/partials/vehicle-details/booking-card.php:90
@@ -2902,12 +2901,12 @@ msgstr ""
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:147
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:168
 #: src/Admin/Booking/ListTable/BookingColumns.php:436
-#: src/Admin/Frontend/Account/BookingTimeline.php:106
-#: src/Admin/Payment/Pickup/RequestPages.php:370
+#: src/Admin/Frontend/Account/BookingTimeline.php:118
+#: src/Admin/Payment/Pickup/RequestPages.php:362
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:787
 #: templates/account/booking-summary.php:76
 #: templates/admin/partials/booking-popup.php:90
-#: templates/partials/rvs/account-booking-detail.php:121
+#: templates/partials/rvs/account-booking-detail.php:122
 #: templates/partials/rvs/account-next-rental.php:50
 msgid "Return"
 msgstr ""
@@ -2948,7 +2947,7 @@ msgid "Security deposit"
 msgstr ""
 
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:153
-#: templates/partials/rvs/account-booking-detail.php:225
+#: templates/partials/rvs/account-booking-detail.php:230
 msgid "Cancellation"
 msgstr ""
 
@@ -3174,9 +3173,10 @@ msgid "Remaining Amount"
 msgstr ""
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:303
+#: src/Admin/Emails/Core/BookingMailDetails.php:70
 #: src/Admin/Payment/WooCommerce/OnePageCheckout.php:227
 #: templates/account/booking-summary.php:89
-#: templates/partials/rvs/account-booking-detail.php:143
+#: templates/partials/rvs/account-booking-detail.php:144
 msgid "Payment"
 msgstr ""
 
@@ -3260,7 +3260,7 @@ msgid "Transfer"
 msgstr ""
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:698
-#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:162
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:165
 msgid "Rental"
 msgstr ""
 
@@ -3321,8 +3321,10 @@ msgid "Online Payment"
 msgstr ""
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:1298
+#: src/Admin/Emails/Core/BookingMailDetails.php:70
 #: src/Admin/Payment/Core/PaymentMethodLabel.php:33
 #: src/Frontend/PreviewSamples.php:206
+#: templates/partials/rvs/account-bank-transfer.php:24
 msgid "Bank Transfer"
 msgstr ""
 
@@ -3519,7 +3521,7 @@ msgstr ""
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:635
 #: src/Admin/Frontend/Shortcodes/Rvs/RvsBreakdown.php:84
 #: src/Admin/Frontend/Shortcodes/Rvs/RvsBreakdown.php:148
-#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:270
+#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:277
 #: src/Admin/Utilities/Dashboard/DashboardService.php:1039
 #: src/Admin/Utilities/Dashboard/DashboardService.php:1043
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:512
@@ -4106,7 +4108,7 @@ msgid "No receipt uploaded."
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingMeta.php:303
-#: src/Admin/Settings/Groups/EmailSettings.php:264
+#: src/Admin/Settings/Groups/EmailSettings.php:275
 #: templates/admin/booking-meta/receipt-box.php:34
 #: templates/emails/receipt-status-email.html.php:249
 #: templates/emails/refund-admin.html.php:29
@@ -4627,7 +4629,7 @@ msgstr ""
 #: templates/account/booking-summary.php:36
 #: templates/account/booking-summary.php:52
 #: templates/partials/booking/one-page-box.php:19
-#: templates/partials/rvs/account-booking-detail.php:93
+#: templates/partials/rvs/account-booking-detail.php:94
 #: templates/partials/rvs/account-next-rental.php:69
 #: templates/partials/rvs/journey-summary.php:73
 #: templates/partials/vehicle-details/booking-card.php:156
@@ -4824,7 +4826,8 @@ msgid "Online: the payment link is sent separately."
 msgstr ""
 
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:732
-#: src/Admin/Frontend/Account/AccountDashboardView.php:261
+#: src/Admin/Emails/Core/BookingMailDetails.php:67
+#: src/Admin/Frontend/Account/AccountDashboardView.php:260
 #: src/Admin/Payment/Pickup/PickupWords.php:125
 #: templates/partials/rvs/breakdown.php:63
 #: templates/partials/rvs/checkout-bank-transfer.php:42
@@ -5366,7 +5369,7 @@ msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1258
 #: src/Admin/Core/AssetManager.php:1699
-#: src/Admin/Emails/Core/EmailTemplates.php:620
+#: src/Admin/Emails/Core/EmailTemplates.php:621
 #: src/Admin/Frontend/Account/AccountController.php:455
 #: src/Admin/Frontend/Account/AccountRenderer.php:562
 #: src/Admin/Frontend/Shortcodes/AvailabilityCalendar.php:94
@@ -5396,7 +5399,7 @@ msgstr ""
 #: src/Admin/Core/AssetManager.php:1706
 #: src/Admin/Customers/AddCustomerPage.php:178
 #: src/Admin/Customers/CustomersPage.php:572
-#: src/Admin/Emails/Core/EmailTemplates.php:616
+#: src/Admin/Emails/Core/EmailTemplates.php:617
 #: templates/account/account-details.php:189
 #: templates/shortcodes/vehicle-rating-form.php:168
 #: src-react/admin/contact-messages/components/ContactBulkBar.jsx:20
@@ -5413,7 +5416,7 @@ msgstr ""
 #: src/Admin/Core/AssetManager.php:1263
 #: src/Admin/Core/AssetManager.php:1537
 #: src/Admin/Core/AssetManager.php:1708
-#: src/Admin/Emails/Core/EmailTemplates.php:623
+#: src/Admin/Emails/Core/EmailTemplates.php:624
 msgid "Save"
 msgstr ""
 
@@ -7646,12 +7649,37 @@ msgid "Missing parameters."
 msgstr ""
 
 #: src/Admin/Emails/Ajax/EmailAjaxHandler.php:178
-#: src/Admin/Emails/Core/EmailTemplates.php:609
+#: src/Admin/Emails/Core/EmailTemplates.php:610
 msgid "Test email sent successfully!"
 msgstr ""
 
 #: src/Admin/Emails/Ajax/EmailAjaxHandler.php:181
 msgid "Failed to send test email. Check server logs."
+msgstr ""
+
+#: src/Admin/Emails/Core/BookingMailDetails.php:42
+#: src/Admin/Settings/Groups/EmailSettings.php:242
+msgid "Transfer Details"
+msgstr ""
+
+#: src/Admin/Emails/Core/BookingMailDetails.php:60
+#: templates/partials/rvs/account-bank-transfer.php:33
+#: templates/partials/rvs/checkout-bank-transfer.php:33
+msgid "Reference"
+msgstr ""
+
+#. translators: %s: date and time the bank transfer must be approved by.
+#: src/Admin/Emails/Core/BookingMailDetails.php:93
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:412
+#, php-format
+msgid "Send your transfer by: %s"
+msgstr ""
+
+#: src/Admin/Emails/Core/BookingMailDetails.php:97
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:413
+#: templates/partials/rvs/account-bank-transfer.php:44
+#: templates/partials/rvs/checkout-bank-transfer.php:54
+msgid "If the payment is not approved by then, the booking is cancelled automatically."
 msgstr ""
 
 #: src/Admin/Emails/Core/EmailTemplates.php:82
@@ -7683,98 +7711,98 @@ msgid "Refund Emails"
 msgstr ""
 
 #: src/Admin/Emails/Core/EmailTemplates.php:335
-#: src/Admin/Emails/Core/EmailTemplates.php:607
+#: src/Admin/Emails/Core/EmailTemplates.php:608
 #: src/Admin/Emails/Templates/EmailPreview.php:30
 msgid "Email Preview"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:504
+#: src/Admin/Emails/Core/EmailTemplates.php:505
 msgid "Mock Booking #9999"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:505
+#: src/Admin/Emails/Core/EmailTemplates.php:506
 msgid "confirmed"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:516
-#: src/Admin/Emails/Core/EmailTemplates.php:525
+#: src/Admin/Emails/Core/EmailTemplates.php:517
+#: src/Admin/Emails/Core/EmailTemplates.php:526
 msgid "pending"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:524
+#: src/Admin/Emails/Core/EmailTemplates.php:525
 msgid "credit_card"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:542
+#: src/Admin/Emails/Core/EmailTemplates.php:543
 msgid "Example Message Subject"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:543
+#: src/Admin/Emails/Core/EmailTemplates.php:544
 msgid "This is a sample message content for preview purposes. It demonstrates how long text will appear in the email body."
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:544
+#: src/Admin/Emails/Core/EmailTemplates.php:545
 msgid "This is a sample reply content from the administrator."
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:548
+#: src/Admin/Emails/Core/EmailTemplates.php:549
 msgid "Airport"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:548
+#: src/Admin/Emails/Core/EmailTemplates.php:549
 msgid "City centre"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:608
+#: src/Admin/Emails/Core/EmailTemplates.php:609
 msgid "Send Test"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:610
+#: src/Admin/Emails/Core/EmailTemplates.php:611
 msgid "Test email could not be sent."
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:614
+#: src/Admin/Emails/Core/EmailTemplates.php:615
 #: src/Admin/Emails/Templates/EmailPreview.php:63
 #: src/Admin/Setup/SetupWizard.php:626
 msgid "Send Test Email"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:615
+#: src/Admin/Emails/Core/EmailTemplates.php:616
 #: templates/account/account-details.php:94
 msgid "Email Address"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:617
+#: src/Admin/Emails/Core/EmailTemplates.php:618
 msgid "Please enter email address"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:618
+#: src/Admin/Emails/Core/EmailTemplates.php:619
 msgid "Edit Template"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:619
+#: src/Admin/Emails/Core/EmailTemplates.php:620
 #: src/Admin/Emails/Templates/EmailPreview.php:125
 msgid "Subject:"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:621
+#: src/Admin/Emails/Core/EmailTemplates.php:622
 #: src/Admin/Emails/Templates/EmailPreview.php:64
 #: src/Admin/Settings/Groups/FrontendColorsSection.php:109
 #: src-react/admin/pricing-calendar/components/PreviewStrip.jsx:51
 msgid "Preview"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:622
+#: src/Admin/Emails/Core/EmailTemplates.php:623
 #: src/Admin/Frontend/Widgets/Elementor/VehicleCardWidget.php:91
 #: src/Admin/Frontend/Widgets/Elementor/VehicleComparisonWidget.php:48
 msgid "Content"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:624
+#: src/Admin/Emails/Core/EmailTemplates.php:625
 msgid "Template saved successfully!"
 msgstr ""
 
-#: src/Admin/Emails/Core/EmailTemplates.php:625
+#: src/Admin/Emails/Core/EmailTemplates.php:626
 msgid "Template reset to default!"
 msgstr ""
 
@@ -7932,23 +7960,12 @@ msgstr ""
 msgid "Vehicle Return Record (Customer)"
 msgstr ""
 
-#. translators: %s: date and time the bank transfer must be approved by.
-#: src/Admin/Emails/Core/Templates.php:286
-#, php-format
-msgid "Send your transfer by: %s"
-msgstr ""
-
-#: src/Admin/Emails/Core/Templates.php:290
-#: templates/partials/rvs/checkout-bank-transfer.php:54
-msgid "If the payment is not approved by then, the booking is cancelled automatically."
-msgstr ""
-
-#: src/Admin/Emails/Core/Templates.php:345
-#: src/Admin/Emails/Core/Templates.php:439
+#: src/Admin/Emails/Core/Templates.php:311
+#: src/Admin/Emails/Core/Templates.php:405
 msgid "No content available for this email."
 msgstr ""
 
-#: src/Admin/Emails/Core/Templates.php:634
+#: src/Admin/Emails/Core/Templates.php:600
 msgid "All rights reserved."
 msgstr ""
 
@@ -8240,7 +8257,7 @@ msgstr ""
 
 #: src/Admin/Frontend/Account/AccountBookingsView.php:84
 #: src/Admin/Frontend/Account/AccountDashboardView.php:162
-#: src/Admin/Frontend/Account/AccountRenderer.php:1034
+#: src/Admin/Frontend/Account/AccountRenderer.php:1036
 #: src/Layout/CLI/LayoutImportCommand.php:409
 msgid "N/A"
 msgstr ""
@@ -8296,7 +8313,7 @@ msgid "An error occurred."
 msgstr ""
 
 #: src/Admin/Frontend/Account/AccountController.php:346
-#: templates/partials/rvs/account-booking-detail.php:171
+#: templates/partials/rvs/account-booking-detail.php:176
 msgid "Pay Remaining Amount"
 msgstr ""
 
@@ -8515,28 +8532,39 @@ msgstr ""
 msgid "Free cancellation until %s"
 msgstr ""
 
+#: src/Admin/Frontend/Account/AccountDashboardView.php:262
+#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:271
+#: templates/account/booking-detail.php:82
+msgid "Deposit paid"
+msgstr ""
+
+#: src/Admin/Frontend/Account/AccountDashboardView.php:272
+#: templates/account/booking-detail.php:92
+msgid "Paid in full"
+msgstr ""
+
+#: src/Admin/Frontend/Account/AccountDashboardView.php:279
+#: templates/account/booking-detail.php:101
+#: templates/partials/rvs/steps.php:49
+msgid "Awaiting payment"
+msgstr ""
+
 #. translators: %s: refunded amount.
-#: src/Admin/Frontend/Account/AccountDashboardView.php:255
-#: templates/account/booking-detail.php:80
+#: src/Admin/Frontend/Account/AccountPaymentSummary.php:97
 #, php-format
 msgid "%s refunded"
 msgstr ""
 
-#: src/Admin/Frontend/Account/AccountDashboardView.php:263
-#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:264
-#: templates/account/booking-detail.php:85
-msgid "Deposit paid"
+#. translators: %s: refund amount.
+#: src/Admin/Frontend/Account/AccountPaymentSummary.php:101
+#, php-format
+msgid "Your refund of %s will be transferred to you"
 msgstr ""
 
-#: src/Admin/Frontend/Account/AccountDashboardView.php:273
-#: templates/account/booking-detail.php:95
-msgid "Paid in full"
-msgstr ""
-
-#: src/Admin/Frontend/Account/AccountDashboardView.php:280
-#: templates/account/booking-detail.php:104
-#: templates/partials/rvs/steps.php:49
-msgid "Awaiting payment"
+#. translators: 1: amount already refunded, 2: refund amount still to be transferred.
+#: src/Admin/Frontend/Account/AccountPaymentSummary.php:106
+#, php-format
+msgid "%1$s refunded, %2$s will be transferred to you"
 msgstr ""
 
 #: src/Admin/Frontend/Account/AccountRenderer.php:563
@@ -8661,24 +8689,30 @@ msgstr ""
 msgid "Logout"
 msgstr ""
 
+#: src/Admin/Frontend/Account/AccountRenderer.php:1002
+#: src/Admin/Frontend/Account/BookingSummaryPage.php:182
+msgctxt "payment box label"
+msgid "Refund to be transferred"
+msgstr ""
+
 #: src/Admin/Frontend/Account/AnswerLinkFallback.php:76
 msgid "This link is no longer valid."
 msgstr ""
 
 #: src/Admin/Frontend/Account/BookingSummaryPage.php:160
 #: src/Admin/Frontend/Account/BookingSummaryPage.php:166
-#: src/Admin/Payment/Pickup/RequestPages.php:511
+#: src/Admin/Payment/Pickup/RequestPages.php:549
 msgctxt "payment box label"
 msgid "Paid"
 msgstr ""
 
-#: src/Admin/Frontend/Account/BookingSummaryPage.php:173
+#: src/Admin/Frontend/Account/BookingSummaryPage.php:175
 msgctxt "payment box label"
 msgid "Refunded"
 msgstr ""
 
-#: src/Admin/Frontend/Account/BookingSummaryPage.php:209
-#: templates/account/booking-detail.php:169
+#: src/Admin/Frontend/Account/BookingSummaryPage.php:218
+#: templates/account/booking-detail.php:166
 msgid "Unknown Vehicle"
 msgstr ""
 
@@ -8687,35 +8721,41 @@ msgid "Booking received"
 msgstr ""
 
 #. translators: %s: refunded amount.
-#: src/Admin/Frontend/Account/BookingTimeline.php:86
+#: src/Admin/Frontend/Account/BookingTimeline.php:88
 #, php-format
 msgid "Refunded · %s"
 msgstr ""
 
-#: src/Admin/Frontend/Account/BookingTimeline.php:106
-#: src/Admin/Payment/Pickup/RequestPages.php:358
+#. translators: %s: refund amount.
+#: src/Admin/Frontend/Account/BookingTimeline.php:98
+#, php-format
+msgid "Refund to be transferred · %s"
+msgstr ""
+
+#: src/Admin/Frontend/Account/BookingTimeline.php:118
+#: src/Admin/Payment/Pickup/RequestPages.php:410
 #: templates/account/booking-summary.php:76
-#: templates/partials/rvs/account-booking-detail.php:121
+#: templates/partials/rvs/account-booking-detail.php:122
 #: templates/partials/rvs/account-next-rental.php:50
 msgid "Arrival"
 msgstr ""
 
 #. translators: %s: amount paid.
-#: src/Admin/Frontend/Account/BookingTimeline.php:236
+#: src/Admin/Frontend/Account/BookingTimeline.php:248
 #, php-format
 msgid "Balance paid · %s"
 msgstr ""
 
 #. translators: %s: amount paid.
-#: src/Admin/Frontend/Account/BookingTimeline.php:240
-#: src/Admin/Frontend/Account/BookingTimeline.php:260
+#: src/Admin/Frontend/Account/BookingTimeline.php:252
+#: src/Admin/Frontend/Account/BookingTimeline.php:272
 #, php-format
 msgid "Deposit paid · %s"
 msgstr ""
 
 #. translators: %s: amount paid.
-#: src/Admin/Frontend/Account/BookingTimeline.php:244
-#: src/Admin/Frontend/Account/BookingTimeline.php:262
+#: src/Admin/Frontend/Account/BookingTimeline.php:256
+#: src/Admin/Frontend/Account/BookingTimeline.php:274
 #, php-format
 msgid "Payment received · %s"
 msgstr ""
@@ -8764,7 +8804,7 @@ msgid "You are within the free cancellation period. %s will be refunded."
 msgstr ""
 
 #: src/Admin/Frontend/Account/EndpointHelperTrait.php:38
-#: templates/partials/rvs/account-booking-detail.php:73
+#: templates/partials/rvs/account-booking-detail.php:74
 #: templates/partials/rvs/account-bookings.php:63
 #: templates/partials/rvs/journey-summary.php:76
 msgid "My bookings"
@@ -8776,7 +8816,7 @@ msgid "My favorites"
 msgstr ""
 
 #: src/Admin/Frontend/Account/EndpointHelperTrait.php:53
-#: templates/partials/rvs/account-booking-detail.php:77
+#: templates/partials/rvs/account-booking-detail.php:78
 msgid "Booking details"
 msgstr ""
 
@@ -9715,8 +9755,8 @@ msgid "Company:"
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/ContactForm.php:1058
-#: src/Admin/Settings/Groups/EmailSettings.php:184
-#: src/Admin/Settings/Groups/EmailSettings.php:264
+#: src/Admin/Settings/Groups/EmailSettings.php:190
+#: src/Admin/Settings/Groups/EmailSettings.php:275
 #: templates/emails/booking-cancelled.html.php:59
 msgid "Booking ID:"
 msgstr ""
@@ -9972,7 +10012,7 @@ msgstr ""
 
 #. translators: %s: deposit percentage, e.g. "10%".
 #: src/Admin/Frontend/Shortcodes/Rvs/RvsBreakdown.php:83
-#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:287
+#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:294
 #, php-format
 msgid "Deposit (%s)"
 msgstr ""
@@ -12100,7 +12140,7 @@ msgid "We will contact you about the refund of your payment."
 msgstr ""
 
 #: src/Admin/Payment/Pickup/PickupView.php:226
-#: src/Admin/Payment/Pickup/RequestPages.php:382
+#: src/Admin/Payment/Pickup/RequestPages.php:374
 msgid "There is nothing to pay now."
 msgstr ""
 
@@ -12159,7 +12199,7 @@ msgid "To pay later:"
 msgstr ""
 
 #: src/Admin/Payment/Pickup/PickupWords.php:135
-#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:323
+#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:330
 msgid "Due at pickup:"
 msgstr ""
 
@@ -12746,7 +12786,7 @@ msgid "Your request"
 msgstr ""
 
 #: src/Admin/Payment/Pickup/RequestPages.php:232
-#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:163
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:166
 #: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:109
 #: templates/partials/booking/one-page-due.php:21
 msgid "Due now"
@@ -12761,7 +12801,7 @@ msgid "Flight time, hotel name and the like"
 msgstr ""
 
 #: src/Admin/Payment/Pickup/RequestPages.php:313
-#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:311
+#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:318
 msgid "Paid:"
 msgstr ""
 
@@ -12773,36 +12813,36 @@ msgstr ""
 msgid "Request no"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:361
+#: src/Admin/Payment/Pickup/RequestPages.php:366
+msgid "Answer by"
+msgstr ""
+
+#: src/Admin/Payment/Pickup/RequestPages.php:378
+msgid "If the request is not approved in this time, it is cancelled by itself and we let you know."
+msgstr ""
+
+#: src/Admin/Payment/Pickup/RequestPages.php:385
+msgid "The vehicle is held for you until your request is answered."
+msgstr ""
+
+#: src/Admin/Payment/Pickup/RequestPages.php:386
+msgid "When it is approved, we send you an e-mail and your booking is confirmed."
+msgstr ""
+
+#: src/Admin/Payment/Pickup/RequestPages.php:413
 msgid "Passengers"
 msgstr ""
 
 #. translators: %s: number of people travelling.
-#: src/Admin/Payment/Pickup/RequestPages.php:363
+#: src/Admin/Payment/Pickup/RequestPages.php:415
 #, php-format
 msgid "%s person"
 msgid_plural "%s people"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:374
-msgid "Answer by"
-msgstr ""
-
-#: src/Admin/Payment/Pickup/RequestPages.php:386
-msgid "If the request is not approved in this time, it is cancelled by itself and we let you know."
-msgstr ""
-
-#: src/Admin/Payment/Pickup/RequestPages.php:393
-msgid "The vehicle is held for you until your request is answered."
-msgstr ""
-
-#: src/Admin/Payment/Pickup/RequestPages.php:394
-msgid "When it is approved, we send you an e-mail and your booking is confirmed."
-msgstr ""
-
 #. translators: %s: date and time.
-#: src/Admin/Payment/Pickup/RequestPages.php:461
+#: src/Admin/Payment/Pickup/RequestPages.php:499
 #, php-format
 msgid "%s (estimated)"
 msgstr ""
@@ -13221,6 +13261,31 @@ msgstr ""
 msgid "A booking whose remaining payment was not received by its deadline could not be cancelled: %s"
 msgstr ""
 
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:52
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:358
+msgid "To send"
+msgstr ""
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:96
+msgid "Bank"
+msgstr ""
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:97
+msgid "Account number"
+msgstr ""
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:98
+msgid "Sort code"
+msgstr ""
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:99
+msgid "IBAN"
+msgstr ""
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:100
+msgid "BIC"
+msgstr ""
+
 #. translators: 1: order id, 2: amount still refundable, 3: booking id.
 #: src/Admin/Payment/WooCommerce/CancelledOrderRefundReview.php:424
 #, php-format
@@ -13312,7 +13377,7 @@ msgid "Access denied."
 msgstr ""
 
 #: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:105
-#: templates/partials/rvs/account-booking-detail.php:164
+#: templates/partials/rvs/account-booking-detail.php:169
 msgid "Your deposit has not been received yet. We will contact you about the payment."
 msgstr ""
 
@@ -13372,70 +13437,66 @@ msgstr ""
 msgid "Remaining Payment - %1$s #%2$d"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:245
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:248
 #: templates/partials/rvs/cart-empty.php:26
 msgid "Browse vehicles"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:267
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:270
 msgid "This booking has been cancelled."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:267
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:270
 msgid "These bookings have been cancelled."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:270
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:273
 msgid "This booking has been refunded."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:270
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:273
 msgid "These bookings have been refunded."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:276
+#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:279
 msgid "Thank you. We have your booking; its details are below."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:355
-msgid "To send"
-msgstr ""
-
-#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:266
+#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:273
 msgid "Deposit to send"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:268
+#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:275
 msgid "Deposit due at pickup"
 msgstr ""
 
 #. translators: %s: deposit percentage, e.g. "10%".
-#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:278
+#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:285
 #, php-format
 msgid "Deposit paid (%s)"
 msgstr ""
 
 #. translators: %s: deposit percentage, e.g. "10%".
-#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:281
+#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:288
 #, php-format
 msgid "Deposit to send (%s)"
 msgstr ""
 
 #. translators: %s: deposit percentage, e.g. "10%".
-#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:284
+#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:291
 #, php-format
 msgid "Deposit due at pickup (%s)"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:313
+#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:320
 msgid "Deposit to send:"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:313
+#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:320
 msgid "To send:"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:323
+#: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:330
 msgid "Deposit due at pickup:"
 msgstr ""
 
@@ -15350,27 +15411,33 @@ msgstr ""
 msgid "Configure system optimizations and performance thresholds."
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:136
-#: src/Admin/Settings/Groups/EmailSettings.php:159
-#: src/Admin/Settings/Groups/EmailSettings.php:197
-#: src/Admin/Settings/Groups/EmailSettings.php:232
-#: src/Admin/Settings/Groups/EmailSettings.php:247
-#: src/Admin/Settings/Groups/EmailSettings.php:264
-#: src/Admin/Settings/Groups/EmailSettings.php:319
+#: src/Admin/Settings/Groups/EmailSettings.php:139
+#: src/Admin/Settings/Groups/EmailSettings.php:243
+#: src/Admin/Settings/Groups/EmailSettings.php:273
+msgid "Route:"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:142
+#: src/Admin/Settings/Groups/EmailSettings.php:165
+#: src/Admin/Settings/Groups/EmailSettings.php:203
+#: src/Admin/Settings/Groups/EmailSettings.php:238
+#: src/Admin/Settings/Groups/EmailSettings.php:253
+#: src/Admin/Settings/Groups/EmailSettings.php:275
+#: src/Admin/Settings/Groups/EmailSettings.php:340
 msgid "Dear {salutation_name},"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:137
+#: src/Admin/Settings/Groups/EmailSettings.php:143
 msgid "Your booking #{booking_id} has been successfully created. Below are your reservation details:"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:140
+#: src/Admin/Settings/Groups/EmailSettings.php:146
 #: templates/emails/booking-created-admin.html.php:29
 #: templates/emails/booking-created-customer.html.php:16
 msgid "Reservation Details"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:141
+#: src/Admin/Settings/Groups/EmailSettings.php:147
 #: templates/emails/booking-created-admin.html.php:33
 #: templates/emails/booking-created-customer.html.php:20
 #: templates/emails/offline-verified-approved-customer.html.php:147
@@ -15382,9 +15449,124 @@ msgstr ""
 msgid "Reservation No:"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:144
+#: src/Admin/Settings/Groups/EmailSettings.php:151
+#: templates/emails/booking-cancelled.html.php:92
+#: templates/emails/booking-created-admin.html.php:53
+#: templates/emails/booking-created-customer.html.php:40
+msgid "Total Amount:"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:155
+msgid "Thank you for choosing us!"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:156
+msgid "Our team will review your application and contact you shortly if any further action is required."
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:166
+msgid "The status of your booking #{booking_id} has been updated:"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:169
+msgid "New Status"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:173
+msgid "You can track your reservation and view all details in your customer dashboard."
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:175
+#: templates/emails/booking-created-customer.html.php:180
+#: templates/emails/welcome-customer.html.php:22
+msgid "My Account"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:185
+msgid "New Booking Received!"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:186
+msgid "A new reservation request has been submitted on your website. Please log in to the admin panel to process the request."
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:193
+msgid "Dates:"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:194
+msgid "Revenue:"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:204
+msgid "Your booking #{booking_id} has been automatically cancelled."
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:205
+msgid "We did not receive the required payment within the allotted time frame, so the reservation has been released."
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:208
+msgid "If you believe this is an error or wish to make a new reservation, please visit our website."
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:218
+msgid "Welcome to {site_name}!"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:219
+msgid "We are happy to have you as part of our rental community."
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:221
+msgid "Through your customer dashboard, you can:"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:223
+msgid "Manage and track your reservations"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:224
+msgid "Download payment invoices"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:225
+msgid "Communicate directly with our support team"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:226
+msgid "Save your profile for faster future bookings"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:239
+msgid "This is a friendly reminder that your transfer is coming up very soon!"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:244
+#: src/Admin/Settings/Groups/EmailSettings.php:280
+msgctxt "transfer: the passenger is picked up"
+msgid "Pickup Date:"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:245
+#: src/Admin/Settings/Groups/EmailSettings.php:285
+msgid "Estimated Arrival:"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:249
+msgid "Please be ready at the pickup point on time. We look forward to seeing you!"
+msgstr ""
+
 #: src/Admin/Settings/Groups/EmailSettings.php:254
-#: src/Admin/Settings/Groups/EmailSettings.php:264
+msgid "This is a friendly reminder that your upcoming rental starts very soon!"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:257
+msgid "Pickup Details"
+msgstr ""
+
+#: src/Admin/Settings/Groups/EmailSettings.php:260
+#: src/Admin/Settings/Groups/EmailSettings.php:285
 #: templates/emails/booking-created-admin.html.php:45
 #: templates/emails/booking-created-customer.html.php:32
 #: templates/emails/booking-reminder-customer.html.php:17
@@ -15393,355 +15575,233 @@ msgstr ""
 msgid "Return Date:"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:145
-#: templates/emails/booking-cancelled.html.php:92
-#: templates/emails/booking-created-admin.html.php:53
-#: templates/emails/booking-created-customer.html.php:40
-msgid "Total Amount:"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:149
-msgid "Thank you for choosing us!"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:150
-msgid "Our team will review your application and contact you shortly if any further action is required."
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:160
-msgid "The status of your booking #{booking_id} has been updated:"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:163
-msgid "New Status"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:167
-msgid "You can track your reservation and view all details in your customer dashboard."
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:169
-#: templates/emails/booking-created-customer.html.php:180
-#: templates/emails/welcome-customer.html.php:22
-msgid "My Account"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:179
-msgid "New Booking Received!"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:180
-msgid "A new reservation request has been submitted on your website. Please log in to the admin panel to process the request."
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:187
-msgid "Dates:"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:188
-msgid "Revenue:"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:198
-msgid "Your booking #{booking_id} has been automatically cancelled."
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:199
-msgid "We did not receive the required payment within the allotted time frame, so the reservation has been released."
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:202
-msgid "If you believe this is an error or wish to make a new reservation, please visit our website."
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:212
-msgid "Welcome to {site_name}!"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:213
-msgid "We are happy to have you as part of our rental community."
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:215
-msgid "Through your customer dashboard, you can:"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:217
-msgid "Manage and track your reservations"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:218
-msgid "Download payment invoices"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:219
-msgid "Communicate directly with our support team"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:220
-msgid "Save your profile for faster future bookings"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:233
-msgid "This is a friendly reminder that your transfer is coming up very soon!"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:236
-msgid "Transfer Details"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:237
-msgid "Route:"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:238
-msgctxt "transfer: the passenger is picked up"
-msgid "Pickup Date:"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:239
-msgid "Estimated Arrival:"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:243
-msgid "Please be ready at the pickup point on time. We look forward to seeing you!"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:248
-msgid "This is a friendly reminder that your upcoming rental starts very soon!"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:251
-msgid "Pickup Details"
-msgstr ""
-
-#: src/Admin/Settings/Groups/EmailSettings.php:257
+#: src/Admin/Settings/Groups/EmailSettings.php:263
 msgid "Please make sure to have your identity documents and driver's license ready. We look forward to seeing you!"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:264
+#: src/Admin/Settings/Groups/EmailSettings.php:275
 msgid "Your booking #{booking_id} has been cancelled."
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:278
-#: src/Admin/Settings/Groups/EmailSettings.php:282
+#: src/Admin/Settings/Groups/EmailSettings.php:299
+#: src/Admin/Settings/Groups/EmailSettings.php:303
 msgid "Your request reached us and the vehicle is held for you. {request_note_received}"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:279
+#: src/Admin/Settings/Groups/EmailSettings.php:300
 msgid "Your transfer is confirmed. {request_note_approved}"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:280
+#: src/Admin/Settings/Groups/EmailSettings.php:301
 msgid "We could not approve your transfer request, and your booking is cancelled. {request_note_declined} You can send a new request for another time or another vehicle."
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:283
+#: src/Admin/Settings/Groups/EmailSettings.php:304
 msgid "Your booking is confirmed. {request_note_approved} Please bring your driving licence and your ID with you."
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:284
+#: src/Admin/Settings/Groups/EmailSettings.php:305
 msgid "We could not approve your request for these dates, and your booking is cancelled. {request_note_declined} You can send a new request for other dates or another vehicle."
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:287
+#: src/Admin/Settings/Groups/EmailSettings.php:308
 #: templates/account/booking-summary.php:82
 msgid "Route"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:289
+#: src/Admin/Settings/Groups/EmailSettings.php:310
 msgid "Arrival (estimated)"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:301
+#: src/Admin/Settings/Groups/EmailSettings.php:322
 msgid "Hello {salutation_name},"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:319
+#: src/Admin/Settings/Groups/EmailSettings.php:340
 msgid "A refund of {amount} has been processed for your booking #{booking_id}."
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:319
+#: src/Admin/Settings/Groups/EmailSettings.php:340
 #: templates/emails/refund-admin.html.php:25
 #: templates/emails/refund-customer.html.php:23
 msgid "Refund Amount:"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:327
+#: src/Admin/Settings/Groups/EmailSettings.php:348
 msgid "Refund Notification"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:327
+#: src/Admin/Settings/Groups/EmailSettings.php:348
 msgid "A refund of {amount} has been processed for booking #{booking_id}."
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:331
+#: src/Admin/Settings/Groups/EmailSettings.php:352
 msgid "Booking Status Update"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:331
+#: src/Admin/Settings/Groups/EmailSettings.php:352
 msgid "The status of booking #{booking_id} has been changed to {new_status}."
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:342
+#: src/Admin/Settings/Groups/EmailSettings.php:363
 #: src/Admin/Settings/View/TabRendererRegistry.php:152
 msgid "Email Configuration"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:347
+#: src/Admin/Settings/Groups/EmailSettings.php:368
 #: src/Admin/Setup/SetupWizard.php:417
 msgid "Sender Name"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:348
+#: src/Admin/Settings/Groups/EmailSettings.php:369
 #: src/Admin/Setup/SetupWizard.php:421
 msgid "Sender Email"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:349
+#: src/Admin/Settings/Groups/EmailSettings.php:370
 #: src/Admin/Setup/SetupWizard.php:425
 msgid "Reply-To Address"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:353
+#: src/Admin/Settings/Groups/EmailSettings.php:374
 msgid "Base Color"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:359
+#: src/Admin/Settings/Groups/EmailSettings.php:380
 msgid "Header Image (Logo URL)"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:360
+#: src/Admin/Settings/Groups/EmailSettings.php:381
 msgid "Footer Text"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:362
+#: src/Admin/Settings/Groups/EmailSettings.php:383
 msgid "Enable Outgoing Emails"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:362
+#: src/Admin/Settings/Groups/EmailSettings.php:383
 msgid "Allow system to send automated transaction emails."
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:363
+#: src/Admin/Settings/Groups/EmailSettings.php:384
 msgid "Production Sandbox (Test Mode)"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:363
+#: src/Admin/Settings/Groups/EmailSettings.php:384
 msgid "Redirect all outgoing mails to the test address below."
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:364
+#: src/Admin/Settings/Groups/EmailSettings.php:385
 #: src/Admin/Setup/SetupWizard.php:438
 msgid "Test Email Address"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:366
+#: src/Admin/Settings/Groups/EmailSettings.php:387
 msgid "Template Override Path"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:367
+#: src/Admin/Settings/Groups/EmailSettings.php:388
 msgid "Automatic Background Sending"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:368
+#: src/Admin/Settings/Groups/EmailSettings.php:389
 msgid "Enable Communication Logs"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:369
+#: src/Admin/Settings/Groups/EmailSettings.php:390
 #: src/Admin/Settings/Groups/LogsSettings.php:94
 msgid "Log Retention (Days)"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:374
+#: src/Admin/Settings/Groups/EmailSettings.php:395
 msgid "Customer Notification Toggles"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:375
+#: src/Admin/Settings/Groups/EmailSettings.php:396
 msgid "Control which automated emails are sent to customers."
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:379
+#: src/Admin/Settings/Groups/EmailSettings.php:400
 msgid "Send Welcome Email"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:379
+#: src/Admin/Settings/Groups/EmailSettings.php:400
 msgid "Send a one-time welcome email to customers on their first booking."
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:380
+#: src/Admin/Settings/Groups/EmailSettings.php:401
 msgid "Send Booking Notifications"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:380
+#: src/Admin/Settings/Groups/EmailSettings.php:401
 msgid "Send booking confirmation, reminder, and cancellation emails to customers."
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:385
+#: src/Admin/Settings/Groups/EmailSettings.php:406
 msgid "WooCommerce Detected:"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:385
+#: src/Admin/Settings/Groups/EmailSettings.php:406
 msgid "Transactional emails are managed by WooCommerce. These settings apply to plugin-specific internal alerts."
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:390
+#: src/Admin/Settings/Groups/EmailSettings.php:411
 msgid "Send Test Connection Email"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:596
+#: src/Admin/Settings/Groups/EmailSettings.php:619
 msgid "Booking Received: #{booking_id}"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:598
+#: src/Admin/Settings/Groups/EmailSettings.php:621
 msgid "Booking #{booking_id} status updated"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:600
+#: src/Admin/Settings/Groups/EmailSettings.php:623
 msgid "New Booking Alert: #{booking_id} - {site_name}"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:602
+#: src/Admin/Settings/Groups/EmailSettings.php:625
 msgid "Booking Cancelled (Payment Timeout): #{booking_id}"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:604
+#: src/Admin/Settings/Groups/EmailSettings.php:627
 msgid "Booking Cancelled: #{booking_id}"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:606
+#: src/Admin/Settings/Groups/EmailSettings.php:629
 msgid "We received your transfer request (#{request_reference})"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:606
+#: src/Admin/Settings/Groups/EmailSettings.php:629
 msgid "We received your rental request (#{request_reference})"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:608
+#: src/Admin/Settings/Groups/EmailSettings.php:631
 msgid "Your booking is confirmed (#{request_reference})"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:610
+#: src/Admin/Settings/Groups/EmailSettings.php:633
 msgid "We could not approve your transfer request (#{request_reference})"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:610
+#: src/Admin/Settings/Groups/EmailSettings.php:633
 msgid "We could not approve your rental request (#{request_reference})"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:612
+#: src/Admin/Settings/Groups/EmailSettings.php:635
 msgid "Reminder: Your Booking #{booking_id} Starts Soon"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:614
+#: src/Admin/Settings/Groups/EmailSettings.php:637
 msgid "Welcome to {site_name}"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:616
+#: src/Admin/Settings/Groups/EmailSettings.php:639
 msgid "Refund Processed for Booking #{booking_id}"
 msgstr ""
 
-#: src/Admin/Settings/Groups/EmailSettings.php:618
+#: src/Admin/Settings/Groups/EmailSettings.php:641
 msgid "Refund Alert: Booking #{booking_id}"
 msgstr ""
 
@@ -19255,20 +19315,20 @@ msgid "Confirm New Password"
 msgstr ""
 
 #. translators: 1: remaining amount, 2: "Online by {date}".
-#: templates/account/booking-detail.php:88
+#: templates/account/booking-detail.php:85
 #, php-format
 msgid "Deposit paid, %1$s remaining. %2$s"
 msgstr ""
 
 #. translators: %s: amount due at pickup.
-#: templates/account/booking-detail.php:91
+#: templates/account/booking-detail.php:88
 #, php-format
 msgid "Deposit paid, %s due at pickup"
 msgstr ""
 
 #. translators: %s: booking number shown to the customer (the order number when there is one).
 #: templates/account/booking-summary.php:28
-#: templates/partials/rvs/account-booking-detail.php:81
+#: templates/partials/rvs/account-booking-detail.php:82
 #, php-format
 msgid "Booking #%s"
 msgstr ""
@@ -19363,13 +19423,13 @@ msgstr ""
 
 #. translators: %s: status of the uploaded bank receipt (Submitted, Approved, Rejected).
 #: templates/account/payment-history.php:174
-#: templates/partials/rvs/account-booking-detail.php:182
+#: templates/partials/rvs/account-booking-detail.php:187
 #, php-format
 msgid "Bank receipt: %s"
 msgstr ""
 
 #: templates/account/payment-history.php:178
-#: templates/partials/rvs/account-booking-detail.php:185
+#: templates/partials/rvs/account-booking-detail.php:190
 #: templates/partials/rvs/account-bookings.php:120
 #: templates/partials/rvs/account-bookings.php:122
 #: templates/shortcodes/search-results.php:309
@@ -19378,7 +19438,7 @@ msgid "View"
 msgstr ""
 
 #: templates/account/payment-history.php:185
-#: templates/partials/rvs/account-booking-detail.php:192
+#: templates/partials/rvs/account-booking-detail.php:197
 msgid "Upload bank receipt"
 msgstr ""
 
@@ -19900,19 +19960,24 @@ msgstr ""
 msgid "Pickup: %s"
 msgstr ""
 
-#: templates/partials/rvs/account-booking-detail.php:162
+#: templates/partials/rvs/account-bank-transfer.php:38
+#: templates/partials/rvs/checkout-bank-transfer.php:51
+msgid "Send by"
+msgstr ""
+
+#: templates/partials/rvs/account-booking-detail.php:167
 msgid "Your deposit was paid outside our website, so we will contact you directly to collect the remaining balance."
 msgstr ""
 
-#: templates/partials/rvs/account-booking-detail.php:202
+#: templates/partials/rvs/account-booking-detail.php:207
 msgid "Progress"
 msgstr ""
 
-#: templates/partials/rvs/account-booking-detail.php:210
+#: templates/partials/rvs/account-booking-detail.php:215
 msgid "(upcoming)"
 msgstr ""
 
-#: templates/partials/rvs/account-booking-detail.php:241
+#: templates/partials/rvs/account-booking-detail.php:246
 #: templates/partials/rvs/account-cancel-dialog.php:67
 msgid "Cancel booking"
 msgstr ""
@@ -20017,14 +20082,6 @@ msgstr ""
 
 #: templates/partials/rvs/checkout-bank-transfer.php:31
 msgid "Your transfer"
-msgstr ""
-
-#: templates/partials/rvs/checkout-bank-transfer.php:33
-msgid "Reference"
-msgstr ""
-
-#: templates/partials/rvs/checkout-bank-transfer.php:51
-msgid "Send by"
 msgstr ""
 
 #: templates/partials/rvs/checkout-bank-transfer.php:59

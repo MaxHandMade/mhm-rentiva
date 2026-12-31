@@ -242,14 +242,21 @@ final class RentalMoneyLabels {
 			$bookings = array( CheckoutJourney::booking_id_of($order) );
 		}
 		foreach ($bookings as $booking_id) {
-			// 'completed' is the older spelling of 'paid'; part of a received
-			// payment sent back leaves it received.
-			if ($booking_id <= 0 || ! in_array( (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true), array( 'paid', 'completed', 'partially_refunded' ), true)) {
+			if (! self::is_received($booking_id)) {
 				return false;
 			}
 		}
 
 		return array() !== $bookings;
+	}
+
+	/**
+	 * Is the booking's first payment marked as received? 'completed' is the older
+	 * spelling of 'paid'; part of a received payment sent back leaves it received.
+	 */
+	public static function is_received(int $booking_id): bool
+	{
+		return $booking_id > 0 && in_array( (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true), array( 'paid', 'completed', 'partially_refunded' ), true);
 	}
 
 	/**

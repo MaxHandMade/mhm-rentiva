@@ -351,17 +351,9 @@ final class RequestPages {
 			$where = BookingPlaces::for_booking($booking_id);
 			$title = $name;
 			if ($where['transfer']) {
-				$route              = BookingPlaces::route_text($where);
-				$title              = '' !== $route ? $route : $name;
-				$guests             = (int) get_post_meta($booking_id, '_mhmrentiva_guests', true);
-				$rows['pickup']     = self::fact(PickupWords::pickup(PickupWords::TRANSFER), self::moment_and_place($when['pickup'], $where['pickup']));
-				$rows['arrival']    = self::fact(__('Arrival', 'mhm-rentiva'), self::moment_and_place($when['return'], $where['return'], true));
-				$rows['vehicle']    = self::fact(__('Vehicle', 'mhm-rentiva'), $name);
-				$rows['passengers'] = self::fact(
-					__('Passengers', 'mhm-rentiva'),
-					/* translators: %s: number of people travelling. */
-					$guests > 0 ? sprintf(_n('%s person', '%s people', $guests, 'mhm-rentiva'), number_format_i18n($guests)) : ''
-				);
+				$route = BookingPlaces::route_text($where);
+				$title = '' !== $route ? $route : $name;
+				$rows += self::journey_rows($booking_id, $name);
 			} else {
 				if (! $several) {
 					$rows['vehicle'] = self::fact(__('Vehicle', 'mhm-rentiva'), $name);
@@ -403,6 +395,42 @@ final class RequestPages {
 		);
 	}
 
+	/**
+	 * @param string $vehicle The vehicle's name.
+	 * @return array<string, array{label: string, value: string}>
+	 */
+	private static function journey_rows(int $booking_id, string $vehicle): array
+	{
+		$when   = BookingTimeline::planned($booking_id);
+		$where  = BookingPlaces::for_booking($booking_id);
+		$guests = (int) get_post_meta($booking_id, '_mhmrentiva_guests', true);
+
+		return array(
+			'pickup'     => self::fact(PickupWords::pickup(PickupWords::TRANSFER), self::moment_and_place($when['pickup'], $where['pickup'])),
+			'arrival'    => self::fact(__('Arrival', 'mhm-rentiva'), self::moment_and_place($when['return'], $where['return'], true)),
+			'vehicle'    => self::fact(__('Vehicle', 'mhm-rentiva'), $vehicle),
+			'passengers' => self::fact(
+				__('Passengers', 'mhm-rentiva'),
+				/* translators: %s: number of people travelling. */
+				$guests > 0 ? sprintf(_n('%s person', '%s people', $guests, 'mhm-rentiva'), number_format_i18n($guests)) : ''
+			),
+		);
+	}
+
+	/**
+	 * What the customer told us about a transfer beyond when, where and which
+	 * vehicle: how many travel, and what the add-on that sells transfers asked
+	 * for (addresses, a flight). Nothing for a rental.
+	 *
+	 * @return list<array{label: string, value: string}>
+	 */
+	public static function journey_details(int $booking_id): array
+	{
+		return PickupWords::TRANSFER === PickupWords::of_booking($booking_id)
+			? array_values(array_diff_key(self::told_rows(self::journey_rows($booking_id, ''), $booking_id), array_flip(array( 'pickup', 'arrival', 'vehicle' ))))
+			: array();
+	}
+
 	/** @return array{label: string, value: string} */
 	private static function fact(string $label, string $value): array
 	{
@@ -420,9 +448,19 @@ final class RequestPages {
 	 */
 	private static function shown_rows(array $rows, int $booking_id): array
 	{
+		return array_values(self::told_rows($rows, $booking_id));
+	}
+
+	/**
+	 * @param array<string, array{label: string, value: string}> $rows
+	 * @return array<array{label: string, value: string}> By the filter's keys.
+	 */
+	private static function told_rows(array $rows, int $booking_id): array
+	{
 		/**
 		 * Filters what the page says about one booking of a request that was
-		 * just sent. Rows are printed in their order; one without a value is
+		 * just sent; the confirmation e-mail of a transfer takes the rows it
+		 * does not have from here too. Rows are printed in their order; one without a value is
 		 * left out. The keys are number, vehicle, pickup, return, due and
 		 * deadline for a rental; a transfer has arrival and passengers instead
 		 * of return.
@@ -432,12 +470,12 @@ final class RequestPages {
 		 */
 		$shown = apply_filters('mhmrentiva_request_received_rows', $rows, $booking_id);
 		$clean = array();
-		foreach (is_array($shown) ? $shown : $rows as $row) {
+		foreach (is_array($shown) ? $shown : $rows as $key => $row) {
 			if (! is_array($row) || ! is_string($row['label'] ?? null) || ! is_string($row['value'] ?? null)) {
 				// Something else came back: the page keeps its own rows.
 				return self::with_a_value($rows);
 			}
-			$clean[] = self::fact($row['label'], $row['value']);
+			$clean[ $key ] = self::fact($row['label'], $row['value']);
 		}
 
 		return self::with_a_value($clean);
@@ -445,11 +483,11 @@ final class RequestPages {
 
 	/**
 	 * @param array<array{label: string, value: string}> $rows
-	 * @return list<array{label: string, value: string}>
+	 * @return array<array{label: string, value: string}>
 	 */
 	private static function with_a_value(array $rows): array
 	{
-		return array_values(array_filter($rows, static fn (array $row): bool => '' !== trim($row['value'])));
+		return array_filter($rows, static fn (array $row): bool => '' !== trim($row['value']));
 	}
 
 	/** @param bool $estimated The moment is worked out from the length of the journey. */
