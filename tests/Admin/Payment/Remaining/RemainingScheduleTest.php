@@ -208,6 +208,94 @@ final class RemainingScheduleTest extends WP_UnitTestCase
 		$this->assertSame(array(), $this->mailed());
 	}
 
+	/** A booking whose deposit waits for its bank transfer. */
+	private function awaiting_transfer(int $deadline_in): array
+	{
+		$booking_id = $this->online_booking($deadline_in, array( '_mhmrentiva_payment_status' => 'pending', '_mhmrentiva_status' => 'pending' ));
+		$order      = wc_get_order(end($this->orders));
+		$order->set_status('on-hold');
+		$order->set_date_paid(null);
+		$order->save();
+		RemainingSchedule::reschedule($booking_id);
+
+		return array( $booking_id, $order );
+	}
+
+	/** A guest's bank transfer for the deposit, approved on the last day. */
+	public function test_a_deposit_approved_on_the_last_day_brings_the_link(): void
+	{
+		list( $booking_id, $order ) = $this->awaiting_transfer(20 * HOUR_IN_SECONDS);
+		RemainingSchedule::send_reminder($booking_id);
+		$this->assertNotContains('remaining_reminder_customer', $this->mailed(), 'PREMISE: nothing is owed yet at the reminder\'s own moment.');
+
+		$before = time();
+		$order->update_status('processing');
+
+		$next = wp_next_scheduled(RemainingSchedule::REMINDER_HOOK, array( $booking_id ));
+		$this->assertIsInt($next, 'The reminder is due as soon as the deposit is approved.');
+		$this->assertGreaterThanOrEqual($before, $next);
+		$this->assertLessThanOrEqual(time(), $next);
+
+		wp_unschedule_event($next, RemainingSchedule::REMINDER_HOOK, array( $booking_id ));
+		do_action(RemainingSchedule::REMINDER_HOOK, $booking_id);
+		$reminders = array_values(array_filter($this->mails, static fn(array $mail): bool => 'remaining_reminder_customer' === $mail['key']));
+		$this->assertCount(1, $reminders);
+		$this->assertNotSame('', (string) $reminders[0]['context']['payment']['url']);
+		$this->orders[] = (int) $this->meta_of($booking_id, '_mhmrentiva_remaining_order_id');
+
+		// The order moves on; the customer has been told.
+		$order->update_status('completed');
+		$this->assertFalse(wp_next_scheduled(RemainingSchedule::REMINDER_HOOK, array( $booking_id )));
+		do_action(RemainingSchedule::REMINDER_HOOK, $booking_id);
+		$this->assertCount(1, array_keys($this->mailed(), 'remaining_reminder_customer', true), 'Once for a deadline.');
+	}
+
+	/** The remainder's own order is paid on the last day too: nothing is owed then. */
+	public function test_the_remainder_paid_on_the_last_day_brings_no_reminder(): void
+	{
+		list( $booking_id, $order ) = $this->awaiting_transfer(20 * HOUR_IN_SECONDS);
+		$order->update_status('processing');
+		RemainingSchedule::send_reminder($booking_id);
+		$remainder      = (int) $this->meta_of($booking_id, '_mhmrentiva_remaining_order_id');
+		$this->orders[] = $remainder;
+		$this->assertGreaterThan(0, $remainder, 'PREMISE');
+		delete_post_meta($booking_id, RemainingSchedule::REMINDED_META);
+
+		wc_get_order($remainder)->update_status('processing');
+		RemainingSchedule::send_reminder($booking_id);
+
+		$this->assertCount(1, array_keys($this->mailed(), 'remaining_reminder_customer', true));
+	}
+
+	/** Earlier than the last day the reminder keeps its own moment; after the deadline there is none. */
+	public function test_a_deposit_approved_at_another_time_moves_no_reminder(): void
+	{
+		foreach (array( 3 * DAY_IN_SECONDS, -HOUR_IN_SECONDS ) as $deadline_in) {
+			list( $booking_id, $order ) = $this->awaiting_transfer($deadline_in);
+			$own                        = wp_next_scheduled(RemainingSchedule::REMINDER_HOOK, array( $booking_id ));
+
+			$order->update_status('processing');
+
+			$this->assertSame($own, wp_next_scheduled(RemainingSchedule::REMINDER_HOOK, array( $booking_id )));
+		}
+	}
+
+	/** A booking moved to another date is reminded of its new deadline. */
+	public function test_a_new_deadline_is_reminded_of_again(): void
+	{
+		$booking_id = $this->online_booking(20 * HOUR_IN_SECONDS);
+		RemainingSchedule::send_reminder($booking_id);
+		RemainingSchedule::send_reminder($booking_id);
+		$this->orders[] = (int) $this->meta_of($booking_id, '_mhmrentiva_remaining_order_id');
+		$this->assertSame(array( 'remaining_reminder_customer' ), $this->mailed());
+
+		$moved = $this->set_deadline($booking_id, 10 * HOUR_IN_SECONDS);
+		update_post_meta($booking_id, RemainingFreeze::DEADLINE_META, gmdate('Y-m-d H:i:s', $moved));
+		RemainingSchedule::send_reminder($booking_id);
+
+		$this->assertCount(2, $this->mailed());
+	}
+
 	// --- the expiry --------------------------------------------------------
 
 	public function test_expiry_cancels_without_refund(): void

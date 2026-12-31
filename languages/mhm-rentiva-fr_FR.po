@@ -5437,10 +5437,6 @@ msgstr "E-mail de bienvenue client"
 msgid "Onboarding email sent after the first successful booking."
 msgstr "E-mail d’accueil envoyé après la première réservation réussie."
 
-#: src/Admin/Emails/Templates/BookingNotifications.php:244
-msgid "Sent 24 hours before the remaining payment is due."
-msgstr "Envoyé 24 heures avant l’échéance du solde restant."
-
 #: src/Admin/Emails/Templates/BookingNotifications.php:245
 msgid "Sent when an unpaid remainder cancels the booking."
 msgstr "Envoyé lorsqu’un solde impayé entraîne l’annulation de la réservation."
@@ -20027,12 +20023,44 @@ msgstr[1] "%s points"
 msgid "The vehicle is booked or closed for these dates now, so the booking was not approved. Move the booking to other dates or another vehicle first."
 msgstr "Le véhicule est désormais réservé ou fermé à ces dates, la réservation n’a donc pas été approuvée. Déplacez-la d’abord à d’autres dates ou sur un autre véhicule."
 
-#. translators: %s: vehicle title.
-#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:138
+#. translators: %s: amount with currency.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:110
 #, php-format
-msgid "“%s” was moved to the Trash but is still reserved for upcoming dates."
-msgstr "« %s » a été mis à la corbeille, mais il est encore réservé pour des dates à venir."
+msgid "This booking shares its order with other items. The refund gives back only the share of this booking: %s."
+msgstr "La commande de cette réservation contient aussi d’autres articles. Le remboursement ne rend que la part de cette réservation : %s."
 
-#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:187
-msgid "Reserved for:"
-msgstr "Réservé pour :"
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:282
+msgid "This booking is cancelled, and its share can be given back with the \"Process Refund\" button below. If you have already given this money back by hand, do not use the button: write a short note and close the review."
+msgstr "Cette réservation est annulée et sa part peut être rendue avec le bouton \"Traiter le remboursement\" ci-dessous. Si vous avez déjà rendu cet argent manuellement, n’utilisez pas le bouton : écrivez une courte note et clôturez la vérification."
+
+#: src/Admin/Payment/Refunds/Service.php:681
+msgid "The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again."
+msgstr "La commande de cette réservation a changé pendant la préparation du remboursement, rien n’a donc été remboursé. Vérifiez la commande, puis réessayez."
+
+#: src/Admin/Payment/Refunds/Service.php:434
+msgid "This booking was already waiting for a refund review, so nothing was refunded automatically. Open the booking and finish the review there."
+msgstr "Cette réservation attendait déjà une vérification de remboursement, rien n’a donc été remboursé automatiquement. Ouvrez la réservation et terminez-y la vérification."
+
+#. translators: 1: amount with currency, 2: booking id.
+#: src/Admin/Payment/Refunds/Service.php:843
+#, php-format
+msgid "The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order."
+msgstr "Le moyen de paiement a renvoyé %1$s pour la réservation n° %2$d, mais le remboursement n’a pas pu être enregistré sur la commande. Ne remboursez pas une seconde fois : vérifiez auprès du moyen de paiement, puis enregistrez-le manuellement sur la commande."
+
+#. translators: 1: booking id, 2: amount with currency.
+#: src/Admin/Payment/Refunds/Service.php:867
+#, php-format
+msgid "Booking #%1$d got its own share of this order back. The fees and shipping of the order (%2$s) were not refunded."
+msgstr "La réservation n° %1$d a récupéré sa part de cette commande. Les frais et la livraison de la commande (%2$s) n’ont pas été remboursés."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:156
+msgid "The refund was sent, but the order has no record of it"
+msgstr "Le remboursement a été envoyé, mais la commande n’en garde aucune trace"
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:97
+msgid "The payment method sent the refund of this booking, but the order has no record of it. Do not refund it again: check it with the payment method, then record it by hand on the order."
+msgstr "Le moyen de paiement a envoyé le remboursement de cette réservation, mais la commande n’en garde aucune trace. Ne remboursez pas une seconde fois : vérifiez auprès du moyen de paiement, puis enregistrez-le manuellement sur la commande."
+
+#: src/Admin/Emails/Templates/BookingNotifications.php:251
+msgid "Sent 24 hours before the remaining payment is due, or when the deposit arrives if that is later."
+msgstr "Envoyé 24 heures avant l’échéance du solde restant, ou à la réception de l’acompte si elle est plus tardive."

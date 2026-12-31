@@ -7,6 +7,7 @@ use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Helpers\CancellationHandler;
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Refunds\RefundValidator;
 
 if (! defined('ABSPATH')) {
@@ -25,7 +26,7 @@ if (! defined('ABSPATH')) {
  *
  * The refund sentence is drawn only when the refund the cancellation would
  * start is real: RefundValidator accepts a full refund and
- * PaymentState::refundable() > 0 (the amount the handler refunds). No
+ * PaymentState::ownRefundable() > 0 (the amount the handler refunds). No
  * partial or percentage policy exists, so none is promised. A refund that
  * cannot go back through a gateway (offline money, or an order whose
  * gateway cannot refund) is promised with "we will contact you".
@@ -137,10 +138,12 @@ final class CancellationView {
 			return null;
 		}
 
-		// Manual as the refund service decides it: offline money, an order
-		// shared with other items, or any paid order whose gateway cannot
-		// refund by itself.
-		$manual = $state->refundableManual() > 0 || $state->sharesAnOrder();
+		// Manual as the refund service decides it: offline money, a share of a
+		// shared order that is not certain or that waits for review already, or
+		// any paid order whose gateway cannot refund by itself.
+		$manual = $state->refundableManual() > 0
+			|| '' !== $state->ownShareRefusal()
+			|| ( $state->sharesAnOrder() && RefundStatus::NEEDS_REVIEW === RefundStatus::get($booking_id) );
 		if (! $manual && function_exists('wc_get_order')) {
 			foreach ($state->orders() as $order_id) {
 				$order = wc_get_order($order_id);

@@ -743,14 +743,15 @@ final class DepositManagementAjax {
 			// An empty balance is the one failing condition the operator can
 			// read a meaning into, so it gets said out loud rather than hidden
 			// behind the generic refusal.
-			$message = PaymentState::forBooking( $booking_id )->refundable() > 0
+			$message = PaymentState::forBooking( $booking_id )->ownRefundable() > 0
 				? __( 'Refund cannot be processed for this booking.', 'mhm-rentiva' )
 				: __( 'This booking has no refundable balance left.', 'mhm-rentiva' );
 
 			wp_send_json_error( array( 'message' => $message ) );
 		}
 
-		// The refund amount IS the refundable balance. It used to be computed
+		// The refund amount IS the refundable balance, of a shared order this
+		// booking's own share. It used to be computed
 		// from _mhmrentiva_deposit_amount, which a full-payment booking stores
 		// as 0 -- so every such booking was told "Refund not processed due to
 		// cancellation policy" and refunded nothing, however much money was
@@ -760,7 +761,7 @@ final class DepositManagementAjax {
 		// it replaced. Service::process() wants minor units, so there is no
 		// Money::toMinor() at the call site any more; the display path is the
 		// one that now needs Money::toMajor().
-		$refund_amount = PaymentState::forBooking( $booking_id )->refundable();
+		$refund_amount = PaymentState::forBooking( $booking_id )->ownRefundable();
 
 		// No deadline check here (2026-11-10). The
 		// cancellation policy is enforced at the cancellation gate --

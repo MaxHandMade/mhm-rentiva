@@ -87,9 +87,10 @@ final class RemainingCopy {
 	/**
 	 * Where a remainder is paid, for the customer who has just booked: on the
 	 * booking's own page when it can be opened, else through the link of the
-	 * reminder. '' when that reminder may not be sent: e-mail or this one is
-	 * switched off, the deadline is less than its lead away, or the deposit has
-	 * not arrived (the reminder goes out once, and only for a paid deposit).
+	 * reminder. '' when that reminder may not be sent (e-mail or this one is
+	 * switched off), or not at the moment the sentence names: the deadline is
+	 * less than its lead away, or the deposit has not arrived. It then goes out
+	 * as soon as the deposit does (RemainingSchedule::on_order_paid()).
 	 */
 	public static function how_to_pay(int $deadline_ts, bool $has_account, bool $deposit_received): string
 	{
