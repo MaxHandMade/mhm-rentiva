@@ -125,6 +125,11 @@ final class AssetManager {
 		// webfont would never load. See register_core_styles().
 		add_action('init', array( self::class, 'register_core_styles' ), 1);
 
+		// Between the last stylesheet to join the queue and core's own
+		// wp_maybe_inline_styles(): both run at priority 1 of wp_head, in that order.
+		add_action('wp_enqueue_scripts', array( self::class, 'offer_styles_for_inlining' ), PHP_INT_MAX);
+		add_action('wp_footer', array( self::class, 'offer_styles_for_inlining' ), 0);
+
 		// Register Vendor Assets
 		add_action('init', array( self::class, 'register_vendor_assets' ));
 		// Register Common Assets (Shared but not Global)
@@ -756,6 +761,44 @@ final class AssetManager {
 	}
 
 	/**
+	 * Tell WordPress where our queued stylesheets are on disk.
+	 *
+	 * A vehicle page used to wait for about twenty of our stylesheets, one request
+	 * each. Core prints the smallest queued styles inside the page, up to its own
+	 * size limit (`styles_inline_size_limit`), but only those that name their file.
+	 * Everything else stays core's decision: which ones, how many, and the filter
+	 * that turns it off.
+	 */
+	public static function offer_styles_for_inlining(): void
+	{
+		$styles = wp_styles();
+		$todo   = $styles->queue;
+		$seen   = array();
+
+		while (array() !== $todo) {
+			$handle = array_shift($todo);
+			if (isset($seen[ $handle ]) || ! isset($styles->registered[ $handle ])) {
+				continue;
+			}
+			$seen[ $handle ] = true;
+			$todo            = array_merge($todo, $styles->registered[ $handle ]->deps);
+
+			$src = $styles->registered[ $handle ]->src;
+			if (! is_string($src) || 0 !== strpos($src, MHMRENTIVA_PLUGIN_URL) || $styles->get_data($handle, 'path')) {
+				continue;
+			}
+
+			$path = MHMRENTIVA_PLUGIN_DIR . strtok(substr($src, strlen(MHMRENTIVA_PLUGIN_URL)), '?');
+			if (is_readable($path)) {
+				wp_style_add_data($handle, 'path', $path);
+				// Core looks at the queue only. These are printed anyway, as something's
+				// dependency and in that place; the queue just makes them visible to it.
+				wp_enqueue_style($handle);
+			}
+		}
+	}
+
+	/**
 	 * Load core CSS files
 	 */
 	public static function enqueue_core_css(): void
@@ -770,6 +813,10 @@ final class AssetManager {
 		// existing handle -- which is exactly how the `mhm-rentiva-fonts`
 		// dependency was previously lost.
 		foreach (array_keys(self::$core_css) as $handle) {
+			// It styles wp-admin's own notices; a visitor's page has none.
+			if ('mhm-rentiva-notice-placement' === $handle && ! is_admin()) {
+				continue;
+			}
 			wp_enqueue_style($handle);
 		}
 	}

@@ -541,7 +541,7 @@ final class VehicleDetailsView {
 	/**
 	 * Featured image first, then the gallery, without duplicates.
 	 *
-	 * @return list<array{id: int, full: string, large: string, thumb: string, alt: string}>
+	 * @return list<array{id: int, full: string, large: string, thumb: string, large_set: string, thumb_set: string, alt: string}>
 	 */
 	private static function gallery(int $vehicle_id, string $title): array
 	{
@@ -564,14 +564,35 @@ final class VehicleDetailsView {
 			}
 			$alt      = (string) get_post_meta($id, '_wp_attachment_image_alt', true);
 			$images[] = array(
-				'id'    => $id,
-				'full'  => (string) wp_get_attachment_image_url($id, 'full'),
-				'large' => $large,
-				'thumb' => (string) wp_get_attachment_image_url($id, 'medium_large'),
-				'alt'   => '' !== $alt ? $alt : $title,
+				'id'        => $id,
+				'full'      => (string) wp_get_attachment_image_url($id, 'full'),
+				'large'     => $large,
+				'thumb'     => (string) wp_get_attachment_image_url($id, 'medium_large'),
+				'large_set' => self::srcset_up_to($id, 'large'),
+				'thumb_set' => self::srcset_up_to($id, 'medium_large'),
+				'alt'       => '' !== $alt ? $alt : $title,
 			);
 		}
 		return $images;
+	}
+
+	/**
+	 * The picture's files no wider than $size.
+	 *
+	 * Core's list goes up to 2048 pixels. A phone with a dense screen takes the
+	 * largest it is offered, so a small photo would arrive heavier than the one
+	 * file it is served without a list.
+	 */
+	private static function srcset_up_to(int $id, string $size): string
+	{
+		$image = wp_get_attachment_image_src($id, $size);
+		$max   = is_array($image) ? (int) $image[1] : 0;
+		$files = array_filter(
+			explode(', ', (string) wp_get_attachment_image_srcset($id, $size)),
+			static fn (string $file): bool => 1 === preg_match('/ (\d+)w$/', $file, $width) && (int) $width[1] <= $max
+		);
+
+		return count($files) > 1 ? implode(', ', $files) : '';
 	}
 
 	/**

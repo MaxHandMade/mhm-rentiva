@@ -163,6 +163,35 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 		$this->assertMatchesRegularExpression('/\.rvs-vd__actions \.rvs-btn \{[^}]*width: 44px;/', $phone);
 	}
 
+	/**
+	 * The cover is what a visitor waits for. The hint never reached the page: our own
+	 * list of allowed attributes took it out.
+	 */
+	public function test_the_cover_photo_is_asked_for_first(): void
+	{
+		$this->assertMatchesRegularExpression('/rvs-vd__photo--main[^>]*>\s*<img [^>]*fetchpriority="high"/', $this->render());
+	}
+
+	/** Offered in several widths, and none wider than the one file served before. */
+	public function test_photos_come_in_the_width_they_are_drawn_in(): void
+	{
+		$cover = self::factory()->attachment->create_upload_object(DIR_TESTDATA . '/images/33772.jpg', $this->vehicle_id);
+		$side  = self::factory()->attachment->create_upload_object(DIR_TESTDATA . '/images/33772.jpg', $this->vehicle_id);
+		set_post_thumbnail($this->vehicle_id, $cover);
+		update_post_meta($this->vehicle_id, '_mhmrentiva_gallery_images', wp_slash( (string) wp_json_encode(array( array( 'id' => $side ) ))));
+
+		preg_match_all('/<button[^>]*rvs-vd__photo.*?<\/button>/s', $this->render(), $photos);
+		$this->assertCount(2, $photos[0]);
+
+		foreach (array( 1024, 768 ) as $i => $limit) {
+			$this->assertMatchesRegularExpression('/ sizes="[^"]*100vw, 640px"/', $photos[0][ $i ]);
+			$this->assertSame(1, preg_match('/ srcset="([^"]+)"/', $photos[0][ $i ], $set));
+			preg_match_all('/ (\d+)w/', $set[1], $widths);
+			$this->assertSame($limit, max(array_map('intval', $widths[1])));
+			$this->assertGreaterThan(1, count($widths[1]));
+		}
+	}
+
 	public function test_few_photos_keep_the_two_row_gallery(): void
 	{
 		$css = (string) file_get_contents(MHMRENTIVA_PLUGIN_DIR . 'assets/css/rvs/rvs-vehicle.css'); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- test reads a shipped asset.
