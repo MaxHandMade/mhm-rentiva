@@ -154,6 +154,7 @@ src/Admin/Customers/Export/CustomerExporter.php
 src/Admin/Customers/REST/CustomersRestController.php
 src/Admin/Emails/Ajax/EmailAjaxHandler.php
 src/Admin/Emails/Core/BookingDataProviderInterface.php
+src/Admin/Emails/Core/BookingMailDetails.php
 src/Admin/Emails/Core/BookingQueryHelperAdapter.php
 src/Admin/Emails/Core/EmailFormRenderer.php
 src/Admin/Emails/Core/EmailTemplates.php
@@ -273,6 +274,7 @@ src/Admin/Payment/Remaining/RemainingHold.php
 src/Admin/Payment/Remaining/RemainingPolicy.php
 src/Admin/Payment/Remaining/RemainingSchedule.php
 src/Admin/Payment/Refunds/Service.php
+src/Admin/Payment/WooCommerce/BankTransfer.php
 src/Admin/Payment/WooCommerce/CheckoutJourney.php
 src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php
 src/Admin/Payment/WooCommerce/RentalCheckoutLook.php

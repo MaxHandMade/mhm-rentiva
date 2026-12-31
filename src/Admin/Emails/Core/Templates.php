@@ -253,51 +253,12 @@ final class Templates {
 	}
 
 	/**
-	 * Under the booking confirmation of a bank-transfer rental: the time the
-	 * transfer must be approved by, or the booking is cancelled (the same time
-	 * the thank-you page shows, RentalCheckoutLook::transfer_send_by()). It is
-	 * added after the body, so a body the operator edited keeps it. Empty for
-	 * any other e-mail, payment method, or a booking nothing will cancel.
-	 *
-	 * @param array<string, mixed> $context Template context.
-	 */
-	private static function transfer_deadline_notice( string $key, array $context ): string {
-		if ( 'booking_created_customer' !== $key || ! function_exists( 'wc_get_order' ) ) {
-			return '';
-		}
-		$booking_id = (int) ( $context['booking']['id'] ?? 0 );
-		if ( $booking_id <= 0 ) {
-			return '';
-		}
-		$order = wc_get_order( \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id( $booking_id ) );
-		if ( ! $order instanceof \WC_Order || ! \MHMRentiva\Admin\Payment\Core\PaymentDeadline::is_transfer( (string) $order->get_payment_method() ) ) {
-			return '';
-		}
-		$by = \MHMRentiva\Admin\Payment\WooCommerce\RentalCheckoutLook::transfer_send_by( $order );
-		if ( '' === $by ) {
-			return '';
-		}
-
-		return '
-<div style="background: #fff8e1; padding: 15px; border-radius: 6px; border-left: 4px solid #f9a825; margin: 20px 0;">
-    <p style="margin: 0; font-weight: bold;">' . esc_html(
-			sprintf(
-				/* translators: %s: date and time the bank transfer must be approved by. */
-				__( 'Send your transfer by: %s', 'mhm-rentiva' ),
-				$by
-			)
-		) . '</p>
-    <p style="margin: 5px 0 0 0; font-size: 13px;">' . esc_html__( 'If the payment is not approved by then, the booking is cancelled automatically.', 'mhm-rentiva' ) . '</p>
-</div>';
-	}
-
-	/**
 	 * What is added under the body, whoever wrote it.
 	 *
 	 * @param array<string, mixed> $context Template context.
 	 */
 	private static function notices( string $key, array $context ): string {
-		return self::transfer_deadline_notice( $key, $context ) . RequestMails::notice( $key, $context );
+		return BookingMailDetails::boxes( $key, $context ) . RequestMails::notice( $key, $context );
 	}
 
 	/** Add the notices: inside the body, last, when the HTML is a full document. */
@@ -373,7 +334,7 @@ final class Templates {
 	 * send_body() wraps it the way render_body() would for the same branch.
 	 */
 	public static function editable_body( string $key, array $context ): string {
-		// The transfer deadline is part of the fragment the operator edits, as
+		// What is added under the body is part of the fragment the operator edits, as
 		// render_body() adds it to the automatic send: kept unless they take it out.
 		$notice   = self::notices( $key, $context );
 		$override = self::getBodyOverride( $key, $context );
@@ -777,7 +738,7 @@ final class Templates {
 
 	/**
 	 * Which of its default texts this e-mail takes: a transfer has its own in
-	 * the e-mails of a request and in the reminder.
+	 * the confirmation, the cancellation, the reminder and the e-mails of a request.
 	 *
 	 * @param array<string, mixed> $context
 	 */
@@ -799,7 +760,7 @@ final class Templates {
 			case 'booking_created_admin':
 				return EmailSettings::get_default_admin_notification_body();
 			case 'booking_created_customer':
-				return EmailSettings::get_default_customer_confirmation_body();
+				return EmailSettings::get_default_customer_confirmation_body( $kind );
 			case 'auto_cancel':
 				return EmailSettings::get_default_auto_cancel_body();
 			case 'refund_customer':
@@ -807,7 +768,7 @@ final class Templates {
 			case 'refund_admin':
 				return EmailSettings::get_default_refund_admin_body();
 			case 'booking_cancelled':
-				return EmailSettings::get_default_booking_cancelled_body();
+				return EmailSettings::get_default_booking_cancelled_body( $kind );
 			case RequestMails::RECEIVED:
 			case RequestMails::APPROVED:
 			case RequestMails::DECLINED:

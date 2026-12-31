@@ -166,11 +166,20 @@ final class BookingSummaryPage {
 				'html'  => BookingTimeline::recorded_html($state->ownPaid(), $state->currency()),
 			);
 		}
-		if ($state->ownRefunded() > 0) {
+		$transfer   = AccountPaymentSummary::refund_to_transfer($booking_id, $state);
+		$given_back = $state->ownRefunded() - $transfer;
+		if ($given_back > 0) {
 			$rows[] = array(
 				'kind'  => 'refunded',
 				'label' => _x('Refunded', 'payment box label', 'mhm-rentiva'),
-				'html'  => BookingTimeline::recorded_html($state->ownRefunded(), $state->currency()),
+				'html'  => BookingTimeline::recorded_html($given_back, $state->currency()),
+			);
+		}
+		if ($transfer > 0) {
+			$rows[] = array(
+				'kind'  => 'refund_to_transfer',
+				'label' => _x('Refund to be transferred', 'payment box label', 'mhm-rentiva'),
+				'html'  => BookingTimeline::recorded_html($transfer, $state->currency()),
 			);
 		}
 

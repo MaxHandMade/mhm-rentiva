@@ -78,15 +78,27 @@ final class BookingTimeline {
 		if ($cancelled) {
 			$steps[] = self::step('cancelled', __('Cancelled', 'mhm-rentiva'), null, $changes[ Status::CANCELLED ] ?? self::cancelled_at($booking_id), true);
 
-			$state = PaymentState::forBooking($booking_id);
-			if ($state->ownRefunded() > 0) {
+			$state      = PaymentState::forBooking($booking_id);
+			$transfer   = AccountPaymentSummary::refund_to_transfer($booking_id, $state);
+			$given_back = $state->ownRefunded() - $transfer;
+			if ($given_back > 0) {
 				$steps[] = self::step(
 					'refunded',
 					/* translators: %s: refunded amount. */
-					sprintf(__('Refunded · %s', 'mhm-rentiva'), wp_strip_all_tags(self::recorded_html($state->ownRefunded(), $state->currency()))),
+					sprintf(__('Refunded · %s', 'mhm-rentiva'), wp_strip_all_tags(self::recorded_html($given_back, $state->currency()))),
 					null,
 					self::local_mysql_ts( (string) get_post_meta($booking_id, '_mhmrentiva_refund_completed_at', true)),
 					true
+				);
+			}
+			if ($transfer > 0) {
+				$steps[] = self::step(
+					'refund_to_transfer',
+					/* translators: %s: refund amount. */
+					sprintf(__('Refund to be transferred · %s', 'mhm-rentiva'), wp_strip_all_tags(self::recorded_html($transfer, $state->currency()))),
+					null,
+					null,
+					false
 				);
 			}
 

@@ -475,6 +475,55 @@
 	color: var(--rvs-st-done-fg);
 }
 
+.rvs-shell .rvs-account-transfer {
+	display: flex;
+	flex-direction: column;
+	gap: var(--rvs-s3);
+	margin-top: var(--rvs-s2);
+	padding-top: var(--rvs-s3);
+	border-top: 1px solid var(--rvs-line);
+	font-size: 14px;
+}
+
+.rvs-shell .rvs-account-transfer__group {
+	display: flex;
+	flex-direction: column;
+	gap: var(--rvs-s1);
+}
+
+.rvs-shell .rvs-account-transfer__title,
+.rvs-shell .rvs-account-transfer__name {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.rvs-shell .rvs-account-transfer__rows {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 0;
+}
+
+.rvs-shell .rvs-account-transfer__rows > div {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0 var(--rvs-s2);
+}
+
+.rvs-shell .rvs-account-transfer__rows dt {
+	margin: 0;
+	color: var(--rvs-muted);
+	font-weight: 400;
+}
+
+.rvs-shell .rvs-account-transfer__rows dd {
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+
 .rvs-shell .rvs-account-detail__receipt {
 	display: flex;
 	flex-direction: column;

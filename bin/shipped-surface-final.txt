@@ -587,6 +587,7 @@ src/Admin/Customers/Export/CustomerExporter.php
 src/Admin/Customers/REST/CustomersRestController.php
 src/Admin/Emails/Ajax/EmailAjaxHandler.php
 src/Admin/Emails/Core/BookingDataProviderInterface.php
+src/Admin/Emails/Core/BookingMailDetails.php
 src/Admin/Emails/Core/BookingQueryHelperAdapter.php
 src/Admin/Emails/Core/EmailFormRenderer.php
 src/Admin/Emails/Core/EmailTemplates.php
@@ -706,6 +707,7 @@ src/Admin/Payment/Remaining/RemainingFreeze.php
 src/Admin/Payment/Remaining/RemainingHold.php
 src/Admin/Payment/Remaining/RemainingPolicy.php
 src/Admin/Payment/Remaining/RemainingSchedule.php
+src/Admin/Payment/WooCommerce/BankTransfer.php
 src/Admin/Payment/WooCommerce/CancelledOrderRefundReview.php
 src/Admin/Payment/WooCommerce/CheckoutJourney.php
 src/Admin/Payment/WooCommerce/OnePageBooking.php
@@ -914,6 +916,7 @@ templates/partials/booking/one-page-summary.php
 templates/partials/booking/window.php
 templates/partials/preview-badge.php
 templates/partials/rvs-vehicle-card.php
+templates/partials/rvs/account-bank-transfer.php
 templates/partials/rvs/account-booking-detail.php
 templates/partials/rvs/account-bookings.php
 templates/partials/rvs/account-cancel-dialog.php

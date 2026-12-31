@@ -1,0 +1,276 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MHMRentiva\Tests\Admin\Payment\WooCommerce;
+
+use MHMRentiva\Admin\Emails\Core\Templates;
+use MHMRentiva\Admin\Frontend\Account\AccountDashboardView;
+use MHMRentiva\Admin\Frontend\Account\AccountRenderer;
+use MHMRentiva\Admin\Payment\Core\RefundStatus;
+use MHMRentiva\Admin\Payment\WooCommerce\BankTransfer;
+use MHMRentiva\Admin\Payment\WooCommerce\RentalCheckoutLook;
+use MHMRentiva\Admin\Settings\Core\SettingsCore;
+use MHMRentiva\Tests\Support\RequestSimulator;
+use MHMRentiva\Tests\Support\WooCommerceFixtures;
+use WP_UnitTestCase;
+
+/**
+ * Until a bank transfer arrives, every page and e-mail the customer goes back
+ * to says how much, where to and until when -- not the thank-you page alone.
+ *
+ * @covers \MHMRentiva\Admin\Payment\WooCommerce\BankTransfer
+ * @covers \MHMRentiva\Admin\Emails\Core\BookingMailDetails
+ * @covers \MHMRentiva\Admin\Payment\WooCommerce\RentalCheckoutLook::email_transfer_deadline
+ */
+final class AwaitedBankTransferTest extends WP_UnitTestCase
+{
+	use WooCommerceFixtures;
+
+	private const IBAN = 'DE89370400440532013000';
+
+	private int $customer_id = 0;
+
+	public function setUp(): void
+	{
+		parent::setUp();
+		$this->require_woocommerce();
+		SettingsCore::set('mhmrentiva_booking_auto_cancel_enabled', '1');
+		SettingsCore::set('mhmrentiva_booking_payment_deadline_minutes', 30);
+		update_option('woocommerce_bacs_accounts', array(
+			array(
+				'account_name'   => 'Example <b>Rentals</b>',
+				'account_number' => '',
+				'sort_code'      => '',
+				'bank_name'      => 'Example Bank',
+				'iban'           => self::IBAN,
+				'bic'            => 'COBADEFFXXX',
+			),
+		));
+		$this->customer_id = (int) self::factory()->user->create(array( 'role' => 'customer' ));
+		wp_set_current_user($this->customer_id);
+		RequestSimulator::new_request();
+	}
+
+	public function tearDown(): void
+	{
+		delete_option('mhmrentiva_settings');
+		delete_option('woocommerce_bacs_accounts');
+		wp_set_current_user(0);
+		RequestSimulator::new_request();
+		parent::tearDown();
+	}
+
+	/** @return array{0: int, 1: \WC_Order} */
+	private function deposit_booking(string $method = 'bacs', string $order_status = 'on-hold'): array
+	{
+		$id     = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
+		$pickup = ( new \DateTimeImmutable('@' . ( time() + 9 * DAY_IN_SECONDS )) )->setTimezone(wp_timezone());
+		foreach (array(
+			'_mhmrentiva_customer_user_id' => $this->customer_id,
+			'_mhmrentiva_status'           => 'pending',
+			'_mhmrentiva_payment_status'   => 'pending',
+			'_mhmrentiva_payment_type'     => 'deposit',
+			'_mhmrentiva_total_price'      => '2915.00',
+			'_mhmrentiva_deposit_amount'   => '292.00',
+			'_mhmrentiva_remaining_amount' => '2623.00',
+			'_mhmrentiva_rental_days'      => '3',
+			'_mhmrentiva_pickup_date'      => $pickup->format('Y-m-d'),
+			'_mhmrentiva_start_time'       => '10:00',
+			'_mhmrentiva_dropoff_date'     => $pickup->modify('+3 days')->format('Y-m-d'),
+			'_mhmrentiva_end_time'         => '10:00',
+		) as $key => $value) {
+			update_post_meta($id, $key, $value);
+		}
+
+		$order = wc_create_order(array( 'customer_id' => $this->customer_id ));
+		$fee   = new \WC_Order_Item_Fee();
+		$fee->set_name('Deposit');
+		$fee->set_total('292');
+		$order->add_item($fee);
+		$order->set_payment_method($method);
+		$order->update_meta_data('_mhmrentiva_booking_id', $id);
+		$order->calculate_totals(false);
+		$order->set_status($order_status);
+		$order->save();
+		update_post_meta($id, '_mhmrentiva_woocommerce_order_id', $order->get_id());
+
+		return array( $id, $order );
+	}
+
+	private function confirmation(int $booking_id): string
+	{
+		return Templates::render_body('booking_created_customer', array( 'booking' => array( 'id' => $booking_id ) ));
+	}
+
+	private function detail(int $booking_id): string
+	{
+		RequestSimulator::new_request();
+		return (string) AccountRenderer::render_booking_detail($booking_id, true);
+	}
+
+	public function test_what_to_send_where_and_until_when(): void
+	{
+		list( $id, $order ) = $this->deposit_booking();
+
+		$awaited = BankTransfer::awaited($id);
+
+		$this->assertIsArray($awaited);
+		$this->assertSame( (string) $order->get_order_number(), $awaited['reference']);
+		$this->assertStringContainsString('292', wp_strip_all_tags($awaited['to_send']['html']));
+		$this->assertSame(RentalCheckoutLook::transfer_send_by($order), $awaited['send_by']);
+		$this->assertNotSame('', $awaited['send_by']);
+		$this->assertSame(
+			array(
+				array(
+					'name' => 'Example Rentals',
+					'rows' => array(
+						array( 'label' => 'Bank', 'value' => 'Example Bank' ),
+						array( 'label' => 'IBAN', 'value' => self::IBAN ),
+						array( 'label' => 'BIC', 'value' => 'COBADEFFXXX' ),
+					),
+				),
+			),
+			$awaited['accounts'],
+			'A field the shop left empty is not printed.'
+		);
+	}
+
+	public function test_the_account_page_has_the_bank_details_until_the_money_arrives(): void
+	{
+		list( $id, $order ) = $this->deposit_booking();
+
+		$html = $this->detail($id);
+		$this->assertStringContainsString('rvs-account-transfer', $html);
+		$this->assertStringContainsString(self::IBAN, $html);
+		$this->assertStringContainsString(esc_html(RentalCheckoutLook::transfer_send_by($order)), $html);
+
+		$order->payment_complete();
+		$this->assertNull(BankTransfer::awaited($id));
+		$this->assertStringNotContainsString(self::IBAN, $this->detail($id));
+	}
+
+	public function test_the_confirmation_has_the_deposit_the_rest_and_the_bank_details(): void
+	{
+		list( $id ) = $this->deposit_booking();
+
+		$html = $this->confirmation($id);
+
+		$this->assertStringContainsString(self::IBAN, $html);
+		$this->assertStringContainsString('292', $html);
+		$this->assertStringContainsString('2,623', $html);
+		$this->assertStringContainsString('Send your transfer by: ', $html);
+	}
+
+	public function test_a_card_deposit_shows_the_money_but_no_bank(): void
+	{
+		list( $id ) = $this->deposit_booking('stripe', 'processing');
+
+		$html = $this->confirmation($id);
+
+		$this->assertNull(BankTransfer::awaited($id));
+		$this->assertStringContainsString('2,623', $html);
+		$this->assertStringNotContainsString(self::IBAN, $html);
+		$this->assertStringNotContainsString('Send your transfer by', $html);
+	}
+
+	public function test_a_cancelled_booking_asks_for_nothing(): void
+	{
+		list( $id ) = $this->deposit_booking();
+		update_post_meta($id, '_mhmrentiva_status', 'cancelled');
+
+		$this->assertNull(BankTransfer::awaited($id));
+		$this->assertStringNotContainsString(self::IBAN, $this->detail($id));
+	}
+
+	public function test_a_cheque_is_awaited_without_a_bank_account(): void
+	{
+		list( $id ) = $this->deposit_booking('cheque');
+
+		$awaited = BankTransfer::awaited($id);
+		if (null === $awaited) {
+			$this->assertFalse(\MHMRentiva\Admin\Payment\Core\PaymentDeadline::is_transfer('cheque'));
+			return;
+		}
+		$this->assertSame(array(), $awaited['accounts']);
+	}
+
+	private function order_email(\WC_Order $order, bool $to_admin = false, bool $plain = false): string
+	{
+		ob_start();
+		RentalCheckoutLook::email_transfer_deadline($order, $to_admin, $plain);
+		return (string) ob_get_clean();
+	}
+
+	public function test_the_shops_own_order_email_says_until_when(): void
+	{
+		list( , $order ) = $this->deposit_booking();
+		$line            = 'Send your transfer by: ' . RentalCheckoutLook::transfer_send_by($order);
+
+		$this->assertNotFalse(has_action('woocommerce_email_before_order_table', array( RentalCheckoutLook::class, 'email_transfer_deadline' )));
+		$this->assertStringContainsString(esc_html($line), $this->order_email($order));
+		$this->assertStringNotContainsString('<', $this->order_email($order, false, true));
+		$this->assertSame('', $this->order_email($order, true), 'The shop does not send itself money.');
+	}
+
+	public function test_the_order_email_is_left_alone_otherwise(): void
+	{
+		list( , $card ) = $this->deposit_booking('stripe');
+		list( , $paid ) = $this->deposit_booking('bacs', 'processing');
+		$plain_order    = wc_create_order();
+		$plain_order->set_payment_method('bacs');
+		$plain_order->set_status('on-hold');
+
+		$this->assertSame('', $this->order_email($card));
+		$this->assertSame('', $this->order_email($paid));
+		$this->assertSame('', $this->order_email($plain_order), 'An order with no rental keeps WooCommerce\'s own e-mail.');
+	}
+
+	public function test_a_refund_nobody_has_transferred_yet_is_not_told_as_given_back(): void
+	{
+		list( $id, $order ) = $this->deposit_booking();
+		$order->payment_complete();
+		$this->assertNotWPError(wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '292' )));
+		update_post_meta($id, '_mhmrentiva_status', 'cancelled');
+		update_post_meta($id, RefundStatus::META_KEY, RefundStatus::MANUAL_PENDING);
+
+		$html = wp_strip_all_tags($this->detail($id));
+		$this->assertMatchesRegularExpression('/Your refund of .*292.* will be transferred to you/', $html);
+		$this->assertStringContainsString('Refund to be transferred', $html);
+		$this->assertStringNotContainsString(' refunded', $html);
+		$this->assertStringNotContainsString('Refunded', $html);
+		$this->assertSame('Refund to be transferred', $this->history_label($id));
+		$this->assertStringContainsString('will be transferred to you', AccountDashboardView::next_card($id)['payment']['label']);
+
+		update_post_meta($id, RefundStatus::META_KEY, RefundStatus::COMPLETED_MANUALLY);
+		$html = wp_strip_all_tags($this->detail($id));
+		$this->assertStringContainsString('refunded', $html);
+		$this->assertStringNotContainsString('to be transferred', $html);
+		$this->assertSame('Refunded', $this->history_label($id));
+	}
+
+	public function test_what_the_card_already_got_back_is_told_apart(): void
+	{
+		list( $id, $order ) = $this->deposit_booking();
+		$order->payment_complete();
+		$card = wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '200' ));
+		$card->set_refunded_payment(true);
+		$card->save();
+		wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '92' ));
+		update_post_meta($id, '_mhmrentiva_status', 'cancelled');
+		update_post_meta($id, RefundStatus::META_KEY, RefundStatus::MANUAL_PENDING);
+
+		$this->assertMatchesRegularExpression('/200.* refunded, .*92.* will be transferred to you/', wp_strip_all_tags($this->detail($id)));
+	}
+
+	private function history_label(int $booking_id): string
+	{
+		RequestSimulator::new_request();
+		foreach (AccountRenderer::get_payment_history_data(array( 'limit' => '50' ))['data']['payments'] as $payment) {
+			if ($payment['booking_id'] === $booking_id) {
+				return (string) $payment['status_label'];
+			}
+		}
+		$this->fail('The booking is not in the payment history.');
+	}
+}

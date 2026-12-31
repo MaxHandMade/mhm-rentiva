@@ -24129,3 +24129,47 @@ msgstr "İptal süresi geçti. Bu rezervasyon %s tarihine kadar iptal edilebilir
 #: src/Admin/Vehicle/Helpers/VehicleDataHelper.php:75
 msgid "The price of this car is on request. Contact us to book it."
 msgstr "Bu aracın fiyatı için bize sorun. Kiralamak için bizimle iletişime geçin."
+
+#. translators: %s: refund amount.
+#: src/Admin/Frontend/Account/AccountPaymentSummary.php:101
+#, php-format
+msgid "Your refund of %s will be transferred to you"
+msgstr "%s tutarındaki iadeniz size havale edilecek"
+
+#. translators: 1: amount already refunded, 2: refund amount still to be transferred.
+#: src/Admin/Frontend/Account/AccountPaymentSummary.php:106
+#, php-format
+msgid "%1$s refunded, %2$s will be transferred to you"
+msgstr "%1$s iade edildi, %2$s size havale edilecek"
+
+#: src/Admin/Frontend/Account/AccountRenderer.php:999
+#: src/Admin/Frontend/Account/BookingSummaryPage.php:181
+msgctxt "payment box label"
+msgid "Refund to be transferred"
+msgstr "Havale edilecek iade"
+
+#. translators: %s: refund amount.
+#: src/Admin/Frontend/Account/BookingTimeline.php:98
+#, php-format
+msgid "Refund to be transferred · %s"
+msgstr "Havale edilecek iade · %s"
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:74
+msgid "Bank"
+msgstr "Banka"
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:75
+msgid "Account number"
+msgstr "Hesap numarası"
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:76
+msgid "Sort code"
+msgstr "Şube kodu"
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:77
+msgid "IBAN"
+msgstr "IBAN"
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:78
+msgid "BIC"
+msgstr "BIC"
