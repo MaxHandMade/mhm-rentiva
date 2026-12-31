@@ -95,6 +95,7 @@ final class ResourceSaleTest extends WP_UnitTestCase
 		return array_merge(
 			array(
 				'resource'            => self::KEY,
+				'line_key'            => wp_generate_uuid4(),
 				'pickup_date'         => '2031-03-10',
 				'pickup_time'         => '10:00',
 				'dropoff_date'        => '2031-03-10',

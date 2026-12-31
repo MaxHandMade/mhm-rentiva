@@ -40,6 +40,8 @@ final class FakeBookingResource implements BookingResource
 
 	public ?\Throwable $price_fails = null;
 
+	public ?\Throwable $count_fails = null;
+
 	private bool $held = false;
 
 	public function __construct(private string $key)
@@ -84,6 +86,9 @@ final class FakeBookingResource implements BookingResource
 
 	public function conflicts(int $start, int $end, int $units, array $exclude = array()): ?int
 	{
+		if (null !== $this->count_fails) {
+			throw $this->count_fails;
+		}
 		$this->counted[] = array( $start, $end, $units, $exclude, $this->held );
 
 		return null === $this->places ? $this->conflicts : max(0, $units + $this->taken($start, $exclude) - $this->places);

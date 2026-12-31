@@ -47,7 +47,7 @@ final class BookingResources {
 	 * enters the cart (WooCommerceBridge::add_booking_data_to_cart()). It is
 	 * how a retried checkout finds the line's booking: an order line's id is
 	 * new each time WooCommerce resumes an order, and two lines may take
-	 * places on the same run.
+	 * places on the same run. What takes no vehicle is not sold without it.
 	 */
 	public const LINE_KEY = 'line_key';
 

@@ -14,6 +14,7 @@ if (! defined('ABSPATH')) {
 
 use MHMRentiva\Admin\Booking\Core\PaymentView;
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Booking\Resource\BookingResource;
 use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Booking\Resource\UnavailableResource;
@@ -466,6 +467,19 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
+	 * The key a line got when it entered the cart (BookingResources::LINE_KEY);
+	 * '' for a line from before it.
+	 *
+	 * @param array<string, mixed> $booking_data
+	 */
+	private static function line_key(array $booking_data): string
+	{
+		$key = $booking_data[ BookingResources::LINE_KEY ] ?? '';
+
+		return is_string($key) ? $key : '';
+	}
+
+	/**
 	 * Whether this rental line overlaps an EARLIER rental line of the same
 	 * vehicle in the same cart. $seen holds the spans of the lines walked so
 	 * far that STAY in the cart (the caller records them), so a pair is
@@ -555,6 +569,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 		$booking_data                = $accepted + $booking_data;
 		$booking_data['addon_lines'] = self::price_rental_addon_lines($booking_data);
+
+		$line_key = self::line_key($line['mhmrentiva_booking_data']);
+		if ('' !== $line_key) {
+			$booking_data[ BookingResources::LINE_KEY ] = $line_key;
+		}
 
 		$cart->cart_contents[ $key ]['mhmrentiva_booking_data'] = $booking_data;
 		if (array() === $accepted) {
@@ -1210,10 +1229,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			$requested = self::snapshot_payment_type($booking_data);
 
 			try {
-				$money = $resource->quote($start_ts, $end_ts, $booking_data, $requested);
+				$money = self::line_money($resource, $start_ts, $end_ts, $booking_data, $requested);
 
 				$deposit_choice = null !== $money && self::full_was_chosen_over_deposit($booking_data) && self::rental_money_differs($booking_data, $money)
-					? self::deposit_choice($resource->quote($start_ts, $end_ts, $booking_data, 'deposit'))
+					? self::deposit_choice(self::line_money($resource, $start_ts, $end_ts, $booking_data, 'deposit'))
 					: array();
 			} catch (\MHMRentiva\Admin\Booking\Pricing\PricingUnavailable $e) {
 				$e->report('cart_reprice', array( 'vehicle_id' => $vehicle_id ));
@@ -1271,6 +1290,22 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		self::name_unpriceable_lines_on_cart_page($cart);
+	}
+
+	/**
+	 * What the line's resource says it costs now: every money field and nothing
+	 * else, or null. Half an answer would leave the line at another price.
+	 *
+	 * @param array<string, mixed> $booking_data
+	 * @return array<string, mixed>|null
+	 * @throws \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable When it could not be read.
+	 */
+	private static function line_money(BookingResource $resource, int $start_ts, int $end_ts, array $booking_data, string $payment_type): ?array
+	{
+		$fields = array( 'payment_type', 'total_price', 'deposit_amount', 'remaining_amount', 'deposit_type', 'deposit_percentage', 'payment_display', 'amount_to_pay' );
+		$money  = array_intersect_key($resource->quote($start_ts, $end_ts, $booking_data, $payment_type) ?? array(), array_flip($fields));
+
+		return count($money) === count($fields) && is_numeric($money['total_price']) && is_numeric($money['amount_to_pay']) ? $money : null;
 	}
 
 	/**
@@ -1481,7 +1516,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * The deposit fields such a line keeps beside its full charge, at the new
 	 * price; none when a deposit is no longer allowed.
 	 *
-	 * @param array<string, mixed>|null $deposit_money BookingResource::quote() for a deposit.
+	 * @param array<string, mixed>|null $deposit_money line_money() for a deposit.
 	 * @return array<string, mixed>
 	 */
 	private static function deposit_choice(?array $deposit_money): array
@@ -2359,7 +2394,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				$booking_data['vehicle_id'] ??= 0;
 
 				// A resumed order's line: its booking was made on the first attempt.
-				$own = self::order_booking_for( (int) $order_id, $booking_data, $existing);
+				// Never the one just made for another line: each line that takes
+				// places takes its own.
+				$taken = BookingResources::is_named($booking_data) ? array_merge($existing, array_column($created, 'booking_id')) : $existing;
+				$own   = self::order_booking_for( (int) $order_id, $booking_data, $taken);
 				if ($own > 0) {
 					$item->update_meta_data('_mhmrentiva_booking_id', $own);
 					$item->update_meta_data('_mhmrentiva_booking_pending', false);
@@ -3016,8 +3054,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 */
 	private static function order_booking_for(int $order_id, array $snapshot, array $taken = array()): int
 	{
-		$line_key = $snapshot[ BookingResources::LINE_KEY ] ?? '';
-		if ($order_id > 0 && is_string($line_key) && '' !== $line_key) {
+		$line_key = self::line_key($snapshot);
+		if ($order_id > 0 && '' !== $line_key) {
 			foreach (self::order_bookings_with($order_id, BookingResources::LINE_META, $line_key) as $id) {
 				if (! in_array($id, $taken, true)) {
 					return $id;
@@ -4669,7 +4707,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	private static function named_line_refusal(array $booking_data, array &$places): ?array
 	{
 		$resource = BookingResources::for_data($booking_data);
-		if ($resource instanceof UnavailableResource) {
+		if ($resource instanceof UnavailableResource || '' === self::line_key($booking_data)) {
 			return array(
 				'message' => __('Part of your cart can no longer be booked. Remove it to continue, or contact us.', 'mhm-rentiva'),
 				'full'    => false,
@@ -4678,7 +4716,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		$start_ts = self::parse_datetime_to_timestamp( (string) ( $booking_data['pickup_date'] ?? '' ), (string) ( $booking_data['pickup_time'] ?? '' ));
 		$end_ts   = self::parse_datetime_to_timestamp( (string) ( $booking_data['dropoff_date'] ?? '' ), (string) ( $booking_data['dropoff_time'] ?? '' ));
-		if (! $start_ts || ! $end_ts) {
+		if (! $start_ts || ! $end_ts || $end_ts <= $start_ts) {
 			return array(
 				'message' => __('Invalid booking dates. Please try again.', 'mhm-rentiva'),
 				'full'    => false,
@@ -4688,7 +4726,18 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$slot      = $resource->slot_key();
 		$units     = ( $places[ $slot ] ?? 0 ) + $resource->units();
 		$own       = self::bookings_of_this_checkout();
-		$conflicts = $resource->lock(static fn(): ?int => $resource->conflicts($start_ts, $end_ts, $units, $own));
+		$conflicts = null;
+		// The lock opens a transaction, and would commit one somebody else left
+		// open on a page that only shows the cart.
+		if (! Locker::isTransactionOpen()) {
+			try {
+				$conflicts = $resource->lock(static fn(): ?int => $resource->conflicts($start_ts, $end_ts, $units, $own));
+			} catch (\RuntimeException $e) {
+				if ('mhmrentiva_booking_read_failed' !== $e->getMessage()) {
+					throw $e;
+				}
+			}
+		}
 		if (0 === $conflicts) {
 			$places[ $slot ] = $units;
 			return null;
@@ -4712,7 +4761,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			/* translators: 1: what was chosen, e.g. "Airport - City centre", 2: its date and time */
 			__('There is not enough room left on "%1$s" (%2$s). Please choose another time, or fewer places.', 'mhm-rentiva'),
 			esc_html($name),
-			wp_date(get_option('date_format') . ' ' . get_option('time_format'), $start_ts)
+			esc_html( (string) wp_date(get_option('date_format') . ' ' . get_option('time_format'), $start_ts))
 		);
 	}
 
@@ -4830,10 +4879,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		// What the booking takes: its vehicle, or what an add-on sells instead.
 		// Nobody answers for it: no lock, no count, no name. Nothing is booked.
+		// Nor without the line's key: a retried checkout would take the places again.
 		$resource = BookingResources::for_data($booking_data);
-		if ($resource instanceof UnavailableResource) {
+		$keyed    = BookingResources::is_named($booking_data);
+		$line_key = self::line_key($booking_data);
+		if ($resource instanceof UnavailableResource || ( $keyed && '' === $line_key )) {
 			AdvancedLogger::error(
-				'Cannot create booking - nothing answers for what it takes',
+				'Cannot create booking - nothing answers for what it takes, or its line has no key',
 				array(
 					'order_id'   => $order_id,
 					'vehicle_id' => $booking_data['vehicle_id'],
@@ -4843,9 +4895,6 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			);
 			return null;
 		}
-		$keyed    = BookingResources::is_named($booking_data);
-		$line_key = $booking_data[ BookingResources::LINE_KEY ] ?? '';
-		$line_key = is_string($line_key) ? $line_key : '';
 
 		// The last word on a deposit, before payment: the cart was totalled a
 		// moment ago, or on a request that does not reprice it. The booking this
@@ -5095,7 +5144,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				}
 				// Without the line's, a retried checkout would not know it and
 				// would take the places again.
-				if ($keyed && '' !== $line_key && self::read_booking_meta($booking_id, BookingResources::LINE_META) !== $line_key) {
+				if ($keyed && self::read_booking_meta($booking_id, BookingResources::LINE_META) !== $line_key) {
 					throw new \RuntimeException('mhmrentiva_booking_write_failed');
 				}
 

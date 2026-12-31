@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Booking\Pricing\PricingUnavailable;
 use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\FakeBookingResource;
+use MHMRentiva\Tests\Support\PricingCalendarFixture;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use WP_UnitTestCase;
 
@@ -53,7 +54,8 @@ final class LineKeyTest extends WP_UnitTestCase
 		wc_clear_notices();
 
 		// A nested START TRANSACTION would commit the test's own transaction.
-		add_filter('query', static fn($query) => preg_match('/^\s*(START TRANSACTION|COMMIT|ROLLBACK)\b/i', (string) $query) ? 'SELECT 1' : $query);
+		// Nor is that one to be taken for somebody else's (Locker::isTransactionOpen()).
+		add_filter('query', static fn($query) => preg_match('/^\s*(START TRANSACTION|COMMIT|ROLLBACK|SAVEPOINT mhmrentiva_probe)\b/i', (string) $query) ? 'SELECT 1' : $query);
 
 		add_action('woocommerce_store_api_checkout_order_processed', array( WooCommerceBridge::class, 'store_api_order_processed' ), 10, 1);
 	}
@@ -270,9 +272,10 @@ final class LineKeyTest extends WP_UnitTestCase
 		$made  = $this->bookings();
 		update_post_meta($made[0], '_mhmrentiva_vehicle_id', $this->vehicle());
 
-		$this->place($order);
+		$order = $this->place($order);
 
 		$this->assertSame($made, $this->bookings());
+		$this->assertSame($made[0], (int) current($order->get_items())->get_meta('_mhmrentiva_booking_id'));
 	}
 
 	/** @return array<string, array{0: bool, 1: bool}> */
@@ -321,16 +324,70 @@ final class LineKeyTest extends WP_UnitTestCase
 	public function test_two_lines_never_share_a_booking(): void
 	{
 		$this->put($this->seats(2));
-		$order = $this->place();
+		$order = $this->order_with_a_copied_line();
+
+		do_action('woocommerce_store_api_checkout_order_processed', $order);
+
+		$bookings = $this->bookings();
+		$this->assertCount(2, $bookings, 'Two lines paid for four places.');
+		$this->assertSame($bookings, array_values(WooCommerceBridge::bookings_of_order(wc_get_order($order->get_id()))));
+
+		// WooCommerce makes the lines anew; each finds one of the two.
+		foreach (wc_get_order($order->get_id())->get_items() as $item) {
+			$item->delete_meta_data('_mhmrentiva_booking_id');
+			$item->update_meta_data('_mhmrentiva_booking_pending', true);
+			$item->save();
+		}
+		$again = array_values(WooCommerceBridge::bookings_of_order(wc_get_order($order->get_id())));
+		sort($again);
+		$this->assertSame($bookings, $again);
+	}
+
+	private function order_with_a_copied_line(): \WC_Order
+	{
+		$order = wc_create_order();
+		WC()->checkout()->create_order_line_items($order, WC()->cart);
 		$item  = current($order->get_items());
 		$copy  = new \WC_Order_Item_Product();
 		$copy->set_product($item->get_product());
 		$copy->add_meta_data('_mhmrentiva_booking_data', $item->get_meta('_mhmrentiva_booking_data'));
 		$copy->add_meta_data('_mhmrentiva_booking_pending', true);
 		$order->add_item($copy);
+		$order->set_status('pending');
 		$order->save();
 
-		$this->assertSame(array( $this->bookings()[0], 0 ), array_values(WooCommerceBridge::bookings_of_order(wc_get_order($order->get_id()))));
+		return $order;
+	}
+
+	public function test_places_without_a_line_key_are_not_sold(): void
+	{
+		// Past add_booking_data_to_cart(), as an add-on should not.
+		WC()->cart->add_to_cart(WooCommerceBridge::get_booking_product_id(), 1, 0, array(), array( 'mhmrentiva_booking_data' => $this->seats(2), 'mhmrentiva_booking_price' => 200.0, 'mhmrentiva_booking_pending' => true ));
+		$this->assertStringContainsString('can no longer be booked', implode(' ', $this->store_errors()));
+
+		$this->expectException(\Exception::class);
+		$this->expectExceptionMessage('could not be created');
+		$this->place();
+	}
+
+	public function test_a_line_changed_in_place_keeps_its_key(): void
+	{
+		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
+		$vehicle_id = $this->vehicle();
+		update_post_meta($vehicle_id, '_mhmrentiva_price_per_day', '100');
+		$rental = static fn(int $from): array => array(
+			'booking_type' => '',
+			'pickup_date'  => gmdate('Y-m-d', time() + $from * DAY_IN_SECONDS),
+			'dropoff_date' => gmdate('Y-m-d', time() + ( $from + 2 ) * DAY_IN_SECONDS),
+			'dropoff_time' => '10:00',
+		);
+		$this->put($rental(30) + $this->transfer($vehicle_id));
+		$key = $this->lines()[0]['line_key'];
+
+		$this->assertTrue(WooCommerceBridge::change_rental_line( (string) array_key_first(WC()->cart->get_cart()), $rental(40) + $this->transfer($vehicle_id), 'full'));
+
+		$this->assertSame($rental(40)['pickup_date'], $this->lines()[0]['pickup_date']);
+		$this->assertSame($key, $this->lines()[0]['line_key']);
 	}
 
 	public function test_places_whose_key_was_not_kept_are_not_booked(): void
@@ -402,6 +459,26 @@ final class LineKeyTest extends WP_UnitTestCase
 				},
 				'could not be checked',
 			),
+			'the count throws'         => array(
+				static function (self $test): void {
+					$test->resource->count_fails = new \RuntimeException('mhmrentiva_booking_read_failed');
+				},
+				'could not be checked',
+			),
+			"somebody's transaction"   => array(
+				static function (): void {
+					remove_all_filters('query');
+				},
+				'could not be checked',
+			),
+			'its hours are damaged'    => array(
+				static function (): void {
+					foreach (array_keys(WC()->cart->cart_contents) as $key) {
+						WC()->cart->cart_contents[ $key ]['mhmrentiva_booking_data']['dropoff_time'] = '09:00';
+					}
+				},
+				'Invalid booking dates',
+			),
 			'no lock'                  => array( static fn(self $test) => $test->resource->lockable = false, 'could not be checked' ),
 			'its add-on is off'        => array( static fn(self $test) => remove_filter('mhmrentiva_booking_resource', array( $test, 'answer' ), 10), 'can no longer be booked' ),
 		);
@@ -424,20 +501,36 @@ final class LineKeyTest extends WP_UnitTestCase
 	public function test_a_price_that_changed_in_the_cart_stops_the_checkout_once(): void
 	{
 		$this->put($this->seats(2));
-		$this->resource->price = $this->price(260.0);
+		$key                   = $this->lines()[0]['line_key'];
+		$this->resource->price = $this->price(260.0) + array( 'line_key' => 'the resource names money only' );
 
 		WC()->cart->calculate_totals();
 
+		$this->assertSame($key, $this->lines()[0]['line_key']);
 		$this->assertSame(260.0, $this->lines()[0]['total_price']);
 		$this->assertSame(260.0, current(WC()->cart->get_cart())['mhmrentiva_booking_price']);
 		$this->assertSame(array( 'mhmrentiva_price_changed' ), $this->store_api_checkout_errors()->get_error_codes());
 		$this->assertSame(array(), $this->store_api_checkout_errors()->get_error_codes());
 	}
 
-	public function test_places_without_a_price_are_refused_by_name_until_they_have_one(): void
+	/** @return array<string, array{0: array<string, mixed>|null}> */
+	public static function no_price(): array
+	{
+		return array(
+			'none'                 => array( null ),
+			'without its charge'   => array( array( 'payment_type' => 'full', 'total_price' => 260.0 ) ),
+			'a charge not a price' => array( array( 'payment_type' => 'full', 'total_price' => 260.0, 'deposit_amount' => 0.0, 'remaining_amount' => 0.0, 'deposit_type' => 'none', 'deposit_percentage' => 0.0, 'payment_display' => 'Full', 'amount_to_pay' => '' ) ),
+		);
+	}
+
+	/**
+	 * @dataProvider no_price
+	 * @param array<string, mixed>|null $answer
+	 */
+	public function test_places_without_a_price_are_refused_by_name_until_they_have_one(?array $answer): void
 	{
 		$this->put($this->seats(2));
-		$this->resource->price = null;
+		$this->resource->price = $answer;
 		WC()->cart->calculate_totals();
 
 		$errors = $this->store_errors();

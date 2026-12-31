@@ -93,13 +93,14 @@ interface BookingResource {
 
 	/**
 	 * What a line still in the cart costs now: its money, in the fields
-	 * BookingForm::payment_fields() gives, `amount_to_pay` included. Asked on
+	 * BookingForm::payment_fields() gives, all of them and only them. Asked on
 	 * every total of the cart, so a price that changed after the line went in
-	 * is charged, and the customer is asked to look at it first.
+	 * is charged, and the customer is asked to look at it first. Not asked for
+	 * a vehicle's transfer, which its add-on priced once.
 	 *
 	 * @param array<string, mixed> $booking_data The line.
 	 * @param string               $payment_type `deposit` or `full`.
-	 * @return array<string, mixed>|null Null when it has no price now: the line is refused until it has.
+	 * @return array<string, mixed>|null Null when it has no price now: the line is refused until it has, as when a field is missing.
 	 * @throws \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable When the price could not be read.
 	 */
 	public function quote(int $start, int $end, array $booking_data, string $payment_type): ?array;
