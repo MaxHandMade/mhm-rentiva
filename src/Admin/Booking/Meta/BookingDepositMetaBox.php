@@ -191,11 +191,12 @@ final class BookingDepositMetaBox extends AbstractMetaBox {
 			return false;
 		}
 
-		// An order shared with other items is refunded by hand, line by line
-		// (Refunds\Service::refuseUnattributable()): no button that only refuses.
+		// A share of a shared order that is not certain is refunded by hand, line
+		// by line (Refunds\Service::refuseUnattributable()): no button that only
+		// refuses.
 		$state = PaymentState::forBooking( $booking_id );
 
-		return $state->refundable() > 0 && ! $state->sharesAnOrder();
+		return $state->ownRefundable() > 0 && '' === $state->ownShareRefusal();
 	}
 
 	public static function render_deposit_management( \WP_Post $post ): void {

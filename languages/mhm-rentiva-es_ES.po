@@ -20021,3 +20021,17 @@ msgid "%s point"
 msgid_plural "%s points"
 msgstr[0] "%s punto"
 msgstr[1] "%s puntos"
+
+#. translators: %s: amount with currency.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:106
+#, php-format
+msgid "This booking shares its order with other items. The refund gives back only the share of this booking: %s."
+msgstr "El pedido de esta reserva contiene también otros artículos. El reembolso devuelve solo la parte de esta reserva: %s."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:274
+msgid "This booking is cancelled, and its share can be given back with the \"Process Refund\" button below. If you have already given this money back by hand, do not use the button: write a short note and close the review."
+msgstr "Esta reserva está cancelada y su parte se puede devolver con el botón \"Tramitar reembolso\" de abajo. Si ya has devuelto este dinero manualmente, no uses el botón: escribe una nota breve y cierra la revisión."
+
+#: src/Admin/Payment/Refunds/Service.php:665
+msgid "The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again."
+msgstr "El pedido de esta reserva cambió mientras se preparaba el reembolso, por lo que no se reembolsó nada. Revisa el pedido y vuelve a intentarlo."

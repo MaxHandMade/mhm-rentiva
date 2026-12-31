@@ -57,7 +57,7 @@ final class Service {
 	 *
 	 * @return array{mhmrentiva_refund: string, mhmrentiva_refund_msg: string}|\WP_Error
 	 *         WP_Error `mhmrentiva_refund_unattributable` when the booking's
-	 *         share of its order cannot be told apart (refuseUnattributable());
+	 *         share of its order is not certain (refuseUnattributable());
 	 *         `mhmrentiva_refund_parked_payment` while a payment that arrived
 	 *         after the cancellation waits for review (refuseParkedLatePayment()).
 	 */
@@ -377,23 +377,29 @@ final class Service {
 	}
 
 	/**
-	 * Refuse an automatic refund of a booking paid in an order with other items.
+	 * Refuse an automatic refund of a booking paid in an order with other
+	 * items, unless its own share of that order is certain.
 	 *
-	 * Another booking's line or another product's sits in the same order:
-	 * refunding "its" money through that order would take the amount from the
-	 * whole order, other items' money included -- and an order refunded in full
-	 * cancels every booking in it. Nothing is refunded; the booking is parked
-	 * for a human (needs_review) and the refusal is logged. A booking collected
-	 * at pickup is refused only while its orders still hold money: with none
-	 * left there is nothing to settle by hand.
+	 * Another booking's line or another product's sits in the same order. The
+	 * share goes back on the booking's own lines (runOperation()); whenever it
+	 * cannot be told for certain (PaymentState::ownShareRefusal()), nothing is
+	 * refunded, the booking is parked for a human (needs_review) and the
+	 * refusal is logged with its reason. A booking collected at pickup is
+	 * refused only while its share still holds money: with none left there is
+	 * nothing to settle by hand.
 	 *
 	 * Decided under the refund lock, on fresh meta; the lock is re-entrant, so
 	 * a caller already holding it (the cancellation flow) asks the same way.
 	 * The park lands from an empty refund status -- the cancellation flow asks
 	 * before it writes pending -- or from an earlier "no refund is due". When the lock cannot be taken, null: the
 	 * refund path that follows reports the held lock itself.
+	 *
+	 * @param bool $fromReview May a booking that waits for review be refunded?
+	 *                         Its money may have been given back by hand, so
+	 *                         only an operator who asks for the refund itself
+	 *                         takes it out of there, never a cancellation.
 	 */
-	public static function refuseUnattributable( int $bookingId, string $surface = '' ): ?\WP_Error {
+	public static function refuseUnattributable( int $bookingId, string $surface = '', bool $fromReview = true ): ?\WP_Error {
 		wp_cache_delete( $bookingId, 'post_meta' );
 		$online = RemainingPolicy::ONLINE === RemainingPolicy::of_booking( $bookingId );
 		// Whether a paid order is shared does not change under the lock.
@@ -408,8 +414,16 @@ final class Service {
 		try {
 			wp_cache_delete( $bookingId, 'post_meta' );
 
-			$state = PaymentState::forBooking( $bookingId );
-			if ( $online ? ! $state->isUnattributable() : $state->refundable() <= 0 ) {
+			$state = PaymentState::forBooking( $bookingId, true );
+			if ( $online ? ! $state->isUnattributable() : $state->ownRefundable() <= 0 ) {
+				return null;
+			}
+
+			$refusal = $state->ownShareRefusal();
+			if ( '' === $refusal && ! $fromReview && RefundStatus::NEEDS_REVIEW === RefundStatus::get( $bookingId ) ) {
+				$refusal = 'in_review';
+			}
+			if ( '' === $refusal ) {
 				return null;
 			}
 
@@ -443,6 +457,7 @@ final class Service {
 				array(
 					'surface' => $surface,
 					'reason'  => $parked ? 'refund_unattributable' : 'refund_unattributable_not_parked',
+					'refusal' => $refusal,
 				),
 				Logger::CATEGORY_SYSTEM
 			);
@@ -614,12 +629,18 @@ final class Service {
 	 * (processOrder()): the caller has established that they are this
 	 * booking's and paid.
 	 *
+	 * When one of the orders is shared, each order gives back the booking's own
+	 * part of it and no more, a shared one on the booking's own lines. The
+	 * orders are read from the database, and all of them must be able to pay
+	 * before the first one does.
+	 *
 	 * @param int[]|null $onlyOrders
 	 * @return array{ok: bool, refunded: int, auto_refunded: int, manual_refunded: int, mode: string, txn_ids: array<int, string>, channel: string, message: string, order_refunds: array<int, string>}
 	 */
 	private static function runOperation( int $bookingId, int $amountKurus, string $reason, string $surface = '', ?array $onlyOrders = null ): array {
-		$state   = PaymentState::forBooking( $bookingId );
+		$state   = PaymentState::forBooking( $bookingId, true );
 		$orders  = $onlyOrders ?? $state->orders();
+		$own     = null === $onlyOrders && $state->sharesAnOrder();
 		$channel = array() === $orders
 			? RefundValidator::CHANNEL_OFFLINE
 			: RefundValidator::CHANNEL_WOOCOMMERCE;
@@ -640,6 +661,10 @@ final class Service {
 			);
 		}
 
+		if ( $own && ( '' !== $state->ownShareRefusal() || $amountKurus > $state->ownRefundable() ) ) {
+			return self::nothingMoved( $channel, __( 'The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again.', 'mhm-rentiva' ) );
+		}
+
 		$outstanding    = $amountKurus;
 		$refunded       = 0;
 		$autoRefunded   = 0;
@@ -653,19 +678,32 @@ final class Service {
 				break;
 			}
 
+			if ( $own ) {
+				// An earlier leg ran a payment method and its listeners.
+				PaymentState::forgetLoadedOrders( array( $orderId ) );
+			}
 			$order = wc_get_order( $orderId );
 
 			if ( ! $order instanceof \WC_Order ) {
 				continue;
 			}
 
-			$available = Money::toMinor( $order->get_remaining_refund_amount() );
+			$share     = $own ? PaymentState::shareOf( $order, $bookingId ) : array();
+			$available = $share['left'] ?? Money::toMinor( $order->get_remaining_refund_amount() );
 
 			if ( $available <= 0 ) {
 				continue;
 			}
 
-			$leg  = min( $outstanding, $available );
+			$leg   = min( $outstanding, $available );
+			$lines = array();
+			if ( $share['shared'] ?? false ) {
+				$lines = PaymentState::refundLinesOf( $order, $bookingId, $leg );
+				if ( null === $lines ) {
+					// It could pay a moment ago. The amount stays outstanding.
+					break;
+				}
+			}
 			$mode = RefundValidator::modeForOrder( $order );
 
 			if ( RefundValidator::MODE_AUTO !== $mode ) {
@@ -678,6 +716,7 @@ final class Service {
 					'amount'         => Money::toMajor( $leg ),
 					'reason'         => '' !== $reason ? $reason : __( 'Refund processed from MHM Rentiva panel', 'mhm-rentiva' ),
 					'refund_payment' => RefundValidator::MODE_AUTO === $mode,
+					'line_items'     => $lines,
 				)
 			);
 
@@ -717,17 +756,7 @@ final class Service {
 		}
 
 		if ( 0 === $refunded ) {
-			return array(
-				'ok'              => false,
-				'refunded'        => 0,
-				'auto_refunded'   => 0,
-				'manual_refunded' => 0,
-				'mode'            => RefundValidator::MODE_MANUAL,
-				'txn_ids'         => array(),
-				'channel'         => $channel,
-				'message'         => __( 'No amount left to refund', 'mhm-rentiva' ),
-				'order_refunds'   => array(),
-			);
+			return self::nothingMoved( $channel, __( 'No amount left to refund', 'mhm-rentiva' ) );
 		}
 
 		return array(
@@ -747,6 +776,25 @@ final class Service {
 			'channel'         => ( $autoRefunded > 0 && $manualRefunded > 0 ) ? RefundValidator::CHANNEL_MIXED : $channel,
 			'message'         => $outstanding <= 0 ? '' : __( 'Refund could not be completed in full', 'mhm-rentiva' ),
 			'order_refunds'   => $orderRefunds,
+		);
+	}
+
+	/**
+	 * The result of an operation that ended before any money moved.
+	 *
+	 * @return array{ok: bool, refunded: int, auto_refunded: int, manual_refunded: int, mode: string, txn_ids: array<int, string>, channel: string, message: string, order_refunds: array<int, string>}
+	 */
+	private static function nothingMoved( string $channel, string $message ): array {
+		return array(
+			'ok'              => false,
+			'refunded'        => 0,
+			'auto_refunded'   => 0,
+			'manual_refunded' => 0,
+			'mode'            => RefundValidator::MODE_MANUAL,
+			'txn_ids'         => array(),
+			'channel'         => $channel,
+			'message'         => $message,
+			'order_refunds'   => array(),
 		);
 	}
 

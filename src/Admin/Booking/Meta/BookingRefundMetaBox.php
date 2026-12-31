@@ -98,7 +98,18 @@ final class BookingRefundMetaBox {
 				// payment found" would be false. With the button above the
 				// fact is enough; without it (a paid booking not cancelled yet)
 				// WooCommerce's own order screen is the route that works.
-				echo '<p class="description">' . esc_html__( 'This booking has a refundable WooCommerce payment.', 'mhm-rentiva' );
+				echo '<p class="description">';
+				if ( $refund_button && $state->sharesAnOrder() ) {
+					echo esc_html(
+						sprintf(
+							/* translators: %s: amount with currency. */
+							__( 'This booking shares its order with other items. The refund gives back only the share of this booking: %s.', 'mhm-rentiva' ),
+							number_format_i18n( (float) Money::toMajor( $state->ownRefundable() ), Money::decimals() ) . ' ' . strtoupper( $currency )
+						)
+					);
+				} else {
+					echo esc_html__( 'This booking has a refundable WooCommerce payment.', 'mhm-rentiva' );
+				}
 				if ( ! $refund_button ) {
 					echo ' ' . esc_html__( 'It can be refunded from the WooCommerce order screen.', 'mhm-rentiva' );
 				}
@@ -229,7 +240,7 @@ final class BookingRefundMetaBox {
 		// `_mhmrentiva_status = 'cancelled'`. Offering this button there
 		// offers a dead action -- worse, on that same shape the deposit
 		// screen offers nothing either (can_refund_from_deposit_screen()
-		// demands refundable() > 0, which is 0 for exactly the
+		// demands ownRefundable() > 0, which is 0 for exactly the
 		// mixed-currency booking the first producer requires), so "No
 		// refund is due" was the operator's only working button, and it
 		// writes a terminal not_required onto a booking that demonstrably
@@ -254,10 +265,14 @@ final class BookingRefundMetaBox {
 		} elseif ( $money_is_back ) {
 			echo '<p class="description">' . esc_html__( 'The payment of this booking was refunded; do not refund it again. Write a short note and close the review.', 'mhm-rentiva' ) . '</p>';
 		} elseif ( \MHMRentiva\Admin\Booking\Core\Status::CANCELLED === \MHMRentiva\Admin\Booking\Core\Status::get( $booking_id ) && $state->sharesAnOrder() ) {
-			// The order holds someone else's money too: name this booking's
-			// part of each order, never "its paid order". Once that is back
-			// there is only the review left to close.
-			if ( $state->ownRefundable() > 0 ) {
+			// The order holds someone else's money too. When the share is
+			// certain, the refund button below gives it back; the review may
+			// have been answered by hand already, so say when not to press it.
+			// Otherwise name this booking's part of each order, never "its paid
+			// order". Once that is back there is only the review left to close.
+			if ( BookingDepositMetaBox::refund_button_shows( $booking_id ) ) {
+				echo '<p class="description">' . esc_html__( 'This booking is cancelled, and its share can be given back with the "Process Refund" button below. If you have already given this money back by hand, do not use the button: write a short note and close the review.', 'mhm-rentiva' ) . '</p>';
+			} elseif ( $state->ownRefundable() > 0 ) {
 				self::render_own_parts( $state );
 			}
 		} elseif ( \MHMRentiva\Admin\Booking\Core\Status::CANCELLED === \MHMRentiva\Admin\Booking\Core\Status::get( $booking_id ) ) {

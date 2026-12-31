@@ -24037,3 +24037,17 @@ msgid "%s point"
 msgid_plural "%s points"
 msgstr[0] "%s nokta"
 msgstr[1] "%s nokta"
+
+#. translators: %s: amount with currency.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:106
+#, php-format
+msgid "This booking shares its order with other items. The refund gives back only the share of this booking: %s."
+msgstr "Bu rezervasyonun siparişinde başka ürünler de var. İade yalnız bu rezervasyonun payını geri verir: %s."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:274
+msgid "This booking is cancelled, and its share can be given back with the \"Process Refund\" button below. If you have already given this money back by hand, do not use the button: write a short note and close the review."
+msgstr "Bu rezervasyon iptal edildi; payı aşağıdaki \"İadeyi işle\" düğmesiyle geri verilebilir. Bu parayı elle geri verdiyseniz düğmeyi kullanmayın: kısa bir not yazıp incelemeyi kapatın."
+
+#: src/Admin/Payment/Refunds/Service.php:665
+msgid "The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again."
+msgstr "İade hazırlanırken bu rezervasyonun siparişi değişti, bu yüzden hiçbir şey iade edilmedi. Siparişi denetleyin, sonra yeniden deneyin."
