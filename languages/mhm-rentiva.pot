@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T07:38:35+00:00\n"
+"POT-Creation-Date: 2026-12-31T07:05:38+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -573,7 +573,7 @@ msgstr ""
 
 #: src/Admin/Addons/AddonListTable.php:82
 #: src/Admin/Addons/AddonManager.php:281
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:134
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:133
 #: src/Admin/Core/AssetManager.php:1265
 #: src/Admin/Core/AssetManager.php:1727
 #: src/Admin/Emails/Core/EmailTemplates.php:611
@@ -726,8 +726,8 @@ msgstr ""
 #: src/Admin/Addons/AddonScreen.php:376
 #: src/Admin/Addons/AddonScreen.php:516
 #: src/Admin/Booking/Actions/BookingActionGuard.php:93
-#: src/Admin/Booking/Actions/BookingApproveAjax.php:60
-#: src/Admin/Booking/Actions/BookingApproveAjax.php:112
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:69
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:121
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:123
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:955
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:1105
@@ -1119,7 +1119,7 @@ msgid "Invalid booking ID."
 msgstr ""
 
 #: src/Admin/Booking/Actions/BookingActionGuard.php:88
-#: src/Admin/Booking/Actions/BookingApproveAjax.php:128
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:137
 #: src/Admin/Booking/Legal/LegalLockUnlock.php:67
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:224
 #: src/Admin/Booking/Legal/LegalRecord.php:58
@@ -1132,17 +1132,39 @@ msgstr ""
 msgid "Booking not found."
 msgstr ""
 
-#: src/Admin/Booking/Actions/BookingApproveAjax.php:81
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:90
 msgid "The request was rejected, but its payment is not given back by itself. Open the booking again and follow its Refund box."
 msgstr ""
 
-#: src/Admin/Booking/Actions/BookingApproveAjax.php:89
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:98
 msgid "This request could not be rejected. It may have changed. Reload the page."
 msgstr ""
 
-#: src/Admin/Booking/Actions/BookingApproveAjax.php:141
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:170
 #: src/Admin/Booking/ListTable/BookingColumns.php:467
 msgid "This booking could not be approved. It may have changed — reload the list."
+msgstr ""
+
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:209
+#: src/Admin/Payment/Pickup/RequestGate.php:404
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3239
+msgid "The booking could not be updated, so nothing was changed. Please try again in a moment."
+msgstr ""
+
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:246
+#: src/Admin/Payment/Pickup/RequestGate.php:355
+msgid "This booking has no vehicle or dates that can be checked. Complete its vehicle and dates first."
+msgstr ""
+
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:253
+msgid "The vehicle is booked or closed for these dates now, so the booking was not approved. Move the booking to other dates or another vehicle first."
+msgstr ""
+
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:266
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:423
+#: src/Admin/Payment/Pickup/RequestGate.php:414
+#: src/Admin/Payment/Remaining/LatePayment.php:482
+msgid "The availability of this booking could not be checked, so nothing was changed. Please try again in a moment."
 msgstr ""
 
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:163
@@ -1217,12 +1239,6 @@ msgstr ""
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:456
 #: src/Admin/Payment/Pickup/PickupPayment.php:874
 msgid "The payment could not be saved. Please try again in a moment."
-msgstr ""
-
-#: src/Admin/Booking/Actions/DepositManagementAjax.php:423
-#: src/Admin/Payment/Pickup/RequestGate.php:414
-#: src/Admin/Payment/Remaining/LatePayment.php:482
-msgid "The availability of this booking could not be checked, so nothing was changed. Please try again in a moment."
 msgstr ""
 
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:572
@@ -3423,7 +3439,7 @@ msgstr ""
 msgid "Request approved."
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:133
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:132
 #: src/Admin/Core/AssetManager.php:1275
 #: src-react/admin/pricing-calendar/components/SaveNotice.jsx:42
 #: src-react/admin/pricing-calendar/components/WelcomeNotice.jsx:7
@@ -3434,7 +3450,7 @@ msgstr ""
 msgid "Operation successful!"
 msgstr ""
 
-#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:136
+#: src/Admin/Booking/Meta/BookingDepositMetaBox.php:135
 #: src/Admin/Core/AssetManager.php:1524
 msgid "An error occurred!"
 msgstr ""
@@ -12593,17 +12609,8 @@ msgstr ""
 msgid "This booking was refunded. Create a new booking instead."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestGate.php:355
-msgid "This booking has no vehicle or dates that can be checked. Complete its vehicle and dates first."
-msgstr ""
-
 #: src/Admin/Payment/Pickup/RequestGate.php:362
 msgid "The vehicle is booked or closed for these dates now, so the request was not approved. Move the booking to other dates or another vehicle first."
-msgstr ""
-
-#: src/Admin/Payment/Pickup/RequestGate.php:404
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3239
-msgid "The booking could not be updated, so nothing was changed. Please try again in a moment."
 msgstr ""
 
 #: src/Admin/Payment/Pickup/RequestLimit.php:99

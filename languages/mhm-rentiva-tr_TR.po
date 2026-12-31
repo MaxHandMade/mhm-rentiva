@@ -24038,40 +24038,6 @@ msgid_plural "%s points"
 msgstr[0] "%s nokta"
 msgstr[1] "%s nokta"
 
-#. translators: %s: amount with currency.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:110
-#, php-format
-msgid "This booking shares its order with other items. The refund gives back only the share of this booking: %s."
-msgstr "Bu rezervasyonun siparişinde başka ürünler de var. İade yalnız bu rezervasyonun payını geri verir: %s."
-
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:282
-msgid "This booking is cancelled, and its share can be given back with the \"Process Refund\" button below. If you have already given this money back by hand, do not use the button: write a short note and close the review."
-msgstr "Bu rezervasyon iptal edildi; payı aşağıdaki \"İadeyi işle\" düğmesiyle geri verilebilir. Bu parayı elle geri verdiyseniz düğmeyi kullanmayın: kısa bir not yazıp incelemeyi kapatın."
-
-#: src/Admin/Payment/Refunds/Service.php:679
-msgid "The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again."
-msgstr "İade hazırlanırken bu rezervasyonun siparişi değişti, bu yüzden hiçbir şey iade edilmedi. Siparişi denetleyin, sonra yeniden deneyin."
-
-#: src/Admin/Payment/Refunds/Service.php:439
-msgid "This booking was already waiting for a refund review, so nothing was refunded automatically. Open the booking and finish the review there."
-msgstr "Bu rezervasyon zaten iade incelemesi bekliyordu, bu yüzden kendiliğinden hiçbir şey iade edilmedi. Rezervasyonu açıp incelemeyi orada tamamlayın."
-
-#. translators: 1: amount with currency, 2: booking id.
-#: src/Admin/Payment/Refunds/Service.php:841
-#, php-format
-msgid "The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order."
-msgstr "Ödeme yöntemi %2$d numaralı rezervasyon için %1$s tutarını geri gönderdi ama iade siparişe kaydedilemedi. Yeniden iade etmeyin: ödeme yönteminden denetleyin, sonra siparişe elle kaydedin."
-
-#. translators: 1: booking id, 2: amount with currency.
-#: src/Admin/Payment/Refunds/Service.php:865
-#, php-format
-msgid "Booking #%1$d got its own share of this order back. The fees and shipping of the order (%2$s) were not refunded."
-msgstr "%1$d numaralı rezervasyonun bu siparişteki payı iade edildi. Siparişin ek ücretleri ve kargosu (%2$s) iade edilmedi."
-
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:156
-msgid "The refund was sent, but the order has no record of it"
-msgstr "İade gönderildi ama siparişte kaydı yok"
-
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:97
-msgid "The payment method sent the refund of this booking, but the order has no record of it. Do not refund it again: check it with the payment method, then record it by hand on the order."
-msgstr "Ödeme yöntemi bu rezervasyonun iadesini gönderdi ama siparişte kaydı yok. Yeniden iade etmeyin: ödeme yönteminden denetleyin, sonra siparişe elle kaydedin."
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:253
+msgid "The vehicle is booked or closed for these dates now, so the booking was not approved. Move the booking to other dates or another vehicle first."
+msgstr "Araç bu tarihlerde artık dolu veya kapalı, bu yüzden rezervasyon onaylanmadı. Önce rezervasyonu başka tarihlere veya başka bir araca taşıyın."

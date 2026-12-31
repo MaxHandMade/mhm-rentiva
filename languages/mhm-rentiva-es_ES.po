@@ -20022,40 +20022,6 @@ msgid_plural "%s points"
 msgstr[0] "%s punto"
 msgstr[1] "%s puntos"
 
-#. translators: %s: amount with currency.
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:110
-#, php-format
-msgid "This booking shares its order with other items. The refund gives back only the share of this booking: %s."
-msgstr "El pedido de esta reserva contiene también otros artículos. El reembolso devuelve solo la parte de esta reserva: %s."
-
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:282
-msgid "This booking is cancelled, and its share can be given back with the \"Process Refund\" button below. If you have already given this money back by hand, do not use the button: write a short note and close the review."
-msgstr "Esta reserva está cancelada y su parte se puede devolver con el botón \"Tramitar reembolso\" de abajo. Si ya has devuelto este dinero manualmente, no uses el botón: escribe una nota breve y cierra la revisión."
-
-#: src/Admin/Payment/Refunds/Service.php:679
-msgid "The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again."
-msgstr "El pedido de esta reserva cambió mientras se preparaba el reembolso, por lo que no se reembolsó nada. Revisa el pedido y vuelve a intentarlo."
-
-#: src/Admin/Payment/Refunds/Service.php:439
-msgid "This booking was already waiting for a refund review, so nothing was refunded automatically. Open the booking and finish the review there."
-msgstr "Esta reserva ya estaba pendiente de una revisión de reembolso, por lo que no se reembolsó nada automáticamente. Abre la reserva y termina allí la revisión."
-
-#. translators: 1: amount with currency, 2: booking id.
-#: src/Admin/Payment/Refunds/Service.php:841
-#, php-format
-msgid "The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order."
-msgstr "El método de pago devolvió %1$s por la reserva n.º %2$d, pero el reembolso no se pudo guardar en el pedido. No lo reembolses de nuevo: compruébalo en el método de pago y luego regístralo manualmente en el pedido."
-
-#. translators: 1: booking id, 2: amount with currency.
-#: src/Admin/Payment/Refunds/Service.php:865
-#, php-format
-msgid "Booking #%1$d got its own share of this order back. The fees and shipping of the order (%2$s) were not refunded."
-msgstr "La reserva n.º %1$d ha recibido de vuelta su parte de este pedido. Los cargos y el envío del pedido (%2$s) no se reembolsaron."
-
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:156
-msgid "The refund was sent, but the order has no record of it"
-msgstr "El reembolso se envió, pero el pedido no tiene constancia de él"
-
-#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:97
-msgid "The payment method sent the refund of this booking, but the order has no record of it. Do not refund it again: check it with the payment method, then record it by hand on the order."
-msgstr "El método de pago envió el reembolso de esta reserva, pero el pedido no tiene constancia de él. No lo reembolses de nuevo: compruébalo en el método de pago y luego regístralo manualmente en el pedido."
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:253
+msgid "The vehicle is booked or closed for these dates now, so the booking was not approved. Move the booking to other dates or another vehicle first."
+msgstr "El vehículo ya está reservado o cerrado en esas fechas, así que la reserva no se ha aprobado. Muévela primero a otras fechas o a otro vehículo."
