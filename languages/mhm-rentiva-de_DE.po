@@ -6389,14 +6389,6 @@ msgstr "Anzahlung %s"
 msgid "Full payment"
 msgstr "Vollständige Zahlung"
 
-#. translators: %d: number of hours before pickup.
-#: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:344
-#, php-format
-msgid "Free cancellation (%d hour)"
-msgid_plural "Free cancellation (%d hours)"
-msgstr[0] "Kostenlose Stornierung (%d Stunde)"
-msgstr[1] "Kostenlose Stornierung (%d Stunden)"
-
 #. translators: 1: number of days, 2: formatted daily price.
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:391
 #, php-format

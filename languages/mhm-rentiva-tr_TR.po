@@ -7969,14 +7969,6 @@ msgstr "Kapora %s"
 msgid "Full payment"
 msgstr "Tam ödeme"
 
-#. translators: %d: number of hours before pickup.
-#: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:344
-#, php-format
-msgid "Free cancellation (%d hour)"
-msgid_plural "Free cancellation (%d hours)"
-msgstr[0] "Ücretsiz iptal (%d saat)"
-msgstr[1] "Ücretsiz iptal (%d saat)"
-
 #. translators: 1: number of days, 2: formatted daily price.
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:391
 #, php-format
