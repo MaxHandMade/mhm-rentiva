@@ -495,6 +495,7 @@ final class EmailTemplates {
 		$code = CurrencyHelper::get_currency_code();
 
 		return array(
+			'sample'        => true,
 			'booking'       => array(
 				'id'               => 9999,
 				// What every subject prints ({{booking.order_id}}); without it

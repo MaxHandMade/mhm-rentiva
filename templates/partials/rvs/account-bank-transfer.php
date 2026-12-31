@@ -3,7 +3,7 @@
  * In the payment box of a booking whose bank transfer has not arrived: the
  * amount, the reference to write, the shop's accounts and the last moment.
  *
- * @var array{reference: string, to_send: array{label: string, html: string}|null, send_by: string, accounts: list<array{name: string, rows: list<array{label: string, value: string}>}>} $transfer BankTransfer::awaited().
+ * @var array{reference: string, to_send: array{label: string, html: string}, send_by: string, accounts: list<array{name: string, rows: list<array{label: string, value: string}>}>} $transfer BankTransfer::awaited().
  *
  * @package MHMRentiva
  */

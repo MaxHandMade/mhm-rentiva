@@ -239,7 +239,10 @@ final class BookingNotifications {
 		}
 
 		// The welcome speaks of the customer's account: a guest has none.
-		$user = get_user_by( 'email', $email );
+		// The booking knows its customer even when another address was given.
+		$user_id = (int) get_post_meta( $booking_id, '_mhmrentiva_customer_user_id', true );
+		$user    = $user_id > 0 ? get_userdata( $user_id ) : false;
+		$user    = $user ? $user : get_user_by( 'email', $email );
 		if ( ! $user || '1' === get_user_meta( $user->ID, '_mhmrentiva_welcome_sent', true ) ) {
 			return;
 		}

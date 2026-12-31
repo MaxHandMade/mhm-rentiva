@@ -10,6 +10,7 @@ if (! defined('ABSPATH')) {
 
 use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown;
+use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentDeadline;
 
 /**
@@ -23,40 +24,57 @@ final class BankTransfer {
 	 * Null when there is nothing to send: another payment method, a booking or
 	 * an order that has ended, or a transfer the shop has confirmed.
 	 *
-	 * @return array{reference: string, to_send: array{label: string, html: string}|null, send_by: string, accounts: list<array{name: string, rows: list<array{label: string, value: string}>}>}|null
+	 * @return array{reference: string, to_send: array{label: string, html: string}, send_by: string, accounts: list<array{name: string, rows: list<array{label: string, value: string}>}>}|null
 	 */
 	public static function awaited(int $booking_id): ?array
 	{
-		if ($booking_id <= 0 || ! function_exists('wc_get_order') || RvsBreakdown::is_closed($booking_id)) {
+		if ($booking_id <= 0 || ! function_exists('wc_get_order') || in_array(get_post_status($booking_id), array( false, 'trash' ), true) || RvsBreakdown::is_closed($booking_id)) {
 			return null;
 		}
 		$order = wc_get_order(BookingQueryHelper::resolve_wc_order_id($booking_id));
 		if (! $order instanceof \WC_Order || ! PaymentDeadline::is_transfer( (string) $order->get_payment_method())) {
 			return null;
 		}
-		if (CheckoutJourney::ended_without_booking($order) || RentalMoneyLabels::STATE_PAID === RentalMoneyLabels::order_state($order)) {
+		$total = self::still_to_send($order);
+		if ($total <= 0 || RentalMoneyLabels::is_received($booking_id) || $order->has_status('trash') || CheckoutJourney::ended_without_booking($order) || RentalMoneyLabels::STATE_PAID === RentalMoneyLabels::order_state($order)) {
 			return null;
 		}
 
-		$total = (float) $order->get_total();
-		// The order's total is what the bank must receive. It is the deposit only
-		// when the order pays for this booking alone.
-		$is_deposit = count($order->get_items()) <= 1 && null !== RvsBreakdown::from_booking($booking_id)['deposit'];
+		// It is the deposit only when the order carries nothing else: no second
+		// booking, no fee of the shop's own.
+		$deposit    = RvsBreakdown::from_booking($booking_id)['deposit'];
+		$is_deposit = null !== $deposit && Money::toMinor($total) === Money::toMinor($deposit['amount']);
 
 		return array(
 			'reference' => (string) $order->get_order_number(),
-			'to_send'   => $total > 0 ? array(
+			'to_send'   => array(
 				'label' => $is_deposit ? RentalMoneyLabels::deposit_label(RentalMoneyLabels::STATE_TO_SEND, 0.0) : __('To send', 'mhm-rentiva'),
 				'html'  => (string) wc_price($total, array( 'currency' => $order->get_currency() )),
-			) : null,
+			),
 			'send_by'   => RentalCheckoutLook::transfer_send_by($order),
 			'accounts'  => 'bacs' === $order->get_payment_method() ? self::accounts($order) : array(),
 		);
 	}
 
 	/**
+	 * The order's total, without the bookings whose money the shop has marked
+	 * as received one by one.
+	 */
+	private static function still_to_send(\WC_Order $order): float
+	{
+		$total = (float) $order->get_total();
+		foreach ($order->get_items() as $item) {
+			if ($item instanceof \WC_Order_Item_Product && RentalMoneyLabels::is_received( (int) $item->get_meta('_mhmrentiva_booking_id', true))) {
+				$total -= (float) $item->get_total() + (float) $item->get_total_tax();
+			}
+		}
+
+		return $total;
+	}
+
+	/**
 	 * The shop's bank accounts as WooCommerce's bank transfer method keeps
-	 * them, through the filter it prints them with.
+	 * them, through the filters it prints them with.
 	 *
 	 * @return list<array{name: string, rows: list<array{label: string, value: string}>}>
 	 */
@@ -67,8 +85,7 @@ final class BankTransfer {
 		$shown  = array();
 		foreach (is_iterable($stored) ? $stored : array() as $account) {
 			$account = (array) $account;
-			$text    = static fn (string $key): string => is_scalar($account[ $key ] ?? null) ? trim(wp_strip_all_tags(wp_unslash( (string) $account[ $key ]))) : '';
-			$rows    = array();
+			$fields  = array();
 			foreach (
 				array(
 					'bank_name'      => __('Bank', 'mhm-rentiva'),
@@ -78,21 +95,38 @@ final class BankTransfer {
 					'bic'            => __('BIC', 'mhm-rentiva'),
 				) as $key => $label
 			) {
-				if ('' !== $text($key)) {
-					$rows[] = array(
-						'label' => $label,
-						'value' => $text($key),
-					);
+				$fields[ $key ] = array(
+					'label' => $label,
+					'value' => $account[ $key ] ?? '',
+				);
+			}
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter, as above.
+			$fields = apply_filters('woocommerce_bacs_account_fields', $fields, $order->get_id());
+			$rows   = array();
+			foreach (is_iterable($fields) ? $fields : array() as $field) {
+				$field = (array) $field;
+				$row   = array(
+					'label' => self::text($field['label'] ?? ''),
+					'value' => self::text($field['value'] ?? ''),
+				);
+				if ('' !== $row['value']) {
+					$rows[] = $row;
 				}
 			}
 			if (array() !== $rows) {
 				$shown[] = array(
-					'name' => $text('account_name'),
+					'name' => self::text($account['account_name'] ?? ''),
 					'rows' => $rows,
 				);
 			}
 		}
 
 		return $shown;
+	}
+
+	/** @param mixed $value What the settings or a filter gave. */
+	private static function text($value): string
+	{
+		return is_scalar($value) ? trim(wp_strip_all_tags(wp_unslash( (string) $value))) : '';
 	}
 }

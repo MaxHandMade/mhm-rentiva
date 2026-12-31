@@ -62,6 +62,38 @@ final class PreviewSampleContextTest extends WP_UnitTestCase
         $this->assertArrayNotHasKey('vendor', (array) Mailer::getBookingContext($id));
     }
 
+    /** The sample is booking 9999, and a site can have a booking with that number. */
+    public function test_the_sample_reads_no_real_booking(): void
+    {
+        self::factory()->post->create( array( 'import_id' => 9999, 'post_type' => 'mhmrentiva_booking' ) );
+        $this->assertSame( 'mhmrentiva_booking', get_post_type( 9999 ) );
+        foreach ( array(
+            '_mhmrentiva_status'           => 'pending',
+            '_mhmrentiva_booking_type'     => 'transfer',
+            '_mhmrentiva_service_type'     => 'transfer',
+            '_mhmrentiva_guests'           => '7',
+            '_mhmrentiva_payment_type'     => 'deposit',
+            '_mhmrentiva_total_price'      => '7913.00',
+            '_mhmrentiva_deposit_amount'   => '791.00',
+            '_mhmrentiva_remaining_amount' => '7122.00',
+        ) as $key => $value ) {
+            update_post_meta( 9999, $key, $value );
+        }
+        $details = static fn ( array $rows ): array => $rows + array( 'flight' => array( 'label' => 'Flight', 'value' => 'TK 1923' ) );
+        add_filter( 'mhmrentiva_request_received_rows', $details );
+
+        $ctx    = EmailTemplates::build_context( 'booking_created_customer', 0 );
+        $sample = Templates::render_body( 'booking_created_customer', $ctx );
+        unset( $ctx['sample'] );
+        $real = Templates::render_body( 'booking_created_customer', $ctx );
+        remove_filter( 'mhmrentiva_request_received_rows', $details );
+
+        foreach ( array( 'TK 1923', '7,122' ) as $theirs ) {
+            $this->assertStringContainsString( $theirs, $real );
+            $this->assertStringNotContainsString( $theirs, $sample );
+        }
+    }
+
     /**
      * Lite's own templates, rendered from Lite's sample, leave nothing unfilled.
      * The add-on's suite runs the same check over the add-on's templates.

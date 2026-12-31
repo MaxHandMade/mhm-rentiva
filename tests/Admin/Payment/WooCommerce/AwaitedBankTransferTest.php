@@ -186,13 +186,82 @@ final class AwaitedBankTransferTest extends WP_UnitTestCase
 	public function test_a_cheque_is_awaited_without_a_bank_account(): void
 	{
 		list( $id ) = $this->deposit_booking('cheque');
+		$this->assertNull(BankTransfer::awaited($id), 'Only a bank transfer, unless the site says otherwise.');
+
+		$methods = static fn (array $ids): array => array_merge($ids, array( 'cheque' ));
+		add_filter('mhmrentiva_transfer_payment_methods', $methods);
+		$awaited = BankTransfer::awaited($id);
+		remove_filter('mhmrentiva_transfer_payment_methods', $methods);
+		$this->assertSame(array(), $awaited['accounts']);
+	}
+
+	public function test_what_is_in_the_bin_asks_for_nothing(): void
+	{
+		list( $id ) = $this->deposit_booking();
+		wp_trash_post($id);
+		$this->assertNull(BankTransfer::awaited($id));
+
+		list( $id, $order ) = $this->deposit_booking();
+		$order->delete(false);
+		$this->assertNull(BankTransfer::awaited($id));
+	}
+
+	public function test_an_amount_is_the_deposit_only_when_it_is_nothing_else(): void
+	{
+		list( $id, $order ) = $this->deposit_booking();
+		$this->assertSame('Deposit to send', BankTransfer::awaited($id)['to_send']['label']);
+
+		$fee = new \WC_Order_Item_Fee();
+		$fee->set_name('Handling');
+		$fee->set_total('50');
+		$order->add_item($fee);
+		$order->calculate_totals(false);
+		$order->save();
 
 		$awaited = BankTransfer::awaited($id);
-		if (null === $awaited) {
-			$this->assertFalse(\MHMRentiva\Admin\Payment\Core\PaymentDeadline::is_transfer('cheque'));
-			return;
+		$this->assertSame('To send', $awaited['to_send']['label']);
+		$this->assertStringContainsString('342', wp_strip_all_tags($awaited['to_send']['html']));
+	}
+
+	/** The shop marks the money of each booking of an order on its own. */
+	public function test_an_order_of_two_bookings_asks_for_what_has_not_arrived(): void
+	{
+		list( $first, $order ) = $this->deposit_booking();
+		list( $second )        = $this->deposit_booking();
+		$order->remove_order_items();
+		foreach (array( $first => '292', $second => '400' ) as $booking_id => $amount) {
+			$item = new \WC_Order_Item_Product();
+			$item->set_total($amount);
+			$item->add_meta_data('_mhmrentiva_booking_id', $booking_id);
+			$order->add_item($item);
+			update_post_meta($booking_id, '_mhmrentiva_woocommerce_order_id', $order->get_id());
 		}
-		$this->assertSame(array(), $awaited['accounts']);
+		$order->calculate_totals(false);
+		$order->save();
+
+		$awaited = BankTransfer::awaited($first);
+		$this->assertStringContainsString('692', wp_strip_all_tags($awaited['to_send']['html']));
+		$this->assertSame('To send', $awaited['to_send']['label']);
+
+		update_post_meta($first, '_mhmrentiva_payment_status', 'paid');
+		$this->assertNull(BankTransfer::awaited($first));
+		$this->assertStringContainsString('400', wp_strip_all_tags(BankTransfer::awaited($second)['to_send']['html']));
+	}
+
+	public function test_the_shops_changes_to_the_bank_fields_are_kept(): void
+	{
+		list( $id, $order ) = $this->deposit_booking();
+		$fields             = static function (array $fields, int $order_id) use ($order): array {
+			self::assertSame($order->get_id(), $order_id);
+			unset($fields['bic']);
+			$fields['iban']['value'] = 'GB00 TEST';
+			return $fields;
+		};
+		add_filter('woocommerce_bacs_account_fields', $fields, 10, 2);
+		$rows = BankTransfer::awaited($id)['accounts'][0]['rows'];
+		remove_filter('woocommerce_bacs_account_fields', $fields, 10);
+
+		$this->assertSame(array( 'Example Bank', 'GB00 TEST' ), array_column($rows, 'value'));
 	}
 
 	private function order_email(\WC_Order $order, bool $to_admin = false, bool $plain = false): string

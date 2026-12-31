@@ -158,6 +158,17 @@ final class WelcomeAfterWooCommerceAccountTest extends WP_UnitTestCase
         $this->assertSame( 1, $this->welcomeMailsTo( 'sofia.rossi@example.com' ) );
     }
 
+    public function test_a_customer_who_gave_another_address_is_welcomed_once(): void
+    {
+        list( , $booking ) = $this->customerWithBooking( 'nina.berg@example.com' );
+        update_post_meta( $booking, '_mhmrentiva_customer_email', 'office.berg@example.com' );
+
+        $this->sendWelcome( $booking );
+        $this->sendWelcome( $booking );
+
+        $this->assertSame( 1, $this->welcomeMailsTo( 'office.berg@example.com' ) );
+    }
+
     /** "Manage your bookings from your account" is no sentence for a guest. */
     public function test_a_guest_without_an_account_gets_no_welcome(): void
     {

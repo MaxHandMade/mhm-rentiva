@@ -58,9 +58,7 @@ final class BookingMailDetails {
 		$rows      = array();
 		if (null !== $transfer) {
 			$rows[] = self::row(__('Reference', 'mhm-rentiva'), $transfer['reference']);
-			if (null !== $transfer['to_send']) {
-				$rows[] = self::row($transfer['to_send']['label'], self::text($transfer['to_send']['html']));
-			}
+			$rows[] = self::row($transfer['to_send']['label'], self::text($transfer['to_send']['html']));
 		} elseif (null !== $breakdown['deposit']) {
 			$rows[] = self::row($breakdown['deposit']['label'], self::text($breakdown['deposit']['html']));
 		}

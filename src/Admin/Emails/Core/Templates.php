@@ -258,6 +258,11 @@ final class Templates {
 	 * @param array<string, mixed> $context Template context.
 	 */
 	private static function notices( string $key, array $context ): string {
+		// The sample's booking number may be a real booking's: nothing is read by it.
+		if ( ! empty( $context['sample'] ) ) {
+			return '';
+		}
+
 		return BookingMailDetails::boxes( $key, $context ) . RequestMails::notice( $key, $context );
 	}
 
