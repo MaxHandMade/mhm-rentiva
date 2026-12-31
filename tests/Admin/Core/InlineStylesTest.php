@@ -32,7 +32,8 @@ final class InlineStylesTest extends WP_UnitTestCase
 	/** The whole way a page goes: a sheet that joins at the usual moment is already in time. */
 	public function test_a_sheet_that_joins_at_the_usual_moment_is_printed_inside_the_page(): void
 	{
-		$this->setExpectedDeprecated('print_emoji_styles');
+		// Core's old emoji hook warns or not depending on the tests that ran before.
+		remove_action('wp_print_styles', 'print_emoji_styles');
 		$join = array( AssetManager::class, 'enqueue_rvs_styles' );
 		add_action('wp_enqueue_scripts', $join, 50);
 		$html = get_echo('wp_head');

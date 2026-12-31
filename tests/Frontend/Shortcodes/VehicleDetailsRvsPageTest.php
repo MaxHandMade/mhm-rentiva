@@ -184,7 +184,7 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 		$this->assertCount(2, $photos[0]);
 
 		foreach (array( 1024, 768 ) as $i => $limit) {
-			$this->assertMatchesRegularExpression('/ sizes="[^"]*50vw, 640px"/', $photos[0][ $i ]);
+			$this->assertMatchesRegularExpression('/ sizes="[^"]*100vw, 640px"/', $photos[0][ $i ]);
 			$this->assertSame(1, preg_match('/ srcset="([^"]+)"/', $photos[0][ $i ], $set));
 			preg_match_all('/ (\d+)w/', $set[1], $widths);
 			$this->assertSame($limit, max(array_map('intval', $widths[1])));

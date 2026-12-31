@@ -25,17 +25,18 @@ $mhmrentiva_data   = array_map(
 	),
 	$mhmrentiva_images
 );
-// How wide each photo is drawn (rvs-vehicle.css): the whole screen on a phone; on
-// a wider one half the page, or a quarter for the small ones of a full grid. A lone
-// photo takes the page. The browser picks the smallest file that fills it; a phone
-// with three dots per pixel is asked for a little under two (59vw: up to 430 pixels
-// wide it takes WordPress' 768 file), which the eye cannot tell apart on it.
+// How wide a file each photo needs (rvs-vehicle.css): the whole screen on a phone. On
+// a wider one the boxes are 200 or 410 pixels high and the photo fills them, so the
+// height decides: 320 or 640 pixels wide. A lone photo takes the page. The browser
+// picks the smallest file that does; a phone with three dots per pixel is asked for a
+// little under two (59vw: up to 430 pixels wide it takes WordPress' 768 file), which
+// the eye cannot tell apart on it.
 $mhmrentiva_sizes = static function (bool $main) use ($mhmrentiva_count): string {
-	$wide = '(max-width: 1280px) 50vw, 640px';
+	$wide = '640px';
 	if ($main && 1 === $mhmrentiva_count) {
 		$wide = '(max-width: 1280px) 100vw, 1280px';
 	} elseif (! $main && $mhmrentiva_count >= 5) {
-		$wide = '(max-width: 1280px) 25vw, 320px';
+		$wide = '320px';
 	}
 	return '(max-width: 480px) and (min-resolution: 2.5dppx) 59vw, (max-width: 768px) 100vw, ' . $wide;
 };
