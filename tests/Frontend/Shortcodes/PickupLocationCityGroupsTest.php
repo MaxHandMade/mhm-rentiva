@@ -144,7 +144,7 @@ final class PickupLocationCityGroupsTest extends WP_UnitTestCase
 
 		$this->assertSame(5, substr_count($html, '<details class="rvs-results__city"'), $html);
 		$this->assertStringNotContainsString('<details class="rvs-results__city" open', $html, 'Nothing selected: every city is closed.');
-		$this->assertMatchesRegularExpression('#<summary[^>]*>\s*<span[^>]*>Ankara</span>\s*<span[^>]*>\(2\)</span>#', $html);
+		$this->assertMatchesRegularExpression('#<summary[^>]*>\s*<span[^>]*>Ankara</span>\s*<span[^>]*>\s*2 points\s*</span>#', $html);
 		$this->assertStringContainsString('value="1"', $html);
 		$this->assertStringNotContainsString('Esenboğa Havalimanı · Ankara', $html, 'Inside its city a location is named alone.');
 	}
