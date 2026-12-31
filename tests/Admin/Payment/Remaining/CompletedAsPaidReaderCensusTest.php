@@ -165,6 +165,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/Remaining/RemainingAdminNotices::findings'                      => array( self::ORDER, 1 ),
 		'Admin/Payment/Remaining/RemainingAdminNotices::online_candidates'             => array( self::ORDER, 1 ),
 		'Admin/Payment/Remaining/RemainingHold::clear_when_paid'                       => array( self::ORDER, 1 ), // A paid order (processing / completed).
+		'Admin/Payment/Remaining/RemainingSchedule::on_order_paid'                     => array( self::ORDER, 1 ), // An order that has just been paid.
 		'Admin/Payment/Remaining/RemainingSchedule::verdict'                           => array( self::ORDER, 1 ), // The link order paid.
 		'Admin/Payment/WooCommerce/CancelledOrderRefundReview::(file scope)'          => array( self::LIFECYCLE, 1 ), // The refund decision's own "completed" states.
 		'Admin/Payment/WooCommerce/CancelledOrderRefundReview::on_booking_order_cancelled' => array( self::LIFECYCLE, 1 ), // A refund decision, not money received.

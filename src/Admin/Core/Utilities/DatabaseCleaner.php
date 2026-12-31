@@ -443,6 +443,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_remaining_amount',
 			'_mhmrentiva_remaining_applied',
 			'_mhmrentiva_remaining_deadline',
+			'_mhmrentiva_remaining_reminded',
 			'_mhmrentiva_remaining_due_minor',
 			'_mhmrentiva_remaining_late_payment',
 			'_mhmrentiva_remaining_mismatch',

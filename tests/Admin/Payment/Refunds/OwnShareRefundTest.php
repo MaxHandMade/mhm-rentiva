@@ -500,6 +500,31 @@ final class OwnShareRefundTest extends WP_UnitTestCase
 		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($second));
 	}
 
+	/**
+	 * WooCommerce 11.5 keeps the record of a refund whose payment was sent and
+	 * says so itself: nobody is asked to write it a second time.
+	 */
+	public function test_money_sent_with_a_record_kept_asks_for_no_second_one(): void
+	{
+		list( $first, $second, $order ) = $this->pair();
+		$fail = static function (): void {
+			throw new \Exception('Do not refund again.');
+		};
+		add_action('woocommerce_order_partially_refunded', $fail);
+		add_filter('woocommerce_pre_delete_order_refund', '__return_false');
+		$this->cancel($first);
+		remove_filter('woocommerce_pre_delete_order_refund', '__return_false');
+		remove_action('woocommerce_order_partially_refunded', $fail);
+
+		$this->assertSame(Money::toMinor('40'), $this->refunded($order), 'PREMISE: the record was kept.');
+		$this->assertSame('', (string) wc_get_order($order->get_id())->get_meta(PaymentState::META_SENT_UNRECORDED, true));
+		$this->assertEmpty(preg_grep('/record it by hand/', $this->notes($order)));
+		$this->assertFalse(BookingDepositMetaBox::can_refund_from_deposit_screen($first));
+
+		$this->cancel($second);
+		$this->assertSame(Money::toMinor('100'), $this->refunded($order), 'The other share is free to go back.');
+	}
+
 	/** The save after the payment threw too: the money had left all the same. */
 	public function test_money_sent_is_known_before_its_record_is_saved(): void
 	{

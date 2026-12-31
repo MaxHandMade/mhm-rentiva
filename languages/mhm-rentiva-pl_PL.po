@@ -5430,10 +5430,6 @@ msgstr "E-mail powitalny dla klienta"
 msgid "Onboarding email sent after the first successful booking."
 msgstr "E-mail powitalny wysyłany po pierwszej udanej rezerwacji."
 
-#: src/Admin/Emails/Templates/BookingNotifications.php:251
-msgid "Sent 24 hours before the remaining payment is due."
-msgstr "Wysyłany 24 godziny przed terminem płatności pozostałej kwoty."
-
 #: src/Admin/Emails/Templates/BookingNotifications.php:252
 msgid "Sent when an unpaid remainder cancels the booking."
 msgstr "Wysyłany, gdy nieopłacona pozostała kwota powoduje anulowanie rezerwacji."
@@ -20026,22 +20022,22 @@ msgstr "Zamówienie tej rezerwacji zawiera też inne pozycje. Zwrot środków ob
 msgid "This booking is cancelled, and its share can be given back with the \"Process Refund\" button below. If you have already given this money back by hand, do not use the button: write a short note and close the review."
 msgstr "Ta rezerwacja jest anulowana, a środki za jej część można zwrócić przyciskiem „Przetwórz zwrot środków” poniżej. Jeśli te pieniądze zostały już zwrócone ręcznie, nie używaj przycisku: wpisz krótką notatkę i zamknij przegląd."
 
-#: src/Admin/Payment/Refunds/Service.php:679
+#: src/Admin/Payment/Refunds/Service.php:681
 msgid "The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again."
 msgstr "Zamówienie tej rezerwacji zmieniło się podczas przygotowywania zwrotu środków, więc nic nie zostało zwrócone. Sprawdź zamówienie, a następnie spróbuj ponownie."
 
-#: src/Admin/Payment/Refunds/Service.php:439
+#: src/Admin/Payment/Refunds/Service.php:434
 msgid "This booking was already waiting for a refund review, so nothing was refunded automatically. Open the booking and finish the review there."
 msgstr "Ta rezerwacja już oczekiwała na przegląd zwrotu środków, więc nic nie zostało zwrócone automatycznie. Otwórz rezerwację i dokończ tam przegląd."
 
 #. translators: 1: amount with currency, 2: booking id.
-#: src/Admin/Payment/Refunds/Service.php:841
+#: src/Admin/Payment/Refunds/Service.php:843
 #, php-format
 msgid "The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order."
 msgstr "Metoda płatności zwróciła %1$s za rezerwację #%2$d, ale nie udało się zapisać zwrotu środków w zamówieniu. Nie zwracaj ich ponownie: sprawdź to w metodzie płatności, a następnie zapisz zwrot ręcznie w zamówieniu."
 
 #. translators: 1: booking id, 2: amount with currency.
-#: src/Admin/Payment/Refunds/Service.php:865
+#: src/Admin/Payment/Refunds/Service.php:867
 #, php-format
 msgid "Booking #%1$d got its own share of this order back. The fees and shipping of the order (%2$s) were not refunded."
 msgstr "Zwrócono środki za część zamówienia dotyczącą rezerwacji #%1$d. Opłaty i wysyłka zamówienia (%2$s) nie zostały zwrócone."
@@ -20053,3 +20049,7 @@ msgstr "Zwrot środków został wysłany, ale w zamówieniu nie ma jego zapisu"
 #: src/Admin/Booking/Meta/BookingRefundMetaBox.php:97
 msgid "The payment method sent the refund of this booking, but the order has no record of it. Do not refund it again: check it with the payment method, then record it by hand on the order."
 msgstr "Metoda płatności wysłała zwrot środków za tę rezerwację, ale w zamówieniu nie ma jego zapisu. Nie zwracaj ich ponownie: sprawdź to w metodzie płatności, a następnie zapisz zwrot ręcznie w zamówieniu."
+
+#: src/Admin/Emails/Templates/BookingNotifications.php:251
+msgid "Sent 24 hours before the remaining payment is due, or when the deposit arrives if that is later."
+msgstr "Wysyłany 24 godziny przed terminem płatności pozostałej kwoty lub po wpłynięciu zaliczki, jeśli nastąpi to później."

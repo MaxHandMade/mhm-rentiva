@@ -19229,10 +19229,6 @@ msgstr "Rezervasyon değişti: kalan ödeme (müşteri)"
 msgid "Payment Received After Cancellation (Customer)"
 msgstr "İptalden sonra gelen ödeme (müşteri)"
 
-#: src/Admin/Emails/Templates/BookingNotifications.php:244
-msgid "Sent 24 hours before the remaining payment is due."
-msgstr "Kalan ödemenin son tarihinden 24 saat önce gönderilir."
-
 #: src/Admin/Emails/Templates/BookingNotifications.php:245
 msgid "Sent when an unpaid remainder cancels the booking."
 msgstr "Ödenmeyen kalan nedeniyle rezervasyon iptal edildiğinde gönderilir."
@@ -24052,22 +24048,22 @@ msgstr "Bu rezervasyonun siparişinde başka ürünler de var. İade yalnız bu 
 msgid "This booking is cancelled, and its share can be given back with the \"Process Refund\" button below. If you have already given this money back by hand, do not use the button: write a short note and close the review."
 msgstr "Bu rezervasyon iptal edildi; payı aşağıdaki \"İadeyi işle\" düğmesiyle geri verilebilir. Bu parayı elle geri verdiyseniz düğmeyi kullanmayın: kısa bir not yazıp incelemeyi kapatın."
 
-#: src/Admin/Payment/Refunds/Service.php:679
+#: src/Admin/Payment/Refunds/Service.php:681
 msgid "The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again."
 msgstr "İade hazırlanırken bu rezervasyonun siparişi değişti, bu yüzden hiçbir şey iade edilmedi. Siparişi denetleyin, sonra yeniden deneyin."
 
-#: src/Admin/Payment/Refunds/Service.php:439
+#: src/Admin/Payment/Refunds/Service.php:434
 msgid "This booking was already waiting for a refund review, so nothing was refunded automatically. Open the booking and finish the review there."
 msgstr "Bu rezervasyon zaten iade incelemesi bekliyordu, bu yüzden kendiliğinden hiçbir şey iade edilmedi. Rezervasyonu açıp incelemeyi orada tamamlayın."
 
 #. translators: 1: amount with currency, 2: booking id.
-#: src/Admin/Payment/Refunds/Service.php:841
+#: src/Admin/Payment/Refunds/Service.php:843
 #, php-format
 msgid "The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order."
 msgstr "Ödeme yöntemi %2$d numaralı rezervasyon için %1$s tutarını geri gönderdi ama iade siparişe kaydedilemedi. Yeniden iade etmeyin: ödeme yönteminden denetleyin, sonra siparişe elle kaydedin."
 
 #. translators: 1: booking id, 2: amount with currency.
-#: src/Admin/Payment/Refunds/Service.php:865
+#: src/Admin/Payment/Refunds/Service.php:867
 #, php-format
 msgid "Booking #%1$d got its own share of this order back. The fees and shipping of the order (%2$s) were not refunded."
 msgstr "%1$d numaralı rezervasyonun bu siparişteki payı iade edildi. Siparişin ek ücretleri ve kargosu (%2$s) iade edilmedi."
@@ -24079,3 +24075,7 @@ msgstr "İade gönderildi ama siparişte kaydı yok"
 #: src/Admin/Booking/Meta/BookingRefundMetaBox.php:97
 msgid "The payment method sent the refund of this booking, but the order has no record of it. Do not refund it again: check it with the payment method, then record it by hand on the order."
 msgstr "Ödeme yöntemi bu rezervasyonun iadesini gönderdi ama siparişte kaydı yok. Yeniden iade etmeyin: ödeme yönteminden denetleyin, sonra siparişe elle kaydedin."
+
+#: src/Admin/Emails/Templates/BookingNotifications.php:251
+msgid "Sent 24 hours before the remaining payment is due, or when the deposit arrives if that is later."
+msgstr "Kalan ödemenin son tarihinden 24 saat önce, kapora daha sonra gelirse geldiği anda gönderilir."

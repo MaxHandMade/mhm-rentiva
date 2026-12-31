@@ -5437,10 +5437,6 @@ msgstr "Email di benvenuto al cliente"
 msgid "Onboarding email sent after the first successful booking."
 msgstr "Email di benvenuto inviata dopo la prima prenotazione completata con successo."
 
-#: src/Admin/Emails/Templates/BookingNotifications.php:244
-msgid "Sent 24 hours before the remaining payment is due."
-msgstr "Inviata 24 ore prima della scadenza del pagamento residuo."
-
 #: src/Admin/Emails/Templates/BookingNotifications.php:245
 msgid "Sent when an unpaid remainder cancels the booking."
 msgstr "Inviata quando un importo residuo non pagato annulla la prenotazione."
@@ -20037,22 +20033,22 @@ msgstr "L'ordine di questa prenotazione contiene anche altri articoli. Il rimbor
 msgid "This booking is cancelled, and its share can be given back with the \"Process Refund\" button below. If you have already given this money back by hand, do not use the button: write a short note and close the review."
 msgstr "Questa prenotazione è annullata e la sua quota può essere restituita con il pulsante \"Elabora rimborso\" qui sotto. Se hai già restituito questo denaro manualmente, non usare il pulsante: scrivi una breve nota e chiudi la verifica."
 
-#: src/Admin/Payment/Refunds/Service.php:679
+#: src/Admin/Payment/Refunds/Service.php:681
 msgid "The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again."
 msgstr "L'ordine di questa prenotazione è cambiato durante la preparazione del rimborso, quindi non è stato rimborsato nulla. Controlla l'ordine, poi riprova."
 
-#: src/Admin/Payment/Refunds/Service.php:439
+#: src/Admin/Payment/Refunds/Service.php:434
 msgid "This booking was already waiting for a refund review, so nothing was refunded automatically. Open the booking and finish the review there."
 msgstr "Questa prenotazione era già in attesa di una verifica del rimborso, quindi non è stato rimborsato nulla automaticamente. Apri la prenotazione e completa lì la verifica."
 
 #. translators: 1: amount with currency, 2: booking id.
-#: src/Admin/Payment/Refunds/Service.php:841
+#: src/Admin/Payment/Refunds/Service.php:843
 #, php-format
 msgid "The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order."
 msgstr "Il metodo di pagamento ha restituito %1$s per la prenotazione n. %2$d, ma il rimborso non è stato salvato nell'ordine. Non rimborsarlo di nuovo: verifica con il metodo di pagamento, poi registralo manualmente nell'ordine."
 
 #. translators: 1: booking id, 2: amount with currency.
-#: src/Admin/Payment/Refunds/Service.php:865
+#: src/Admin/Payment/Refunds/Service.php:867
 #, php-format
 msgid "Booking #%1$d got its own share of this order back. The fees and shipping of the order (%2$s) were not refunded."
 msgstr "Alla prenotazione n. %1$d è stata restituita la sua quota di questo ordine. Le commissioni e la spedizione dell'ordine (%2$s) non sono state rimborsate."
@@ -20064,3 +20060,7 @@ msgstr "Il rimborso è stato inviato, ma nell'ordine non risulta registrato"
 #: src/Admin/Booking/Meta/BookingRefundMetaBox.php:97
 msgid "The payment method sent the refund of this booking, but the order has no record of it. Do not refund it again: check it with the payment method, then record it by hand on the order."
 msgstr "Il metodo di pagamento ha inviato il rimborso di questa prenotazione, ma nell'ordine non risulta registrato. Non rimborsarlo di nuovo: verifica con il metodo di pagamento, poi registralo manualmente nell'ordine."
+
+#: src/Admin/Emails/Templates/BookingNotifications.php:251
+msgid "Sent 24 hours before the remaining payment is due, or when the deposit arrives if that is later."
+msgstr "Inviata 24 ore prima della scadenza del pagamento residuo, o all'arrivo dell'acconto se arriva più tardi."
