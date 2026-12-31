@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use MHMRentiva\Admin\About\Tabs\GeneralTab;
 use MHMRentiva\Admin\About\Tabs\SupportTab;
 use MHMRentiva\Admin\About\Tabs\SystemTab;
+use MHMRentiva\Admin\Core\Utilities\UXHelper;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 
 /**
@@ -65,8 +66,8 @@ final class AboutController {
 			'support_email' => 'support@wpalemi.com',
 			'phone'         => apply_filters( 'mhmrentiva_contact_phone', self::CONTACT_PHONE ),
 			'links'         => array(
-				'docs'          => 'https://maxhandmade.github.io/mhm-rentiva-docs/',
-				'api_docs'      => 'https://maxhandmade.github.io/mhm-rentiva-docs/docs/api/overview',
+				'docs'          => UXHelper::get_docs_url(),
+				'api_docs'      => UXHelper::get_docs_url( 'docs/api/overview' ),
 				'youtube'       => 'https://www.youtube.com/channel/UC3qBE6ZCCEc8ugFUYXwtcpA',
 				'contact_form'  => 'https://wpalemi.com/support/',
 				'wp_forum'      => 'https://wordpress.org/support/plugin/mhm-rentiva',

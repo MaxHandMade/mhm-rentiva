@@ -114,7 +114,7 @@ $wrapper_classes   = trim('rvs-contact rvs-contact--' . $theme . ' ' . $extra_cl
 		<div class="rvs-contact__main">
 			<div id="<?php echo esc_attr($ids['status'] ?? ''); ?>" class="rvs-contact__status" role="status"></div>
 
-			<form id="<?php echo esc_attr($ids['form'] ?? ''); ?>" class="rvs-contact__form" enctype="multipart/form-data" novalidate aria-label="<?php echo esc_attr__('Contact form', 'mhm-rentiva'); ?>">
+			<form id="<?php echo esc_attr($ids['form'] ?? ''); ?>" class="rvs-contact__form" method="post" enctype="multipart/form-data" novalidate aria-label="<?php echo esc_attr__('Contact form', 'mhm-rentiva'); ?>">
 				<?php if ('' !== $recipient_token) : ?>
 					<input type="hidden" name="recipient_token" value="<?php echo esc_attr($recipient_token); ?>">
 				<?php endif; ?>
