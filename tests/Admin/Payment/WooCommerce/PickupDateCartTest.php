@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Booking\Helpers\SiteTime;
 use MHMRentiva\Admin\Booking\Pricing\PricingCalendarStore;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
+use MHMRentiva\Tests\Support\SiteClock;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use WP_UnitTestCase;
 
@@ -22,6 +23,7 @@ use WP_UnitTestCase;
  */
 final class PickupDateCartTest extends WP_UnitTestCase
 {
+	use SiteClock;
 	use WooCommerceFixtures;
 
 	private const SAME_DAY = 'Same-day pickup is not available. Please choose a later date.';
@@ -35,6 +37,10 @@ final class PickupDateCartTest extends WP_UnitTestCase
 	public function setUp(): void
 	{
 		parent::setUp();
+
+		// "Today, 23:59" is still to come: the refusals of a pickup later today
+		// failed in the minute the suite ran at 23:59.
+		$this->pin_site_hour(12);
 
 		$this->require_woocommerce();
 		$this->product    = $this->ensure_booking_product('100');
