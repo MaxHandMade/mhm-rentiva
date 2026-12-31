@@ -19991,3 +19991,25 @@ msgstr "Een deel van je winkelwagen kan niet meer worden geboekt. Verwijder het 
 #, php-format
 msgid "There is not enough room left on \"%1$s\" (%2$s). Please choose another time, or fewer places."
 msgstr "Er is niet genoeg plek meer op \"%1$s\" (%2$s). Kies een andere tijd of minder plaatsen."
+
+#. translators: %s: what was booked, e.g. "Airport - City centre".
+#: src/Admin/Booking/Resource/BookingResources.php:201
+#, php-format
+msgid "There is not enough room left on \"%s\" for this booking, so nothing was changed. Move the booking to another time, or cancel and refund it."
+msgstr "Er is op \"%s\" niet genoeg plaats meer voor deze boeking, dus er is niets gewijzigd. Verplaats de boeking naar een ander tijdstip, of annuleer en betaal terug."
+
+#: src/Admin/Booking/Resource/BookingResources.php:204
+msgid "What this booking was made for has been called off, or the booking itself was removed, so nothing was changed. Move the booking to another time, or cancel and refund it."
+msgstr "De geboekte dienst gaat niet door of de boeking zelf is verwijderd, dus er is niets gewijzigd. Verplaats de boeking naar een ander tijdstip, of annuleer en betaal terug."
+
+#. translators: %s: the deadline date and time.
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1797
+#, php-format
+msgid "You can cancel until %s."
+msgstr "Je kunt annuleren tot %s."
+
+#. translators: %s: the date and time until which cancellation was free.
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1747
+#, php-format
+msgid "The time to cancel has passed. This booking could be cancelled until %s."
+msgstr "De annuleringstermijn is verstreken. Deze boeking kon worden geannuleerd tot %s."

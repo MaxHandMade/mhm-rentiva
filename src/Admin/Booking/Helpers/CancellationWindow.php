@@ -31,6 +31,14 @@ final class CancellationWindow {
 	 */
 	public const BASE_META = '_mhmrentiva_cancel_base_ts';
 
+	/**
+	 * Whether the deadline counts from a base of its own: "N hours before
+	 * pickup" is then not true of it, only the moment itself is.
+	 */
+	public static function has_base( int $booking_id ): bool {
+		return null !== self::stored_instant( $booking_id, self::BASE_META );
+	}
+
 	/** The pickup time a booking or a quote without a readable one is taken at. */
 	public const FALLBACK_PICKUP_TIME = '10:00';
 

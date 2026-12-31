@@ -22,6 +22,8 @@ use MHMRentiva\Admin\Booking\Helpers\Cache;
 use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Booking\Meta\BookingEditNotice;
+use MHMRentiva\Admin\Booking\Resource\BookingResource;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
 use MHMRentiva\Admin\Payment\Core\PaymentDeadline;
 use MHMRentiva\Admin\Payment\WooCommerce\SharedUnpaidOrder;
@@ -307,10 +309,11 @@ final class RequestGate {
 		$share  = Status::CANCELLED === $from ? SharedUnpaidOrder::share_left_on_closed_order($booking_id) : null;
 		$order  = null === $share ? null : SharedUnpaidOrder::stored(BookingQueryHelper::resolve_wc_order_id($booking_id), array(), $booking_id);
 		$left   = null !== $share;
-		$decide = static fn(): string => self::decide_locked($booking_id, $vehicle_id, $from, $to, $share, $order);
-		if ($vehicle_id > 0) {
+		$named  = BookingResources::is_named_booking($booking_id) ? BookingResources::for_booking($booking_id) : null;
+		$decide = static fn(): string => self::decide_locked($booking_id, $vehicle_id, $named, $from, $to, $share, $order);
+		if ($vehicle_id > 0 || null !== $named) {
 			$locked  = false;
-			$refusal = Locker::withLock($vehicle_id, $decide, $locked);
+			$refusal = null !== $named ? $named->lock($decide, $locked) : Locker::withLock($vehicle_id, $decide, $locked);
 
 			return true === $locked && is_string($refusal) ? $refusal : self::unknown_message();
 		}
@@ -321,8 +324,11 @@ final class RequestGate {
 		return is_string($refusal) ? $refusal : self::unknown_message();
 	}
 
-	/** @param int|null $share What it owed on the closed order it is to leave; null when it leaves none. */
-	private static function decide_locked(int $booking_id, int $vehicle_id, string $from, string $to, ?int $share, ?\WC_Order $order): string
+	/**
+	 * @param BookingResource|null $named What the booking takes when it is no vehicle.
+	 * @param int|null             $share What it owed on the closed order it is to leave; null when it leaves none.
+	 */
+	private static function decide_locked(int $booking_id, int $vehicle_id, ?BookingResource $named, string $from, string $to, ?int $share, ?\WC_Order $order): string
 	{
 		BookingMetaReader::lockBookingRow($booking_id);
 		$stored = BookingMetaReader::one($booking_id, '_mhmrentiva_status', true);
@@ -349,7 +355,16 @@ final class RequestGate {
 			return self::received_message();
 		}
 
-		if (Status::CANCELLED === $from || ( Status::PENDING === $from && self::deadline_passed($booking_id) )) {
+		if (null !== $named) {
+			// Also while it holds: what it was made for may be called off.
+			$room = BookingResources::room_for($named, $booking_id, array( $window[1], $window[2] ));
+			if (BookingResource::UNKNOWN === $room) {
+				return self::unknown_message();
+			}
+			if (BookingResources::TAKEN === $room || BookingResource::GONE === $room) {
+				return BookingResources::refusal($room, $named);
+			}
+		} elseif (Status::CANCELLED === $from || ( Status::PENDING === $from && self::deadline_passed($booking_id) )) {
 			// It let go of its dates (BookingConflicts), so they must still be free.
 			if ($vehicle_id <= 0) {
 				return __('This booking has no vehicle or dates that can be checked. Complete its vehicle and dates first.', 'mhm-rentiva');

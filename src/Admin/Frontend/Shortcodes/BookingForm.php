@@ -1722,7 +1722,7 @@ final class BookingForm extends AbstractShortcode {
 			// Advisory availability check: a real-time, uncached database read that
 			// gives the customer early feedback before the cart step. It is NOT
 			// atomic and holds no lock -- there is no transaction here, so the
-			// FOR UPDATE inside has_overlap_locked() lives only for that statement.
+			// FOR UPDATE inside count_overlaps_locked() lives only for that statement.
 			// The authoritative, locked check is in
 			// WooCommerceBridge::create_booking_from_data(), which runs inside
 			// Locker::withLock() at the moment the booking is actually written.
@@ -1733,7 +1733,16 @@ final class BookingForm extends AbstractShortcode {
 			}
 
 			// Use locked overlap check to prevent concurrent bookings
-			if (\MHMRentiva\Admin\Booking\Helpers\Util::has_overlap_locked($vehicle_id, $start_ts, $end_ts)) {
+			$overlaps = \MHMRentiva\Admin\Booking\Helpers\Util::count_overlaps_locked($vehicle_id, $start_ts, $end_ts);
+			if (null === $overlaps) {
+				return self::refused(
+					array(
+						'message' => __('The availability of this vehicle could not be checked. Please try again in a moment.', 'mhm-rentiva'),
+						'code'    => 'unknown',
+					)
+				);
+			}
+			if ($overlaps > 0) {
 				return self::refused(
 					array(
 						'message' => __('This vehicle is already booked for the selected dates. Please choose different dates or select another vehicle.', 'mhm-rentiva'),

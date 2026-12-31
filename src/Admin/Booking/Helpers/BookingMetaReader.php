@@ -91,6 +91,23 @@ final class BookingMetaReader {
 	}
 
 	/**
+	 * The booking's post status, and its row locked as lockBookingRow() does.
+	 * What is committed now: a plain read may see what was there when this
+	 * transaction first looked.
+	 *
+	 * @return string|null Null when the booking's row does not exist.
+	 * @throws BookingMutexBusy  When the row was not released in time.
+	 * @throws \RuntimeException When the read failed ('mhmrentiva_booking_read_failed').
+	 */
+	public static function lockedPostStatus( int $booking_id ): ?string {
+		global $wpdb;
+
+		$row = self::column( $wpdb->prepare( "SELECT post_status FROM {$wpdb->posts} WHERE ID = %d FOR UPDATE", $booking_id ), true );
+
+		return array() !== $row ? (string) $row[0] : null;
+	}
+
+	/**
 	 * One column of a prepared statement's rows.
 	 *
 	 * @param string $sql     A prepared statement.
@@ -107,9 +124,10 @@ final class BookingMetaReader {
 		$suppress = $locking ? $wpdb->suppress_errors( true ) : null;
 		try {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- A locked decision must not trust the object cache; every caller prepares $sql.
-			$values = $wpdb->get_col( $sql );
-			if ( '' === (string) $wpdb->last_error && is_array( $values ) ) {
-				return array_values( $values );
+			$ran = $wpdb->query( $sql );
+			// A statement that never ran leaves the rows of the one before it.
+			if ( is_int( $ran ) && '' === (string) $wpdb->last_error ) {
+				return 0 === $ran ? array() : array_values( $wpdb->get_col() );
 			}
 			$errno = $wpdb->dbh instanceof \mysqli ? (int) $wpdb->dbh->errno : 0;
 		} catch ( \mysqli_sql_exception $e ) {

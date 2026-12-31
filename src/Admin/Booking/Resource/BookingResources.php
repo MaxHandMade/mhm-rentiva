@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Booking\Resource;
 
+use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Helpers\BookingMetaReader;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 
@@ -51,6 +53,12 @@ final class BookingResources {
 	 */
 	public const LINE_KEY = 'line_key';
 
+	/** For room() and room_for(): it fits. */
+	public const FREE = 'free';
+
+	/** For room() and room_for(): it does not fit. */
+	public const TAKEN = 'taken';
+
 	/**
 	 * Whether booking data names something else than a vehicle.
 	 *
@@ -86,6 +94,114 @@ final class BookingResources {
 		return '' !== $key
 			? self::answered($key, $vehicle_id, array(), $booking_id)
 			: self::vehicle($vehicle_id, BookingMeta::is_transfer_booking($booking_id));
+	}
+
+	/**
+	 * Whether a booking names something else than a vehicle.
+	 */
+	public static function is_named_booking(int $booking_id): bool
+	{
+		return '' !== get_post_meta($booking_id, self::META, true);
+	}
+
+	/**
+	 * What the booking itself says of its hold, for a resource that is no
+	 * vehicle: GONE when it is not published, else HOLDS or LOST by its status
+	 * and payment deadline. From the database, under the resource's lock; the
+	 * booking's row is locked too.
+	 */
+	public static function state_of_booking(int $booking_id): string
+	{
+		try {
+			if ('publish' !== BookingMetaReader::lockedPostStatus($booking_id)) {
+				return BookingResource::GONE;
+			}
+
+			return Status::DRAFT === BookingMetaReader::one($booking_id, '_mhmrentiva_status', true) || WooCommerceBridge::booking_lost_its_dates($booking_id, true, true)
+				? BookingResource::LOST
+				: BookingResource::HOLDS;
+		} catch (\RuntimeException $e) {
+			return BookingResource::UNKNOWN;
+		}
+	}
+
+	/**
+	 * What a booking holds, asked of its resource under that one's lock: HOLDS,
+	 * LOST or GONE, and UNKNOWN for any other answer. Also when the booking was
+	 * given to another resource, or to a vehicle, before the lock was held:
+	 * this one no longer answers for it.
+	 */
+	public static function state(BookingResource $resource, int $booking_id): string
+	{
+		if (! $resource instanceof VehicleResource) {
+			try {
+				if (BookingMetaReader::one($booking_id, self::META, true) !== $resource->key() || (int) BookingMetaReader::one($booking_id, '_mhmrentiva_vehicle_id', true) > 0) {
+					return BookingResource::UNKNOWN;
+				}
+			} catch (\RuntimeException $e) {
+				return BookingResource::UNKNOWN;
+			}
+		}
+		$state = $resource->state($booking_id);
+
+		return in_array($state, array( BookingResource::HOLDS, BookingResource::LOST, BookingResource::GONE ), true) ? $state : BookingResource::UNKNOWN;
+	}
+
+	/**
+	 * May a booking hold its places, asked under the resource's lock? HOLDS: it
+	 * does already. FREE: it let go and they still fit, its own left out.
+	 * TAKEN, GONE and UNKNOWN refuse.
+	 *
+	 * @param array{0: int, 1: int} $window Start and end of a vehicle's booking. Any other is read again here: it may have been moved since.
+	 */
+	public static function room_for(BookingResource $resource, int $booking_id, array $window): string
+	{
+		$state = self::state($resource, $booking_id);
+		if (BookingResource::LOST !== $state) {
+			return $state;
+		}
+
+		if (! $resource instanceof VehicleResource) {
+			try {
+				$window = array(
+					(int) BookingMetaReader::one($booking_id, '_mhmrentiva_start_ts', true),
+					(int) BookingMetaReader::one($booking_id, '_mhmrentiva_end_ts', true),
+				);
+			} catch (\RuntimeException $e) {
+				return BookingResource::UNKNOWN;
+			}
+		}
+
+		return self::room($resource, $window[0], $window[1], $booking_id);
+	}
+
+	/**
+	 * Is there room for a booking, whatever it holds now? FREE, TAKEN or
+	 * UNKNOWN; without a window nothing can be counted.
+	 */
+	public static function room(BookingResource $resource, int $start, int $end, int $booking_id): string
+	{
+		$conflicts = $start > 0 && $end > $start ? $resource->conflicts($start, $end, $resource->units(), array( $booking_id )) : null;
+		if (null === $conflicts || $conflicts < 0) {
+			return BookingResource::UNKNOWN;
+		}
+
+		return 0 === $conflicts ? self::FREE : self::TAKEN;
+	}
+
+	/**
+	 * Why staff could not let a booking without a vehicle hold its places: what
+	 * room_for() answered, TAKEN or GONE.
+	 */
+	public static function refusal(string $room, BookingResource $resource): string
+	{
+		return self::TAKEN === $room
+			? sprintf(
+				/* translators: %s: what was booked, e.g. "Airport - City centre". */
+				__('There is not enough room left on "%s" for this booking, so nothing was changed. Move the booking to another time, or cancel and refund it.', 'mhm-rentiva'),
+				$resource->label()
+			)
+			: __('What this booking was made for has been called off, or the booking itself was removed, so nothing was changed. Move the booking to another time, or cancel and refund it.', 'mhm-rentiva');
 	}
 
 	private static function vehicle(int $vehicle_id, bool $transfer): BookingResource

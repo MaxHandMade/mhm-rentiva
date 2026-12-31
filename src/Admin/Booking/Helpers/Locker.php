@@ -42,7 +42,7 @@ final class Locker {
 			// fails silently -- no error, no failing test, just two bookings on one
 			// vehicle. '_mhm' covers both families; esc_like() keeps the leading
 			// underscore literal so the pattern cannot widen further.
-			$wpdb->get_results(
+			$rows = $wpdb->query(
 				$wpdb->prepare(
 					"SELECT meta_id FROM {$wpdb->postmeta}
                  WHERE post_id = %d AND meta_key LIKE %s
@@ -52,7 +52,7 @@ final class Locker {
 				)
 			);
 			// prefix-rename:ignore-end
-			if ( self::last_query_failed() ) {
+			if ( ! is_int( $rows ) || self::last_query_failed() ) {
 				return false;
 			}
 
@@ -62,14 +62,17 @@ final class Locker {
 			// other, so two transactions would both sail through the guard. Lock
 			// the post row as well, which is guaranteed to exist for a real
 			// vehicle, so exclusion never depends on the meta set being non-empty.
-			$row = $wpdb->get_results(
+			//
+			// query(), not get_results(): a statement that never ran leaves the
+			// rows of the one before it, and those would read as this lock.
+			$rows = $wpdb->query(
 				$wpdb->prepare(
 					"SELECT ID FROM {$wpdb->posts} WHERE ID = %d FOR UPDATE",
 					$vehicle_id
 				)
 			);
 
-			return ! self::last_query_failed() && is_array( $row ) && array() !== $row;
+			return is_int( $rows ) && $rows > 0 && ! self::last_query_failed();
 		};
 
 		return self::withLockTakenBy( $take, $callback, $locked );
@@ -99,10 +102,11 @@ final class Locker {
 			return null;
 		}
 		self::$open = true;
+		$stuck      = false;
 
 		try {
 			if ( true !== $take() ) {
-				$wpdb->query( 'ROLLBACK' );
+				$stuck = self::roll_back_failed();
 				return null;
 			}
 
@@ -113,7 +117,7 @@ final class Locker {
 			// Commit transaction. A commit that fails kept nothing the callback wrote.
 			if ( false === $wpdb->query( 'COMMIT' ) ) {
 				$locked = false;
-				$wpdb->query( 'ROLLBACK' );
+				$stuck = self::roll_back_failed();
 				return null;
 			}
 
@@ -124,10 +128,10 @@ final class Locker {
 			// row lock stayed held and every later write on this connection joined
 			// a transaction that would never be committed.
 			$locked = false;
-			$wpdb->query( 'ROLLBACK' );
+			$stuck = self::roll_back_failed();
 			throw $e;
 		} finally {
-			self::$open = false;
+			self::$open = $stuck;
 		}
 	}
 
@@ -202,6 +206,22 @@ final class Locker {
 		return $open;
 	}
 
+	/**
+	 * Roll back, and say whether the transaction may still be open after it.
+	 * The flag then stays up: the next START TRANSACTION would commit what was
+	 * to be undone, so nothing more is locked on this request.
+	 */
+	private static function roll_back_failed(): bool {
+		global $wpdb;
+
+		if ( false !== $wpdb->query( 'ROLLBACK' ) ) {
+			return false;
+		}
+		self::$open = false;
+
+		return self::isTransactionOpen();
+	}
+
 	private static function may_open(): bool {
 		if ( ! self::$open ) {
 			return true;
@@ -246,6 +266,7 @@ final class Locker {
 			return null;
 		}
 		self::$open = true;
+		$stuck      = false;
 
 		try {
 			// The booking's own row first, then its meta: the one order every
@@ -256,14 +277,14 @@ final class Locker {
 			// The row is also what makes this a lock at all: a booking with no
 			// matching meta rows would otherwise be "locked" by a gap lock that
 			// excludes nobody.
-			$row = $wpdb->get_results(
+			$rows = $wpdb->query(
 				$wpdb->prepare(
 					"SELECT ID FROM {$wpdb->posts} WHERE ID = %d FOR UPDATE",
 					$booking_id
 				)
 			);
-			if ( self::last_query_failed() || ! is_array( $row ) || array() === $row ) {
-				$wpdb->query( 'ROLLBACK' );
+			if ( ! is_int( $rows ) || $rows < 1 || self::last_query_failed() ) {
+				$stuck = self::roll_back_failed();
 				return null;
 			}
 
@@ -272,7 +293,7 @@ final class Locker {
 			// spelled out in withLock() above: a new-prefix-only pattern locks
 			// nothing on an un-migrated site and this method COMMITs believing it
 			// held the lock.
-			$wpdb->get_results(
+			$rows = $wpdb->query(
 				$wpdb->prepare(
 					"SELECT meta_id FROM {$wpdb->postmeta}
                  WHERE post_id = %d AND meta_key LIKE %s
@@ -282,8 +303,8 @@ final class Locker {
 				)
 			);
 			// prefix-rename:ignore-end
-			if ( self::last_query_failed() ) {
-				$wpdb->query( 'ROLLBACK' );
+			if ( ! is_int( $rows ) || self::last_query_failed() ) {
+				$stuck = self::roll_back_failed();
 				return null;
 			}
 
@@ -291,17 +312,17 @@ final class Locker {
 
 			// A commit that fails kept nothing the callback wrote.
 			if ( false === $wpdb->query( 'COMMIT' ) ) {
-				$wpdb->query( 'ROLLBACK' );
+				$stuck = self::roll_back_failed();
 				return null;
 			}
 
 			return $result;
 		} catch ( \Throwable $e ) {
 			// See withLock(): \Exception alone let \Error escape without rollback.
-			$wpdb->query( 'ROLLBACK' );
+			$stuck = self::roll_back_failed();
 			throw $e;
 		} finally {
-			self::$open = false;
+			self::$open = $stuck;
 		}
 	}
 

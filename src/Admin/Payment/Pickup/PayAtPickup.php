@@ -14,6 +14,8 @@ if (! defined('ABSPATH')) {
 }
 
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
+use MHMRentiva\Admin\Booking\Resource\UnavailableResource;
 use MHMRentiva\Admin\Payment\Remaining\RemainingCartRule;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
@@ -225,12 +227,17 @@ final class PayAtPickup {
 
 	/**
 	 * Whether a booking is of the kind the mode is about, whatever the setting
-	 * says now: one of the site's own vehicle.
+	 * says now: one of the site's own vehicle. What an add-on sells without a
+	 * vehicle is always the site's own.
 	 *
 	 * @param array<string, mixed> $booking_data The booking's snapshot.
 	 */
 	public static function can_be_request(array $booking_data): bool
 	{
+		if (BookingResources::is_named($booking_data)) {
+			return ! BookingResources::for_data($booking_data) instanceof UnavailableResource;
+		}
+
 		$vehicle_id = (int) ( $booking_data['vehicle_id'] ?? 0 );
 
 		return $vehicle_id > 0 && RemainingPolicy::SIDE_SITE === RemainingPolicy::owner_side($vehicle_id);

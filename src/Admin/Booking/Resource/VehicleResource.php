@@ -7,6 +7,7 @@ use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Frontend\Shortcodes\BookingForm;
 use MHMRentiva\Admin\Payment\Remaining\RemainingFreeze;
+use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -66,6 +67,18 @@ final class VehicleResource implements BookingResource {
 	{
 		// No window is no answer: a count over it would find nothing.
 		return $end > $start ? Util::count_overlaps_locked($this->vehicle_id, $start, $end, $exclude) : null;
+	}
+
+	/**
+	 * By its status and its payment deadline alone.
+	 */
+	public function state(int $booking_id): string
+	{
+		try {
+			return WooCommerceBridge::booking_lost_its_dates($booking_id, true) ? self::LOST : self::HOLDS;
+		} catch (\RuntimeException $e) {
+			return self::UNKNOWN;
+		}
 	}
 
 	/**
