@@ -214,6 +214,7 @@ final class RemainingScheduleTest extends WP_UnitTestCase
 		$booking_id = $this->online_booking($deadline_in, array( '_mhmrentiva_payment_status' => 'pending', '_mhmrentiva_status' => 'pending' ));
 		$order      = wc_get_order(end($this->orders));
 		$order->set_status('on-hold');
+		$order->set_date_paid(null);
 		$order->save();
 		RemainingSchedule::reschedule($booking_id);
 

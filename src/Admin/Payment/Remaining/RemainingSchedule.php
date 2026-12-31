@@ -214,15 +214,8 @@ final class RemainingSchedule {
 			return;
 		}
 
-		$now  = time();
-		$seen = array();
-		foreach ($order->get_items() as $item) {
-			$booking_id = (int) $item->get_meta('_mhmrentiva_booking_id');
-			if ($booking_id <= 0 || isset($seen[ $booking_id ])) {
-				continue;
-			}
-			$seen[ $booking_id ] = true;
-
+		$now = time();
+		foreach (array_filter(array_unique(WooCommerceBridge::bookings_of_order($order))) as $booking_id) {
 			$deadline = self::deadline_ts($booking_id);
 			if (RemainingPolicy::ONLINE !== RemainingPolicy::of_booking($booking_id)
 				|| null === $deadline
