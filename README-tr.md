@@ -19,7 +19,7 @@
 ![PHP](https://img.shields.io/badge/PHP-8.2%2B-purple.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0%2B-green.svg)
 
-**WordPress için araç kiralama yönetimi.** Filonuzu, müsaitliği, rezervasyonları ve müşterileri WordPress yönetim panelinden yönetin; ön yüzdeki ödemeleri WooCommerce alır, böylece mevcut ödeme yöntemleriniz çalışmaya devam eder. WordPress en iyi uygulamalarıyla geliştirildi, altı dilde çevirisiyle gelir.
+**WordPress için araç kiralama yönetimi.** Filonuzu, müsaitliği, rezervasyonları ve müşterileri WordPress yönetim panelinden yönetin; ön yüzdeki ödemeleri WooCommerce alır, böylece mevcut ödeme yöntemleriniz çalışmaya devam eder. WordPress en iyi uygulamalarıyla geliştirildi, sekiz dilde çevirisiyle gelir.
 
 Aşağıdaki **Lite** sütununda yer alan her şey eksiksiz çalışır: araç, rezervasyon veya ilan sınırı, özellik sayacı ya da kilitli ekran yoktur.
 
@@ -107,7 +107,7 @@ MHM Rentiva, araç kiralama işletmeleri için tasarlanmış kapsamlı bir WordP
 - **Araba Kiralama Şirketleri**: Filo, rezervasyon ve müşteri ilişkilerini yönetin
 - **Bisiklet/Motosiklet Kiralama**: Müsaitliği takip edin ve ödemeleri işleyin
 - **Ekipman Kiralama İşletmeleri**: Her türlü araç veya ekipmanı kiralayın
-- **Altı Dilde Hazır**: Türkçe, Almanca, İspanyolca, Fransızca, İtalyanca ve Brezilya Portekizcesi çevirileriyle gelir (kaynak dil İngilizce); başka dillere de çevrilebilir
+- **Sekiz Dilde Hazır**: Türkçe, Almanca, İspanyolca, Fransızca, İtalyanca, Brezilya Portekizcesi, Felemenkçe ve Lehçe çevirileriyle gelir (kaynak dil İngilizce); başka dillere de çevrilebilir
 
 ---
 
@@ -279,7 +279,7 @@ Tarih aralıklı rapor ekranı MHM Rentiva Pro'dadır.
 ### 🌍 Uluslararasılaştırma ve Yerelleştirme
 
 **Dil Desteği:**
-- **Paketli çeviriler**: Türkçe (`tr_TR`), Almanca (`de_DE`), İspanyolca (`es_ES`), Fransızca (`fr_FR`), İtalyanca (`it_IT`) ve Brezilya Portekizcesi (`pt_BR`) `languages/` içinde gelir, her dize çevrilidir. Kaynak dil İngilizcedir; başka bir dil `.po` dosyasıyla ya da translate.wordpress.org üzerinden eklenebilir.
+- **Paketli çeviriler**: Türkçe (`tr_TR`), Almanca (`de_DE`), İspanyolca (`es_ES`), Fransızca (`fr_FR`), İtalyanca (`it_IT`), Brezilya Portekizcesi (`pt_BR`), Felemenkçe (`nl_NL`) ve Lehçe (`pl_PL`) `languages/` içinde gelir, her dize çevrilidir. Kaynak dil İngilizcedir; başka bir dil `.po` dosyasıyla ya da translate.wordpress.org üzerinden eklenebilir.
 - **57 Locale**: `LanguageHelper` tarih, sayı ve yazı biçimi için 57 WordPress locale'ini tanır (`en_US`, `tr_TR`, `de_DE`, `ar` vb.) — bu biçim desteğidir, çeviri değil.
 - **Merkezi Yönetim**: `LanguageHelper` sınıfı ile birleşik locale yönetimi
 - **Otomatik Algılama**: WordPress `get_locale()` fonksiyonunu kullanır
