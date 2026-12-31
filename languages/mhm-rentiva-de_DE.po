@@ -20021,3 +20021,7 @@ msgid "%s point"
 msgid_plural "%s points"
 msgstr[0] "%s Station"
 msgstr[1] "%s Stationen"
+
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:253
+msgid "The vehicle is booked or closed for these dates now, so the booking was not approved. Move the booking to other dates or another vehicle first."
+msgstr "Das Fahrzeug ist an diesen Daten inzwischen gebucht oder gesperrt, daher wurde die Buchung nicht bestätigt. Verschiebe die Buchung zuerst auf andere Daten oder ein anderes Fahrzeug."

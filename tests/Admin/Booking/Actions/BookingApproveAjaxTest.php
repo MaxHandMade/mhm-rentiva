@@ -9,6 +9,7 @@ use MHMRentiva\Admin\Booking\Core\Hooks;
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Core\Utilities\OccupancyMapService;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Tests\Support\NestedTransactions;
 use WP_Ajax_UnitTestCase;
 
 /**
@@ -27,6 +28,8 @@ use WP_Ajax_UnitTestCase;
  * other object.
  */
 final class BookingApproveAjaxTest extends WP_Ajax_UnitTestCase {
+
+	use NestedTransactions;
 
 	/** @var string */
 	protected $_last_response;
@@ -47,6 +50,13 @@ final class BookingApproveAjaxTest extends WP_Ajax_UnitTestCase {
 		update_post_meta( $this->booking_id, '_mhmrentiva_status', Status::PENDING );
 
 		OccupancyMapService::reset_memo();
+		// An approval opens a transaction of its own; it must end with the test's.
+		$this->nest_transactions();
+	}
+
+	public function tearDown(): void {
+		$this->unnest_transactions();
+		parent::tearDown();
 	}
 
 	private function post_approve( int $booking_id, string $nonce ): void {

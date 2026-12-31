@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T02:21:33+00:00\n"
+"POT-Creation-Date: 2026-12-31T07:05:38+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -100,7 +100,7 @@ msgid "About MHM Rentiva"
 msgstr ""
 
 #: src/Admin/About/About.php:97
-#: src/Admin/About/Tabs/SupportTab.php:35
+#: src/Admin/About/Tabs/SupportTab.php:36
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:344
 #: src-react/admin/about/components/TabNav.jsx:6
 msgid "Support"
@@ -143,7 +143,7 @@ msgid "Could not calculate"
 msgstr ""
 
 #: src/Admin/About/SystemInfo.php:223
-#: src/Admin/Core/AssetManager.php:1653
+#: src/Admin/Core/AssetManager.php:1700
 #: src/Admin/Frontend/Account/AccountController.php:293
 #: src/Admin/Frontend/Shortcodes/SearchResults.php:602
 #: src/Admin/Settings/Groups/FrontendSettings.php:345
@@ -301,54 +301,54 @@ msgstr ""
 msgid "Total Customers"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:40
+#: src/Admin/About/Tabs/SupportTab.php:41
 msgid "Support channels, documentation and version history"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:60
+#: src/Admin/About/Tabs/SupportTab.php:61
 #: src-react/admin/about/components/SupportTab.jsx:56
 msgid "Version History"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:78
+#: src/Admin/About/Tabs/SupportTab.php:79
 #: src/Admin/Core/Traits/AdminHelperTrait.php:119
-#: src/Admin/Core/Utilities/UXHelper.php:506
+#: src/Admin/Core/Utilities/UXHelper.php:517
 #: src/Admin/Setup/SetupWizard.php:180
 #: src-react/admin/about/components/SupportTab.jsx:10
 msgid "Documentation"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:79
+#: src/Admin/About/Tabs/SupportTab.php:80
 #: src-react/admin/about/components/SupportTab.jsx:11
 msgid "Detailed user guides, video tutorials and API documentation."
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:84
+#: src/Admin/About/Tabs/SupportTab.php:85
 #: src-react/admin/about/components/SupportTab.jsx:13
 msgid "User Guide"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:91
+#: src/Admin/About/Tabs/SupportTab.php:92
 #: src-react/admin/about/components/SupportTab.jsx:14
 msgid "API Documentation"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:98
+#: src/Admin/About/Tabs/SupportTab.php:99
 #: src-react/admin/about/components/SupportTab.jsx:15
 msgid "Video Tutorials"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:109
+#: src/Admin/About/Tabs/SupportTab.php:110
 #: src-react/admin/about/components/SupportTab.jsx:20
 msgid "Support Channels"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:110
+#: src/Admin/About/Tabs/SupportTab.php:111
 #: src-react/admin/about/components/SupportTab.jsx:21
 msgid "Contact us for your questions."
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:115
+#: src/Admin/About/Tabs/SupportTab.php:116
 #: src/Admin/Frontend/Widgets/Elementor/ContactFormWidget.php:36
 #: src/Admin/Settings/ShortcodePages/ShortcodePageActions.php:111
 #: src/Admin/Setup/SetupWizard.php:1089
@@ -356,7 +356,7 @@ msgstr ""
 msgid "Contact Form"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:121
+#: src/Admin/About/Tabs/SupportTab.php:122
 #: src/Admin/Booking/Helpers/CancellationHandler.php:1024
 #: src/Admin/Booking/Meta/BookingMeta.php:800
 #: src/Admin/Booking/Meta/BookingPortalMetaBox.php:55
@@ -370,11 +370,11 @@ msgstr ""
 msgid "Email:"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:122
+#: src/Admin/About/Tabs/SupportTab.php:123
 msgid "+90 538 556 4158"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:123
+#: src/Admin/About/Tabs/SupportTab.php:124
 #: src/Admin/Frontend/Shortcodes/ContactForm.php:1043
 #: templates/emails/booking-created-admin.html.php:24
 #: src-react/admin/about/components/DeveloperTab.jsx:143
@@ -382,39 +382,39 @@ msgstr ""
 msgid "Phone:"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:130
+#: src/Admin/About/Tabs/SupportTab.php:131
 #: src-react/admin/about/components/SupportTab.jsx:32
 msgid "Community"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:131
+#: src/Admin/About/Tabs/SupportTab.php:132
 #: src-react/admin/about/components/SupportTab.jsx:33
 msgid "Share your experiences with other users."
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:136
+#: src/Admin/About/Tabs/SupportTab.php:137
 #: src-react/admin/about/components/SupportTab.jsx:35
 msgid "WordPress Support Forum"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:164
+#: src/Admin/About/Tabs/SupportTab.php:165
 #: src-react/admin/about/components/ChangelogList.jsx:45
 msgid "Current Version"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:181
+#: src/Admin/About/Tabs/SupportTab.php:182
 msgid "Version history information not found."
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:234
+#: src/Admin/About/Tabs/SupportTab.php:235
 msgid "Current version"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:235
+#: src/Admin/About/Tabs/SupportTab.php:236
 msgid "About page added"
 msgstr ""
 
-#: src/Admin/About/Tabs/SupportTab.php:236
+#: src/Admin/About/Tabs/SupportTab.php:237
 msgid "Maintenance and compatibility improvements"
 msgstr ""
 
@@ -574,8 +574,8 @@ msgstr ""
 #: src/Admin/Addons/AddonListTable.php:82
 #: src/Admin/Addons/AddonManager.php:281
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:133
-#: src/Admin/Core/AssetManager.php:1218
-#: src/Admin/Core/AssetManager.php:1680
+#: src/Admin/Core/AssetManager.php:1265
+#: src/Admin/Core/AssetManager.php:1727
 #: src/Admin/Emails/Core/EmailTemplates.php:611
 #: src/Admin/Frontend/Account/AccountController.php:289
 #: src/Admin/Frontend/Account/AccountController.php:344
@@ -586,8 +586,8 @@ msgstr ""
 #: src/Admin/Addons/AddonListTable.php:83
 #: src/Admin/Addons/AddonManager.php:282
 #: src/Admin/Addons/AddonScreen.php:112
-#: src/Admin/Core/AssetManager.php:1350
-#: src/Admin/Core/AssetManager.php:1396
+#: src/Admin/Core/AssetManager.php:1397
+#: src/Admin/Core/AssetManager.php:1443
 #: src/Admin/Emails/Core/EmailTemplates.php:612
 #: src/Admin/Frontend/Account/AccountController.php:322
 msgid "An error occurred. Please try again."
@@ -726,8 +726,8 @@ msgstr ""
 #: src/Admin/Addons/AddonScreen.php:376
 #: src/Admin/Addons/AddonScreen.php:516
 #: src/Admin/Booking/Actions/BookingActionGuard.php:93
-#: src/Admin/Booking/Actions/BookingApproveAjax.php:60
-#: src/Admin/Booking/Actions/BookingApproveAjax.php:112
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:69
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:121
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:123
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:954
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:1104
@@ -836,7 +836,7 @@ msgstr ""
 #: src/Admin/Addons/AddonScreen.php:108
 #: src/Admin/Addons/AddonScreen.php:1038
 #: src/Admin/Booking/Meta/BookingPortalMetaBox.php:67
-#: src/Admin/Core/AssetManager.php:1503
+#: src/Admin/Core/AssetManager.php:1550
 #: src/Admin/Customers/CustomersPage.php:255
 #: src/Admin/Settings/View/Tabs/CronMonitorRenderer.php:113
 #: src/Admin/Setup/SetupWizard.php:1199
@@ -920,7 +920,7 @@ msgid "Inactive"
 msgstr ""
 
 #: src/Admin/Addons/AddonScreen.php:110
-#: src/Admin/Core/AssetManager.php:1536
+#: src/Admin/Core/AssetManager.php:1583
 #: src-react/admin/pricing-calendar/components/CalendarScreen.jsx:32
 msgid "Saving…"
 msgstr ""
@@ -1056,9 +1056,9 @@ msgstr ""
 
 #: src/Admin/Addons/AddonScreen.php:766
 #: src/Admin/Addons/AddonScreen.php:1057
-#: src/Admin/Core/AssetManager.php:1217
-#: src/Admin/Core/AssetManager.php:1342
-#: src/Admin/Core/AssetManager.php:1662
+#: src/Admin/Core/AssetManager.php:1264
+#: src/Admin/Core/AssetManager.php:1389
+#: src/Admin/Core/AssetManager.php:1709
 #: templates/partials/rvs/review-card.php:81
 #: templates/partials/rvs/review-delete-dialog.php:25
 #: src-react/admin/pricing-calendar/components/PeriodRows.jsx:136
@@ -1067,7 +1067,7 @@ msgid "Delete"
 msgstr ""
 
 #: src/Admin/Addons/AddonScreen.php:982
-#: src/Admin/Core/AssetManager.php:1557
+#: src/Admin/Core/AssetManager.php:1604
 msgid "Drag to reorder"
 msgstr ""
 
@@ -1089,7 +1089,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/Addons/AddonScreen.php:1047
-#: src/Admin/Core/AssetManager.php:1663
+#: src/Admin/Core/AssetManager.php:1710
 #: src/Admin/Customers/CustomersPage.php:443
 #: src/Admin/Setup/SetupWizard.php:352
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:1065
@@ -1119,7 +1119,7 @@ msgid "Invalid booking ID."
 msgstr ""
 
 #: src/Admin/Booking/Actions/BookingActionGuard.php:88
-#: src/Admin/Booking/Actions/BookingApproveAjax.php:128
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:137
 #: src/Admin/Booking/Legal/LegalLockUnlock.php:67
 #: src/Admin/Booking/Legal/LegalPrintEndpoint.php:224
 #: src/Admin/Booking/Legal/LegalRecord.php:58
@@ -1132,17 +1132,39 @@ msgstr ""
 msgid "Booking not found."
 msgstr ""
 
-#: src/Admin/Booking/Actions/BookingApproveAjax.php:81
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:90
 msgid "The request was rejected, but its payment is not given back by itself. Open the booking again and follow its Refund box."
 msgstr ""
 
-#: src/Admin/Booking/Actions/BookingApproveAjax.php:89
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:98
 msgid "This request could not be rejected. It may have changed. Reload the page."
 msgstr ""
 
-#: src/Admin/Booking/Actions/BookingApproveAjax.php:141
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:170
 #: src/Admin/Booking/ListTable/BookingColumns.php:467
 msgid "This booking could not be approved. It may have changed — reload the list."
+msgstr ""
+
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:209
+#: src/Admin/Payment/Pickup/RequestGate.php:404
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3239
+msgid "The booking could not be updated, so nothing was changed. Please try again in a moment."
+msgstr ""
+
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:246
+#: src/Admin/Payment/Pickup/RequestGate.php:355
+msgid "This booking has no vehicle or dates that can be checked. Complete its vehicle and dates first."
+msgstr ""
+
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:253
+msgid "The vehicle is booked or closed for these dates now, so the booking was not approved. Move the booking to other dates or another vehicle first."
+msgstr ""
+
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:266
+#: src/Admin/Booking/Actions/DepositManagementAjax.php:423
+#: src/Admin/Payment/Pickup/RequestGate.php:414
+#: src/Admin/Payment/Remaining/LatePayment.php:482
+msgid "The availability of this booking could not be checked, so nothing was changed. Please try again in a moment."
 msgstr ""
 
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:163
@@ -1217,12 +1239,6 @@ msgstr ""
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:456
 #: src/Admin/Payment/Pickup/PickupPayment.php:874
 msgid "The payment could not be saved. Please try again in a moment."
-msgstr ""
-
-#: src/Admin/Booking/Actions/DepositManagementAjax.php:423
-#: src/Admin/Payment/Pickup/RequestGate.php:414
-#: src/Admin/Payment/Remaining/LatePayment.php:482
-msgid "The availability of this booking could not be checked, so nothing was changed. Please try again in a moment."
 msgstr ""
 
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:572
@@ -1396,7 +1412,7 @@ msgstr ""
 #: src/Admin/Booking/ListTable/BookingColumns.php:1385
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:321
 #: src/Admin/Booking/Meta/BookingMeta.php:1947
-#: src/Admin/Core/AssetManager.php:1234
+#: src/Admin/Core/AssetManager.php:1281
 #: src/Admin/Emails/Core/EmailTemplates.php:553
 #: src/Admin/Emails/Notifications/BookingNotifications.php:330
 #: src/Admin/Frontend/Account/AccountRenderer.php:991
@@ -1446,7 +1462,7 @@ msgstr ""
 #: src/Admin/Booking/Core/Status.php:134
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:331
 #: src/Admin/Booking/Meta/BookingMeta.php:1951
-#: src/Admin/Core/AssetManager.php:1238
+#: src/Admin/Core/AssetManager.php:1285
 #: src/Admin/Emails/Notifications/BookingNotifications.php:334
 #: src/Admin/Emails/Templates/EmailPreview.php:237
 #: src/Admin/Frontend/Account/AccountRenderer.php:993
@@ -1486,7 +1502,7 @@ msgstr ""
 #: src/Admin/Booking/Core/Status.php:131
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:322
 #: src/Admin/Booking/Meta/BookingMeta.php:1948
-#: src/Admin/Core/AssetManager.php:1235
+#: src/Admin/Core/AssetManager.php:1282
 #: src/Admin/Emails/Core/EmailTemplates.php:554
 #: src/Admin/Emails/Notifications/BookingNotifications.php:331
 #: src/Admin/Frontend/Account/BookingTimeline.php:71
@@ -1501,7 +1517,7 @@ msgstr ""
 #: src/Admin/Booking/Core/Status.php:132
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:323
 #: src/Admin/Booking/Meta/BookingMeta.php:1949
-#: src/Admin/Core/AssetManager.php:1236
+#: src/Admin/Core/AssetManager.php:1283
 #: src/Admin/Emails/Notifications/BookingNotifications.php:332
 #: src/Admin/Frontend/Widgets/Elementor/MyBookingsWidget.php:81
 #: assets/blocks/my-bookings/index.js:39
@@ -1513,7 +1529,7 @@ msgstr ""
 #: src/Admin/Booking/ListTable/BookingColumns.php:1398
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:324
 #: src/Admin/Booking/Meta/BookingMeta.php:1950
-#: src/Admin/Core/AssetManager.php:1237
+#: src/Admin/Core/AssetManager.php:1284
 #: src/Admin/Emails/Notifications/BookingNotifications.php:333
 #: src/Admin/Frontend/Account/AccountRenderer.php:992
 #: src/Admin/Frontend/Account/BookingTimeline.php:110
@@ -1678,8 +1694,8 @@ msgstr ""
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:73
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:512
 #: src/Admin/Booking/Handover/HandoverMetaBox.php:578
-#: src/Admin/Core/AssetManager.php:1102
-#: src/Admin/Core/AssetManager.php:1478
+#: src/Admin/Core/AssetManager.php:1149
+#: src/Admin/Core/AssetManager.php:1525
 #: src/Admin/Settings/Core/SettingsHelper.php:236
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:571
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:623
@@ -2224,8 +2240,8 @@ msgid "missing"
 msgstr ""
 
 #: src/Admin/Booking/Handover/HandoverRenderer.php:189
-#: src/Admin/Core/AssetManager.php:1526
-#: src/Admin/Core/AssetManager.php:1548
+#: src/Admin/Core/AssetManager.php:1573
+#: src/Admin/Core/AssetManager.php:1595
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:389
 msgid "Equipment"
 msgstr ""
@@ -2890,7 +2906,7 @@ msgid "Remaining"
 msgstr ""
 
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:149
-#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:637
+#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:658
 msgid "Security deposit"
 msgstr ""
 
@@ -2914,9 +2930,9 @@ msgid "Now"
 msgstr ""
 
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:268
-#: src/Admin/Core/AssetManager.php:1136
-#: src/Admin/Core/AssetManager.php:1657
-#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:593
+#: src/Admin/Core/AssetManager.php:1183
+#: src/Admin/Core/AssetManager.php:1704
+#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:614
 #: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:127
 #: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:139
 #: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:151
@@ -2941,7 +2957,7 @@ msgid "Yes"
 msgstr ""
 
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:268
-#: src/Admin/Core/AssetManager.php:1658
+#: src/Admin/Core/AssetManager.php:1705
 #: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:128
 #: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:140
 #: src/Admin/Frontend/Widgets/Elementor/BookingFormWidget.php:152
@@ -3233,7 +3249,7 @@ msgid "Calendar"
 msgstr ""
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:1026
-#: src/Admin/Core/AssetManager.php:1545
+#: src/Admin/Core/AssetManager.php:1592
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:336
 #: src/Admin/Frontend/Widgets/Elementor/MyBookingsWidget.php:78
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:1191
@@ -3424,7 +3440,7 @@ msgid "Request approved."
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:132
-#: src/Admin/Core/AssetManager.php:1228
+#: src/Admin/Core/AssetManager.php:1275
 #: src-react/admin/pricing-calendar/components/SaveNotice.jsx:42
 #: src-react/admin/pricing-calendar/components/WelcomeNotice.jsx:7
 msgid "Dismiss this notice"
@@ -3435,7 +3451,7 @@ msgid "Operation successful!"
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:135
-#: src/Admin/Core/AssetManager.php:1477
+#: src/Admin/Core/AssetManager.php:1524
 msgid "An error occurred!"
 msgstr ""
 
@@ -3745,14 +3761,14 @@ msgid "Customer, vehicle and payment details"
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:149
-#: src/Admin/Core/AssetManager.php:1341
+#: src/Admin/Core/AssetManager.php:1388
 msgid "Saving..."
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:150
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:223
-#: src/Admin/Core/AssetManager.php:1212
-#: src/Admin/Core/AssetManager.php:1681
+#: src/Admin/Core/AssetManager.php:1259
+#: src/Admin/Core/AssetManager.php:1728
 #: src/Admin/Frontend/Account/AccountRenderer.php:561
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:354
 #: src/Admin/Frontend/Shortcodes/Core/AbstractShortcode.php:656
@@ -3779,7 +3795,7 @@ msgid "Booking Reference"
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:225
-#: src/Admin/Core/AssetManager.php:1129
+#: src/Admin/Core/AssetManager.php:1176
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:90
 msgid "Manual"
 msgstr ""
@@ -4097,7 +4113,7 @@ msgid "Booking"
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingMeta.php:392
-#: src/Admin/Core/AssetManager.php:1546
+#: src/Admin/Core/AssetManager.php:1593
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:253
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:387
 #: templates/partials/rvs/account-next-rental.php:67
@@ -5038,42 +5054,42 @@ msgstr ""
 msgid "Why it is here"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:285
+#: src/Admin/Core/AssetManager.php:290
 msgctxt "button that opens the rest of a row of tabs"
 msgid "More"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:669
+#: src/Admin/Core/AssetManager.php:674
 #: templates/partials/vehicle-card.php:80
 #: templates/partials/vehicle-card.php:81
 #: templates/partials/vehicle-card.php:102
 msgid "Add to Favorites"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:670
+#: src/Admin/Core/AssetManager.php:675
 #: templates/partials/vehicle-card.php:80
 #: templates/partials/vehicle-card.php:81
 #: templates/partials/vehicle-card.php:102
 msgid "Remove from Favorites"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:671
+#: src/Admin/Core/AssetManager.php:676
 msgid "Adding to favorites..."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:672
+#: src/Admin/Core/AssetManager.php:677
 msgid "Removing from favorites..."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:673
+#: src/Admin/Core/AssetManager.php:678
 msgid "Added to favorites."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:674
+#: src/Admin/Core/AssetManager.php:679
 msgid "Removed from favorites."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:675
+#: src/Admin/Core/AssetManager.php:680
 #: templates/partials/rvs-vehicle-card.php:187
 #: templates/partials/vehicle-card.php:111
 #: templates/partials/vehicle-card.php:112
@@ -5083,57 +5099,57 @@ msgstr ""
 msgid "Compare"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:676
+#: src/Admin/Core/AssetManager.php:681
 #: templates/partials/vehicle-card.php:111
 #: templates/partials/vehicle-card.php:112
 #: templates/partials/vehicle-card.php:124
 msgid "Remove Compare"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:677
+#: src/Admin/Core/AssetManager.php:682
 msgid "Adding to comparison..."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:678
+#: src/Admin/Core/AssetManager.php:683
 msgid "Removing from comparison..."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:679
+#: src/Admin/Core/AssetManager.php:684
 msgid "Added to comparison."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:680
+#: src/Admin/Core/AssetManager.php:685
 msgid "Removed from comparison."
 msgstr ""
 
 #. translators: %d: maximum number of vehicles allowed in compare list.
-#: src/Admin/Core/AssetManager.php:682
+#: src/Admin/Core/AssetManager.php:687
 #, php-format
 msgid "You can compare up to %d vehicles"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:683
+#: src/Admin/Core/AssetManager.php:688
 msgid "View comparison"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:684
+#: src/Admin/Core/AssetManager.php:689
 msgid "Go to My Favorites"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:685
+#: src/Admin/Core/AssetManager.php:690
 #: templates/shortcodes/vehicle-comparison.php:173
 msgid "Add one more vehicle to compare"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:686
+#: src/Admin/Core/AssetManager.php:691
 msgid "Comparison needs at least 2 vehicles"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:687
+#: src/Admin/Core/AssetManager.php:692
 msgid "Comparison page not configured"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:688
+#: src/Admin/Core/AssetManager.php:693
 #: src/Admin/Frontend/Shortcodes/AvailabilityCalendar.php:93
 #: src/Admin/Frontend/Shortcodes/VehicleComparison.php:133
 #: src/Admin/Frontend/Shortcodes/VehicleDetails.php:378
@@ -5142,35 +5158,35 @@ msgstr ""
 msgid "Something went wrong. Please try again."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:689
+#: src/Admin/Core/AssetManager.php:694
 msgid "Could not reach the site. Please try again."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1096
+#: src/Admin/Core/AssetManager.php:1143
 msgid "Enter new feature name:"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1097
+#: src/Admin/Core/AssetManager.php:1144
 msgid "Enter new equipment name:"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1098
+#: src/Admin/Core/AssetManager.php:1145
 msgid "Enter new detail name:"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1099
+#: src/Admin/Core/AssetManager.php:1146
 msgid "Are you sure you want to remove this feature?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1100
+#: src/Admin/Core/AssetManager.php:1147
 msgid "Are you sure you want to remove this equipment?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1101
+#: src/Admin/Core/AssetManager.php:1148
 msgid "Enter value"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1103
+#: src/Admin/Core/AssetManager.php:1150
 #: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:373
 #: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:455
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:107
@@ -5186,72 +5202,72 @@ msgstr ""
 msgid "Available"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1104
+#: src/Admin/Core/AssetManager.php:1151
 msgid "Not Available"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1105
+#: src/Admin/Core/AssetManager.php:1152
 msgid "Valid format"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1106
+#: src/Admin/Core/AssetManager.php:1153
 msgid "Invalid format"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1107
+#: src/Admin/Core/AssetManager.php:1154
 msgid "Only percentage values are allowed (e.g. 10)"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1108
+#: src/Admin/Core/AssetManager.php:1155
 msgid "10"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1109
+#: src/Admin/Core/AssetManager.php:1156
 msgid "Coming soon! Use the Custom Add button for now."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1115
+#: src/Admin/Core/AssetManager.php:1162
 msgid "Coming soon! For now, use the Custom Add button."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1116
+#: src/Admin/Core/AssetManager.php:1163
 msgid "Redirecting to Vehicle Settings..."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1128
+#: src/Admin/Core/AssetManager.php:1175
 #: src/Admin/Frontend/Widgets/Elementor/MyBookingsWidget.php:99
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:89
 #: assets/blocks/my-bookings/index.js:49
 msgid "Automatic"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1130
+#: src/Admin/Core/AssetManager.php:1177
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:73
 msgid "Petrol"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1131
+#: src/Admin/Core/AssetManager.php:1178
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:74
 msgid "Diesel"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1132
+#: src/Admin/Core/AssetManager.php:1179
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:75
 msgid "Hybrid"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1133
+#: src/Admin/Core/AssetManager.php:1180
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:76
 msgid "Electric"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1134
-#: src/Admin/Core/AssetManager.php:1504
+#: src/Admin/Core/AssetManager.php:1181
+#: src/Admin/Core/AssetManager.php:1551
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:1862
 msgid "Passive"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1135
+#: src/Admin/Core/AssetManager.php:1182
 #: src/Admin/Vehicle/Helpers/VehicleDataHelper.php:664
 #: src/Admin/Vehicle/Helpers/VehicleFeatureHelper.php:766
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:1852
@@ -5259,8 +5275,8 @@ msgstr ""
 msgid "Maintenance"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1211
-#: src/Admin/Core/AssetManager.php:1652
+#: src/Admin/Core/AssetManager.php:1258
+#: src/Admin/Core/AssetManager.php:1699
 #: src/Admin/Emails/Core/EmailTemplates.php:620
 #: src/Admin/Frontend/Account/AccountController.php:455
 #: src/Admin/Frontend/Account/AccountRenderer.php:559
@@ -5276,19 +5292,19 @@ msgstr ""
 msgid "Loading..."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1213
+#: src/Admin/Core/AssetManager.php:1260
 msgid "Operation successful"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1214
-#: src/Admin/Core/AssetManager.php:1685
+#: src/Admin/Core/AssetManager.php:1261
+#: src/Admin/Core/AssetManager.php:1732
 #: src/Admin/Frontend/Account/AccountController.php:458
 msgid "Are you sure?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1215
-#: src/Admin/Core/AssetManager.php:1489
-#: src/Admin/Core/AssetManager.php:1659
+#: src/Admin/Core/AssetManager.php:1262
+#: src/Admin/Core/AssetManager.php:1536
+#: src/Admin/Core/AssetManager.php:1706
 #: src/Admin/Customers/AddCustomerPage.php:178
 #: src/Admin/Customers/CustomersPage.php:572
 #: src/Admin/Emails/Core/EmailTemplates.php:616
@@ -5305,296 +5321,296 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1216
-#: src/Admin/Core/AssetManager.php:1490
-#: src/Admin/Core/AssetManager.php:1661
+#: src/Admin/Core/AssetManager.php:1263
+#: src/Admin/Core/AssetManager.php:1537
+#: src/Admin/Core/AssetManager.php:1708
 #: src/Admin/Emails/Core/EmailTemplates.php:623
 msgid "Save"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1219
+#: src/Admin/Core/AssetManager.php:1266
 msgid "Are you sure you want to refund this payment?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1220
+#: src/Admin/Core/AssetManager.php:1267
 msgid "Processing refund..."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1221
+#: src/Admin/Core/AssetManager.php:1268
 msgid "Refund error"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1222
+#: src/Admin/Core/AssetManager.php:1269
 msgid "Refund completed (or queued). Please refresh the page."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1223
+#: src/Admin/Core/AssetManager.php:1270
 #: src/Admin/Frontend/Shortcodes/Core/AbstractShortcode.php:658
 msgid "This field is required"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1224
+#: src/Admin/Core/AssetManager.php:1271
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:333
 msgid "Please enter a valid email address"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1225
+#: src/Admin/Core/AssetManager.php:1272
 msgid "Please enter a valid phone number"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1226
+#: src/Admin/Core/AssetManager.php:1273
 msgid "Value must be between %min and %max"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1227
+#: src/Admin/Core/AssetManager.php:1274
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:331
 msgid "Dropoff date must be after pickup date"
 msgstr ""
 
 #. translators: %s: status label.
-#: src/Admin/Core/AssetManager.php:1230
+#: src/Admin/Core/AssetManager.php:1277
 #, php-format
 msgid "Are you sure you want to change the booking status to \"%s\"?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1231
+#: src/Admin/Core/AssetManager.php:1278
 msgid "Changing status..."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1291
+#: src/Admin/Core/AssetManager.php:1338
 msgid "Please select at least one item to perform this action on."
 msgstr ""
 
 #. translators: %d: number of selected bookings.
-#: src/Admin/Core/AssetManager.php:1293
+#: src/Admin/Core/AssetManager.php:1340
 #, php-format
 msgid "Move %d selected bookings to Trash?"
 msgstr ""
 
 #. translators: %d: number of selected bookings.
-#: src/Admin/Core/AssetManager.php:1295
+#: src/Admin/Core/AssetManager.php:1342
 #, php-format
 msgid "Permanently delete %d selected bookings?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1296
+#: src/Admin/Core/AssetManager.php:1343
 msgid "Move this booking to Trash?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1297
+#: src/Admin/Core/AssetManager.php:1344
 msgid "Permanently delete this booking?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1298
+#: src/Admin/Core/AssetManager.php:1345
 msgid "Empty Trash for all bookings?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1329
+#: src/Admin/Core/AssetManager.php:1376
 msgid "Category name cannot be empty"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1330
+#: src/Admin/Core/AssetManager.php:1377
 msgid "This category already exists"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1331
+#: src/Admin/Core/AssetManager.php:1378
 msgid "Are you sure you want to delete this category?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1332
+#: src/Admin/Core/AssetManager.php:1379
 msgid "Status name cannot be empty"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1333
+#: src/Admin/Core/AssetManager.php:1380
 msgid "This status already exists"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1334
+#: src/Admin/Core/AssetManager.php:1381
 msgid "Are you sure you want to delete this status?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1335
+#: src/Admin/Core/AssetManager.php:1382
 msgid "Enter a valid admin email address"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1336
+#: src/Admin/Core/AssetManager.php:1383
 msgid "Enter a valid sender email address"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1337
+#: src/Admin/Core/AssetManager.php:1384
 msgid "Enter a valid email address"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1338
+#: src/Admin/Core/AssetManager.php:1385
 msgid "Duplicate category names are not allowed"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1339
+#: src/Admin/Core/AssetManager.php:1386
 msgid "Duplicate status names are not allowed"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1340
+#: src/Admin/Core/AssetManager.php:1387
 msgid "Form errors"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1343
+#: src/Admin/Core/AssetManager.php:1390
 msgid "Template Preview"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1344
+#: src/Admin/Core/AssetManager.php:1391
 msgid "Template content is empty"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1345
+#: src/Admin/Core/AssetManager.php:1392
 msgid "Template reset to default"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1346
+#: src/Admin/Core/AssetManager.php:1393
 msgid "Are you sure you want to reset this tab's settings to default values? This action cannot be undone."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1347
-#: src/Admin/Core/AssetManager.php:1398
+#: src/Admin/Core/AssetManager.php:1394
+#: src/Admin/Core/AssetManager.php:1445
 msgid "Resetting..."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1348
-#: src/Admin/Core/AssetManager.php:1399
+#: src/Admin/Core/AssetManager.php:1395
+#: src/Admin/Core/AssetManager.php:1446
 msgid "Settings reset to defaults successfully. Page will reload..."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1349
-#: src/Admin/Core/AssetManager.php:1400
+#: src/Admin/Core/AssetManager.php:1396
+#: src/Admin/Core/AssetManager.php:1447
 msgid "Failed to reset settings to defaults."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1351
+#: src/Admin/Core/AssetManager.php:1398
 msgid "Admin email address is required"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1352
+#: src/Admin/Core/AssetManager.php:1399
 msgid "Sender name is required"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1353
+#: src/Admin/Core/AssetManager.php:1400
 msgid "Sender email address is required"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1354
+#: src/Admin/Core/AssetManager.php:1401
 msgid "At least one category must be defined"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1355
+#: src/Admin/Core/AssetManager.php:1402
 msgid "At least one status must be defined"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1356
+#: src/Admin/Core/AssetManager.php:1403
 msgid "Are you sure you want to reset this template to default?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1397
+#: src/Admin/Core/AssetManager.php:1444
 msgid "Are you sure you want to reset all REST API settings to default values? This action cannot be undone."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1471
+#: src/Admin/Core/AssetManager.php:1518
 msgid "Are you sure you want to reset all vehicle settings to defaults? Custom field definitions will NOT be deleted."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1472
+#: src/Admin/Core/AssetManager.php:1519
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:1149
 msgid "Settings saved successfully!"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1473
+#: src/Admin/Core/AssetManager.php:1520
 msgid "Error saving settings."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1474
-#: src/Admin/Core/AssetManager.php:1529
+#: src/Admin/Core/AssetManager.php:1521
+#: src/Admin/Core/AssetManager.php:1576
 msgid "Select"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1475
-#: src/Admin/Core/AssetManager.php:1528
+#: src/Admin/Core/AssetManager.php:1522
+#: src/Admin/Core/AssetManager.php:1575
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:520
 msgid "Number"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1476
+#: src/Admin/Core/AssetManager.php:1523
 msgid "Error:"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1479
+#: src/Admin/Core/AssetManager.php:1526
 msgid "Custom detail added successfully!"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1480
+#: src/Admin/Core/AssetManager.php:1527
 msgid "Custom feature added successfully!"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1481
+#: src/Admin/Core/AssetManager.php:1528
 msgid "Custom equipment added successfully!"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1482
+#: src/Admin/Core/AssetManager.php:1529
 msgid "Are you sure you want to remove this custom detail?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1483
+#: src/Admin/Core/AssetManager.php:1530
 msgid "Custom detail removed successfully!"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1484
+#: src/Admin/Core/AssetManager.php:1531
 msgid "Are you sure you want to remove this custom feature?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1485
+#: src/Admin/Core/AssetManager.php:1532
 msgid "Custom feature removed successfully!"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1486
+#: src/Admin/Core/AssetManager.php:1533
 msgid "Are you sure you want to remove this custom equipment?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1487
+#: src/Admin/Core/AssetManager.php:1534
 msgid "Custom equipment removed successfully!"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1488
+#: src/Admin/Core/AssetManager.php:1535
 msgid "Edit Field Names"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1491
+#: src/Admin/Core/AssetManager.php:1538
 msgid "Field names updated and saved!"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1492
+#: src/Admin/Core/AssetManager.php:1539
 msgid "Error: Field names could not be saved!"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1495
+#: src/Admin/Core/AssetManager.php:1542
 #: src/Admin/Utilities/Menu/Menu.php:82
 #: src/Admin/Utilities/Menu/Menu.php:83
 msgid "Vehicle Settings"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1496
+#: src/Admin/Core/AssetManager.php:1543
 msgid "Define fields and manage where they appear"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1497
+#: src/Admin/Core/AssetManager.php:1544
 msgid "1 · Field Definitions"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1498
+#: src/Admin/Core/AssetManager.php:1545
 msgid "2 · Display & Preview"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1499
+#: src/Admin/Core/AssetManager.php:1546
 msgid "Choose which fields are collected. Passive fields do not appear on vehicle forms or in the preview. You can also add your own custom field."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1500
+#: src/Admin/Core/AssetManager.php:1547
 #: src/Admin/Frontend/Widgets/Elementor/VehicleDetailsWidget.php:36
 #: src/Admin/Settings/ShortcodePages/ShortcodePageActions.php:96
 #: src/Admin/Setup/SetupWizard.php:1081
@@ -5604,49 +5620,49 @@ msgstr ""
 msgid "Vehicle Details"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1501
+#: src/Admin/Core/AssetManager.php:1548
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:535
 msgid "Vehicle Features"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1502
+#: src/Admin/Core/AssetManager.php:1549
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:587
 msgid "Vehicle Equipment"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1505
+#: src/Admin/Core/AssetManager.php:1552
 msgid "active"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1506
+#: src/Admin/Core/AssetManager.php:1553
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:479
 msgid "Core fields cannot be disabled"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1507
+#: src/Admin/Core/AssetManager.php:1554
 msgid "REQUIRED"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1508
+#: src/Admin/Core/AssetManager.php:1555
 msgid "CUSTOM"
 msgstr ""
 
 #. translators: %s: field name
-#: src/Admin/Core/AssetManager.php:1510
+#: src/Admin/Core/AssetManager.php:1557
 #, php-format
 msgid "The field \"%s\" will be permanently deleted. Are you sure?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1511
+#: src/Admin/Core/AssetManager.php:1558
 msgid "Field deleted."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1512
+#: src/Admin/Core/AssetManager.php:1559
 msgid "Could not delete the field."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1513
-#: src/Admin/Core/AssetManager.php:1675
+#: src/Admin/Core/AssetManager.php:1560
+#: src/Admin/Core/AssetManager.php:1722
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:396
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:490
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:542
@@ -5655,7 +5671,7 @@ msgstr ""
 msgid "Select All"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1514
+#: src/Admin/Core/AssetManager.php:1561
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:399
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:491
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:543
@@ -5663,263 +5679,263 @@ msgstr ""
 msgid "Deselect All"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1515
+#: src/Admin/Core/AssetManager.php:1562
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:492
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:544
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:596
 msgid "Edit Names"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1516
+#: src/Admin/Core/AssetManager.php:1563
 msgid "Add custom field:"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1517
+#: src/Admin/Core/AssetManager.php:1564
 msgid "Field name (e.g. Boot Size)"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1518
+#: src/Admin/Core/AssetManager.php:1565
 msgid "Lasting key:"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1519
+#: src/Admin/Core/AssetManager.php:1566
 msgid "e.g. length"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1520
+#: src/Admin/Core/AssetManager.php:1567
 msgid "Your theme finds the field by this key; it stays the same when you rename the field. Leave empty to make one from the name."
 msgstr ""
 
 #. translators: %s: field name
-#: src/Admin/Core/AssetManager.php:1522
+#: src/Admin/Core/AssetManager.php:1569
 #, php-format
 msgid "Lasting key of %s"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1523
+#: src/Admin/Core/AssetManager.php:1570
 msgid "Change the key on the left only if your theme asks for it. The values entered on vehicles stay."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1524
-#: src/Admin/Core/AssetManager.php:1551
-#: src/Admin/Core/AssetManager.php:1567
+#: src/Admin/Core/AssetManager.php:1571
+#: src/Admin/Core/AssetManager.php:1598
+#: src/Admin/Core/AssetManager.php:1614
 msgid "Detail"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1525
+#: src/Admin/Core/AssetManager.php:1572
 msgid "Feature"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1527
+#: src/Admin/Core/AssetManager.php:1574
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:519
 msgid "Text"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1530
+#: src/Admin/Core/AssetManager.php:1577
 msgid "Options (comma separated: S, M, L)"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1531
-#: src/Admin/Core/AssetManager.php:1664
+#: src/Admin/Core/AssetManager.php:1578
+#: src/Admin/Core/AssetManager.php:1711
 msgid "Add"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1532
+#: src/Admin/Core/AssetManager.php:1579
 msgid "Please enter a field name."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1533
+#: src/Admin/Core/AssetManager.php:1580
 msgid "Could not add the field."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1534
+#: src/Admin/Core/AssetManager.php:1581
 msgid "Field added. Press Save to persist the selection state."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1535
+#: src/Admin/Core/AssetManager.php:1582
 msgid "Operation failed. Your session may have expired — reload the page."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1537
+#: src/Admin/Core/AssetManager.php:1584
 msgid "You have unsaved changes"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1538
+#: src/Admin/Core/AssetManager.php:1585
 #: src/Admin/Setup/SetupWizard.php:160
 msgid "Settings saved."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1539
+#: src/Admin/Core/AssetManager.php:1586
 msgid "Could not save. Your session may have expired — reload the page and try again."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1540
+#: src/Admin/Core/AssetManager.php:1587
 msgid "Could not save. Check your connection and try again."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1541
+#: src/Admin/Core/AssetManager.php:1588
 msgid "Template:"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1542
+#: src/Admin/Core/AssetManager.php:1589
 msgid "Minimal"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1543
+#: src/Admin/Core/AssetManager.php:1590
 msgid "Standard"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1544
+#: src/Admin/Core/AssetManager.php:1591
 msgid "Detailed"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1547
+#: src/Admin/Core/AssetManager.php:1594
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:254
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:218
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:388
 msgid "Features"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1549
+#: src/Admin/Core/AssetManager.php:1596
 msgid "Field"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1550
-#: src/Admin/Core/AssetManager.php:1566
+#: src/Admin/Core/AssetManager.php:1597
+#: src/Admin/Core/AssetManager.php:1613
 msgid "Card"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1552
+#: src/Admin/Core/AssetManager.php:1599
 msgid "Comp."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1553
+#: src/Admin/Core/AssetManager.php:1600
 msgid "On"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1554
+#: src/Admin/Core/AssetManager.php:1601
 msgid "Off"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1555
+#: src/Admin/Core/AssetManager.php:1602
 msgid "No active fields in this category."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1556
+#: src/Admin/Core/AssetManager.php:1603
 msgid "Switch to \"All\" to reorder"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1558
+#: src/Admin/Core/AssetManager.php:1605
 msgid "Live preview"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1559
+#: src/Admin/Core/AssetManager.php:1606
 msgid "vehicle image"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1560
+#: src/Admin/Core/AssetManager.php:1607
 msgid "Toyota Corolla Hybrid"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1561
+#: src/Admin/Core/AssetManager.php:1608
 msgid "$1,850 / day"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1562
+#: src/Admin/Core/AssetManager.php:1609
 msgid "View →"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1563
+#: src/Admin/Core/AssetManager.php:1610
 msgid "Detail — Highlights"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1564
+#: src/Admin/Core/AssetManager.php:1611
 msgid "No fields selected for the card"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1565
+#: src/Admin/Core/AssetManager.php:1612
 msgid "No fields highlighted in the detail view"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1568
+#: src/Admin/Core/AssetManager.php:1615
 #: templates/shortcodes/search-results.php:374
 msgid "Comparison"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1569
+#: src/Admin/Core/AssetManager.php:1616
 msgid " — Edit Names"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1570
+#: src/Admin/Core/AssetManager.php:1617
 msgid "Names updated."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1571
+#: src/Admin/Core/AssetManager.php:1618
 msgid "Could not update names."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1572
+#: src/Admin/Core/AssetManager.php:1619
 msgid "Reset this tab to defaults?"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1573
+#: src/Admin/Core/AssetManager.php:1620
 msgid "Could not reset."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1654
+#: src/Admin/Core/AssetManager.php:1701
 #: src/Admin/Emails/PostTypes/EmailLog.php:69
 #: src/Admin/Frontend/Shortcodes/Core/AbstractShortcode.php:657
 msgid "Success"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1655
+#: src/Admin/Core/AssetManager.php:1702
 #: src/Admin/Settings/Groups/LogsSettings.php:67
 #: src/Admin/Setup/SetupWizard.php:1289
 msgid "Warning"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1656
+#: src/Admin/Core/AssetManager.php:1703
 #: src/Admin/Settings/Groups/LogsSettings.php:68
 msgid "Info"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1660
+#: src/Admin/Core/AssetManager.php:1707
 msgid "Confirm"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1665
+#: src/Admin/Core/AssetManager.php:1712
 #: src/Admin/Customers/CustomersPage.php:571
 msgid "Update"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1666
+#: src/Admin/Core/AssetManager.php:1713
 #: templates/shortcodes/unified-search.php:129
 msgid "Search"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1667
+#: src/Admin/Core/AssetManager.php:1714
 msgctxt "verb: apply filter"
 msgid "Filter"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1668
+#: src/Admin/Core/AssetManager.php:1715
 msgid "Reset"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1669
+#: src/Admin/Core/AssetManager.php:1716
 #: src/Admin/Core/Assets/DatepickerAssets.php:422
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2536
 #: src/Blocks/BlockRegistry.php:254
 #: templates/admin/partials/booking-popup.php:40
 #: templates/partials/vehicle-details/booking-card.php:178
-#: templates/partials/vehicle-details/gallery.php:59
+#: templates/partials/vehicle-details/gallery.php:75
 #: templates/shortcodes/availability-calendar.php:89
 #: src-react/admin/customers/components/CustomerPanel.jsx:78
 #: src-react/admin/shortcode-pages/components/DebugPanel.jsx:18
 msgid "Close"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1670
+#: src/Admin/Core/AssetManager.php:1717
 #: src/Admin/Setup/SetupWizard.php:374
 #: src/Admin/Setup/SetupWizard.php:451
 #: src/Admin/Setup/SetupWizard.php:585
@@ -5928,7 +5944,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1671
+#: src/Admin/Core/AssetManager.php:1718
 #: src/Admin/Customers/CustomersPage.php:438
 #: src/Admin/Frontend/Shortcodes/SearchResults.php:601
 #: templates/account/payment-history.php:209
@@ -5937,7 +5953,7 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1672
+#: src/Admin/Core/AssetManager.php:1719
 #: src/Admin/Customers/CustomersPage.php:433
 #: src/Admin/Frontend/Shortcodes/SearchResults.php:600
 #: templates/account/payment-history.php:200
@@ -5946,11 +5962,11 @@ msgstr ""
 msgid "Previous"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1673
+#: src/Admin/Core/AssetManager.php:1720
 msgid "Submit"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1674
+#: src/Admin/Core/AssetManager.php:1721
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2538
 #: templates/shortcodes/search-results.php:218
 #: templates/shortcodes/search-results.php:288
@@ -5958,49 +5974,49 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1676
+#: src/Admin/Core/AssetManager.php:1723
 msgid "Select None"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1677
+#: src/Admin/Core/AssetManager.php:1724
 msgid "No data found"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1678
+#: src/Admin/Core/AssetManager.php:1725
 msgid "No results found"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1679
+#: src/Admin/Core/AssetManager.php:1726
 msgid "Please wait..."
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1682
+#: src/Admin/Core/AssetManager.php:1729
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:355
 #: src/Admin/Frontend/Shortcodes/VehicleDetails.php:400
 msgid "Please try again"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1683
+#: src/Admin/Core/AssetManager.php:1730
 msgid "Operation completed successfully"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1684
+#: src/Admin/Core/AssetManager.php:1731
 msgid "Operation failed"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1686
+#: src/Admin/Core/AssetManager.php:1733
 msgid "This action cannot be undone"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1687
+#: src/Admin/Core/AssetManager.php:1734
 msgid "Invalid input"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1688
+#: src/Admin/Core/AssetManager.php:1735
 msgid "Required field"
 msgstr ""
 
-#: src/Admin/Core/AssetManager.php:1689
+#: src/Admin/Core/AssetManager.php:1736
 msgid "Please fill all required fields"
 msgstr ""
 
@@ -9154,14 +9170,14 @@ msgstr ""
 #. translators: %s: deposit percentage as written in the site's language, e.g. "10%" or "%10".
 #. translators: %s: deposit percentage, e.g. "10%".
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:393
-#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:615
+#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:636
 #, php-format
 msgid "Deposit %s"
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:394
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:287
-#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:621
+#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:642
 #: templates/account/payment-history.php:150
 msgid "Full payment"
 msgstr ""
@@ -9216,7 +9232,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:398
-#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:630
+#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:651
 msgid "Free cancellation"
 msgstr ""
 
@@ -9948,27 +9964,27 @@ msgstr ""
 msgid "Rental cars"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:617
+#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:638
 msgid "Paid when booking; the rest online before the free cancellation period ends."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:618
+#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:639
 msgid "Paid when booking; the rest at pickup."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:622
+#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:643
 msgid "Paid in full when booking."
 msgstr ""
 
 #. translators: %d: hours before pickup.
-#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:632
+#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:653
 #, php-format
 msgid "Up to %d hour before pickup."
 msgid_plural "Up to %d hours before pickup."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:638
+#: src/Admin/Frontend/Shortcodes/Rvs/VehicleDetailsView.php:659
 msgid "Fuel policy"
 msgstr ""
 
@@ -12575,17 +12591,8 @@ msgstr ""
 msgid "This booking was refunded. Create a new booking instead."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestGate.php:355
-msgid "This booking has no vehicle or dates that can be checked. Complete its vehicle and dates first."
-msgstr ""
-
 #: src/Admin/Payment/Pickup/RequestGate.php:362
 msgid "The vehicle is booked or closed for these dates now, so the request was not approved. Move the booking to other dates or another vehicle first."
-msgstr ""
-
-#: src/Admin/Payment/Pickup/RequestGate.php:404
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3239
-msgid "The booking could not be updated, so nothing was changed. Please try again in a moment."
 msgstr ""
 
 #: src/Admin/Payment/Pickup/RequestLimit.php:99
@@ -20096,27 +20103,27 @@ msgstr ""
 msgid "breakdown"
 msgstr ""
 
-#: templates/partials/vehicle-details/gallery.php:29
+#: templates/partials/vehicle-details/gallery.php:44
 msgid "Photos"
 msgstr ""
 
 #. translators: %s: number of photos.
-#: templates/partials/vehicle-details/gallery.php:38
+#: templates/partials/vehicle-details/gallery.php:54
 #, php-format
 msgid "All photos (%s)"
 msgstr ""
 
 #. translators: 1: photo number, 2: number of photos.
-#: templates/partials/vehicle-details/gallery.php:45
+#: templates/partials/vehicle-details/gallery.php:61
 #, php-format
 msgid "Open photo %1$s of %2$s"
 msgstr ""
 
-#: templates/partials/vehicle-details/gallery.php:62
+#: templates/partials/vehicle-details/gallery.php:78
 msgid "Previous photo"
 msgstr ""
 
-#: templates/partials/vehicle-details/gallery.php:64
+#: templates/partials/vehicle-details/gallery.php:80
 msgid "Next photo"
 msgstr ""
 

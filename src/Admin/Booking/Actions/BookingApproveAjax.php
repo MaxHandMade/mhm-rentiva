@@ -8,21 +8,30 @@ if (!defined('ABSPATH')) {
 }
 
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Helpers\BookingMetaReader;
+use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
+use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
+use MHMRentiva\Admin\Booking\Helpers\Cache;
 use MHMRentiva\Admin\Booking\Helpers\CancellationHandler;
+use MHMRentiva\Admin\Booking\Helpers\Locker;
+use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupView;
 use MHMRentiva\Admin\Payment\Pickup\RequestGate;
+use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 
 /**
  * "Approve" row action on the Bookings list, and "Reject" for a rental
  * request (reject()). Admin-only (wp_ajax_ only, no nopriv counterpart).
  *
- * Moves a `pending` booking to `confirmed` through Status::update_status(),
- * the same transition gate every other status change in this plugin uses --
- * it validates the transition itself and fires
+ * Moves a `pending` booking to `confirmed` and fires
  * `mhmrentiva_booking_status_changed`, which the
- * occupancy-map invalidation subscribes to. This endpoint does not touch
+ * occupancy-map invalidation subscribes to. A request paid at pickup goes
+ * through Status::update_status() to RequestGate; every other booking is
+ * decided here (confirm()): one that does not hold its vehicle (its payment
+ * deadline has passed, or its status is missing) has its dates checked first.
+ * This endpoint does not touch
  * `_mhmrentiva_payment_status` or any other payment meta: approving a
  * booking's schedule status is a separate concern from confirming its
  * payment, which DepositManagementAjax::approve_payment() already owns.
@@ -131,17 +140,21 @@ final class BookingApproveAjax {
 
 		// "Approve" answers a booking that waits. One that was cancelled since the
 		// page was opened may be opened again, but only from its own screen: the
-		// customer was already told it is off. A request is compared with this
-		// same reading once more under its lock (RequestGate::decide_locked()).
-		$updated = Status::PENDING === Status::get( $booking_id ) && Status::update_status( $booking_id, Status::CONFIRMED );
-		if ( ! $updated ) {
-			$refusal = RequestGate::refusal( $booking_id );
-			wp_send_json_error(
-				array(
-					'message' => '' !== $refusal ? $refusal : __( 'This booking could not be approved. It may have changed — reload the list.', 'mhm-rentiva' ),
-				),
-				409
-			);
+		// customer was already told it is off. The status is compared with this
+		// same reading once more under the lock.
+		$refusal = self::changed_message();
+		if ( Status::PENDING === Status::get( $booking_id ) ) {
+			if ( ! PayAtPickup::is_marked( $booking_id ) ) {
+				$refusal = self::confirm( $booking_id );
+			} elseif ( Status::update_status( $booking_id, Status::CONFIRMED ) ) {
+				$refusal = '';
+			} else {
+				$reason  = RequestGate::refusal( $booking_id );
+				$refusal = '' !== $reason ? $reason : $refusal;
+			}
+		}
+		if ( '' !== $refusal ) {
+			wp_send_json_error( array( 'message' => $refusal ), 409 );
 			return;
 		}
 
@@ -151,5 +164,105 @@ final class BookingApproveAjax {
 				'label'  => Status::get_label( Status::CONFIRMED ),
 			)
 		);
+	}
+
+	private static function changed_message(): string {
+		return __( 'This booking could not be approved. It may have changed — reload the list.', 'mhm-rentiva' );
+	}
+
+	/**
+	 * Approve a booking that is not paid at pickup.
+	 *
+	 * Decided under the lock order of every booking decision (booking mutex,
+	 * vehicle, booking row; see DepositManagementAjax::settle_by_hand()), so a
+	 * cancellation or another customer's checkout cannot fall in between.
+	 * Listeners run after the commit and outside the lock.
+	 *
+	 * @return string '' when it was approved, else why not.
+	 */
+	private static function confirm( int $booking_id ): string {
+		$vehicle_id = 0;
+		try {
+			$refusal = BookingMutex::run(
+				$booking_id,
+				static function () use ( $booking_id, &$vehicle_id ): ?string {
+					clean_post_cache( $booking_id );
+					wp_cache_delete( $booking_id, 'post_meta' );
+
+					list( $vehicle_id ) = WooCommerceBridge::booking_window( $booking_id );
+					// A vehicle that no longer exists cannot be locked.
+					if ( $vehicle_id > 0 && ! get_post( $vehicle_id ) instanceof \WP_Post ) {
+						$vehicle_id = 0;
+					}
+					$decide = static fn(): string => self::confirm_locked( $booking_id, $vehicle_id );
+
+					return $vehicle_id > 0
+						? Locker::withLock( $vehicle_id, $decide )
+						: Locker::withBookingLock( $booking_id, $decide );
+				},
+				BookingMutex::waitSeconds( $booking_id )
+			);
+		} catch ( BookingMutexBusy $e ) {
+			$refusal = RequestGate::busy_message();
+		} catch ( \RuntimeException $e ) {
+			$refusal = 'mhmrentiva_booking_write_failed' === $e->getMessage()
+				? __( 'The booking could not be updated, so nothing was changed. Please try again in a moment.', 'mhm-rentiva' )
+				: null;
+		} finally {
+			wp_cache_delete( $booking_id, 'post_meta' );
+		}
+
+		if ( null === $refusal ) {
+			return self::unknown_message();
+		}
+		if ( '' === $refusal ) {
+			Cache::invalidateVehicle( $vehicle_id );
+			do_action( 'mhmrentiva_booking_status_changed', $booking_id, Status::PENDING, Status::CONFIRMED );
+		}
+
+		return $refusal;
+	}
+
+	/**
+	 * @return string '' when the booking was approved, else why not.
+	 * @throws \RuntimeException When the status did not hold; the transaction rolls back.
+	 */
+	private static function confirm_locked( int $booking_id, int $vehicle_id ): string {
+		BookingMetaReader::lockBookingRow( $booking_id );
+		$stored = BookingMetaReader::one( $booking_id, '_mhmrentiva_status', true );
+		clean_post_cache( $booking_id );
+		wp_cache_delete( $booking_id, 'post_meta' );
+		$window = WooCommerceBridge::booking_window( $booking_id );
+		// A status that is missing or unknown reads as pending (Status::get()).
+		$waits = Status::PENDING === $stored || ! in_array( $stored, Status::allowed(), true );
+		if ( ! $waits || 'publish' !== get_post_status( $booking_id ) || ( $vehicle_id > 0 && $window[0] !== $vehicle_id ) ) {
+			return self::changed_message();
+		}
+
+		$deadline = BookingMetaReader::one( $booking_id, '_mhmrentiva_payment_deadline', true );
+		if ( Status::PENDING !== $stored || ( '' !== $deadline && $deadline <= gmdate( 'Y-m-d H:i:s' ) ) ) {
+			// It does not hold its dates (BookingConflicts), so they must still be free.
+			if ( $vehicle_id <= 0 ) {
+				return __( 'This booking has no vehicle or dates that can be checked. Complete its vehicle and dates first.', 'mhm-rentiva' );
+			}
+			$overlaps = Util::count_overlaps_locked( $vehicle_id, $window[1], $window[2], $booking_id );
+			if ( null === $overlaps ) {
+				return self::unknown_message();
+			}
+			if ( $overlaps > 0 ) {
+				return __( 'The vehicle is booked or closed for these dates now, so the booking was not approved. Move the booking to other dates or another vehicle first.', 'mhm-rentiva' );
+			}
+		}
+
+		update_post_meta( $booking_id, '_mhmrentiva_status', Status::CONFIRMED );
+		if ( Status::CONFIRMED !== BookingMetaReader::one( $booking_id, '_mhmrentiva_status', true ) ) {
+			throw new \RuntimeException( 'mhmrentiva_booking_write_failed' );
+		}
+
+		return '';
+	}
+
+	private static function unknown_message(): string {
+		return __( 'The availability of this booking could not be checked, so nothing was changed. Please try again in a moment.', 'mhm-rentiva' );
 	}
 }
