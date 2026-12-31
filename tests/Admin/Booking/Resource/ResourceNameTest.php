@@ -407,7 +407,9 @@ final class ResourceNameTest extends WP_UnitTestCase
 		$this->assertSame('', BookingResources::label_of($id));
 		$this->assertSame('', BookingResources::label_of_data($this->data($id)));
 		$this->assertSame('Test Roadster', $this->read('mail context', $id));
-		$this->assertStringContainsString('<strong>Test Roadster</strong>', $this->read('edit box', $id));
+		$box = $this->read('edit box', $id);
+		$this->assertStringContainsString('<strong>Test Roadster</strong>', $box);
+		$this->assertStringNotContainsString('is not active', $box);
 	}
 
 	/** The add-on is said to be off when it is, not when only the name fails. */

@@ -806,7 +806,7 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		echo '<div class="mhm-field-group">';
 		echo '<span class="mhm-field-label">' . ( $vehicle_id > 0 ? esc_html__( 'Vehicle', 'mhm-rentiva' ) : esc_html__( 'Booked service', 'mhm-rentiva' ) ) . '</span>';
 		echo '<strong>' . esc_html( '' !== $label ? $label : '—' ) . '</strong>';
-		if ( ! BookingResources::is_answered( $booking_id ) ) {
+		if ( $vehicle_id <= 0 && ! BookingResources::is_answered( $booking_id ) ) {
 			echo '<p class="description">' . esc_html__( 'The add-on that sold this booking is not active, so its places cannot be checked.', 'mhm-rentiva' ) . '</p>';
 		}
 		echo '<p class="description">' . esc_html__( 'The dates and times of this booking are those of the service and are not changed here.', 'mhm-rentiva' ) . '</p>';
