@@ -24125,3 +24125,7 @@ msgstr "%s tarihine kadar iptal edebilirsiniz."
 #, php-format
 msgid "The time to cancel has passed. This booking could be cancelled until %s."
 msgstr "İptal süresi geçti. Bu rezervasyon %s tarihine kadar iptal edilebilirdi."
+
+#: src/Admin/Vehicle/Helpers/VehicleDataHelper.php:75
+msgid "The price of this car is on request. Contact us to book it."
+msgstr "Bu aracın fiyatı için bize sorun. Kiralamak için bizimle iletişime geçin."

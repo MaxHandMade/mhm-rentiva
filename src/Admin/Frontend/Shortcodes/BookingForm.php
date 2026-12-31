@@ -1858,6 +1858,16 @@ final class BookingForm extends AbstractShortcode {
 		return in_array($requested, array( 'deposit', 'full' ), true) ? $requested : null;
 	}
 
+	/**
+	 * Why a rental got no price: its price is on request, else the plain refusal.
+	 */
+	private static function price_refusal(int $vehicle_id): string
+	{
+		return \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::is_price_on_request($vehicle_id)
+			? \MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper::price_on_request_message()
+			: __('Price could not be calculated.', 'mhm-rentiva');
+	}
+
 	private static function invalid_payment_type_message(): string
 	{
 		return __('Invalid payment type.', 'mhm-rentiva');
@@ -1900,7 +1910,7 @@ final class BookingForm extends AbstractShortcode {
 		);
 
 		if (empty($deposit_result['success'])) {
-			return new \WP_Error('mhmrentiva_price_not_calculated', __('Price could not be calculated.', 'mhm-rentiva'));
+			return new \WP_Error('mhmrentiva_price_not_calculated', self::price_refusal($vehicle_id));
 		}
 
 		$payment_type = (string) $deposit_result['payment_type'];
@@ -2043,7 +2053,7 @@ final class BookingForm extends AbstractShortcode {
 			// at checkout and the amounts below are shown through its display.
 			$deposit_result = \MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator::calculate_booking_deposit($vehicle_id, $days, $payment_type, $addons, $start_ts, $selection->quantities());
 			if (empty($deposit_result['success'])) {
-				return self::failed(__('Price could not be calculated.', 'mhm-rentiva'));
+				return self::failed(self::price_refusal($vehicle_id));
 			}
 
 			$quote = \MHMRentiva\Admin\Booking\Pricing\RentalPricing::quote_for_days($vehicle_id, $days, $start_ts);

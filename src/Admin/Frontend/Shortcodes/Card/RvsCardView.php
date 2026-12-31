@@ -71,11 +71,15 @@ final class RvsCardView {
 
 		$booked = isset($extra['booked']) && is_array($extra['booked']) ? self::booked($vehicle_id, $extra['booked']) : null;
 		$price  = self::price($vehicle_id, $dates);
+		$page   = self::page_url( (string) ( $vehicle['permalink'] ?? '' ), $dates);
+		// "Price on request": the booking form cannot take it, so the button
+		// opens the car's page, which says to get in touch.
+		$on_request = $available && $vehicle_id > 0 && VehicleDataHelper::is_price_on_request($vehicle_id);
 
 		return array(
 			'id'          => $vehicle_id,
 			'title'       => (string) ( $vehicle['title'] ?? '' ),
-			'permalink'   => self::page_url( (string) ( $vehicle['permalink'] ?? '' ), $dates),
+			'permalink'   => $page,
 			'image'       => array(
 				'id'   => (int) ( $vehicle['image']['id'] ?? 0 ),
 				'url'  => (string) ( $vehicle['image']['url'] ?? '' ),
@@ -111,8 +115,9 @@ final class RvsCardView {
 				// hold one), nor a sample to a visitor: no rental booking button, as on the old card.
 				'show'     => $on('show_booking_button', 'show_book_button', 'show_booking_btn')
 					&& ( $vehicle_id <= 0 || ( VehicleDataHelper::allows_service($vehicle_id, 'rental') && ! SampleGate::refuses($vehicle_id) ) ),
-				'url'      => VehicleCardLinks::booking_url($vehicle, $atts, $link_dates),
-				'label'    => $available ? self::booking_label($atts) : __('Unavailable', 'mhm-rentiva'),
+				'url'      => $on_request ? $page : VehicleCardLinks::booking_url($vehicle, $atts, $link_dates),
+				'label'    => $on_request ? self::details_label() : ( $available ? self::booking_label($atts) : __('Unavailable', 'mhm-rentiva') ),
+				'details'  => $on_request,
 				// No price (calendar unreadable): no booking from this card.
 				'disabled' => ! empty($price['unavailable']),
 			),
@@ -602,6 +607,17 @@ final class RvsCardView {
 			implode(', ', $required),
 			wp_strip_all_tags(PriceDisplay::for_shop($addon_total)['html'])
 		);
+	}
+
+	/**
+	 * The label of a button that opens the vehicle's page: the operator's
+	 * "View details" text, else "View Details".
+	 */
+	private static function details_label(): string
+	{
+		$setting = trim( (string) SettingsCore::get('mhmrentiva_text_view_details', '') );
+
+		return '' !== $setting ? $setting : __('View Details', 'mhm-rentiva');
 	}
 
 	/**

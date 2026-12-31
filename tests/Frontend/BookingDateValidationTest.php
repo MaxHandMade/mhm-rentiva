@@ -229,6 +229,26 @@ final class BookingDateValidationTest extends WP_Ajax_UnitTestCase
 		$this->assertSame('not_searched', SearchResults::empty_state(array(), 4));
 	}
 
+	/** The minimum can be a period's own (the filter), as the vehicle page reads it. */
+	public function test_the_search_names_a_rental_too_short_or_too_long(): void
+	{
+		$params = array( 'pickup_date' => $this->day(3), 'return_date' => $this->day(5) );
+		$raise  = static fn(): int => 7;
+		add_filter('mhmrentiva_min_rental_days', $raise);
+
+		$this->assertSame('min_days', SearchResults::date_problem($params));
+		$this->assertSame('bad_dates', SearchResults::empty_state($params, 0));
+		$this->assertStringContainsString('Minimum rental period is 7 days.', SearchResults::notice_html($params, array( 'vehicles' => array() ), 'bad_dates', '#'));
+
+		remove_filter('mhmrentiva_min_rental_days', $raise);
+		$this->assertSame('', SearchResults::date_problem($params));
+
+		$max    = (int) \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_vehicle_max_rental_days', 30);
+		$params = array( 'pickup_date' => $this->day(3), 'return_date' => $this->day(4 + $max) );
+		$this->assertSame('max_days', SearchResults::date_problem($params));
+		$this->assertSame('', SearchResults::date_problem(array( 'pickup_date' => $this->day(3), 'return_date' => $this->day(3 + $max) )), 'The longest rental is still offered.');
+	}
+
 	public function test_the_search_names_a_date_the_rules_refuse(): void
 	{
 		$this->close_same_day_and_limit_to_30();

@@ -9,8 +9,8 @@
  *                 sections that offer the city's other points and the booked car),
  * none_yet     -- no dates, and the picked pickup point has no car at all.
  * bad_dates    -- dates that cannot be booked (return before pickup, pickup
- *                 passed or not offered): the reason above the catalogue, and
- *                 "Change dates".
+ *                 passed or not offered, shorter or longer than a rental may
+ *                 be): the reason above the catalogue, and "Change dates".
  *
  * @var string $kind       SearchResults::empty_state() value.
  * @var string $change_url Where "Change dates" sends the visitor.

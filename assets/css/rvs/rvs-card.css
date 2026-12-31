@@ -414,6 +414,12 @@
 	background: var(--rvs-card-btn-bg);
 }
 
+/* "View details" where "Book now" would be: a car whose price is on request. */
+.rvs-shell .rvs-card__details {
+	flex: none;
+	border-radius: var(--rvs-card-btn-radius);
+}
+
 .rvs-shell .rvs-card__compare {
 	min-height: 44px;
 	color: var(--rvs-muted);
