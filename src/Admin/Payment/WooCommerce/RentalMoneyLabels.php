@@ -215,7 +215,7 @@ final class RentalMoneyLabels {
 		if ('cod' === $method || PayAtPickup::is_request_method($method)) {
 			return self::STATE_AT_PICKUP;
 		}
-		if (! $dated && self::received_on_bookings($order)) {
+		if (self::received_on_bookings($order)) {
 			return self::STATE_PAID;
 		}
 
@@ -225,6 +225,8 @@ final class RentalMoneyLabels {
 	/**
 	 * Is the payment of every booking of this order marked as received? A
 	 * remainder is its own order: the booking's mark is about the first one.
+	 * An order put back on hold takes the mark off its bookings
+	 * (WooCommerceBridge::reopen_payment()), so a mark found here is newer.
 	 */
 	private static function received_on_bookings(\WC_Order $order): bool
 	{
@@ -240,8 +242,9 @@ final class RentalMoneyLabels {
 			$bookings = array( CheckoutJourney::booking_id_of($order) );
 		}
 		foreach ($bookings as $booking_id) {
-			// 'completed' is the older spelling of 'paid'.
-			if ($booking_id <= 0 || ! in_array( (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true), array( 'paid', 'completed' ), true)) {
+			// 'completed' is the older spelling of 'paid'; part of a received
+			// payment sent back leaves it received.
+			if ($booking_id <= 0 || ! in_array( (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true), array( 'paid', 'completed', 'partially_refunded' ), true)) {
 				return false;
 			}
 		}

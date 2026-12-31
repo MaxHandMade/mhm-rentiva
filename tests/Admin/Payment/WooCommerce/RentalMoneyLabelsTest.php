@@ -341,6 +341,16 @@ final class RentalMoneyLabelsTest extends WP_UnitTestCase
 		update_post_meta($booking, '_mhmrentiva_payment_status', 'paid');
 		$this->assertSame(RentalMoneyLabels::STATE_PAID, $state());
 
+		update_post_meta($booking, '_mhmrentiva_payment_status', 'partially_refunded');
+		$this->assertSame(RentalMoneyLabels::STATE_PAID, $state(), 'Part of it went back: it was received.');
+
+		$order->update_status('processing');
+		$order->update_status('on-hold');
+		update_post_meta($booking, '_mhmrentiva_payment_status', 'pending');
+		$this->assertSame(RentalMoneyLabels::STATE_TO_SEND, $state(), 'Back on hold: awaited again.');
+		update_post_meta($booking, '_mhmrentiva_payment_status', 'paid');
+		$this->assertSame(RentalMoneyLabels::STATE_PAID, $state(), 'Marked again on the booking.');
+
 		// The remainder's own order: the mark is about the deposit.
 		$order->update_meta_data('_mhmrentiva_is_remaining_payment', '1');
 		$order->save();
