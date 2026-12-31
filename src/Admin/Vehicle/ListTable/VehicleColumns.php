@@ -846,6 +846,8 @@ final class VehicleColumns {
 			if (in_array($date, $blocked, true)) {
 				$status = 'blocked';
 			}
+			// Name what takes the day; a use that is not a booking is no "Confirmed".
+			$text = \MHMRentiva\Admin\Core\Utilities\OccupancyMapService::describe($entries);
 
 			switch ($status) {
 				case 'blocked':
@@ -867,10 +869,6 @@ final class VehicleColumns {
 				default:
 					$class = 'is-free';
 					$text  = __('Available', 'mhm-rentiva');
-			}
-			// Name what takes the day; a use that is not a booking is no "Confirmed".
-			if ('' !== $status && 'blocked' !== $status) {
-				$text = \MHMRentiva\Admin\Core\Utilities\OccupancyMapService::describe($entries);
 			}
 
 			$strip[] = array(

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T09:05:24+00:00\n"
+"POT-Creation-Date: 2026-12-31T09:50:43+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -1338,7 +1338,7 @@ msgid "This refund is not awaiting a hand transfer."
 msgstr ""
 
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:1065
-#: src/Admin/Payment/Refunds/Service.php:1190
+#: src/Admin/Payment/Refunds/Service.php:1193
 msgid "Refund notification could not be sent:"
 msgstr ""
 
@@ -2515,7 +2515,7 @@ msgid "Invalid booking data."
 msgstr ""
 
 #: src/Admin/Booking/Helpers/CancellationHandler.php:1760
-#: src/Admin/Booking/Helpers/CancellationWindow.php:77
+#: src/Admin/Booking/Helpers/CancellationWindow.php:93
 msgid "Invalid pickup date/time format."
 msgstr ""
 
@@ -2622,11 +2622,15 @@ msgstr ""
 msgid "This vehicle is currently not available for rental. Please select another vehicle."
 msgstr ""
 
-#: src/Admin/Booking/Helpers/Util.php:605
+#: src/Admin/Booking/Helpers/Util.php:531
+msgid "The availability of this vehicle could not be checked. Please try again in a moment."
+msgstr ""
+
+#: src/Admin/Booking/Helpers/Util.php:614
 msgid "✅ Great! This vehicle is available for your selected dates."
 msgstr ""
 
-#: src/Admin/Booking/Helpers/Util.php:607
+#: src/Admin/Booking/Helpers/Util.php:616
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:1739
 msgid "This vehicle is already booked for the selected dates. Please choose different dates or select another vehicle."
 msgstr ""
@@ -5205,8 +5209,8 @@ msgid "Enter value"
 msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1150
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:383
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:465
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:378
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:460
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:107
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:624
 #: src/Admin/Frontend/Shortcodes/Rvs/RvsCalendar.php:170
@@ -5214,7 +5218,7 @@ msgstr ""
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:414
 #: src/Admin/Frontend/Shortcodes/VehiclesList.php:592
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:222
-#: src/Admin/Vehicle/ListTable/VehicleColumns.php:873
+#: src/Admin/Vehicle/ListTable/VehicleColumns.php:869
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:1659
 #: templates/shortcodes/availability-calendar.php:74
 msgid "Available"
@@ -6039,35 +6043,35 @@ msgid "Please fill all required fields"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:391
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:611
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:605
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2540
 #: src/Blocks/BlockRegistry.php:256
 msgid "January"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:392
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:612
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:606
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2541
 #: src/Blocks/BlockRegistry.php:256
 msgid "February"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:393
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:613
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:607
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2542
 #: src/Blocks/BlockRegistry.php:256
 msgid "March"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:394
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:614
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:608
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2543
 #: src/Blocks/BlockRegistry.php:256
 msgid "April"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:395
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:615
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:609
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2544
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2558
 #: src/Blocks/BlockRegistry.php:256
@@ -6075,49 +6079,49 @@ msgid "May"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:396
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:616
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:610
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2545
 #: src/Blocks/BlockRegistry.php:256
 msgid "June"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:397
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:617
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:611
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2546
 #: src/Blocks/BlockRegistry.php:256
 msgid "July"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:398
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:618
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:612
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2547
 #: src/Blocks/BlockRegistry.php:256
 msgid "August"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:399
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:619
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:613
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2548
 #: src/Blocks/BlockRegistry.php:256
 msgid "September"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:400
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:620
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:614
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2549
 #: src/Blocks/BlockRegistry.php:256
 msgid "October"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:401
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:621
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:615
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2550
 #: src/Blocks/BlockRegistry.php:256
 msgid "November"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:402
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:622
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:616
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2551
 #: src/Blocks/BlockRegistry.php:256
 msgid "December"
@@ -6406,15 +6410,15 @@ msgstr ""
 msgid "Irish"
 msgstr ""
 
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:259
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:254
 msgid "Reserved"
 msgstr ""
 
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:342
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:337
 msgid "Monthly Occupancy Calendar"
 msgstr ""
 
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:363
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:358
 #: src/Admin/Utilities/Menu/Menu.php:66
 #: src/Admin/Utilities/Menu/Menu.php:67
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:164
@@ -6423,12 +6427,12 @@ msgstr ""
 msgid "Vehicles"
 msgstr ""
 
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:379
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:374
 msgid "Status Legend"
 msgstr ""
 
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:403
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:453
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:398
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:448
 msgid "Blocked Day"
 msgstr ""
 
@@ -6742,209 +6746,209 @@ msgstr ""
 msgid "Select a city..."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1158
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1159
 msgid "Cleanup cancelled: the backup table could not be created or filled. Nothing was deleted."
 msgstr ""
 
 #. translators: 1: current table-prefix length in characters. 2: maximum supported length in characters.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1341
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1342
 #, php-format
 msgid "This site's table prefix (%1$d characters) is too long for the invalid-meta cleanup to name a backup table within MySQL's 64-character identifier limit (maximum supported: %2$d characters). The cleanup was not run."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1860
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1861
 msgid "Database Cleanup Report"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1865
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1866
 #: templates/shortcodes/search-results.php:232
 msgid "Category"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1866
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1867
 msgid "Count"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1867
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1868
 msgid "Size"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1868
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1869
 #: src/Admin/Utilities/ListTable/LogColumns.php:75
 #: templates/partials/rvs/account-bookings.php:59
 msgid "Action"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1873
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1874
 msgid "Orphaned Post Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1879
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1894
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1924
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1951
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1880
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1895
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1925
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1952
 msgid "Cleanup Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1882
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1897
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1927
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1954
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1883
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1898
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1928
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1955
 msgid "Clean"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1888
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1889
 msgid "Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1903
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1904
 msgid "Autoload Options"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1909
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1910
 msgid "Optimization Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1912
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1913
 msgid "Optimized"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1918
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1919
 msgid "Invalid Meta Keys"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1931
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1932
 msgid "All Valid"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1937
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1938
 msgid "Log Records (>30 days)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1961
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1962
 msgid "Custom Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1965
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1966
 #: src/Admin/Frontend/Widgets/Elementor/VehicleComparisonWidget.php:82
 msgid "Table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1966
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1967
 msgid "Exists"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1967
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1968
 msgid "Rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1968
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1969
 msgid "Size (MB)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1981
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1982
 msgid "Repair/Create"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2009
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2010
 msgid "Analyze Database"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2014
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2015
 msgid "Clean Orphaned Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2019
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2020
 msgid "Clean Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2024
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2025
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:125
 msgid "Optimize Autoload"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2029
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2030
 msgid "Optimize Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2034
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2035
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:134
 msgid "Purge Old Logs"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2197
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2198
 msgid "Backup table not found"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2215
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2216
 msgid "This backup holds discarded meta from two different tables and cannot be restored in place. Export it and reapply the rows you need."
 msgstr ""
 
 #. translators: 1: %d; 2: %s.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2261
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2262
 #, php-format
 msgid "Restored %1$d records to %2$s"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2279
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2280
 msgid "Not a backup table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2288
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2701
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2289
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2702
 msgid "Backup deleted successfully"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2288
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2289
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:450
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:597
 msgid "Failed to delete backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2305
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2306
 msgid "Failed to initialize filesystem."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2346
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2347
 msgid "No tables found to backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2396
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2397
 msgid "Failed to write backup file"
 msgstr ""
 
 #. translators: 1: %d; 2: %d.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2447
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2448
 #, php-format
 msgid "Full backup created successfully: %1$d tables, %2$d rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2671
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2672
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:531
 msgid "Invalid backup file path"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2702
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2703
 msgid "Backup deletion completed with some warnings"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2756
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2757
 msgid "Filesystem initialization failed"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2766
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2767
 msgid "Backup directory does not exist"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2773
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2774
 msgid ".htaccess file missing - directory is not protected from web access"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2777
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2778
 msgid ".htaccess file exists but does not deny access properly"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2784
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2785
 msgid "index.php file missing - directory listing is possible"
 msgstr ""
 
@@ -12761,7 +12765,7 @@ msgstr ""
 
 #: src/Admin/Payment/Refunds/RefundValidator.php:205
 #: src/Admin/Payment/Refunds/Service.php:344
-#: src/Admin/Payment/Refunds/Service.php:810
+#: src/Admin/Payment/Refunds/Service.php:813
 msgid "No amount left to refund"
 msgstr ""
 
@@ -12834,47 +12838,47 @@ msgstr ""
 msgid "Refund processed from MHM Rentiva panel"
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:788
+#: src/Admin/Payment/Refunds/Service.php:791
 msgid "Failed to create WooCommerce refund"
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:828
+#: src/Admin/Payment/Refunds/Service.php:831
 msgid "Refund could not be completed in full"
 msgstr ""
 
 #. translators: 1: amount with currency, 2: booking id.
-#: src/Admin/Payment/Refunds/Service.php:843
+#: src/Admin/Payment/Refunds/Service.php:846
 #, php-format
 msgid "The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order."
 msgstr ""
 
 #. translators: 1: booking id, 2: amount with currency.
-#: src/Admin/Payment/Refunds/Service.php:867
+#: src/Admin/Payment/Refunds/Service.php:870
 #, php-format
 msgid "Booking #%1$d got its own share of this order back. The fees and shipping of the order (%2$s) were not refunded."
 msgstr ""
 
 #. translators: 1: the booking's current refund status, 2: the WooCommerce order id.
-#: src/Admin/Payment/Refunds/Service.php:878
+#: src/Admin/Payment/Refunds/Service.php:881
 #, php-format
 msgid "The refund record of this booking ('%1$s') cannot take another refund, so nothing was refunded. Refund order #%2$d from its WooCommerce order screen."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:920
+#: src/Admin/Payment/Refunds/Service.php:923
 msgid "The refund could not be saved, so nothing was recorded. Please try again in a moment."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:932
+#: src/Admin/Payment/Refunds/Service.php:935
 msgid "Refund successful"
 msgstr ""
 
 #. translators: 1: the amount already refunded before the failure, 2: the underlying error that stopped the rest
-#: src/Admin/Payment/Refunds/Service.php:953
+#: src/Admin/Payment/Refunds/Service.php:956
 #, php-format
 msgid "%1$s was already refunded before this failed: %2$s"
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:1111
+#: src/Admin/Payment/Refunds/Service.php:1114
 msgid "A mhmrentiva_refund_completed listener failed:"
 msgstr ""
 
@@ -13115,11 +13119,11 @@ msgstr ""
 msgid "If the remainder is not paid by %s, the booking is cancelled and the deposit is not refunded."
 msgstr ""
 
-#: src/Admin/Payment/Remaining/RemainingCopy.php:97
+#: src/Admin/Payment/Remaining/RemainingCopy.php:98
 msgid "Once the deposit is received, you can pay it on the booking page in My Account."
 msgstr ""
 
-#: src/Admin/Payment/Remaining/RemainingCopy.php:106
+#: src/Admin/Payment/Remaining/RemainingCopy.php:107
 msgid "We will e-mail you a link to pay it one day before the deadline."
 msgstr ""
 

@@ -24079,3 +24079,17 @@ msgstr "Ödeme yöntemi bu rezervasyonun iadesini gönderdi ama siparişte kayd�
 #: src/Admin/Emails/Templates/BookingNotifications.php:251
 msgid "Sent 24 hours before the remaining payment is due, or when the deposit arrives if that is later."
 msgstr "Kalan ödemenin son tarihinden 24 saat önce, kapora daha sonra gelirse geldiği anda gönderilir."
+
+#. translators: %s: vehicle title.
+#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:138
+#, php-format
+msgid "“%s” was moved to the Trash but is still reserved for upcoming dates."
+msgstr "“%s” çöpe taşındı ama ileri tarihler için hâlâ ayrılmış durumda."
+
+#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:187
+msgid "Reserved for:"
+msgstr "Ayrıldığı işler:"
+
+#: src/Admin/Booking/Helpers/Util.php:531
+msgid "The availability of this vehicle could not be checked. Please try again in a moment."
+msgstr "Bu aracın müsaitliği kontrol edilemedi. Lütfen birazdan yeniden deneyin."

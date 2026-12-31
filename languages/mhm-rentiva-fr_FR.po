@@ -20064,3 +20064,17 @@ msgstr "Le moyen de paiement a envoyé le remboursement de cette réservation, m
 #: src/Admin/Emails/Templates/BookingNotifications.php:251
 msgid "Sent 24 hours before the remaining payment is due, or when the deposit arrives if that is later."
 msgstr "Envoyé 24 heures avant l’échéance du solde restant, ou à la réception de l’acompte si elle est plus tardive."
+
+#. translators: %s: vehicle title.
+#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:138
+#, php-format
+msgid "“%s” was moved to the Trash but is still reserved for upcoming dates."
+msgstr "« %s » a été mis à la corbeille, mais il est encore réservé pour des dates à venir."
+
+#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:187
+msgid "Reserved for:"
+msgstr "Réservé pour :"
+
+#: src/Admin/Booking/Helpers/Util.php:531
+msgid "The availability of this vehicle could not be checked. Please try again in a moment."
+msgstr "La disponibilité de ce véhicule n’a pas pu être vérifiée. Veuillez réessayer dans un instant."

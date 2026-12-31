@@ -19967,3 +19967,17 @@ msgstr "De betaalmethode heeft de terugbetaling van deze boeking verstuurd, maar
 #: src/Admin/Emails/Templates/BookingNotifications.php:251
 msgid "Sent 24 hours before the remaining payment is due, or when the deposit arrives if that is later."
 msgstr "Verzonden 24 uur voordat de resterende betaling verschuldigd is, of zodra de aanbetaling binnenkomt als dat later is."
+
+#. translators: %s: vehicle title.
+#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:138
+#, php-format
+msgid "“%s” was moved to the Trash but is still reserved for upcoming dates."
+msgstr "“%s” is naar de prullenbak verplaatst, maar is nog gereserveerd voor komende datums."
+
+#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:187
+msgid "Reserved for:"
+msgstr "Gereserveerd voor:"
+
+#: src/Admin/Booking/Helpers/Util.php:531
+msgid "The availability of this vehicle could not be checked. Please try again in a moment."
+msgstr "De beschikbaarheid van dit voertuig kon niet worden gecontroleerd. Probeer het zo meteen opnieuw."
