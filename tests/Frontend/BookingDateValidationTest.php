@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Frontend\Shortcodes\BookingForm;
 use MHMRentiva\Admin\Frontend\Shortcodes\SearchResults;
 use MHMRentiva\Admin\REST\Availability;
+use MHMRentiva\Tests\Support\SiteClock;
 use WP_Ajax_UnitTestCase;
 
 /**
@@ -38,6 +39,8 @@ use WP_Ajax_UnitTestCase;
  */
 final class BookingDateValidationTest extends WP_Ajax_UnitTestCase
 {
+	use SiteClock;
+
 	private const ORDER  = 'Return date must be after pickup date.';
 	private const PAST   = 'The pickup time has already passed. Please choose a later date or time.';
 	private const FORMAT = 'Invalid date/time format.';
@@ -53,6 +56,10 @@ final class BookingDateValidationTest extends WP_Ajax_UnitTestCase
 	public function setUp(): void
 	{
 		parent::setUp();
+
+		// "Today, 23:59" is still to come: the refusals of a pickup later today
+		// failed in the minute the suite ran at 23:59.
+		$this->pin_site_hour(12);
 
 		BookingForm::register();
 
