@@ -16,6 +16,7 @@ use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsSteps;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 use MHMRentiva\Admin\Payment\Pickup\RequestPages;
+use MHMRentiva\Admin\Payment\Remaining\RemainingCopy;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 
 if (! defined('ABSPATH')) {
@@ -375,6 +376,7 @@ final class CheckoutJourney {
 		// step bar and heading; WooCommerce's order table below carries the
 		// order's own totals. The order-level state names each deposit row.
 		$state     = RentalMoneyLabels::order_state($order);
+		$ended     = self::ended_without_booking($order);
 		$several   = count($rentals) > 1;
 		$summaries = array();
 		foreach ($rentals as $rental) {
@@ -403,17 +405,20 @@ final class CheckoutJourney {
 				$vars['summary']['breakdown']['deposit']['amount'] = $charged;
 				$vars['summary']['breakdown']['deposit']['html']   = (string) wc_price($charged, array( 'currency' => $order->get_currency() ));
 			}
+			if (! $ended && isset($vars['summary']['breakdown']['on_pickup']['loss'])) {
+				$vars['summary']['breakdown']['on_pickup']['how'] = RemainingCopy::how_to_pay( (int) self::remainder_deadline_of($data, $booking_id), $owner, RentalMoneyLabels::STATE_PAID === $state);
+			}
 			$summaries[] = $vars;
 		}
 
-		$ended    = self::ended_without_booking($order);
 		$one_page = OnePageBooking::enabled() && array() === $requests;
 		self::render_journey(
 			( $ended ? 2 : 3 ) - ( $one_page ? 1 : 0 ),
 			$summaries,
 			$ended ? '' : ( $several ? __('Your bookings are received', 'mhm-rentiva') : __('Your booking is received', 'mhm-rentiva') ),
 			array() !== $requests ? PickupWords::of_bookings($requests) : '',
-			$one_page
+			$one_page,
+			! $ended && array() === $requests && in_array($state, array( RentalMoneyLabels::STATE_DUE, RentalMoneyLabels::STATE_TO_SEND ), true)
 		);
 	}
 
@@ -604,8 +609,9 @@ final class CheckoutJourney {
 	 * @param string                     $headline  Heading above the steps; '' for none.
 	 * @param string                     $request   What the request is for (PickupWords); '' for no request.
 	 * @param bool                       $one_page  The two steps of one-page booking.
+	 * @param bool                       $unpaid    The order is placed and its money has not arrived.
 	 */
-	private static function render_journey(int $step, array $summaries, string $headline = '', string $request = '', bool $one_page = false): void
+	private static function render_journey(int $step, array $summaries, string $headline = '', string $request = '', bool $one_page = false, bool $unpaid = false): void
 	{
 		echo '<div class="rvs-shell rvs-journey' . ( '' !== $request ? ' rvs-journey--request' : '' ) . '">';
 		// The thank-you page's one "booking received" heading. The page title
@@ -617,7 +623,7 @@ final class CheckoutJourney {
 		Templates::render(
 			'partials/rvs/steps',
 			array(
-				'items' => RvsSteps::items($step, '' !== $request, $one_page, $request),
+				'items' => RvsSteps::items($step, '' !== $request, $one_page, '' !== $request ? $request : PickupWords::RENTAL, $unpaid),
 			)
 		);
 		foreach ($summaries as $summary_vars) {
@@ -704,7 +710,7 @@ final class CheckoutJourney {
 	private static function remainder_deadline_of(array $snap, int $booking_id = 0): ?int
 	{
 		if ($booking_id > 0) {
-			return \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_of($booking_id);
+			return RemainingCopy::deadline_of($booking_id);
 		}
 
 		$vehicle_id = (int) ( $snap['vehicle_id'] ?? 0 );
@@ -720,7 +726,7 @@ final class CheckoutJourney {
 			return null;
 		}
 
-		return \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_before_booking($vehicle_id, $start, WooCommerceBridge::is_transfer_booking($snap));
+		return RemainingCopy::deadline_before_booking($vehicle_id, $start, WooCommerceBridge::is_transfer_booking($snap));
 	}
 
 	/**

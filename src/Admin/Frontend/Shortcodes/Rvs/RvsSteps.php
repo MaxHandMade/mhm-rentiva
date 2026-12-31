@@ -29,9 +29,11 @@ final class RvsSteps {
 	 * @param bool $request A rental request (pay at pickup): nothing is paid on the way.
 	 * @param bool $one_page One-page booking: 1 booking and payment, 2 confirmation.
 	 * @param string $kind What a request is for (PickupWords).
-	 * @return list<array{num: int, label: string, state: 'done'|'current'|'todo'}>
+	 * @param bool   $unpaid The order is placed but its money has not arrived: the
+	 *                       payment step, the one before $current, is not called done.
+	 * @return list<array{num: int, label: string, state: 'done'|'current'|'todo', unpaid?: true}>
 	 */
-	public static function items(int $current, bool $request = false, bool $one_page = false, string $kind = PickupWords::RENTAL): array
+	public static function items(int $current, bool $request = false, bool $one_page = false, string $kind = PickupWords::RENTAL, bool $unpaid = false): array
 	{
 		$labels  = $one_page ? array(
 			1 => __('Booking and payment', 'mhm-rentiva'),
@@ -52,11 +54,15 @@ final class RvsSteps {
 			} else {
 				$state = 'todo';
 			}
-			$items[] = array(
+			$item = array(
 				'num'   => $num,
 				'label' => $label,
 				'state' => $state,
 			);
+			if ($unpaid && $num === $current - 1) {
+				$item['unpaid'] = true;
+			}
+			$items[] = $item;
 		}
 		return $items;
 	}

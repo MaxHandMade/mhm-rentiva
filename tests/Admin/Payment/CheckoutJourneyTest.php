@@ -409,6 +409,75 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 		$this->assertSame('', $this->thankyou_html(0));
 	}
 
+	/**
+	 * @dataProvider payment_steps
+	 */
+	public function test_the_payment_step_is_done_only_once_the_money_is_in(string $method, string $status, bool $paid, string $expected): void
+	{
+		$order = $this->order_with_lines(array( $this->rental_data() ));
+		$order->set_payment_method($method);
+		if ($paid) {
+			$order->set_date_paid(time());
+		}
+		$order->set_status($status);
+		$order->save();
+
+		$this->assertStringContainsString($expected, $this->thankyou_html($order->get_id()));
+	}
+
+	/** @return array<string, array{0: string, 1: string, 2: bool, 3: string}> */
+	public static function payment_steps(): array
+	{
+		return array(
+			'bank transfer on its way' => array( 'bacs', 'on-hold', false, 'Step 2 · Awaiting payment' ),
+			'bank transfer confirmed'  => array( 'bacs', 'processing', true, 'Step 2 · Done' ),
+			'card, not answered yet'   => array( 'stripe', 'pending', false, 'Step 2 · Awaiting payment' ),
+			'card paid'                => array( 'stripe', 'processing', true, 'Step 2 · Done' ),
+			'cash at the desk'         => array( 'cod', 'processing', true, 'Step 2 · Done' ),
+		);
+	}
+
+	/** An online remainder: the page says where it will be paid, to the owner and to a guest. */
+	public function test_an_online_remainder_says_where_it_is_paid(): void
+	{
+		$online = static fn (): string => 'online';
+		add_filter('mhmrentiva_vehicle_remaining_policy', $online);
+		$account = self::factory()->post->create(array( 'post_type' => 'page', 'post_status' => 'publish' ));
+		update_option('woocommerce_myaccount_page_id', $account);
+		$customer = self::factory()->user->create();
+		$year     = (string) ( (int) gmdate('Y') + 2 );
+		$order    = $this->order_with_lines(array( $this->rental_data(array( 'pickup_date' => $year . '-11-06', 'dropoff_date' => $year . '-11-09' )) ), $customer);
+
+		$this->assertStringNotContainsString('rvs-breakdown__how', $this->thankyou_html($order->get_id()), 'The deposit has not arrived: its reminder may never be sent.');
+
+		$order->set_date_paid(time());
+		$order->save();
+		$guest = $this->thankyou_html($order->get_id());
+		$this->assertStringContainsString('We will e-mail you a link to pay it one day before the deadline.', $guest);
+
+		update_option('mhmrentiva_remaining_reminder_enabled', '0');
+		$this->assertStringNotContainsString('rvs-breakdown__how', $this->thankyou_html($order->get_id()), 'The reminder is off: no e-mail is promised.');
+
+		update_option('mhmrentiva_remaining_reminder_enabled', '1');
+		\MHMRentiva\Admin\Settings\Core\SettingsCore::set('mhmrentiva_email_send_enabled', '0');
+		$this->assertStringNotContainsString('rvs-breakdown__how', $this->thankyou_html($order->get_id()), 'The site sends no e-mail.');
+		\MHMRentiva\Admin\Settings\Core\SettingsCore::set('mhmrentiva_email_send_enabled', '1');
+
+		wp_set_current_user($customer);
+		$owner = $this->thankyou_html($order->get_id());
+		$this->assertStringContainsString('you can pay it on the booking page in My Account.', $owner);
+		$this->assertStringNotContainsString('e-mail you a link', $owner);
+
+		remove_filter('mhmrentiva_vehicle_remaining_policy', $online);
+		$this->assertStringNotContainsString('rvs-breakdown__how', $this->thankyou_html($order->get_id()), 'Due at pickup says where by itself.');
+		add_filter('mhmrentiva_vehicle_remaining_policy', $online);
+
+		$order->set_status('cancelled');
+		$order->save();
+		$this->assertStringNotContainsString('rvs-breakdown__how', $this->thankyou_html($order->get_id()), 'A cancelled order has nothing left to pay.');
+		remove_filter('mhmrentiva_vehicle_remaining_policy', $online);
+	}
+
 	public function test_thankyou_needs_rentals_only(): void
 	{
 		// Several rentals: one card each under one heading (browser K7, PR K final fixes).

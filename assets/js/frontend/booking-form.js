@@ -179,6 +179,13 @@
             this.hook('summary-toggle-label').text(this.getMessage(open ? 'hide_summary' : 'show_summary'));
         }
 
+        foldSummary() {
+            const $toggle = this.hook('summary-toggle').filter('[aria-expanded="true"]');
+            if ($toggle.length) {
+                this.toggleSummary($toggle);
+            }
+        }
+
         // Submit is on unless the form is a preview, a booking is being sent,
         // or the availability check said the vehicle is taken.
         updateButtonState() {
@@ -1115,6 +1122,7 @@
             }
             if (!this.validateForm()) {
                 if (this.agreementRefused) {
+                    this.foldSummary();
                     // Keyboard and screen-reader users land on the box whose
                     // message explains the refusal.
                     const consent = this.hook('agreement-consent').get(0);
@@ -1367,9 +1375,15 @@
         // After "Book": the answer lands under the form, often far above the
         // viewport (and the phone's fixed band). Bring it to the middle of
         // the screen; role="alert" already announces it, so focus stays.
+        // An opened summary fills most of the phone's screen and would cover
+        // the answer: it folds back first.
         revealMessages() {
             const el = this.hook('messages').get(0);
-            if (!el || el.hidden || typeof el.scrollIntoView !== 'function') {
+            if (!el || el.hidden) {
+                return;
+            }
+            this.foldSummary();
+            if (typeof el.scrollIntoView !== 'function') {
                 return;
             }
             const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

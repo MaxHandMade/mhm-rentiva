@@ -200,6 +200,11 @@
 	color: var(--rvs-text);
 }
 
+/* Placed, but the money has not arrived: the words say so, the edge is not the accent. */
+.rvs-shell .rvs-steps__item.is-unpaid {
+	border-top-color: var(--rvs-line-strong);
+}
+
 /* Current: the heaviest edge and a raised card, besides the colour. */
 .rvs-shell .rvs-steps__item.is-current {
 	border-top-width: 4px;
@@ -282,6 +287,15 @@
 }
 
 .rvs-shell .rvs-steps__bar[aria-valuenow="3"] .rvs-steps__fill {
+	width: 100%;
+}
+
+/* One-page booking has two steps. */
+.rvs-shell .rvs-steps__bar[aria-valuemax="2"][aria-valuenow="1"] .rvs-steps__fill {
+	width: 50%;
+}
+
+.rvs-shell .rvs-steps__bar[aria-valuemax="2"][aria-valuenow="2"] .rvs-steps__fill {
 	width: 100%;
 }
 

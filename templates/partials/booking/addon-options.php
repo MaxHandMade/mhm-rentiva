@@ -41,7 +41,7 @@ $money_html = PriceDisplay::allowed_html();
 						<span class="rvs-option__desc"><?php echo esc_html($option_desc); ?></span>
 					<?php endif; ?>
 				</span>
-				<span class="rvs-option__price"><?php echo wp_kses( (string) $option['price_html'], $money_html); ?></span>
+				<span class="rvs-option__price"><?php echo wp_kses( (string) $option['price_html'], $money_html); ?><?php echo esc_html( (string) ( $option['unit'] ?? '' )); ?></span>
 				<div class="rvs-stepper" role="group" aria-labelledby="<?php echo esc_attr($option_key); ?>" data-rvs-stepper="<?php echo esc_attr( (string) $option_id); ?>" data-min="<?php echo esc_attr( (string) $option_min); ?>" data-max="<?php echo esc_attr( (string) $option_max); ?>">
 					<button type="button" data-rvs-step="-1" aria-label="<?php esc_attr_e('Decrease', 'mhm-rentiva'); ?>"<?php echo $option_qty <= $option_min ? ' disabled' : ''; ?>>&minus;</button>
 					<output aria-live="polite"><?php echo esc_html( (string) $option_qty); ?></output>
@@ -65,7 +65,7 @@ $money_html = PriceDisplay::allowed_html();
 						<span class="rvs-option__desc"><?php echo esc_html($option_desc); ?></span>
 					<?php endif; ?>
 				</span>
-				<span class="rvs-option__price"><?php echo wp_kses( (string) $option['price_html'], $money_html); ?></span>
+				<span class="rvs-option__price"><?php echo wp_kses( (string) $option['price_html'], $money_html); ?><?php echo esc_html( (string) ( $option['unit'] ?? '' )); ?></span>
 				<?php if ($option_locked) : ?>
 					<input type="hidden" name="addons[]" value="<?php echo esc_attr( (string) $option_id); ?>">
 				<?php endif; ?>

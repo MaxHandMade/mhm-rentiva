@@ -68,8 +68,11 @@ describe( 'booking form rental agreement', () => {
 		form.revealMessages = jest.fn();
 		form.submitting = false;
 		form.locked = false;
+		// The phone's opened summary would cover the box.
+		form.container.append( '<button data-rvs-summary-toggle aria-expanded="true"></button>' );
 
 		form.submitForm();
+		expect( form.container.find( '[data-rvs-summary-toggle]' ).attr( 'aria-expanded' ) ).toBe( 'false' );
 
 		const box = form.container.find( '[data-rvs-agreement-consent]' ).get( 0 );
 		expect( document.activeElement ).toBe( box );

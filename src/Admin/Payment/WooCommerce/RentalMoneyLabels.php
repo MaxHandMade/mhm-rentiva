@@ -195,6 +195,10 @@ final class RentalMoneyLabels {
 
 	/**
 	 * Money received, to be sent, to be paid at pickup, or none of these yet.
+	 *
+	 * The order's paid date answers it, but for two cases it cannot know: a
+	 * transfer the shop puts back on hold keeps the date WooCommerce wrote, and
+	 * a payment marked as received on the booking's own screen writes none.
 	 */
 	public static function order_state(\WC_Order $order): string
 	{
@@ -203,18 +207,49 @@ final class RentalMoneyLabels {
 		}
 
 		$method = $order->get_payment_method();
-		if (null !== $order->get_date_paid() && ! ( 'cod' === $method && $order->has_status('processing') )) {
+		$sent   = in_array($method, array( 'bacs', 'cheque' ), true);
+		$dated  = null !== $order->get_date_paid();
+		if ($dated && ! ( 'cod' === $method && $order->has_status('processing') ) && ! ( $sent && $order->has_status('on-hold') )) {
 			return self::STATE_PAID;
-		}
-
-		if (in_array($method, array( 'bacs', 'cheque' ), true)) {
-			return self::STATE_TO_SEND;
 		}
 		if ('cod' === $method || PayAtPickup::is_request_method($method)) {
 			return self::STATE_AT_PICKUP;
 		}
+		if (self::received_on_bookings($order)) {
+			return self::STATE_PAID;
+		}
 
-		return self::STATE_DUE;
+		return $sent ? self::STATE_TO_SEND : self::STATE_DUE;
+	}
+
+	/**
+	 * Is the payment of every booking of this order marked as received? A
+	 * remainder is its own order: the booking's mark is about the first one.
+	 * An order put back on hold takes the mark off its bookings
+	 * (WooCommerceBridge::reopen_payment()), so a mark found here is newer.
+	 */
+	private static function received_on_bookings(\WC_Order $order): bool
+	{
+		if ('1' === (string) $order->get_meta('_mhmrentiva_is_remaining_payment', true)) {
+			return false;
+		}
+		$items    = $order->get_items();
+		$bookings = array();
+		foreach ($items as $item) {
+			$bookings[] = (int) $item->get_meta('_mhmrentiva_booking_id', true);
+		}
+		if (1 === count($bookings) && 0 === $bookings[0]) {
+			$bookings = array( CheckoutJourney::booking_id_of($order) );
+		}
+		foreach ($bookings as $booking_id) {
+			// 'completed' is the older spelling of 'paid'; part of a received
+			// payment sent back leaves it received.
+			if ($booking_id <= 0 || ! in_array( (string) get_post_meta($booking_id, '_mhmrentiva_payment_status', true), array( 'paid', 'completed', 'partially_refunded' ), true)) {
+				return false;
+			}
+		}
+
+		return array() !== $bookings;
 	}
 
 	/**

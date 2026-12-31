@@ -171,6 +171,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Payment/WooCommerce/CancelledOrderRefundReview::settle_locked'         => array( self::LIFECYCLE, 1 ), // Same; money is read from PaymentState.
 		'Admin/Payment/WooCommerce/SharedUnpaidOrder::(file scope)'                    => array( self::LIFECYCLE, 1 ), // OVER: an order that is over; money is its paid date.
 		'Admin/Payment/WooCommerce/SharedUnpaidOrder::waits_for_money'                 => array( self::LIFECYCLE, 1 ), // Same.
+		'Admin/Payment/WooCommerce/RentalMoneyLabels::received_on_bookings'           => array( self::META, 1 ), // A payment marked as received on the booking's own screen.
 		'Admin/Payment/WooCommerce/WooCommerceBridge::apply_order_status_to_booking'   => array( self::ORDER, 5 ), // +1: a reopened order (to completed) gets the open-review note.
 		'Admin/Payment/WooCommerce/WooCommerceBridge::remaining_paid_earlier'          => array( self::ORDER, 1 ),
 		'Admin/Payment/WooCommerce/WooCommerceBridge::reopen_payment'                  => array( self::LIFECYCLE, 1 ), // The order failed: an ended rental keeps its status, its debt is open again.

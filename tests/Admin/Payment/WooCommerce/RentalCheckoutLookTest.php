@@ -467,7 +467,7 @@ final class RentalCheckoutLookTest extends WP_UnitTestCase
 		$html = $this->capture(static fn() => RentalCheckoutLook::render_bank_transfer($order->get_id()));
 
 		$this->assertStringContainsString('Send by', $html);
-		$this->assertStringContainsString(wp_date( (string) get_option('time_format'), $until), $html);
+		$this->assertStringContainsString(wp_date(get_option('date_format') . ' ' . get_option('time_format'), $until), $html, 'The day too, also when it is today: the page is read again later.');
 		$this->assertStringContainsString('If the payment is not approved by then, the booking is cancelled automatically.', $html);
 	}
 
@@ -588,15 +588,58 @@ final class RentalCheckoutLookTest extends WP_UnitTestCase
 
 		$live = $this->order($this->rental_data());
 		$live->update_status('on-hold');
-		RentalCheckoutLook::drop_bank_details_of_an_ended_rental($live->get_id());
+		RentalCheckoutLook::drop_bank_details_with_nothing_to_send($live->get_id());
 		$this->assertSame(10, has_action('woocommerce_thankyou_bacs', $callback), 'A live rental keeps the bank details.');
 
 		$cancelled = $this->order($this->rental_data());
 		$cancelled->update_status('cancelled');
-		RentalCheckoutLook::drop_bank_details_of_an_ended_rental($cancelled->get_id());
+		RentalCheckoutLook::drop_bank_details_with_nothing_to_send($cancelled->get_id());
 		$this->assertFalse(has_action('woocommerce_thankyou_bacs', $callback), 'A cancelled rental still shows the bank details.');
 
-		$this->assertSame(1, has_action('woocommerce_thankyou_bacs', array( RentalCheckoutLook::class, 'drop_bank_details_of_an_ended_rental' )), 'It runs before the gateway (10).');
+		$this->assertSame(1, has_action('woocommerce_thankyou_bacs', array( RentalCheckoutLook::class, 'drop_bank_details_with_nothing_to_send' )), 'It runs before the gateway (10).');
+	}
+
+	/**
+	 * "Our bank details" and "make your payment" on a booking whose transfer the
+	 * shop has confirmed ask for the money a second time.
+	 *
+	 * @dataProvider paid_bank_orders
+	 * @param list<string> $lines
+	 */
+	public function test_a_paid_bank_order_shows_the_bank_details_only_for_the_shops_own_goods(array $lines, bool $kept): void
+	{
+		$callback = array( WC()->payment_gateways()->payment_gateways()['bacs'], 'thankyou_page' );
+		add_action('woocommerce_thankyou_bacs', $callback); // As the gateway registers it.
+
+		$order = $this->order('shop' === $lines[0] ? null : $this->rental_data('transfer' === $lines[0] ? array( 'booking_type' => 'transfer' ) : array()));
+		foreach (array_slice($lines, 1) as $line) {
+			$item = new \WC_Order_Item_Product();
+			$item->set_product($this->product);
+			$item->set_total(200.0);
+			if ('shop' !== $line) {
+				$item->add_meta_data('_mhmrentiva_booking_data', $this->rental_data());
+			}
+			$order->add_item($item);
+		}
+		$order->set_date_paid(time());
+		$order->set_status('processing');
+		$order->save();
+
+		RentalCheckoutLook::drop_bank_details_with_nothing_to_send($order->get_id());
+
+		$this->assertSame($kept ? 10 : false, has_action('woocommerce_thankyou_bacs', $callback));
+	}
+
+	/** @return array<string, array{0: list<string>, 1: bool}> */
+	public static function paid_bank_orders(): array
+	{
+		return array(
+			'one rental'            => array( array( 'rental' ), false ),
+			'two rentals'           => array( array( 'rental', 'rental' ), false ),
+			'a transfer'            => array( array( 'transfer' ), false ),
+			'a rental and a shirt'  => array( array( 'rental', 'shop' ), true ),
+			'the shop\'s own order' => array( array( 'shop' ), true ),
+		);
 	}
 
 	public function test_a_cancelled_shop_order_keeps_woocommerces_bank_details(): void
@@ -607,7 +650,7 @@ final class RentalCheckoutLookTest extends WP_UnitTestCase
 
 		$shop = $this->order(null);
 		$shop->update_status('cancelled');
-		RentalCheckoutLook::drop_bank_details_of_an_ended_rental($shop->get_id());
+		RentalCheckoutLook::drop_bank_details_with_nothing_to_send($shop->get_id());
 		$this->assertSame(10, has_action('woocommerce_thankyou_bacs', $callback), 'Only rental orders are Rentiva\'s to change.');
 	}
 

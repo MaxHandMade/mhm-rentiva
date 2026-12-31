@@ -79,6 +79,26 @@ describe( 'booking form refusal is brought into view', () => {
 		expect( document.querySelector( '[data-rvs-messages]' ).scrollIntoView ).toHaveBeenCalledWith( { block: 'center', behavior: 'instant' } );
 	} );
 
+	// The phone's band, opened, covers most of the screen and the message with it.
+	test( 'an opened summary folds back so that it does not cover the refusal', () => {
+		window.matchMedia = jest.fn().mockReturnValue( { matches: false } );
+		const form = setup();
+		form.container.append( '<button data-rvs-summary-toggle aria-expanded="true"><span data-rvs-summary-toggle-label>Hide</span></button>' );
+		refuse( form );
+
+		expect( document.querySelector( '[data-rvs-summary-toggle]' ).getAttribute( 'aria-expanded' ) ).toBe( 'false' );
+		expect( document.querySelector( '[data-rvs-messages]' ).scrollIntoView ).toHaveBeenCalled();
+	} );
+
+	test( 'a summary that is folded stays folded', () => {
+		window.matchMedia = jest.fn().mockReturnValue( { matches: false } );
+		const form = setup();
+		form.container.append( '<button data-rvs-summary-toggle aria-expanded="false"></button>' );
+		refuse( form );
+
+		expect( document.querySelector( '[data-rvs-summary-toggle]' ).getAttribute( 'aria-expanded' ) ).toBe( 'false' );
+	} );
+
 	test( 'a successful answer that leaves the page does not scroll', () => {
 		const form = setup();
 		$.ajax = jest.fn();

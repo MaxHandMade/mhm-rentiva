@@ -8,6 +8,7 @@ if (! defined('ABSPATH')) {
 }
 
 
+use MHMRentiva\Admin\Addons\AddonPricingType;
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Core\ShortcodeUrlManager;
 use MHMRentiva\Admin\Core\CurrencyHelper;
@@ -705,7 +706,10 @@ final class BookingForm extends AbstractShortcode {
 	 * once), `qty` (optional, sold more than once: a stepper from 0).
 	 *
 	 * @param array<int, array<string, mixed>> $addons get_available_addons().
-	 * @return list<array{id: int, title: string, desc: string, price_html: string, kind: string, min: int, max: int}>
+	 * `unit` follows the price of a service charged for each rental day. The other
+	 * two types are charged once on a rental, which has no passenger count.
+	 *
+	 * @return list<array{id: int, title: string, desc: string, price_html: string, unit: string, kind: string, min: int, max: int}>
 	 */
 	private static function addon_options(array $addons, bool $show_optional): array
 	{
@@ -737,6 +741,7 @@ final class BookingForm extends AbstractShortcode {
 				'title'      => (string) $addon['title'],
 				'desc'       => implode(' · ', $parts),
 				'price_html' => \MHMRentiva\Admin\Booking\Pricing\PriceDisplay::for_cart( (float) $addon['price'])['html'],
+				'unit'       => AddonPricingType::PER_DAY === ( $addon['pricing_type'] ?? '' ) ? __('/day', 'mhm-rentiva') : '',
 				'kind'       => $kind,
 				'min'        => $required ? 1 : 0,
 				'max'        => $max,
@@ -1193,6 +1198,7 @@ final class BookingForm extends AbstractShortcode {
 						'id'           => $addon->ID,
 						'title'        => $addon->post_title,
 						'price'        => (string) get_post_meta($addon->ID, 'mhmrentiva_addon_price', true),
+						'pricing_type' => AddonPricingType::sanitize(get_post_meta($addon->ID, '_mhmrentiva_addon_pricing_type', true)),
 						'description'  => $addon->post_excerpt,
 						'required'     => (bool) get_post_meta($addon->ID, 'mhmrentiva_addon_required', true),
 						'max_quantity' => \MHMRentiva\Admin\Addons\AddonSelection::max_quantity( (int) $addon->ID ),
