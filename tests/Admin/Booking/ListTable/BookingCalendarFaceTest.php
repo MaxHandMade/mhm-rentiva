@@ -504,4 +504,22 @@ final class BookingCalendarFaceTest extends WP_UnitTestCase
             "Query count must not scale with vehicle/booking count (small={$queriesSmall}, large={$queriesLarge})."
         );
     }
+
+    public function test_a_vehicle_in_use_without_a_booking_gets_a_row_until_the_list_is_narrowed(): void
+    {
+        $vehicle = $this->makeVehicle( 'Held Van' );
+        $start   = (int) \MHMRentiva\Admin\Booking\Helpers\SiteTime::instant( gmdate( 'Y-m-15' ), '10:00' );
+        add_filter( 'mhmrentiva_vehicle_holds', static fn() => array( $vehicle->ID => array( array( 'start' => $start, 'end' => $start + HOUR_IN_SECONDS, 'label' => 'Airport line' ) ) ) );
+
+        $this->goToCalendarFace();
+        $html = $this->render();
+        $this->assertStringContainsString( 'Held Van', $html );
+        $this->assertStringContainsString( 'Airport line', $html );
+
+        foreach ( array( 'mhmrentiva_booking_status=confirmed', 's=nobody' ) as $narrowed ) {
+            $this->goToCalendarFace( $narrowed );
+            $this->assertStringNotContainsString( 'Held Van', $this->render(), $narrowed );
+        }
+        $this->goToCalendarFace(); // The search must not follow the next test.
+    }
 }

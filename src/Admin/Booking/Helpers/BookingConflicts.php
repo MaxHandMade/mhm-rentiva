@@ -12,13 +12,15 @@ if (! defined('ABSPATH')) {
 /**
  * The one rule for "is this vehicle taken for [start, end)?".
  *
- * A vehicle is booked for a window when either
+ * A vehicle is booked for a window when any of these is true
  *
  * 1. a booking overlaps it: status pending_payment, pending, confirmed or
  *    in_progress -- or completed and not yet returned --, a pending payment
  *    whose deadline has passed not counting, and the booking's interval
- *    widened by the buffer on both sides meeting the window; or
- * 2. one of the window's local days is a blocked day of the vehicle. The
+ *    widened by the buffer on both sides meeting the window;
+ * 2. an add-on reports the vehicle in use for something that is not a booking
+ *    of that vehicle (`mhmrentiva_vehicle_holds`), widened by the same buffer; or
+ * 3. one of the window's local days is a blocked day of the vehicle. The
  *    window's days are local_date(start) ... local_date(end - 1); a blocked
  *    day closes local 00:00-24:00 and takes no buffer.
  *
@@ -26,7 +28,7 @@ if (! defined('ABSPATH')) {
  * from the SQL below, so they cannot drift apart again: the WHERE clause is
  * written once, in the constants, and every query is built from it.
  *
- * The operator's own paths (manual booking, booking edit) count bookings only
+ * The operator's own paths (manual booking, booking edit) count bookings and holds only
  * (bookings_overlap(), count_booking_overlaps_locked()): an operator may book
  * a closed day and is warned instead of refused.
  *
@@ -39,14 +41,22 @@ final class BookingConflicts {
 	private const DAY_PATTERN = '/^\d{4}-\d{2}-\d{2}$/';
 
 	/**
-	 * Booking rows and the metas the rule reads. Tables are %i placeholders,
-	 * bound by rule_args(): posts, then postmeta nine times.
+	 * The booking rows alone. Binds: posts.
+	 */
+	private const POSTS_SQL = 'FROM %i p';
+
+	/**
+	 * The vehicle a booking takes. Binds: postmeta.
+	 */
+	private const VEHICLE_SQL = " INNER JOIN %i pm_vid ON p.ID = pm_vid.post_id AND pm_vid.meta_key = '_mhmrentiva_vehicle_id'";
+
+	/**
+	 * The metas the rule reads. Tables are %i placeholders: postmeta eight times.
 	 *
 	 * Dates are LEFT joins: a row with stored instants needs no date strings,
 	 * and a row with neither yields NULL bounds, which match nothing.
 	 */
-	private const FROM_SQL = "FROM %i p
-		INNER JOIN %i pm_vid ON p.ID = pm_vid.post_id AND pm_vid.meta_key = '_mhmrentiva_vehicle_id'
+	private const METAS_SQL = "
 		INNER JOIN %i pm_status ON p.ID = pm_status.post_id AND pm_status.meta_key = '_mhmrentiva_status'
 		LEFT JOIN %i pm_date_s ON p.ID = pm_date_s.post_id AND pm_date_s.meta_key = '_mhmrentiva_pickup_date'
 		LEFT JOIN %i pm_date_e ON p.ID = pm_date_e.post_id AND pm_date_e.meta_key = '_mhmrentiva_dropoff_date'
@@ -55,6 +65,11 @@ final class BookingConflicts {
 		LEFT JOIN %i pm_ts_s ON p.ID = pm_ts_s.post_id AND pm_ts_s.meta_key = '_mhmrentiva_start_ts'
 		LEFT JOIN %i pm_ts_e ON p.ID = pm_ts_e.post_id AND pm_ts_e.meta_key = '_mhmrentiva_end_ts'
 		LEFT JOIN %i pm_deadline ON p.ID = pm_deadline.post_id AND pm_deadline.meta_key = '_mhmrentiva_payment_deadline'";
+
+	/**
+	 * Booking rows with their vehicle and the metas the rule reads.
+	 */
+	private const FROM_SQL = self::POSTS_SQL . self::VEHICLE_SQL . self::METAS_SQL;
 
 	/**
 	 * A booking's start instant: the stored timestamp, else its local date and
@@ -92,9 +107,14 @@ final class BookingConflicts {
 	private const OVERLAP_SQL = '(' . self::START_EXPR . ' < %d AND ' . self::END_EXPR . ' > %d)';
 
 	/**
+	 * The booking holds what it booked, whatever the window. Binds: STATUS_SQL's, then PAYMENT_SQL's.
+	 */
+	private const HOLDS_SQL = "p.post_type = 'mhmrentiva_booking' AND p.post_status = 'publish' AND " . self::STATUS_SQL . ' AND ' . self::PAYMENT_SQL;
+
+	/**
 	 * The whole booking rule. Placeholders in rule_args() order.
 	 */
-	private const RULE_SQL = "p.post_type = 'mhmrentiva_booking' AND p.post_status = 'publish' AND " . self::STATUS_SQL . ' AND ' . self::PAYMENT_SQL . ' AND ' . self::OVERLAP_SQL;
+	private const RULE_SQL = self::HOLDS_SQL . ' AND ' . self::OVERLAP_SQL;
 
 	/**
 	 * The vehicle's blocked days, as the site's local `Y-m-d` dates.
@@ -203,7 +223,170 @@ final class BookingConflicts {
 	}
 
 	/**
-	 * Does a booking overlap the window? Bookings only, no lock, no cache.
+	 * Uses of the vehicles that are not bookings of theirs and meet [from, to)
+	 * once widened by the buffer: what add-ons answer through the
+	 * `mhmrentiva_vehicle_holds` filter, checked and put in order.
+	 *
+	 * Null means the answer could not be read: no list, or a row that is not a
+	 * hold. Under the lock that refuses the sale; a list or a calendar shows
+	 * what it knows, as it does when its own query fails.
+	 *
+	 * @since 6.10.0
+	 *
+	 * @param list<int>|null $vehicle_ids Vehicles asked about; null is every vehicle.
+	 * @param bool           $locked      Asked by the locked count.
+	 * @return array<int, list<array{start: int, end: int, label: string, key: string}>>|null Vehicle id => holds, by start.
+	 */
+	public static function vehicle_holds(?array $vehicle_ids, int $from, int $to, bool $locked = false): ?array
+	{
+		if (null !== $vehicle_ids) {
+			$vehicle_ids = array_values(array_unique(array_filter(array_map('intval', $vehicle_ids))));
+		}
+		if ($to <= $from || array() === $vehicle_ids) {
+			return array();
+		}
+
+		$buffer = self::buffer_seconds();
+		$from  -= $buffer;
+		$to    += $buffer;
+
+		/**
+		 * Filters the times vehicles are in use for something that is not a
+		 * booking of theirs, such as a scheduled service an add-on runs.
+		 *
+		 * Search, the calendars, the booking paths and the count before a sale
+		 * all ask here, so a vehicle reported once is taken everywhere. Add
+		 * your own rows to the list and return it. Report a use with its own
+		 * start and end; the free time kept around bookings is added here.
+		 *
+		 * If the uses cannot be read, return null: a sale is then refused
+		 * instead of risking the same vehicle twice. When a use changes, call
+		 * OccupancyMapService::invalidate() and Cache::invalidateVehicle().
+		 *
+		 * @since 6.10.0
+		 *
+		 * @param array<int, list<array{start: int, end: int, label?: string, key?: string}>>|null $holds Vehicle ID => uses.
+		 *                                    `start` and `end` are Unix timestamps, `label` names the use for the
+		 *                                    site's managers, `key` identifies it ("my-addon:12"), so that
+		 *                                    moving a use does not make it collide with itself.
+		 * @param int[]|null $vehicle_ids     Vehicles asked about; null is every vehicle.
+		 * @param int        $from            Report uses that end after this Unix timestamp...
+		 * @param int        $to              ...and start before this one.
+		 * @param bool       $locked          True for the count that decides a sale: read your own rows FOR UPDATE.
+		 *                                    The cart asks the same way ahead of the sale, outside a
+		 *                                    transaction, so do not rely on a lock already being held.
+		 */
+		return self::read_holds(apply_filters('mhmrentiva_vehicle_holds', array(), $vehicle_ids, $from, $to, $locked), $vehicle_ids, $from, $to);
+	}
+
+	/**
+	 * What add-ons answered, as vehicle_holds() returns it.
+	 *
+	 * @param mixed          $answer
+	 * @param list<int>|null $vehicle_ids
+	 * @return array<int, list<array{start: int, end: int, label: string, key: string}>>|null
+	 */
+	private static function read_holds($answer, ?array $vehicle_ids, int $from, int $to): ?array
+	{
+		if (! is_array($answer)) {
+			return null;
+		}
+
+		$holds = array();
+		foreach ($answer as $vehicle_id => $rows) {
+			if (! is_int($vehicle_id) || $vehicle_id <= 0 || ! is_array($rows)) {
+				return null;
+			}
+			foreach ($rows as $row) {
+				$start = is_array($row) ? self::instant_of($row['start'] ?? null) : null;
+				$end   = is_array($row) ? self::instant_of($row['end'] ?? null) : null;
+				if (null === $start || null === $end || $end <= $start) {
+					return null;
+				}
+				if ($start < $to && $end > $from && ( null === $vehicle_ids || in_array($vehicle_id, $vehicle_ids, true) )) {
+					$holds[ $vehicle_id ][] = array(
+						'start' => $start,
+						'end'   => $end,
+						'label' => is_scalar($row['label'] ?? null) ? (string) $row['label'] : '',
+						'key'   => is_scalar($row['key'] ?? null) ? (string) $row['key'] : '',
+					);
+				}
+			}
+		}
+
+		foreach ($holds as $vehicle_id => $rows) {
+			usort($rows, static fn(array $a, array $b): int => $a['start'] <=> $b['start']);
+			$holds[ $vehicle_id ] = $rows;
+		}
+
+		return $holds;
+	}
+
+	/**
+	 * A Unix timestamp from a filter's answer, or null when it is not one.
+	 *
+	 * @param mixed $value
+	 */
+	private static function instant_of($value): ?int
+	{
+		return is_int($value) || ( is_string($value) && ctype_digit($value) ) ? (int) $value : null;
+	}
+
+	/**
+	 * The vehicle's uses that are not bookings and have not ended yet.
+	 *
+	 * @since 6.10.0
+	 *
+	 * @return list<array{start: int, end: int, label: string, key: string}> By start.
+	 */
+	public static function upcoming_holds(int $vehicle_id): array
+	{
+		if ($vehicle_id <= 0) {
+			return array();
+		}
+		$now   = time();
+		$holds = self::vehicle_holds(array( $vehicle_id ), $now, $now + 100 * YEAR_IN_SECONDS);
+
+		// vehicle_holds() reaches back by the buffer; "not ended" does not.
+		return array_values(array_filter($holds[ $vehicle_id ] ?? array(), static fn(array $hold): bool => $hold['end'] > $now));
+	}
+
+	/**
+	 * Which of these bookings still hold what they booked: the status and the
+	 * lapsed-payment half of the rule, asked without a vehicle and without a
+	 * window. For a booking whose place is not a vehicle of its own.
+	 *
+	 * @since 6.10.0
+	 *
+	 * @param int[] $ids Booking IDs.
+	 * @return list<int>|null Those that hold, ascending; null when the query did not run.
+	 */
+	public static function holding_ids(array $ids): ?array
+	{
+		global $wpdb;
+
+		$ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $id): bool => $id > 0)));
+		if (array() === $ids) {
+			return array();
+		}
+
+		$args = array_merge(array( $wpdb->posts ), array_fill(0, 8, $wpdb->postmeta), self::holds_args(), $ids);
+
+		// Run with query() for the reason count_booking_overlaps_locked() gives: a query that never ran must not read as "none".
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- POSTS_SQL, METAS_SQL and HOLDS_SQL are private class constants of this file whose placeholders are bound in order above (the sniff cannot read a constant); every value goes through prepare(); the IN list is one %d per id.
+		$ran = $wpdb->query($wpdb->prepare('SELECT DISTINCT p.ID ' . self::POSTS_SQL . self::METAS_SQL . ' WHERE ' . self::HOLDS_SQL . ' AND p.ID IN (' . implode(',', array_fill(0, count($ids), '%d')) . ') ORDER BY p.ID ASC', $args));
+		if (! is_int($ran)) {
+			return null;
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- no SQL is passed; this reads the result of the prepared query above.
+		$found = array_values(array_map('intval', $wpdb->get_col()));
+
+		return count($found) === $ran ? $found : null;
+	}
+
+	/**
+	 * Does a booking or a hold overlap the window? No blocked days, no lock, no cache.
 	 *
 	 * @param int $exclude A booking to leave out (the one being edited); 0 none.
 	 */
@@ -214,7 +397,7 @@ final class BookingConflicts {
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- FROM_SQL and RULE_SQL are private class constants of this file whose placeholders rule_args() binds in order (the sniff cannot read a constant); every value goes through prepare().
 		$found = $wpdb->get_var($wpdb->prepare('SELECT p.ID ' . self::FROM_SQL . ' WHERE ' . self::RULE_SQL . ' AND p.ID <> %d AND pm_vid.meta_value = %d LIMIT 1', array_merge(self::rule_args($start, $end), array( $exclude, $vehicle_id ))));
 
-		return null !== $found;
+		return null !== $found || array() !== ( self::vehicle_holds(array( $vehicle_id ), $start, $end) ?? array() );
 	}
 
 	/**
@@ -244,8 +427,8 @@ final class BookingConflicts {
 	}
 
 	/**
-	 * The locked count of bookings overlapping the window, or null when the
-	 * query did not produce one. Bookings only.
+	 * The locked count of bookings and holds overlapping the window, or null
+	 * when either could not be read. No blocked days.
 	 *
 	 * Holds a lock only inside a transaction the caller opened
 	 * (Locker::withLock()); under autocommit the row lock ends with the
@@ -257,16 +440,17 @@ final class BookingConflicts {
 	 * previous query's leftover result. So the COUNT is run with query(), its
 	 * row count is checked, and the value is read only after a success.
 	 *
-	 * @param int $exclude A booking to leave out (the one being edited); 0 none.
+	 * @param int    $exclude      A booking to leave out (the one being edited); 0 none.
+	 * @param string $exclude_hold The key of a hold to leave out (the one being moved); '' none.
 	 */
-	public static function count_booking_overlaps_locked(int $vehicle_id, int $start, int $end, int $exclude = 0): ?int
+	public static function count_booking_overlaps_locked(int $vehicle_id, int $start, int $end, int $exclude = 0, string $exclude_hold = ''): ?int
 	{
 		global $wpdb;
 
 		// prefix-rename:ignore-start
 		// Both the pre- and post-6.0.0 spellings, for the reason Locker::withLock()
 		// spells out: a '_mhmrentiva_%' pattern locks nothing on an un-migrated site.
-		$wpdb->get_results(
+		$locked = $wpdb->query(
 			$wpdb->prepare(
 				"SELECT meta_id FROM {$wpdb->postmeta}
              WHERE post_id = %d AND meta_key LIKE %s
@@ -276,6 +460,11 @@ final class BookingConflicts {
 			)
 		);
 		// prefix-rename:ignore-end
+
+		// No lock (a deadlock, a timeout): a count taken now would decide a sale nobody serialised.
+		if (false === $locked) {
+			return null;
+		}
 
 		$args = array_merge(self::rule_args($start, $end), array( $exclude, $vehicle_id ));
 
@@ -290,12 +479,22 @@ final class BookingConflicts {
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- no SQL is passed; this reads the result of the prepared COUNT above.
 		$count = $wpdb->get_var();
+		if (null === $count) {
+			return null;
+		}
 
-		return null === $count ? null : (int) $count;
+		$holds = self::vehicle_holds(array( $vehicle_id ), $start, $end, true);
+
+		if (null === $holds) {
+			return null;
+		}
+		$holds = array_filter($holds[ $vehicle_id ] ?? array(), static fn(array $hold): bool => '' === $exclude_hold || $hold['key'] !== $exclude_hold);
+
+		return (int) $count + count($holds);
 	}
 
 	/**
-	 * Booking or blocked day. Writes no cache.
+	 * Booking, hold or blocked day. Writes no cache.
 	 */
 	public static function is_booked(int $vehicle_id, int $start, int $end, int $exclude = 0): bool
 	{
@@ -303,8 +502,8 @@ final class BookingConflicts {
 	}
 
 	/**
-	 * Vehicles booked for the window: a booking overlaps it, or it reaches a
-	 * blocked day. For the search, computed once before its query so totals
+	 * Vehicles booked for the window: a booking or a hold overlaps it, or it
+	 * reaches a blocked day. For the search, computed once before its query so totals
 	 * and pages count only what is listed.
 	 *
 	 * @param list<int>|null $among Candidate vehicles; null is every vehicle, an empty list none.
@@ -330,20 +529,21 @@ final class BookingConflicts {
 			$booked = $wpdb->get_col($wpdb->prepare('SELECT DISTINCT pm_vid.meta_value ' . self::FROM_SQL . ' WHERE ' . self::RULE_SQL . ' AND pm_vid.meta_value IN (' . implode(',', array_fill(0, count($ids), '%d')) . ')', array_merge(self::rule_args($start, $end), $ids)));
 		}
 
-		$all = array_merge(array_map('intval', (array) $booked), self::blocked_vehicle_ids($start, $end, $among));
-		$all = array_values(array_unique(array_filter($all)));
+		$held = array_keys(self::vehicle_holds($among, $start, $end) ?? array());
+		$all  = array_merge(array_map('intval', (array) $booked), $held, self::blocked_vehicle_ids($start, $end, $among));
+		$all  = array_values(array_unique(array_filter($all)));
 		sort($all);
 
 		return $all;
 	}
 
 	/**
-	 * Holding bookings of the vehicles that meet [from, to), as instants.
+	 * Holding bookings and holds of the vehicles that meet [from, to), as instants.
 	 *
 	 * The same rule as every other reader -- status, lapsed payment, buffer --
 	 * in one query, so a caller scanning many windows (NextFreeWindow) asks
 	 * the database once instead of once per window. The intervals are the
-	 * bookings' own; the caller widens them by buffer_seconds().
+	 * bookings' and holds' own; the caller widens them by buffer_seconds().
 	 *
 	 * @param list<int> $vehicle_ids
 	 * @return array<int, list<array{0: int, 1: int}>> Vehicle id => [start, end] pairs, by start.
@@ -372,6 +572,13 @@ final class BookingConflicts {
 			if ($end > $start) {
 				$intervals[ (int) $row['vehicle_id'] ][] = array( $start, $end );
 			}
+		}
+
+		foreach (self::vehicle_holds($ids, $from, $to) ?? array() as $vehicle_id => $holds) {
+			foreach ($holds as $hold) {
+				$intervals[ $vehicle_id ][] = array( $hold['start'], $hold['end'] );
+			}
+			usort($intervals[ $vehicle_id ], static fn(array $a, array $b): int => $a[0] <=> $b[0]);
 		}
 
 		return $intervals;
@@ -589,31 +796,38 @@ final class BookingConflicts {
 		$pickup  = self::time_or_default( (string) apply_filters('mhmrentiva_default_pickup_time', '10:00'));
 		$dropoff = self::time_or_default( (string) apply_filters('mhmrentiva_default_dropoff_time', '10:00'));
 
-		return array(
+		return array_merge(
 			// FROM_SQL.
-			$wpdb->posts,
-			$wpdb->postmeta,
-			$wpdb->postmeta,
-			$wpdb->postmeta,
-			$wpdb->postmeta,
-			$wpdb->postmeta,
-			$wpdb->postmeta,
-			$wpdb->postmeta,
-			$wpdb->postmeta,
-			$wpdb->postmeta,
+			array( $wpdb->posts ),
+			array_fill(0, 9, $wpdb->postmeta),
+			// HOLDS_SQL.
+			self::holds_args(),
+			// OVERLAP_SQL.
+			array(
+				$pickup,
+				$offset,
+				$end + $buffer,
+				$dropoff,
+				$offset,
+				$start - $buffer,
+			)
+		);
+	}
+
+	/**
+	 * Values for HOLDS_SQL, in placeholder order.
+	 *
+	 * @return list<int|string>
+	 */
+	private static function holds_args(): array
+	{
+		return array(
 			// STATUS_SQL.
-			$dropoff,
-			$offset,
+			self::time_or_default( (string) apply_filters('mhmrentiva_default_dropoff_time', '10:00')),
+			SiteTime::offset_string(),
 			time(),
 			// PAYMENT_SQL.
 			current_time('mysql', true),
-			// OVERLAP_SQL.
-			$pickup,
-			$offset,
-			$end + $buffer,
-			$dropoff,
-			$offset,
-			$start - $buffer,
 		);
 	}
 

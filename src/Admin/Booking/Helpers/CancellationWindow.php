@@ -22,6 +22,15 @@ final class CancellationWindow {
 
 	public const FROZEN_HOURS_META = '_mhmrentiva_remaining_window_hours';
 
+	/**
+	 * The instant the right to cancel is counted from, as a Unix timestamp,
+	 * for a booking whose start may still move: the earliest start the
+	 * customer was sold. Such a booking's `_mhmrentiva_start_ts` is its pickup.
+	 *
+	 * @since 6.10.0
+	 */
+	public const BASE_META = '_mhmrentiva_cancel_base_ts';
+
 	/** The pickup time a booking or a quote without a readable one is taken at. */
 	public const FALLBACK_PICKUP_TIME = '10:00';
 
@@ -61,6 +70,13 @@ final class CancellationWindow {
 		$deadline_hours = null === $hours
 			? (int) SettingsCore::get( 'mhmrentiva_booking_cancellation_deadline_hours', 24 )
 			: $hours;
+
+		$base  = self::stored_instant( $booking_id, self::BASE_META );
+		$start = null === $base ? null : self::stored_instant( $booking_id, '_mhmrentiva_start_ts' );
+		if ( null !== $start ) {
+			return self::from_base( (int) $base, $start, $deadline_hours );
+		}
+
 		$pickup_date    = (string) get_post_meta( $booking_id, '_mhmrentiva_pickup_date', true );
 
 		if ( '' === $pickup_date ) {
@@ -78,6 +94,10 @@ final class CancellationWindow {
 			);
 		}
 
+		if ( null !== $base ) {
+			return self::from_base( $base, $pickup->getTimestamp(), $deadline_hours );
+		}
+
 		$deadline = clone $pickup;
 		$deadline->modify( '-' . $deadline_hours . ' hours' );
 
@@ -86,6 +106,29 @@ final class CancellationWindow {
 			'deadline' => $deadline->getTimestamp(),
 			'hours'    => $deadline_hours,
 		);
+	}
+
+	/**
+	 * Never past the pickup: a start moved far ahead of the base would
+	 * otherwise leave a used booking open to a free cancellation.
+	 *
+	 * @return array{pickup: int, deadline: int, hours: int}
+	 */
+	private static function from_base( int $base, int $pickup, int $hours ): array {
+		return array(
+			'pickup'   => $pickup,
+			'deadline' => min( self::from_start( $base, $hours ), $pickup ),
+			'hours'    => $hours,
+		);
+	}
+
+	/**
+	 * A stored Unix timestamp, or null when the meta does not hold one.
+	 */
+	private static function stored_instant( int $booking_id, string $key ): ?int {
+		$value = (string) get_post_meta( $booking_id, $key, true );
+
+		return ctype_digit( $value ) && (int) $value > 0 ? (int) $value : null;
 	}
 
 	/**

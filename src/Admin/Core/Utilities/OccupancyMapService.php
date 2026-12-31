@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Core\Utilities;
 
+use MHMRentiva\Admin\Booking\Helpers\BookingConflicts;
+use MHMRentiva\Admin\Booking\Helpers\SiteTime;
+
 if (! defined('ABSPATH')) {
 	exit;
 }
@@ -30,7 +33,9 @@ if (! defined('ABSPATH')) {
  *    `pending` above) whose `_mhmrentiva_payment_deadline` has passed is
  *    NOT occupied — the exemption is part of the definition, not a filter
  *    layered on top afterwards. This deliberately CHANGES the old
- *    week-map's behavior, which carried no exemption at all.
+ *    week-map's behavior, which carried no exemption at all;
+ *  - a use an add-on reports through `mhmrentiva_vehicle_holds` paints as
+ *    `confirmed`, with booking id 0 and the use's own label.
  *
  * @since 6.1.0
  */
@@ -42,7 +47,7 @@ final class OccupancyMapService {
 	 * `?array` memo assumed one window per request; it would poison mixed
 	 * windows (the 7-day strip and a month matrix) in the same request.
 	 *
-	 * @var array<string, array<int, array<string, list<array{booking_id: int, status: string}>>>>
+	 * @var array<string, array<int, array<string, list<array{booking_id: int, status: string, label?: string}>>>>
 	 */
 	private static array $memo = array();
 
@@ -94,7 +99,7 @@ final class OccupancyMapService {
 	 * different statuses, and every one of them must survive; reduce()
 	 * collapses a single cell down to one winning status.
 	 *
-	 * @return array<int, array<string, list<array{booking_id: int, status: string}>>>
+	 * @return array<int, array<string, list<array{booking_id: int, status: string, label?: string}>>>
 	 */
 	public static function get_map( string $start, string $end ): array {
 		$memo_key = $start . '|' . $end;
@@ -188,10 +193,62 @@ final class OccupancyMapService {
 			}
 		}
 
-		set_transient( $cache_key, $map, 5 * MINUTE_IN_SECONDS );
+		$holds = self::holds( $start, $end );
+		foreach ( $holds ?? array() as $vehicle_id => $vehicle_holds ) {
+			foreach ( $vehicle_holds as $hold ) {
+				$from = max( (int) strtotime( SiteTime::local_date( $hold['start'] ) ), $start_ts );
+				$to   = min( (int) strtotime( SiteTime::local_date( $hold['end'] ) ), $end_ts );
+				for ( $ts = $from; $ts <= $to; $ts += DAY_IN_SECONDS ) {
+					$map[ $vehicle_id ][ gmdate( 'Y-m-d', $ts ) ][] = array(
+						'booking_id' => 0,
+						'status'     => 'confirmed',
+						'label'      => $hold['label'],
+					);
+				}
+			}
+		}
+
+		// A map drawn without a readable answer is shown, not kept.
+		if ( null !== $holds ) {
+			set_transient( $cache_key, $map, 5 * MINUTE_IN_SECONDS );
+		}
 
 		self::$memo[ $memo_key ] = $map;
 		return $map;
+	}
+
+	/**
+	 * The vehicles' uses that are not bookings, over the local days
+	 * [$start, $end]; null when they could not be read.
+	 *
+	 * @return array<int, list<array{start: int, end: int, label: string, key: string}>>|null
+	 */
+	private static function holds( string $start, string $end ): ?array {
+		$from = SiteTime::instant( $start );
+		$to   = SiteTime::instant( gmdate( 'Y-m-d', (int) strtotime( $end ) + DAY_IN_SECONDS ) );
+
+		// One second early, as BookingConflicts::calendar_days(): a use that ends at the first midnight paints that day.
+		return null === $from || null === $to ? array() : BookingConflicts::vehicle_holds( null, $from - 1, $to );
+	}
+
+	/**
+	 * Vehicles that are in use on a day of [$start, $end] for something that
+	 * is not a booking of theirs.
+	 *
+	 * @return list<int>
+	 */
+	public static function held_vehicle_ids( string $start, string $end ): array {
+		$ids = array();
+		foreach ( self::get_map( $start, $end ) as $vehicle_id => $days ) {
+			foreach ( $days as $entries ) {
+				if ( in_array( 0, array_column( $entries, 'booking_id' ), true ) ) {
+					$ids[] = $vehicle_id;
+					break;
+				}
+			}
+		}
+
+		return $ids;
 	}
 
 	/**
@@ -199,7 +256,7 @@ final class OccupancyMapService {
 	 * applying the completed < pending < confirmed < in_progress
 	 * precedence. Returns '' for an empty list.
 	 *
-	 * @param list<array{booking_id: int, status: string}> $cell_entries
+	 * @param list<array{booking_id: int, status: string, label?: string}> $cell_entries
 	 */
 	public static function reduce( array $cell_entries ): string {
 		$winner        = '';

@@ -20025,3 +20025,13 @@ msgstr[1] "%s Stationen"
 #: src/Admin/Booking/Actions/BookingApproveAjax.php:253
 msgid "The vehicle is booked or closed for these dates now, so the booking was not approved. Move the booking to other dates or another vehicle first."
 msgstr "Das Fahrzeug ist an diesen Daten inzwischen gebucht oder gesperrt, daher wurde die Buchung nicht bestätigt. Verschiebe die Buchung zuerst auf andere Daten oder ein anderes Fahrzeug."
+
+#. translators: %s: vehicle title.
+#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:138
+#, php-format
+msgid "“%s” was moved to the Trash but is still reserved for upcoming dates."
+msgstr "„%s“ wurde in den Papierkorb verschoben, ist aber noch für kommende Termine reserviert."
+
+#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:187
+msgid "Reserved for:"
+msgstr "Reserviert für:"

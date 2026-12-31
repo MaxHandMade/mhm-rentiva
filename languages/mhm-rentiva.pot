@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T07:05:38+00:00\n"
+"POT-Creation-Date: 2026-12-31T08:14:40+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -2515,7 +2515,7 @@ msgid "Invalid booking data."
 msgstr ""
 
 #: src/Admin/Booking/Helpers/CancellationHandler.php:1758
-#: src/Admin/Booking/Helpers/CancellationWindow.php:77
+#: src/Admin/Booking/Helpers/CancellationWindow.php:93
 msgid "Invalid pickup date/time format."
 msgstr ""
 
@@ -2539,7 +2539,7 @@ msgid_plural "Cancellation deadline has passed. Bookings must be cancelled at le
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Booking/Helpers/CancellationWindow.php:69
+#: src/Admin/Booking/Helpers/CancellationWindow.php:85
 msgid "Booking pickup date is missing."
 msgstr ""
 
@@ -3110,7 +3110,7 @@ msgid "Customer"
 msgstr ""
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:296
-#: src/Admin/Booking/ListTable/BookingColumns.php:1897
+#: src/Admin/Booking/ListTable/BookingColumns.php:1903
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:912
 msgid "Booking ID"
 msgstr ""
@@ -3370,7 +3370,7 @@ msgid_plural "%s bookings have no vehicle assigned and are not shown in this vie
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Booking/ListTable/BookingColumns.php:1910
+#: src/Admin/Booking/ListTable/BookingColumns.php:1916
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:637
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:1594
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:503
@@ -3378,12 +3378,12 @@ msgstr[1] ""
 msgid "License Plate"
 msgstr ""
 
-#: src/Admin/Booking/ListTable/BookingColumns.php:2125
+#: src/Admin/Booking/ListTable/BookingColumns.php:2131
 msgid "Auto Draft"
 msgstr ""
 
 #. translators: %d: booking ID
-#: src/Admin/Booking/ListTable/BookingColumns.php:2127
+#: src/Admin/Booking/ListTable/BookingColumns.php:2133
 #, php-format
 msgid "Booking #%d"
 msgstr ""
@@ -5187,8 +5187,8 @@ msgid "Enter value"
 msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1150
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:373
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:455
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:383
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:465
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:107
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:624
 #: src/Admin/Frontend/Shortcodes/Rvs/RvsCalendar.php:170
@@ -6021,35 +6021,35 @@ msgid "Please fill all required fields"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:391
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:593
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:611
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2540
 #: src/Blocks/BlockRegistry.php:256
 msgid "January"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:392
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:594
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:612
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2541
 #: src/Blocks/BlockRegistry.php:256
 msgid "February"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:393
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:595
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:613
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2542
 #: src/Blocks/BlockRegistry.php:256
 msgid "March"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:394
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:596
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:614
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2543
 #: src/Blocks/BlockRegistry.php:256
 msgid "April"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:395
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:597
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:615
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2544
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2558
 #: src/Blocks/BlockRegistry.php:256
@@ -6057,49 +6057,49 @@ msgid "May"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:396
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:598
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:616
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2545
 #: src/Blocks/BlockRegistry.php:256
 msgid "June"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:397
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:599
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:617
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2546
 #: src/Blocks/BlockRegistry.php:256
 msgid "July"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:398
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:600
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:618
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2547
 #: src/Blocks/BlockRegistry.php:256
 msgid "August"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:399
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:601
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:619
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2548
 #: src/Blocks/BlockRegistry.php:256
 msgid "September"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:400
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:602
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:620
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2549
 #: src/Blocks/BlockRegistry.php:256
 msgid "October"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:401
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:603
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:621
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2550
 #: src/Blocks/BlockRegistry.php:256
 msgid "November"
 msgstr ""
 
 #: src/Admin/Core/Assets/DatepickerAssets.php:402
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:604
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:622
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2551
 #: src/Blocks/BlockRegistry.php:256
 msgid "December"
@@ -6388,15 +6388,15 @@ msgstr ""
 msgid "Irish"
 msgstr ""
 
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:249
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:259
 msgid "Reserved"
 msgstr ""
 
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:332
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:342
 msgid "Monthly Occupancy Calendar"
 msgstr ""
 
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:353
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:363
 #: src/Admin/Utilities/Menu/Menu.php:66
 #: src/Admin/Utilities/Menu/Menu.php:67
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:164
@@ -6405,12 +6405,12 @@ msgstr ""
 msgid "Vehicles"
 msgstr ""
 
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:369
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:379
 msgid "Status Legend"
 msgstr ""
 
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:393
-#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:443
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:403
+#: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:453
 msgid "Blocked Day"
 msgstr ""
 
@@ -17717,29 +17717,39 @@ msgstr ""
 msgid "Duplicate Review"
 msgstr ""
 
+#. translators: %s: vehicle title.
+#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:138
+#, php-format
+msgid "“%s” was moved to the Trash but is still reserved for upcoming dates."
+msgstr ""
+
 #. translators: 1: vehicle title, 2: number of upcoming bookings.
-#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:133
+#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:142
 #, php-format
 msgid "“%1$s” was moved to the Trash but still has %2$d upcoming booking. The booking keeps this vehicle, but customers can no longer open the vehicle’s page."
 msgid_plural "“%1$s” was moved to the Trash but still has %2$d upcoming bookings. The bookings keep this vehicle, but customers can no longer open the vehicle’s page."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:146
+#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:161
+msgid "Restore vehicle"
+msgstr ""
+
+#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:170
 msgid "Bookings:"
 msgstr ""
 
+#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:187
+msgid "Reserved for:"
+msgstr ""
+
 #. translators: %d: number of further bookings not linked in the list.
-#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:152
+#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:200
 #, php-format
 msgid "and %d more"
 msgid_plural "and %d more"
 msgstr[0] ""
 msgstr[1] ""
-
-#: src/Admin/Vehicle/Hooks/VehicleTrashWarning.php:154
-msgid "Restore vehicle"
-msgstr ""
 
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:214
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:1696

@@ -124,4 +124,60 @@ final class CancellationWindowTest extends WP_UnitTestCase
 		$id = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking' ));
 		$this->assertWPError(CancellationWindow::for_booking($id));
 	}
+
+	/**
+	 * A booking whose service has no exact time yet is sold with a promise:
+	 * the earliest instant it can start. The right to cancel is counted from
+	 * that promise, not from the time published later.
+	 */
+	public function test_a_stored_base_keeps_the_deadline_when_the_start_moves(): void
+	{
+		$base = ( new \DateTime('2030-06-15 10:00', wp_timezone()) )->getTimestamp();
+		$id   = $this->booking('2030-06-15', '10:00', array( '_mhmrentiva_cancel_base_ts' => $base, '_mhmrentiva_start_ts' => $base ));
+
+		$this->assertSame(array( 'pickup' => $base, 'deadline' => $base - 24 * 3600, 'hours' => 24 ), CancellationWindow::for_booking($id));
+
+		update_post_meta($id, '_mhmrentiva_start_ts', $base + 3 * 3600);
+		$later = CancellationWindow::for_booking($id);
+		$this->assertSame($base + 3 * 3600, $later['pickup'], 'The pickup is the stored instant, not the old date and time.');
+		$this->assertSame($base - 24 * 3600, $later['deadline']);
+
+		update_post_meta($id, '_mhmrentiva_start_ts', $base - 2 * 3600);
+		$this->assertSame($base - 24 * 3600, CancellationWindow::for_booking($id)['deadline'], 'An earlier start does not shorten the right.');
+	}
+
+	public function test_a_stored_base_never_lets_a_cancellation_outlive_the_pickup(): void
+	{
+		$base = ( new \DateTime('2030-06-15 10:00', wp_timezone()) )->getTimestamp();
+		$id   = $this->booking('2030-06-14', '08:00', array( '_mhmrentiva_cancel_base_ts' => $base, '_mhmrentiva_start_ts' => $base - 26 * 3600 ));
+
+		$moment = CancellationWindow::for_booking($id);
+		$this->assertSame($base - 26 * 3600, $moment['pickup']);
+		$this->assertSame($moment['pickup'], $moment['deadline']);
+	}
+
+	public function test_a_stored_base_reads_the_repeated_hour_as_the_instant_it_is(): void
+	{
+		update_option('timezone_string', 'Europe/Berlin');
+		// Clocks go back on 2030-10-27: 02:30 happens twice, an hour apart.
+		foreach (array( '00:30', '01:30' ) as $utc) {
+			$instant = ( new \DateTime('2030-10-27 ' . $utc, new \DateTimeZone('UTC')) )->getTimestamp();
+			$id      = $this->booking('2030-10-27', '02:30', array( '_mhmrentiva_cancel_base_ts' => $instant, '_mhmrentiva_start_ts' => $instant ));
+
+			$this->assertSame(array( 'pickup' => $instant, 'deadline' => $instant, 'hours' => 0 ), CancellationWindow::moment($id, 0), $utc);
+		}
+	}
+
+	public function test_a_base_that_cannot_be_read_changes_nothing(): void
+	{
+		$plain = CancellationWindow::for_booking($this->booking('2030-06-15', '10:00'));
+		foreach (array( '', '0', 'soon', '-5' ) as $base) {
+			$id = $this->booking('2030-06-15', '10:00', array( '_mhmrentiva_cancel_base_ts' => $base, '_mhmrentiva_start_ts' => 1 ));
+			$this->assertSame($plain, CancellationWindow::for_booking($id), "Base '{$base}'.");
+		}
+
+		$no_start = CancellationWindow::for_booking($this->booking('2030-06-15', '10:00', array( '_mhmrentiva_cancel_base_ts' => $plain['pickup'] - 3600 )));
+		$this->assertSame($plain['pickup'], $no_start['pickup'], 'Without a stored start the pickup is read from the date and time.');
+		$this->assertSame($plain['deadline'] - 3600, $no_start['deadline'], 'The base still counts.');
+	}
 }

@@ -11,8 +11,8 @@ if (! defined('ABSPATH')) {
 }
 
 /**
- * Tells the manager when a vehicle that still has upcoming bookings goes to
- * the Trash, and lets it come back as it was.
+ * Tells the manager when a vehicle that still has upcoming bookings, or is in
+ * use for something else, goes to the Trash, and lets it come back as it was.
  *
  * Trashing is not refused: it is reversible and retiring a vehicle is a real
  * case. But the bookings keep pointing at it while its page stops answering
@@ -24,7 +24,7 @@ final class VehicleTrashWarning {
 
 	private const POST_TYPE = 'mhmrentiva_vehicle';
 
-	/** How many booking links the notice lists before summarising the rest. */
+	/** How many bookings, and how many other uses, the notice lists before summarising the rest. */
 	private const LINKS_SHOWN = 5;
 
 	public static function register(): void
@@ -51,7 +51,7 @@ final class VehicleTrashWarning {
 		}
 
 		$bookings = BookingConflicts::upcoming_booking_ids($post_id);
-		if (array() === $bookings) {
+		if (array() === $bookings && array() === BookingConflicts::upcoming_holds($post_id)) {
 			return;
 		}
 
@@ -80,7 +80,11 @@ final class VehicleTrashWarning {
 			if ('trash' !== get_post_status($vehicle_id)) {
 				continue;
 			}
-			self::print_notice($vehicle_id, array_map('intval', (array) $bookings));
+			$bookings = array_map('intval', (array) $bookings);
+			$holds    = BookingConflicts::upcoming_holds($vehicle_id);
+			if (array() !== $bookings || array() !== $holds) {
+				self::print_notice($vehicle_id, $bookings, $holds);
+			}
 		}
 	}
 
@@ -115,9 +119,10 @@ final class VehicleTrashWarning {
 	}
 
 	/**
-	 * @param list<int> $bookings
+	 * @param list<int>                                                     $bookings
+	 * @param list<array{start: int, end: int, label: string, key: string}> $holds Uses that are not bookings.
 	 */
-	private static function print_notice(int $vehicle_id, array $bookings): void
+	private static function print_notice(int $vehicle_id, array $bookings, array $holds): void
 	{
 		$count  = count($bookings);
 		$linked = array_slice($bookings, 0, self::LINKS_SHOWN);
@@ -128,7 +133,11 @@ final class VehicleTrashWarning {
 			'untrash-post_' . $vehicle_id
 		);
 
-		$message = sprintf(
+		$message = 0 === $count ? sprintf(
+			/* translators: %s: vehicle title. */
+			__('“%s” was moved to the Trash but is still reserved for upcoming dates.', 'mhm-rentiva'),
+			get_the_title($vehicle_id)
+		) : sprintf(
 			/* translators: 1: vehicle title, 2: number of upcoming bookings. */
 			_n(
 				'“%1$s” was moved to the Trash but still has %2$d upcoming booking. The booking keeps this vehicle, but customers can no longer open the vehicle’s page.',
@@ -142,15 +151,53 @@ final class VehicleTrashWarning {
 
 		echo '<div class="notice notice-warning is-dismissible mhm-vehicle-trash-warning"><p>';
 		echo esc_html($message);
-		echo '</p><p>';
+		echo '</p>';
+		if ($count > 0) {
+			self::print_bookings($linked, $more);
+		}
+		if (array() !== $holds) {
+			self::print_holds($holds);
+		}
+		echo '<p><a class="button" href="' . esc_url($restore) . '">' . esc_html__('Restore vehicle', 'mhm-rentiva') . '</a></p></div>';
+	}
+
+	/**
+	 * @param list<int> $linked
+	 */
+	private static function print_bookings(array $linked, int $more): void
+	{
+		echo '<p>';
 		echo esc_html__('Bookings:', 'mhm-rentiva');
 		foreach ($linked as $i => $booking_id) {
 			echo ( 0 === $i ? ' ' : ', ' ) . '<a href="' . esc_url(admin_url('post.php?post=' . $booking_id . '&action=edit')) . '">#' . esc_html( (string) $booking_id) . '</a>';
 		}
+		self::print_more($more);
+		echo '</p>';
+	}
+
+	/**
+	 * @param list<array{start: int, end: int, label: string, key: string}> $holds
+	 */
+	private static function print_holds(array $holds): void
+	{
+		$format = get_option('date_format') . ' ' . get_option('time_format');
+		$shown  = array_slice($holds, 0, self::LINKS_SHOWN);
+
+		echo '<p>';
+		echo esc_html__('Reserved for:', 'mhm-rentiva');
+		foreach ($shown as $i => $hold) {
+			$when = (string) wp_date($format, $hold['start']);
+			echo ( 0 === $i ? ' ' : ', ' ) . esc_html('' === $hold['label'] ? $when : $hold['label'] . ' (' . $when . ')');
+		}
+		self::print_more(count($holds) - count($shown));
+		echo '</p>';
+	}
+
+	private static function print_more(int $more): void
+	{
 		if ($more > 0) {
 			/* translators: %d: number of further bookings not linked in the list. */
 			echo ', ' . esc_html(sprintf(_n('and %d more', 'and %d more', $more, 'mhm-rentiva'), $more));
 		}
-		echo '</p><p><a class="button" href="' . esc_url($restore) . '">' . esc_html__('Restore vehicle', 'mhm-rentiva') . '</a></p></div>';
 	}
 }
