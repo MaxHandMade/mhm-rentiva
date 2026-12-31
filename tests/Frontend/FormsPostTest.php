@@ -14,7 +14,7 @@ use WP_UnitTestCase;
 final class FormsPostTest extends WP_UnitTestCase
 {
 	/** Dates and filters only: nothing personal, and a GET address is useful there. */
-	private const GET_FORMS = array( 'data-rvs-vd-window', 'data-rvs-window', 'data-rvs-filters' );
+	private const GET_FORMS = array( 'data-rvs-vd-window', 'data-rvs-window', 'data-rvs-filters', 'rvs-search__form' );
 
 	public function test_every_public_form_that_takes_personal_data_posts(): void
 	{
@@ -30,7 +30,7 @@ final class FormsPostTest extends WP_UnitTestCase
 			foreach ($forms[0] as $form) {
 				++$seen;
 				$is_search = array() !== array_filter(self::GET_FORMS, static fn(string $mark): bool => str_contains($form, $mark));
-				if (! $is_search && ! preg_match('/\bmethod=/', $form)) {
+				if (! $is_search && ! preg_match('/\smethod="post"/i', $form)) {
 					$missing[] = $file->getFilename() . ': ' . substr($form, 0, 80);
 				}
 			}
