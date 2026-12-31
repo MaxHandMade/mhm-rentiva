@@ -65,4 +65,31 @@ final class RvsFieldLineContrastTest extends WP_UnitTestCase
 		}
 		$this->assertSame(array( $token ), $edges, $selector);
 	}
+
+	/** A control nobody listed above must not fall back to the quiet line either. */
+	public function test_no_control_in_any_front_end_sheet_uses_the_quiet_line(): void
+	{
+		$found = array();
+		$seen  = 0;
+		foreach (array_merge(glob(MHMRENTIVA_PLUGIN_DIR . 'assets/css/rvs/*.css') ?: array(), glob(MHMRENTIVA_PLUGIN_DIR . 'assets/css/frontend/rvs-*.css') ?: array()) as $path) {
+			$css = (string) file_get_contents($path); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- test reads a shipped asset.
+			$css = (string) preg_replace('!/\*.*?\*/!s', '', $css);
+			preg_match_all('/([^{}]+)\{([^{}]*)\}/', $css, $rules, PREG_SET_ORDER);
+			foreach ($rules as $rule) {
+				foreach (array_map('trim', explode(',', $rule[1])) as $selector) {
+					$parts = preg_split('/[\s>+~]+/', (string) preg_replace('/:(?:has|not|is|where)\([^)]*\)/', '', $selector)) ?: array();
+					// The included option cannot be changed, so it is no control.
+					if (! preg_match('/^(?:input|select|textarea)\b|\.(?:rvs-input|rvs-option|rvs-stepper|rvs-seg|input-text|select2-selection--single)(?![\w-])/', (string) end($parts))) {
+						continue;
+					}
+					++$seen;
+					if (preg_match('/border[a-z-]*:[^;]*var\(--rvs-line(?:-strong)?\)/', $rule[2])) {
+						$found[] = basename($path) . ' ' . $selector;
+					}
+				}
+			}
+		}
+		$this->assertGreaterThan(20, $seen);
+		$this->assertSame(array(), $found);
+	}
 }
