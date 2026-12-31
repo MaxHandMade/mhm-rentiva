@@ -343,6 +343,37 @@ final class LineKeyTest extends WP_UnitTestCase
 		$this->assertSame($bookings, $again);
 	}
 
+	public function test_a_line_does_not_take_the_booking_a_later_line_has(): void
+	{
+		$this->put($this->seats(2));
+		$order = $this->order_with_a_copied_line();
+		$items = array_values($order->get_items());
+		$items[0]->delete_meta_data('_mhmrentiva_booking_data');
+		$items[0]->save();
+		do_action('woocommerce_store_api_checkout_order_processed', $order);
+		$later = $this->bookings();
+		$this->assertCount(1, $later, 'Only the second line was booked.');
+		$order = wc_get_order($order->get_id());
+		$items = array_values($order->get_items());
+		$items[0]->add_meta_data('_mhmrentiva_booking_data', $items[1]->get_meta('_mhmrentiva_booking_data'));
+		$items[0]->save();
+
+		do_action('woocommerce_store_api_checkout_order_processed', wc_get_order($order->get_id()));
+
+		$linked = array_values(WooCommerceBridge::bookings_of_order(wc_get_order($order->get_id())));
+		$this->assertCount(2, array_unique($linked));
+		$this->assertSame($later[0], $linked[1]);
+	}
+
+	public function test_places_whose_hours_end_before_they_start_are_not_booked(): void
+	{
+		$this->put($this->seats(2, array( 'dropoff_time' => '09:00' )));
+
+		$this->expectException(\Exception::class);
+		$this->expectExceptionMessage('could not be created');
+		$this->place();
+	}
+
 	private function order_with_a_copied_line(): \WC_Order
 	{
 		$order = wc_create_order();

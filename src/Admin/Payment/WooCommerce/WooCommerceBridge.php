@@ -2368,6 +2368,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// Unpaid bookings of the order this one is placed instead of, with the
 		// status each had (replaceable_booking()).
 		$replaced = array();
+		// What the lines already name; 0 for one that names none.
+		$linked_ids = array_values(array_map(static fn($item): int => (int) $item->get_meta('_mhmrentiva_booking_id', true), $items));
 
 		foreach ($items as $item) {
 			$linked = (int) $item->get_meta('_mhmrentiva_booking_id', true);
@@ -2394,9 +2396,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				$booking_data['vehicle_id'] ??= 0;
 
 				// A resumed order's line: its booking was made on the first attempt.
-				// Never the one just made for another line: each line that takes
-				// places takes its own.
-				$taken = BookingResources::is_named($booking_data) ? array_merge($existing, array_column($created, 'booking_id')) : $existing;
+				// Never one another line has, before or after it, or just got:
+				// each line that takes places takes its own.
+				$taken = BookingResources::is_named($booking_data) ? array_merge($linked_ids, $existing, array_column($created, 'booking_id')) : $existing;
 				$own   = self::order_booking_for( (int) $order_id, $booking_data, $taken);
 				if ($own > 0) {
 					$item->update_meta_data('_mhmrentiva_booking_id', $own);
@@ -4865,7 +4867,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$start_ts = self::parse_datetime_to_timestamp($booking_data['pickup_date'], $booking_data['pickup_time']);
 		$end_ts   = self::parse_datetime_to_timestamp($booking_data['dropoff_date'], $booking_data['dropoff_time']);
 
-		if (! $start_ts || ! $end_ts) {
+		if (! $start_ts || ! $end_ts || ( BookingResources::is_named($booking_data) && $end_ts <= $start_ts )) {
 			AdvancedLogger::error(
 				'Invalid dates in booking data',
 				array(
