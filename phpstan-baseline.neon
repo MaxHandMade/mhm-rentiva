@@ -210,7 +210,7 @@ parameters:
 		-
 			message: '#^Constant MHMRENTIVA_PLUGIN_DIR not found\.$#'
 			identifier: constant.notFound
-			count: 3
+			count: 4
 			path: src/Admin/Core/AssetManager.php
 
 		-
@@ -222,7 +222,7 @@ parameters:
 		-
 			message: '#^Constant MHMRENTIVA_PLUGIN_URL not found\.$#'
 			identifier: constant.notFound
-			count: 49
+			count: 51
 			path: src/Admin/Core/AssetManager.php
 
 		-
