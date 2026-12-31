@@ -20109,3 +20109,29 @@ msgstr "Puedes cancelar hasta el %s."
 #, php-format
 msgid "The time to cancel has passed. This booking could be cancelled until %s."
 msgstr "El plazo de cancelación ha pasado. Esta reserva se podía cancelar hasta el %s."
+
+#. translators: %s: what was booked, e.g. "Airport - City centre".
+#: src/Admin/Booking/Resource/ResourceGate.php:222
+#, php-format
+msgid "There is not enough room left on \"%s\" for this booking, so it stays a draft and takes no places. Cancel and refund it, or publish it again when there is room."
+msgstr "Ya no queda sitio suficiente en «%s» para esta reserva, así que se queda como borrador y no ocupa plazas. Cancélala y reembólsala, o publícala de nuevo cuando haya sitio."
+
+#: src/Admin/Booking/Resource/ResourceGate.php:225
+msgid "What this booking was made for has been called off, so it stays a draft and takes no places. Cancel and refund it."
+msgstr "El servicio de esta reserva se ha cancelado, así que la reserva se queda como borrador y no ocupa plazas. Cancélala y reembólsala."
+
+#: src/Admin/Booking/Resource/ResourceGate.php:181
+msgid "Whether there is room for this booking could not be checked, so it stays a draft and takes no places. Open it and publish it again in a moment."
+msgstr "No se ha podido comprobar si hay sitio para esta reserva, así que se queda como borrador y no ocupa plazas. Ábrela y publícala de nuevo en un momento."
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:807
+msgid "Booked service"
+msgstr "Servicio reservado"
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:810
+msgid "The add-on that sold this booking is not active, so its places cannot be checked."
+msgstr "El complemento que vendió esta reserva no está activo, así que no se pueden comprobar sus plazas."
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:812
+msgid "The dates and times of this booking are those of the service and are not changed here."
+msgstr "Las fechas y horas de esta reserva son las del servicio y no se cambian aquí."

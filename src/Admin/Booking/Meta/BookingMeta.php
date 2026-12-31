@@ -9,9 +9,13 @@ if (! defined('ABSPATH')) {
 
 
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
+use MHMRentiva\Admin\Booking\Resource\ResourceGate;
 use MHMRentiva\Admin\Booking\Rules\RuleOverride;
+use MHMRentiva\Admin\Booking\Helpers\BookingMetaReader;
 use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
 use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
+use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
 use MHMRentiva\Admin\Payment\Pickup\PickupWords;
@@ -569,12 +573,11 @@ final class BookingMeta extends AbstractMetaBox {
 	private static function save_booking_fields(int $post_id, VerifiedRequest $req, string $new_status): void
 	{
 		// Status update - Handle both field names from different meta boxes
-		$actor_user_id = get_current_user_id();
 		// A request paid at pickup is approved after its new times are stored
 		// below: whether the vehicle is free is asked about those.
 		$is_request = PayAtPickup::is_marked($post_id);
 		if ($new_status && ! $is_request) {
-			Status::update_status($post_id, $new_status, $actor_user_id);
+			self::write_edit_status($post_id, $new_status);
 		}
 
 		// Update booking details
@@ -606,10 +609,7 @@ final class BookingMeta extends AbstractMetaBox {
 		}
 
 		// Update meta data
-		update_post_meta($post_id, '_mhmrentiva_pickup_date', $pickup_date);
-		update_post_meta($post_id, '_mhmrentiva_start_time', $pickup_time); // Correct meta key
-		update_post_meta($post_id, '_mhmrentiva_dropoff_date', $dropoff_date);
-		update_post_meta($post_id, '_mhmrentiva_end_time', $dropoff_time); // Correct meta key
+		self::write_edit_range($post_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time);
 		if ($guests_posted) {
 			update_post_meta($post_id, '_mhmrentiva_guests', $guests);
 		}
@@ -623,10 +623,6 @@ final class BookingMeta extends AbstractMetaBox {
 			self::recalculate_booking_costs($post_id, $pickup_date, $dropoff_date);
 		}
 
-		// Update old meta keys for compatibility
-		update_post_meta($post_id, '_mhmrentiva_pickup_time', $pickup_time);
-		update_post_meta($post_id, '_mhmrentiva_dropoff_time', $dropoff_time);
-
 		// ✅ WordPress hook with auto calculation
 		do_action('mhmrentiva_booking_meta_updated', $post_id, $pickup_date, $dropoff_date);
 		update_post_meta($post_id, '_mhmrentiva_booking_pickup_date', $pickup_date);
@@ -638,11 +634,19 @@ final class BookingMeta extends AbstractMetaBox {
 		}
 
 		self::sync_booking_timestamps($post_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time);
-		if ($new_status && $is_request && ! Status::update_status($post_id, $new_status, $actor_user_id)) {
-			RequestGate::tell_editor($post_id);
+		if ($new_status && $is_request) {
+			self::write_edit_status($post_id, $new_status);
 		}
 		self::invalidate_edit_caches( (int) get_post_meta($post_id, '_mhmrentiva_vehicle_id', true));
 		self::blocked_day_notice_after_write($post_id);
+	}
+
+	/** The status an admin edit asks for, for both savers: the field, or the one it was called before. */
+	public static function posted_status(VerifiedRequest $req): string
+	{
+		$status = $req->text('mhmrentiva_edit_status');
+
+		return '' !== $status ? $status : $req->text('mhmrentiva_booking_status');
 	}
 
 	public static function save_meta(int $post_id, \WP_Post $post): void
@@ -690,26 +694,24 @@ final class BookingMeta extends AbstractMetaBox {
 
 		// An edit that would put the booking on dates its vehicle is no longer free
 		// for writes neither its status nor its dates; see guard_edit_availability().
-		$new_status = $req->text('mhmrentiva_edit_status');
-		if ($new_status === '') {
-			$new_status = $req->text('mhmrentiva_booking_status');
-		}
-		$dates = array(
+		$new_status = self::posted_status($req);
+		$dates   = array(
 			$req->text('mhmrentiva_edit_pickup_date'),
 			$req->text('mhmrentiva_edit_pickup_time'),
 			$req->text('mhmrentiva_edit_dropoff_date'),
 			$req->text('mhmrentiva_edit_dropoff_time'),
 		);
+		$range   = BookingEditDates::to_write($post_id, $dates);
 		$dates   = BookingEditDates::to_check($post_id, $dates);
-		$vehicle = $req->int('mhmrentiva_edit_vehicle_id');
+		// This saver writes no vehicle: it asks about the one the booking has.
+		$vehicle = (int) get_post_meta($post_id, '_mhmrentiva_vehicle_id', true);
 		// The same decision the edit box's saver took at priority 5 (asked once
 		// per request); taken here when this saver runs alone. A refused price
 		// change is checked for availability as stored.
 		if (! $cancellation) {
 			$written = BookingEditDates::to_write($post_id, $dates);
 			if (BookingEditPriceFloor::refuse($post_id, $vehicle, $written[0], $written[1], $written[2], $written[3], BookingEditMetaBox::posted_selection($post_id, $req))) {
-				$dates   = BookingEditPriceFloor::stored_range($post_id);
-				$vehicle = (int) get_post_meta($post_id, '_mhmrentiva_vehicle_id', true);
+				$dates = BookingEditPriceFloor::stored_range($post_id);
 			}
 		}
 		$edit_allowed = ! $cancellation && self::guard_edit_availability(
@@ -720,7 +722,8 @@ final class BookingMeta extends AbstractMetaBox {
 			$dates[2],
 			$dates[3],
 			$new_status,
-			RuleOverride::from_request($req)
+			RuleOverride::from_request($req),
+			BookingEditPriceFloor::refused($post_id) ? $dates : $range
 		);
 		if ($edit_allowed) {
 			self::save_booking_fields($post_id, $req, $new_status);
@@ -1137,8 +1140,9 @@ final class BookingMeta extends AbstractMetaBox {
 	 */
 	public static function recalculate_booking_costs(int $booking_id, string $pickup_date, string $dropoff_date): void
 	{
-		// A transfer is priced by route, not by the vehicle's daily rate.
-		if (self::is_transfer_booking($booking_id)) {
+		// A transfer is priced by route, not by the vehicle's daily rate; what is
+		// no vehicle has no such rate.
+		if (self::is_transfer_booking($booking_id) || BookingResources::is_named_booking($booking_id)) {
 			return;
 		}
 		if (PayAtPickup::is_marked($booking_id) && ! BookingMutex::isHeld($booking_id)) {
@@ -1151,7 +1155,7 @@ final class BookingMeta extends AbstractMetaBox {
 
 		// Read before anything is written: the offline channel derives what was
 		// paid from the total and the remaining amount this method rewrites.
-		$state     = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id);
+		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking($booking_id);
 		// Mixed or foreign currencies, and an order shared with other bookings or
 		// products, leave this booking's own share unknown. BookingEditPriceFloor refuses a
 		// total change for both; the payment fields are left as they are below,
@@ -1488,8 +1492,8 @@ final class BookingMeta extends AbstractMetaBox {
 	/**
 	 * Statuses that hold a vehicle: the live statuses of the booking rule in
 	 * BookingConflicts (STATUS_SQL). That rule also counts a completed booking
-	 * whose return is still ahead; an edit into `completed` is not a move onto
-	 * new dates, so it is not checked here.
+	 * whose return is still ahead: it is checked when the edit moves it, not
+	 * when it is only completed.
 	 */
 	private const BLOCKING_STATUSES = array( 'pending_payment', 'pending', 'confirmed', 'in_progress' );
 
@@ -1518,6 +1522,20 @@ final class BookingMeta extends AbstractMetaBox {
 	private static array $pending_rule_overrides = array();
 
 	/**
+	 * Status changes an admin edit wrote under the vehicle's lock, held until
+	 * the saver reaches its status step, where the listeners are told.
+	 *
+	 * @var array<int, array{0: string, 1: string}> Booking => from, to.
+	 */
+	private static array $written_statuses = array();
+
+	/** @var array<int, true> Bookings whose vehicle, dates and times are stored as this edit wants them. */
+	private static array $written_ranges = array();
+
+	/** @var array<int, string> The status this edit has asked for already. */
+	private static array $asked_statuses = array();
+
+	/**
 	 * May this admin edit be saved without putting the booking on dates its
 	 * vehicle is no longer free for?
 	 *
@@ -1529,18 +1547,25 @@ final class BookingMeta extends AbstractMetaBox {
 	 * the vehicle is checked: an unrelated edit (a note, the guest count) on a
 	 * booking that already overlaps another must not lock the operator out.
 	 *
-	 * The lock is released before the handlers write, so a checkout landing in
-	 * that gap could still pass its own check. Admin edits are rare and the
-	 * window is a few milliseconds; closing it would mean moving both handlers'
-	 * writes inside the lock.
+	 * An edit that was counted is also written here, under the same lock: what
+	 * the count depends on (vehicle, dates, times, the status that holds the
+	 * vehicle), all of it or nothing, so that a checkout cannot sell the same
+	 * dates in between. The handlers write the rest, and tell the listeners of
+	 * the new status (write_edit_status()).
+	 *
+	 * @param list<string>|null $range         Pickup date and time, return date and time as the handler writes them; null writes nothing here.
+	 * @param bool              $write_vehicle Whether the handler writes the vehicle too.
 	 */
-	public static function guard_edit_availability(int $booking_id, int $vehicle_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time, string $new_status, bool $rules_override = false): bool
+	public static function guard_edit_availability(int $booking_id, int $vehicle_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time, string $new_status, bool $rules_override = false, ?array $range = null, bool $write_vehicle = false): bool
 	{
 		if (! isset(self::$edit_availability_verdicts[ $booking_id ])) {
-			$verdict = self::edit_availability_verdict($booking_id, $vehicle_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time, $new_status, $rules_override);
+			$verdict = self::edit_availability_verdict($booking_id, $vehicle_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time, $new_status, $rules_override, $range, $write_vehicle);
 			$allowed = 'free' === $verdict;
 
 			self::$edit_availability_verdicts[ $booking_id ] = $allowed;
+			if ($allowed && null !== $range && self::edit_moves_nothing($booking_id, $vehicle_id, $range)) {
+				self::$written_ranges[ $booking_id ] = true;
+			}
 
 			// The override is noted only for an edit that is saved.
 			if ($allowed && isset(self::$pending_rule_overrides[ $booking_id ])) {
@@ -1588,6 +1613,83 @@ final class BookingMeta extends AbstractMetaBox {
 		self::$edit_availability_verdicts = array();
 		self::$pending_blocked_days       = array();
 		self::$pending_rule_overrides     = array();
+		self::$written_statuses           = array();
+		self::$written_ranges             = array();
+		self::$asked_statuses             = array();
+	}
+
+	/**
+	 * Did guard_edit_availability() write the vehicle, dates and times of this
+	 * edit, or find them stored? They are not written again: the lock is gone,
+	 * and another request may have moved the booking and sold its dates since.
+	 */
+	public static function edit_range_is_written(int $booking_id): bool
+	{
+		return isset(self::$written_ranges[ $booking_id ]);
+	}
+
+	/**
+	 * Is all this edit would write already stored? Then it leaves it alone: the
+	 * values it carries are as old as the form.
+	 *
+	 * @param list<string> $range Pickup date and time, return date and time.
+	 */
+	private static function edit_moves_nothing(int $booking_id, int $vehicle_id, array $range): bool
+	{
+		if ($vehicle_id > 0 && $vehicle_id !== (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true)) {
+			return false;
+		}
+		foreach (self::edit_writes($range, 0, '') as $key => $value) {
+			// All of its rows: a doubled field is not as this edit wants it.
+			if (array( (string) $value ) !== array_map('strval', get_post_meta($booking_id, $key))) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/** The dates and times of an admin edit, for both savers. */
+	public static function write_edit_range(int $booking_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time): void
+	{
+		if (self::edit_range_is_written($booking_id)) {
+			return;
+		}
+		update_post_meta($booking_id, '_mhmrentiva_pickup_date', $pickup_date);
+		update_post_meta($booking_id, '_mhmrentiva_start_time', $pickup_time);
+		update_post_meta($booking_id, '_mhmrentiva_pickup_time', $pickup_time);
+		update_post_meta($booking_id, '_mhmrentiva_dropoff_date', $dropoff_date);
+		update_post_meta($booking_id, '_mhmrentiva_end_time', $dropoff_time);
+		update_post_meta($booking_id, '_mhmrentiva_dropoff_time', $dropoff_time);
+	}
+
+	/**
+	 * The status step of an admin edit, for both savers. A change that
+	 * guard_edit_availability() already wrote is announced, once; any other is
+	 * asked for here, and a refusal is shown on the edit screen. The second
+	 * saver does not ask for it again: the booking may have been cancelled in
+	 * between, or the screen would show a refusal that no longer stands.
+	 */
+	public static function write_edit_status(int $booking_id, string $status): void
+	{
+		if ( ( self::$asked_statuses[ $booking_id ] ?? '' ) === $status) {
+			return;
+		}
+		self::$asked_statuses[ $booking_id ] = $status;
+		if (isset(self::$written_statuses[ $booking_id ])) {
+			list($from, $to) = self::$written_statuses[ $booking_id ];
+			unset(self::$written_statuses[ $booking_id ]);
+			do_action('mhmrentiva_booking_status_changed', $booking_id, $from, $to);
+			return;
+		}
+		$from = Status::get($booking_id);
+		if (! Status::update_status($booking_id, $status, get_current_user_id())) {
+			RequestGate::tell_editor($booking_id);
+			ResourceGate::tell_editor($booking_id);
+			if ($from !== Status::get($booking_id)) {
+				BookingEditNotice::add($booking_id, RequestGate::changed_message());
+			}
+		}
 	}
 
 	/**
@@ -1610,10 +1712,20 @@ final class BookingMeta extends AbstractMetaBox {
 	 *                onto a vehicle not offered for rental, 'min_days' / 'max_days'
 	 *                when a changed rental breaks the duration rule without the
 	 *                operator's override, 'pricing_unavailable' when that rule could
-	 *                not be read, or 'unverified' when the locked query failed.
+	 *                not be read, or 'unverified' when it could not be decided:
+	 *                the locked query or the write failed, or the booking is being
+	 *                changed, or was changed, by another request.
+	 *
+	 * @param list<string>|null $range See guard_edit_availability().
 	 */
-	private static function edit_availability_verdict(int $booking_id, int $vehicle_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time, string $new_status, bool $rules_override = false): string
+	private static function edit_availability_verdict(int $booking_id, int $vehicle_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time, string $new_status, bool $rules_override, ?array $range, bool $write_vehicle): string
 	{
+		// It keeps its times here, and its status is asked of its resource
+		// (ResourceGate).
+		if (BookingResources::is_named_booking($booking_id)) {
+			return 'free';
+		}
+
 		// Only a vehicle CHANGE is gated: a booking made before the service gate
 		// existed must still accept a date fix on the vehicle it already has.
 		if ($vehicle_id > 0
@@ -1639,7 +1751,8 @@ final class BookingMeta extends AbstractMetaBox {
 			$status = $old_status;
 		}
 
-		if (! in_array($status, self::BLOCKING_STATUSES, true)) {
+		$completed = Status::COMPLETED === $status;
+		if (! $completed && ! in_array($status, self::BLOCKING_STATUSES, true)) {
 			return 'free';
 		}
 
@@ -1659,9 +1772,17 @@ final class BookingMeta extends AbstractMetaBox {
 			return 'free';
 		}
 
-		$unchanged = ! self::rental_window_changed($booking_id, $vehicle_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time)
-			&& self::status_holds_vehicle($booking_id, $old_status);
-		if ($unchanged) {
+		if ($completed && $new_range['end_ts'] <= time()) {
+			return 'free';
+		}
+
+		$stays = ! self::rental_window_changed($booking_id, $vehicle_id, $pickup_date, $pickup_time, $dropoff_date, $dropoff_time);
+		// A request paid at pickup is moved by its own gate, after its times.
+		$moves = $status !== $old_status && ! PayAtPickup::is_marked($booking_id);
+		// One that waits for a payment may lapse any moment: whether it still
+		// holds its dates is asked under the lock, when its status moves.
+		$may_lapse = $moves && in_array($old_status, array( Status::PENDING_PAYMENT, Status::PENDING ), true);
+		if ($stays && ! $may_lapse && ( Status::COMPLETED === $old_status || self::status_holds_vehicle($booking_id, $old_status) )) {
 			return 'free';
 		}
 
@@ -1673,12 +1794,40 @@ final class BookingMeta extends AbstractMetaBox {
 		// Bookings only: an operator may put a booking on a blocked day (or keep
 		// one that a day was closed under later) -- it is saved and the days are
 		// named in a notice, never refused.
-		$outcome = \MHMRentiva\Admin\Booking\Helpers\Locker::withLock(
-			$vehicle_id,
-			static function () use ($vehicle_id, $new_range, $booking_id): ?int {
-				return \MHMRentiva\Admin\Booking\Helpers\BookingConflicts::count_booking_overlaps_locked($vehicle_id, $new_range['start_ts'], $new_range['end_ts'], $booking_id);
-			}
-		);
+		$writes = null === $range ? array() : self::edit_writes($range, $write_vehicle && $vehicle_id !== $old_vehicle_id ? $vehicle_id : 0, $moves ? $status : '');
+		try {
+			$outcome = BookingMutex::run(
+				$booking_id,
+				static fn() => Locker::withLock(
+					$vehicle_id,
+					static function () use ($vehicle_id, $new_range, $booking_id, $old_vehicle_id, $old_status, $writes, $stays): ?int {
+						// The verdict was reached on these; another request may have changed them.
+						BookingMetaReader::lockBookingRow($booking_id);
+						$stored = BookingMetaReader::one($booking_id, '_mhmrentiva_status', true);
+						if ($old_status !== ( in_array($stored, Status::allowed(), true) ? $stored : Status::PENDING )
+							|| $old_vehicle_id !== (int) BookingMetaReader::one($booking_id, '_mhmrentiva_vehicle_id', true)
+						) {
+							return null;
+						}
+						wp_cache_delete($booking_id, 'post_meta');
+						$overlaps = $stays && self::status_holds_vehicle($booking_id, $old_status)
+							? 0
+							: \MHMRentiva\Admin\Booking\Helpers\BookingConflicts::count_booking_overlaps_locked($vehicle_id, $new_range['start_ts'], $new_range['end_ts'], $booking_id);
+						if (0 === $overlaps) {
+							RequestGate::store($booking_id, $writes);
+						}
+
+						return $overlaps;
+					}
+				),
+				BookingMutex::waitSeconds($booking_id)
+			);
+		} catch (\RuntimeException $e) {
+			// Busy, unreadable, or a value that did not hold: rolled back whole.
+			$outcome = null;
+		} finally {
+			wp_cache_delete($booking_id, 'post_meta');
+		}
 
 		if (null === $outcome) {
 			return 'unverified';
@@ -1688,12 +1837,57 @@ final class BookingMeta extends AbstractMetaBox {
 			return 'conflict';
 		}
 
+		if (array() !== $writes) {
+			self::$written_ranges[ $booking_id ] = true;
+		}
+		if (isset($writes['_mhmrentiva_status'])) {
+			self::$written_statuses[ $booking_id ] = array( $old_status, $status );
+		}
+
 		// The notice says "saved anyway": it is queued by the write that
 		// follows (blocked_day_notice_after_write()), not here.
 		wp_cache_delete($vehicle_id, 'post_meta');
 		self::$pending_blocked_days[ $booking_id ] = \MHMRentiva\Admin\Booking\Helpers\BookingConflicts::blocked_days_in($vehicle_id, $new_range['start_ts'], $new_range['end_ts']);
 
 		return 'free';
+	}
+
+	/**
+	 * What the availability count of an edit depends on, as the handlers write
+	 * it. A range that cannot be parsed keeps the stored timestamps, as
+	 * sync_booking_timestamps() does.
+	 *
+	 * @param list<string> $range      Pickup date and time, return date and time.
+	 * @param int          $vehicle_id 0: not written.
+	 * @param string       $status     '': not written.
+	 * @return array<string, string|int>
+	 */
+	private static function edit_writes(array $range, int $vehicle_id, string $status): array
+	{
+		list($pickup_date, $pickup_time, $dropoff_date, $dropoff_time) = $range;
+
+		$writes = array(
+			'_mhmrentiva_pickup_date'  => $pickup_date,
+			'_mhmrentiva_start_time'   => $pickup_time,
+			'_mhmrentiva_pickup_time'  => $pickup_time,
+			'_mhmrentiva_dropoff_date' => $dropoff_date,
+			'_mhmrentiva_end_time'     => $dropoff_time,
+			'_mhmrentiva_dropoff_time' => $dropoff_time,
+		);
+		$parsed = \MHMRentiva\Admin\Booking\Helpers\Util::parse_datetimes($pickup_date, $pickup_time, $dropoff_date, $dropoff_time);
+		if (! is_wp_error($parsed)) {
+			$writes['_mhmrentiva_start_ts'] = $parsed['start_ts'];
+			$writes['_mhmrentiva_end_ts']   = $parsed['end_ts'];
+		}
+		if ($vehicle_id > 0) {
+			$writes['_mhmrentiva_vehicle_id']         = $vehicle_id;
+			$writes['_mhmrentiva_booking_vehicle_id'] = $vehicle_id; // Legacy support.
+		}
+		if ('' !== $status) {
+			$writes['_mhmrentiva_status'] = $status;
+		}
+
+		return $writes;
 	}
 
 	/**
@@ -1919,7 +2113,9 @@ final class BookingMeta extends AbstractMetaBox {
 	public static function sync_booking_timestamps(int $booking_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time): void
 	{
 		$range = \MHMRentiva\Admin\Booking\Helpers\Util::parse_datetimes($pickup_date, $pickup_time, $dropoff_date, $dropoff_time);
-		if (is_wp_error($range)) {
+		// The instants of a booking without a vehicle are its resource's: its
+		// places are counted by them, and they are not edited here.
+		if (is_wp_error($range) || self::edit_range_is_written($booking_id) || BookingResources::is_named_booking($booking_id)) {
 			return;
 		}
 

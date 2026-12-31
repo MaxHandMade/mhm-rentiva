@@ -20110,3 +20110,29 @@ msgstr "Puoi annullare fino al %s."
 #, php-format
 msgid "The time to cancel has passed. This booking could be cancelled until %s."
 msgstr "Il termine per annullare è scaduto. Questa prenotazione poteva essere annullata fino al %s."
+
+#. translators: %s: what was booked, e.g. "Airport - City centre".
+#: src/Admin/Booking/Resource/ResourceGate.php:222
+#, php-format
+msgid "There is not enough room left on \"%s\" for this booking, so it stays a draft and takes no places. Cancel and refund it, or publish it again when there is room."
+msgstr "Su \"%s\" non c’è più posto a sufficienza per questa prenotazione, quindi resta una bozza e non occupa posti. Annullala e rimborsala, oppure pubblicala di nuovo quando ci sarà posto."
+
+#: src/Admin/Booking/Resource/ResourceGate.php:225
+msgid "What this booking was made for has been called off, so it stays a draft and takes no places. Cancel and refund it."
+msgstr "Il servizio prenotato è stato annullato, quindi la prenotazione resta una bozza e non occupa posti. Annullala e rimborsala."
+
+#: src/Admin/Booking/Resource/ResourceGate.php:181
+msgid "Whether there is room for this booking could not be checked, so it stays a draft and takes no places. Open it and publish it again in a moment."
+msgstr "Non è stato possibile verificare se c’è posto per questa prenotazione, quindi resta una bozza e non occupa posti. Aprila e pubblicala di nuovo tra un momento."
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:807
+msgid "Booked service"
+msgstr "Servizio prenotato"
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:810
+msgid "The add-on that sold this booking is not active, so its places cannot be checked."
+msgstr "Il componente aggiuntivo che ha venduto questa prenotazione non è attivo, quindi i suoi posti non possono essere verificati."
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:812
+msgid "The dates and times of this booking are those of the service and are not changed here."
+msgstr "Le date e gli orari di questa prenotazione sono quelli del servizio e non si modificano qui."

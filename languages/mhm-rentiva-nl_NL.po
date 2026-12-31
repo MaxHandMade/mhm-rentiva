@@ -20013,3 +20013,29 @@ msgstr "Je kunt annuleren tot %s."
 #, php-format
 msgid "The time to cancel has passed. This booking could be cancelled until %s."
 msgstr "De annuleringstermijn is verstreken. Deze boeking kon worden geannuleerd tot %s."
+
+#. translators: %s: what was booked, e.g. "Airport - City centre".
+#: src/Admin/Booking/Resource/ResourceGate.php:222
+#, php-format
+msgid "There is not enough room left on \"%s\" for this booking, so it stays a draft and takes no places. Cancel and refund it, or publish it again when there is room."
+msgstr "Er is op \"%s\" niet genoeg plaats meer voor deze boeking, dus blijft ze een concept en neemt ze geen plaatsen in. Annuleer en betaal terug, of publiceer ze opnieuw als er plaats is."
+
+#: src/Admin/Booking/Resource/ResourceGate.php:225
+msgid "What this booking was made for has been called off, so it stays a draft and takes no places. Cancel and refund it."
+msgstr "De geboekte dienst gaat niet door, dus blijft de boeking een concept en neemt ze geen plaatsen in. Annuleer en betaal terug."
+
+#: src/Admin/Booking/Resource/ResourceGate.php:181
+msgid "Whether there is room for this booking could not be checked, so it stays a draft and takes no places. Open it and publish it again in a moment."
+msgstr "Er kon niet worden gecontroleerd of er plaats is voor deze boeking, dus blijft ze een concept en neemt ze geen plaatsen in. Open ze en publiceer ze zo meteen opnieuw."
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:807
+msgid "Booked service"
+msgstr "Geboekte dienst"
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:810
+msgid "The add-on that sold this booking is not active, so its places cannot be checked."
+msgstr "De uitbreiding die deze boeking heeft verkocht is niet actief, dus de plaatsen kunnen niet worden gecontroleerd."
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:812
+msgid "The dates and times of this booking are those of the service and are not changed here."
+msgstr "De datums en tijden van deze boeking zijn die van de dienst en worden hier niet gewijzigd."

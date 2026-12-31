@@ -98,7 +98,8 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Booking/Meta/BookingDepositMetaBox::render_deposit_actions'             => array( self::ORDER, 1 ), // Handed over or returned: online_due_minor() still shown as owed.
 		'Admin/Booking/Meta/BookingEditMetaBox::render'                                => array( self::DISPLAY, 2 ),
 		'Admin/Booking/Meta/BookingMeta::auto_add_status_change_note'                  => array( self::DISPLAY, 1 ),
-		'Admin/Booking/Meta/BookingMeta::edit_availability_verdict'                    => array( self::LIFECYCLE, 1 ), // A "completed" the gate will refuse: the dates are checked for the status that stays.
+		'Admin/Booking/Meta/BookingMeta::edit_availability_verdict'                    => array( self::LIFECYCLE, 3 ), // A "completed" the gate will refuse: the dates are checked for the status that stays. One completed early takes its vehicle until its end.
+		'Admin/Booking/Resource/ResourceGate::covers'                                  => array( self::LIFECYCLE, 1 ), // Completed before its time is over still takes its places.
 		'Admin/Core/AssetManager::enqueue_admin_global_scripts'                        => array( self::DISPLAY, 1 ),
 		'Admin/Core/AssetManager::legacy_icon_cards'                                   => array( self::DISPLAY, 2 ), // IconConcepts::LEGACY_SUFFIX: icon names.
 		'Admin/Core/IconConcepts::(file scope)'                                        => array( self::DISPLAY, 2 ),

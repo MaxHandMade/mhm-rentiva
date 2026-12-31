@@ -213,12 +213,7 @@ final class RequestGate {
 	/** Show the refusal on the booking's edit screen. Two savers ask per Update; it is said once. */
 	public static function tell_editor(int $booking_id): void
 	{
-		$message = self::refusal($booking_id);
-		$earlier = BookingEditNotice::peek($booking_id);
-		if ('' === $message || str_contains($earlier, $message)) {
-			return;
-		}
-		BookingEditNotice::queue($booking_id, trim($earlier . ' ' . $message), 'warning');
+		BookingEditNotice::add($booking_id, self::refusal($booking_id));
 	}
 
 	/** Said wherever something needs an approved booking first. */
@@ -414,17 +409,17 @@ final class RequestGate {
 		return false;
 	}
 
-	private static function not_written_message(): string
+	public static function not_written_message(): string
 	{
 		return __('The booking could not be updated, so nothing was changed. Please try again in a moment.', 'mhm-rentiva');
 	}
 
-	private static function changed_message(): string
+	public static function changed_message(): string
 	{
 		return __('The status of this booking changed meanwhile, so nothing was recorded. Reload the page.', 'mhm-rentiva');
 	}
 
-	private static function unknown_message(): string
+	public static function unknown_message(): string
 	{
 		return __('The availability of this booking could not be checked, so nothing was changed. Please try again in a moment.', 'mhm-rentiva');
 	}

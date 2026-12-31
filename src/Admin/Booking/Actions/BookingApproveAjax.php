@@ -15,6 +15,8 @@ use MHMRentiva\Admin\Booking\Helpers\Cache;
 use MHMRentiva\Admin\Booking\Helpers\CancellationHandler;
 use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Booking\Helpers\Util;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
+use MHMRentiva\Admin\Booking\Resource\ResourceGate;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupView;
@@ -28,8 +30,8 @@ use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
  * Moves a `pending` booking to `confirmed` and fires
  * `mhmrentiva_booking_status_changed`, which the
  * occupancy-map invalidation subscribes to. A request paid at pickup goes
- * through Status::update_status() to RequestGate; every other booking is
- * decided here (confirm()): one that does not hold its vehicle (its payment
+ * through Status::update_status() to RequestGate, and one that takes no
+ * vehicle to ResourceGate; every other booking is decided here (confirm()): one that does not hold its vehicle (its payment
  * deadline has passed, or its status is missing) has its dates checked first.
  * This endpoint does not touch
  * `_mhmrentiva_payment_status` or any other payment meta: approving a
@@ -144,12 +146,12 @@ final class BookingApproveAjax {
 		// same reading once more under the lock.
 		$refusal = self::changed_message();
 		if ( Status::PENDING === Status::get( $booking_id ) ) {
-			if ( ! PayAtPickup::is_marked( $booking_id ) ) {
+			if ( ! PayAtPickup::is_marked( $booking_id ) && ! BookingResources::is_named_booking( $booking_id ) ) {
 				$refusal = self::confirm( $booking_id );
 			} elseif ( Status::update_status( $booking_id, Status::CONFIRMED ) ) {
 				$refusal = '';
 			} else {
-				$reason  = RequestGate::refusal( $booking_id );
+				$reason  = RequestGate::refusal( $booking_id ) ?: ResourceGate::refusal( $booking_id );
 				$refusal = '' !== $reason ? $reason : $refusal;
 			}
 		}

@@ -24125,3 +24125,29 @@ msgstr "%s tarihine kadar iptal edebilirsiniz."
 #, php-format
 msgid "The time to cancel has passed. This booking could be cancelled until %s."
 msgstr "İptal süresi geçti. Bu rezervasyon %s tarihine kadar iptal edilebilirdi."
+
+#. translators: %s: what was booked, e.g. "Airport - City centre".
+#: src/Admin/Booking/Resource/ResourceGate.php:222
+#, php-format
+msgid "There is not enough room left on \"%s\" for this booking, so it stays a draft and takes no places. Cancel and refund it, or publish it again when there is room."
+msgstr "\"%s\" için bu rezervasyona yetecek yer kalmadı, bu yüzden taslak olarak kaldı ve yer tutmuyor. İptal edip ücretini iade edin ya da yer açılınca yeniden yayımlayın."
+
+#: src/Admin/Booking/Resource/ResourceGate.php:225
+msgid "What this booking was made for has been called off, so it stays a draft and takes no places. Cancel and refund it."
+msgstr "Bu rezervasyonun yapıldığı hizmet iptal edildi, bu yüzden taslak olarak kaldı ve yer tutmuyor. İptal edip ücretini iade edin."
+
+#: src/Admin/Booking/Resource/ResourceGate.php:181
+msgid "Whether there is room for this booking could not be checked, so it stays a draft and takes no places. Open it and publish it again in a moment."
+msgstr "Bu rezervasyon için yer olup olmadığı kontrol edilemedi, bu yüzden taslak olarak kaldı ve yer tutmuyor. Birazdan açıp yeniden yayımlayın."
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:807
+msgid "Booked service"
+msgstr "Rezerve edilen hizmet"
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:810
+msgid "The add-on that sold this booking is not active, so its places cannot be checked."
+msgstr "Bu rezervasyonu satan eklenti etkin değil, bu yüzden yerleri kontrol edilemiyor."
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:812
+msgid "The dates and times of this booking are those of the service and are not changed here."
+msgstr "Bu rezervasyonun tarih ve saatleri hizmetin kendi tarih ve saatleridir, buradan değiştirilmez."

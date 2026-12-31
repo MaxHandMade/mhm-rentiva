@@ -53,15 +53,9 @@ final class BookingEditCancellation {
 	 * the booking is not cancelled yet?
 	 */
 	public static function requested( int $post_id, VerifiedRequest $request ): bool {
-		// The same status the savers write: the edit box's field, or -- when it
-		// is empty -- the older mhmrentiva_booking_status that BookingMeta's
-		// saver still accepts. Read here too, or that field would reach
+		// The same status the savers write, or it would reach
 		// Status::update_status() past the handler and its money check.
-		$status = $request->text( 'mhmrentiva_edit_status' );
-		if ( '' === $status ) {
-			$status = $request->text( 'mhmrentiva_booking_status' );
-		}
-		if ( Status::CANCELLED !== $status ) {
+		if ( Status::CANCELLED !== BookingMeta::posted_status( $request ) ) {
 			return false;
 		}
 		wp_cache_delete( $post_id, 'post_meta' );
