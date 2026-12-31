@@ -8,9 +8,9 @@ use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Helpers\BookingMetaReader;
 use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
 use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
-use MHMRentiva\Admin\Booking\Helpers\Locker;
-use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
+use MHMRentiva\Admin\Booking\Resource\BookingResource;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Emails\Core\Mailer;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\MoneyAuthorization;
@@ -424,15 +424,16 @@ final class LatePayment {
 		}
 
 		list($vehicle_id, $start_ts, $end_ts) = WooCommerceBridge::booking_window($booking_id);
-		if ($vehicle_id <= 0) {
+		$named    = BookingResources::is_named_booking($booking_id);
+		$resource = BookingResources::for_booking($booking_id);
+		if ($vehicle_id <= 0 && ! $named) {
 			return self::answer(false, __('This booking has no vehicle or dates that can be checked, so it was not reopened. Refund the late payment instead.', 'mhm-rentiva'));
 		}
 
 		$locked = false;
 		try {
-			$outcome = Locker::withLock(
-				$vehicle_id,
-				static function () use ($booking_id, $vehicle_id, $start_ts, $end_ts): string {
+			$outcome = $resource->lock(
+				static function () use ($booking_id, $resource, $start_ts, $end_ts): string {
 					// The booking's row, then its meta: the one order every
 					// booking lock is taken in. Locking reads see what is
 					// committed now, not this transaction's first view.
@@ -442,12 +443,9 @@ final class LatePayment {
 						return 'moved';
 					}
 
-					$overlaps = Util::count_overlaps_locked($vehicle_id, $start_ts, $end_ts, $booking_id);
-					if (null === $overlaps) {
-						return 'unknown';
-					}
-					if ($overlaps > 0) {
-						return 'taken';
+					$room = BookingResources::room_for($resource, $booking_id, array( $start_ts, $end_ts ));
+					if (BookingResources::FREE !== $room) {
+						return $room;
 					}
 
 					update_post_meta($booking_id, '_mhmrentiva_status', Status::CONFIRMED);
@@ -472,6 +470,9 @@ final class LatePayment {
 			$outcome = 'unknown';
 		}
 
+		if ($named && in_array($outcome, array( BookingResources::TAKEN, BookingResource::GONE ), true)) {
+			return self::answer(false, BookingResources::refusal($outcome, $resource));
+		}
 		if ('taken' === $outcome) {
 			return self::answer(false, __('The vehicle is booked or closed for these dates now, so the booking was not reopened. Refund the late payment, or move the booking to other dates first.', 'mhm-rentiva'));
 		}

@@ -24103,3 +24103,25 @@ msgstr "Sepetinizdeki bir kalem artık rezerve edilemiyor. Devam etmek için o k
 #, php-format
 msgid "There is not enough room left on \"%1$s\" (%2$s). Please choose another time, or fewer places."
 msgstr "\"%1$s\" (%2$s) için yeterli yer kalmadı. Lütfen başka bir saat ya da daha az kişi seçin."
+
+#. translators: %s: what was booked, e.g. "Airport - City centre".
+#: src/Admin/Booking/Resource/BookingResources.php:201
+#, php-format
+msgid "There is not enough room left on \"%s\" for this booking, so nothing was changed. Move the booking to another time, or cancel and refund it."
+msgstr "\"%s\" için bu rezervasyona yetecek yer kalmadı, bu yüzden hiçbir şey değiştirilmedi. Rezervasyonu başka bir saate taşıyın ya da iptal edip ücretini iade edin."
+
+#: src/Admin/Booking/Resource/BookingResources.php:204
+msgid "What this booking was made for has been called off, or the booking itself was removed, so nothing was changed. Move the booking to another time, or cancel and refund it."
+msgstr "Bu rezervasyonun yapıldığı hizmet iptal edildi ya da rezervasyonun kendisi kaldırıldı, bu yüzden hiçbir şey değiştirilmedi. Rezervasyonu başka bir saate taşıyın ya da iptal edip ücretini iade edin."
+
+#. translators: %s: the deadline date and time.
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1797
+#, php-format
+msgid "You can cancel until %s."
+msgstr "%s tarihine kadar iptal edebilirsiniz."
+
+#. translators: %s: the date and time until which cancellation was free.
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1747
+#, php-format
+msgid "The time to cancel has passed. This booking could be cancelled until %s."
+msgstr "İptal süresi geçti. Bu rezervasyon %s tarihine kadar iptal edilebilirdi."

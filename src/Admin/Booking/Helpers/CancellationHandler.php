@@ -837,6 +837,10 @@ final class CancellationHandler {
 
 		// Check if deadline has passed
 		if ( $now > $moment['deadline'] ) {
+			if ( CancellationWindow::has_base( $booking_id ) ) {
+				return new \WP_Error( 'deadline_passed', self::missed_moment( $moment['deadline'] ) );
+			}
+
 			$hours_until_pickup = round( ( $moment['pickup'] - $now ) / 3600, 1 );
 
 			return new \WP_Error(
@@ -1736,6 +1740,15 @@ final class CancellationHandler {
 		return ! is_wp_error( $deadline_check );
 	}
 
+	/** The refusal of a booking whose deadline has a base of its own. */
+	private static function missed_moment( int $deadline ): string {
+		return sprintf(
+			/* translators: %s: the date and time until which cancellation was free. */
+			__( 'The time to cancel has passed. This booking could be cancelled until %s.', 'mhm-rentiva' ),
+			wp_date( 'Y-m-d H:i', $deadline )
+		);
+	}
+
 	/**
 	 * Get cancellation deadline info for display
 	 *
@@ -1778,7 +1791,12 @@ final class CancellationHandler {
 			);
 		}
 
-		if ( $can_cancel ) {
+		if ( CancellationWindow::has_base( $booking_id ) ) {
+			$message = $can_cancel
+				/* translators: %s: the deadline date and time. */
+				? sprintf( __( 'You can cancel until %s.', 'mhm-rentiva' ), $deadline_local )
+				: self::missed_moment( $moment['deadline'] );
+		} elseif ( $can_cancel ) {
 			$message = sprintf(
 				/* translators: 1: the deadline date and time; 2: how many hours before pickup that is. */
 				_n(

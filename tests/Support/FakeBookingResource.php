@@ -42,6 +42,18 @@ final class FakeBookingResource implements BookingResource
 
 	public ?\Throwable $count_fails = null;
 
+	/** False: what it was for is called off. */
+	public bool $runs = true;
+
+	/** What state() answers instead of the booking's own. */
+	public ?string $state = null;
+
+	/** @var (callable(): void)|null Runs once the lock is held, before the decision. */
+	public $on_lock = null;
+
+	/** @var list<int> Bookings asked about under its lock. */
+	public array $asked = array();
+
 	private bool $held = false;
 
 	public function __construct(private string $key)
@@ -74,6 +86,9 @@ final class FakeBookingResource implements BookingResource
 			fn(): bool => $this->lockable,
 			function () use ($decide) {
 				$this->held = true;
+				if (null !== $this->on_lock) {
+					( $this->on_lock )();
+				}
 				try {
 					return $decide();
 				} finally {
@@ -110,6 +125,15 @@ final class FakeBookingResource implements BookingResource
 		));
 
 		return array_sum(array_map(static fn($id): int => (int) get_post_meta($id, '_mhmrentiva_guests', true), $ids));
+	}
+
+	public function state(int $booking_id): string
+	{
+		if ($this->held) {
+			$this->asked[] = $booking_id;
+		}
+
+		return $this->state ?? ( $this->runs ? BookingResources::state_of_booking($booking_id) : self::GONE );
 	}
 
 	public function quote(int $start, int $end, array $booking_data, string $payment_type): ?array

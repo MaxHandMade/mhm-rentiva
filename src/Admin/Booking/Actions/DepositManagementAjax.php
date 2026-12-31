@@ -15,6 +15,8 @@ use MHMRentiva\Admin\Booking\Helpers\BookingMutexBusy;
 use MHMRentiva\Admin\Booking\Helpers\CancellationHandler;
 use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Booking\Helpers\Util;
+use MHMRentiva\Admin\Booking\Resource\BookingResource;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Booking\Meta\BookingDepositMetaBox;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
@@ -361,32 +363,34 @@ final class DepositManagementAjax {
 		if ( $vehicle_id > 0 && ! get_post( $vehicle_id ) instanceof \WP_Post ) {
 			$vehicle_id = 0;
 		}
-		if ( $takes_dates && $vehicle_id <= 0 ) {
+		$named    = BookingResources::is_named_booking( $booking_id );
+		$resource = BookingResources::for_booking( $booking_id );
+		if ( $takes_dates && $vehicle_id <= 0 && ! $named ) {
 			// The booking takes its dates back: the vehicle must still be free,
 			// and without a vehicle and dates nothing can say so.
 			return $refuse( __( 'This booking has no vehicle or dates that can be checked, so the payment was not recorded. Complete the booking\'s vehicle and dates first.', 'mhm-rentiva' ) );
 		}
 
-		if ( $vehicle_id > 0 ) {
+		if ( $vehicle_id > 0 || $named ) {
 			// One transaction for the whole decision: the payment, the balance
 			// and the status are written together or not at all.
 			$locked = false;
 			try {
-				$outcome = Locker::withLock(
-					$vehicle_id,
-					static function () use ( $booking_id, $vehicle_id, $start_ts, $end_ts, $from, $takes_dates, $write, $written ): string {
+				$outcome = $resource->lock(
+					static function () use ( $booking_id, $named, $resource, $start_ts, $end_ts, $from, $takes_dates, $write, $written ): string {
 						BookingMetaReader::lockBookingRow( $booking_id );
 						if ( BookingMetaReader::one( $booking_id, '_mhmrentiva_status', true ) !== $from ) {
 							return 'moved';
 						}
 
-						if ( $takes_dates ) {
-							$overlaps = Util::count_overlaps_locked( $vehicle_id, $start_ts, $end_ts, $booking_id );
-							if ( null === $overlaps ) {
-								return 'unknown';
-							}
-							if ( $overlaps > 0 ) {
-								return 'taken';
+						if ( $takes_dates || $named ) {
+							// A booking without a vehicle is asked whatever its status: what it was made for may be called
+							// off. One that holds its places is not counted again: staff may have sold more than there are.
+							$room = $named
+								? BookingResources::room_for( $resource, $booking_id, array( $start_ts, $end_ts ) )
+								: BookingResources::room( $resource, $start_ts, $end_ts, $booking_id );
+							if ( BookingResource::HOLDS !== $room && BookingResources::FREE !== $room ) {
+								return $room;
 							}
 						}
 
@@ -409,6 +413,9 @@ final class DepositManagementAjax {
 
 			if ( true !== $locked || ! is_string( $outcome ) ) {
 				$outcome = 'unknown';
+			}
+			if ( $named && in_array( $outcome, array( BookingResources::TAKEN, BookingResource::GONE ), true ) ) {
+				return $refuse( BookingResources::refusal( $outcome, $resource ) );
 			}
 			if ( 'taken' === $outcome ) {
 				return $refuse( __( 'The vehicle is booked or closed for these dates now, so the payment was not recorded. Move the booking to other dates first.', 'mhm-rentiva' ) );

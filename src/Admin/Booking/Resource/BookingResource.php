@@ -24,6 +24,18 @@ if (! defined('ABSPATH')) {
  */
 interface BookingResource {
 
+	/** For state(): the booking holds its places. */
+	public const HOLDS = 'holds';
+
+	/** For state(): it let go of them, and may take them back if there is room. */
+	public const LOST = 'lost';
+
+	/** For state(): it can hold nothing any more. */
+	public const GONE = 'gone';
+
+	/** For state(): it could not be read. */
+	public const UNKNOWN = 'unknown';
+
 	/**
 	 * What identifies the thing that is locked, "kind:id".
 	 */
@@ -68,10 +80,24 @@ interface BookingResource {
 	 * deadline, not by what attach() wrote: a booking that is cancelled lets
 	 * go, and one that is revived holds again, without a word to the resource.
 	 *
+	 * Lite does not refuse a start that has passed: when it may no longer be
+	 * sold, answer that nothing fits.
+	 *
 	 * @param int   $units   Places wanted, this booking's and any other of the same sale.
 	 * @param int[] $exclude Bookings to leave out: the sale's own, on a retry.
 	 */
 	public function conflicts(int $start, int $end, int $units, array $exclude = array()): ?int;
+
+	/**
+	 * What a booking of this resource holds now: HOLDS, LOST, GONE or UNKNOWN.
+	 * Asked under lock(), before money or an approval lets it hold again;
+	 * anything but HOLDS or LOST refuses. Answers, never throws.
+	 *
+	 * BookingResources::state_of_booking() says what the booking itself says.
+	 * Answer GONE instead when what it was made for is called off: a booking is
+	 * not brought back to a run that does not leave, whoever paid for it.
+	 */
+	public function state(int $booking_id): string;
 
 	/**
 	 * Keep what the resource itself records of a booking just made. Runs under
@@ -85,9 +111,9 @@ interface BookingResource {
 	public function attach(int $booking_id): void;
 
 	/**
-	 * May a deposit still be taken for this start? Asked before payment. A
-	 * booking made again in place of the customer's own unpaid one keeps that
-	 * one's deposit terms, whatever this answers.
+	 * May a deposit still be taken for this start? Asked before payment, also
+	 * of a booking made again in place of the customer's own unpaid one; a
+	 * vehicle's booking keeps the terms of the one it replaces.
 	 */
 	public function deposit_allowed(int $start): bool;
 

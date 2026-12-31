@@ -57,6 +57,11 @@ final class UnavailableResource implements BookingResource {
 		return null;
 	}
 
+	public function state(int $booking_id): string
+	{
+		return self::UNKNOWN;
+	}
+
 	/**
 	 * @throws \RuntimeException Always.
 	 */

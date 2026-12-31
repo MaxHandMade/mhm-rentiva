@@ -20089,3 +20089,25 @@ msgstr "Uma parte do seu carrinho não pode mais ser reservada. Remova-a para co
 #, php-format
 msgid "There is not enough room left on \"%1$s\" (%2$s). Please choose another time, or fewer places."
 msgstr "Não há mais lugares suficientes em \"%1$s\" (%2$s). Escolha outro horário ou menos lugares."
+
+#. translators: %s: what was booked, e.g. "Airport - City centre".
+#: src/Admin/Booking/Resource/BookingResources.php:201
+#, php-format
+msgid "There is not enough room left on \"%s\" for this booking, so nothing was changed. Move the booking to another time, or cancel and refund it."
+msgstr "Não há mais lugar suficiente em \"%s\" para esta reserva, então nada foi alterado. Mova a reserva para outro horário ou cancele e reembolse."
+
+#: src/Admin/Booking/Resource/BookingResources.php:204
+msgid "What this booking was made for has been called off, or the booking itself was removed, so nothing was changed. Move the booking to another time, or cancel and refund it."
+msgstr "O serviço desta reserva foi cancelado ou a própria reserva foi removida, então nada foi alterado. Mova a reserva para outro horário ou cancele e reembolse."
+
+#. translators: %s: the deadline date and time.
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1797
+#, php-format
+msgid "You can cancel until %s."
+msgstr "Você pode cancelar até %s."
+
+#. translators: %s: the date and time until which cancellation was free.
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1747
+#, php-format
+msgid "The time to cancel has passed. This booking could be cancelled until %s."
+msgstr "O prazo de cancelamento passou. Esta reserva podia ser cancelada até %s."
