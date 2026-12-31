@@ -191,8 +191,10 @@
 					return true;
 				}
 
-				// The cart has these dates already.
+				// The cart has these dates already, and the add-ons.
 				initializeDefaults() {}
+
+				restoreAddons() {}
 
 				updateSummaryDates() {}
 
