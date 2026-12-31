@@ -273,7 +273,7 @@ final class Templates {
 		if ( ! $order instanceof \WC_Order || ! \MHMRentiva\Admin\Payment\Core\PaymentDeadline::is_transfer( (string) $order->get_payment_method() ) ) {
 			return '';
 		}
-		$by = \MHMRentiva\Admin\Payment\WooCommerce\RentalCheckoutLook::transfer_send_by( $order, true );
+		$by = \MHMRentiva\Admin\Payment\WooCommerce\RentalCheckoutLook::transfer_send_by( $order );
 		if ( '' === $by ) {
 			return '';
 		}

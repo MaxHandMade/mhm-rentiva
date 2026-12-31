@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Admin\Payment\Remaining;
 
 use MHMRentiva\Admin\Booking\Helpers\CancellationWindow;
+use MHMRentiva\Admin\Emails\Core\Mailer;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 
 if (! defined('ABSPATH')) {
@@ -80,6 +81,24 @@ final class RemainingCopy {
 	{
 		/* translators: %s: date and time the remainder is due by. */
 		return sprintf(__('If the remainder is not paid by %s, the booking is cancelled and the deposit is not refunded.', 'mhm-rentiva'), self::date_text($deadline_ts));
+	}
+
+	/**
+	 * Where a remainder is paid, for the customer who has just booked: on the
+	 * booking's own page when it can be opened, else through the link of the
+	 * reminder. '' when that reminder will not be sent (switched off, or the
+	 * deadline is less than its lead away).
+	 */
+	public static function how_to_pay(int $deadline_ts, bool $has_account): string
+	{
+		if ($has_account) {
+			return __('Once the deposit is received, you can pay it on the booking page in My Account.', 'mhm-rentiva');
+		}
+		if ($deadline_ts - RemainingSchedule::REMINDER_LEAD <= time() || ! Mailer::is_template_enabled('remaining_reminder_customer')) {
+			return '';
+		}
+
+		return __('We will e-mail you a link to pay it one day before the deadline.', 'mhm-rentiva');
 	}
 
 	/**

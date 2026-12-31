@@ -200,6 +200,11 @@
 	color: var(--rvs-text);
 }
 
+/* Placed, but the money has not arrived: the words say so, the edge is not the accent. */
+.rvs-shell .rvs-steps__item.is-unpaid {
+	border-top-color: var(--rvs-line-strong);
+}
+
 /* Current: the heaviest edge and a raised card, besides the colour. */
 .rvs-shell .rvs-steps__item.is-current {
 	border-top-width: 4px;

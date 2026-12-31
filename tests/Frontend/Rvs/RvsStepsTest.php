@@ -67,6 +67,20 @@ final class RvsStepsTest extends WP_UnitTestCase
 		$this->assertMatchesRegularExpression('/<ol class="rvs-steps" aria-label="[^"]+">/', $html);
 	}
 
+	/** "Step 2 · Done" under a bank transfer nobody has sent yet read as "paid". */
+	public function test_an_order_whose_money_has_not_arrived_does_not_call_the_payment_step_done(): void
+	{
+		$html = (string) Templates::render('partials/rvs/steps', array( 'items' => RvsSteps::items(3, false, false, 'rental', true) ), true);
+
+		$this->assertStringContainsString('Step 1 · Done', $html);
+		$this->assertStringContainsString('Step 2 · Awaiting payment', $html);
+		$this->assertStringNotContainsString('Step 2 · Done', $html);
+		$this->assertSame(1, substr_count($html, 'is-unpaid'));
+
+		$one_page = (string) Templates::render('partials/rvs/steps', array( 'items' => RvsSteps::items(2, false, true, 'rental', true) ), true);
+		$this->assertStringContainsString('Step 1 · Awaiting payment', $one_page);
+	}
+
 	public function test_compact_text_and_progressbar(): void
 	{
 		$html = self::render(1, true);

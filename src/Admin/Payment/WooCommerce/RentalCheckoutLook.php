@@ -62,8 +62,8 @@ final class RentalCheckoutLook {
 		// the same heading twice.
 		add_filter('woocommerce_thankyou_order_received_text', array( self::class, 'order_received_text' ), 10, 2);
 		// Before WooCommerce's own bank details (WC_Gateway_BACS::thankyou_page, 10):
-		// a rental that ended without a booking asks for no transfer.
-		add_action('woocommerce_thankyou_bacs', array( self::class, 'drop_bank_details_of_an_ended_rental' ), 1, 1);
+		// a rental that ended without a booking, or is paid, asks for no transfer.
+		add_action('woocommerce_thankyou_bacs', array( self::class, 'drop_bank_details_with_nothing_to_send' ), 1, 1);
 		// After WooCommerce's own bank details (WC_Gateway_BACS::thankyou_page, 10).
 		add_action('woocommerce_thankyou_bacs', array( self::class, 'render_bank_transfer' ), 20, 1);
 
@@ -277,24 +277,45 @@ final class RentalCheckoutLook {
 	}
 
 	/**
-	 * WooCommerce's bank transfer gateway prints the shop's bank details on
-	 * every bacs thank-you page, whatever the order's status. On a rental that
-	 * ended without a booking (failed, cancelled, refunded) that asks the
+	 * WooCommerce's bank transfer gateway prints the shop's bank details and its
+	 * "make your payment" instructions on every bacs thank-you page, whatever the
+	 * order's status. On a rental that ended without a booking (failed, cancelled,
+	 * refunded), or whose transfer the shop has already confirmed, that asks the
 	 * customer to send money for nothing, so its callback is taken off for this
-	 * request. Shop orders are WooCommerce's and keep it.
+	 * request. An order that also holds the shop's own goods, and the shop's own
+	 * orders, are WooCommerce's and keep it.
 	 *
 	 * @param mixed $order_id The order WooCommerce is thanking for.
 	 */
-	public static function drop_bank_details_of_an_ended_rental($order_id): void
+	public static function drop_bank_details_with_nothing_to_send($order_id): void
 	{
 		$order = wc_get_order( (int) $order_id);
-		if (! ( $order instanceof \WC_Order ) || ! CheckoutJourney::is_rental_order($order) || ! CheckoutJourney::ended_without_booking($order)) {
+		if (! ( $order instanceof \WC_Order ) || ! self::holds_only_bookings($order)) {
+			return;
+		}
+		if (! CheckoutJourney::ended_without_booking($order) && RentalMoneyLabels::STATE_PAID !== RentalMoneyLabels::order_state($order)) {
 			return;
 		}
 		$gateway = function_exists('WC') ? ( WC()->payment_gateways()->payment_gateways()['bacs'] ?? null ) : null;
 		if (is_object($gateway)) {
 			remove_action('woocommerce_thankyou_bacs', array( $gateway, 'thankyou_page' ), 10);
 		}
+	}
+
+	/** Is every line of the order a booking (rental or transfer), or is it a booking's remaining payment? */
+	private static function holds_only_bookings(\WC_Order $order): bool
+	{
+		if ('1' === (string) $order->get_meta('_mhmrentiva_is_remaining_payment', true)) {
+			return true;
+		}
+		$items = $order->get_items();
+		foreach ($items as $item) {
+			if (! is_array($item->get_meta('_mhmrentiva_booking_data', true))) {
+				return false;
+			}
+		}
+
+		return array() !== $items;
 	}
 
 	/**
@@ -368,18 +389,15 @@ final class RentalCheckoutLook {
 	}
 
 	/**
-	 * The address the shop's emails come from, else the site's admin address.
-	 */
-	/**
-	 * The time an unpaid rental's transfer must be approved by, in site time:
+	 * The date and time an unpaid rental's transfer must be approved by, in site time:
 	 * the earliest payment deadline among the order's bookings
 	 * (AutoCancel::payment_deadline()), the time the sweep cancels on.
 	 * Empty when nothing will be cancelled -- the sweep is off, the booking is
 	 * not one it selects, the order pays a remainder (never swept), or the
-	 * time has already passed. Another day than today carries its date, and
-	 * so does every time when $with_date is set (an e-mail is read later).
+	 * time has already passed. The date is always there: the page and the
+	 * e-mail are both read again later, often on another day.
 	 */
-	public static function transfer_send_by(\WC_Order $order, bool $with_date = false): string
+	public static function transfer_send_by(\WC_Order $order): string
 	{
 		if ('1' === (string) $order->get_meta('_mhmrentiva_is_remaining_payment', true)) {
 			return '';
@@ -400,12 +418,13 @@ final class RentalCheckoutLook {
 		if (null === $until) {
 			return '';
 		}
-		$time   = (string) get_option('time_format');
-		$format = ! $with_date && wp_date('Y-m-d', $until) === wp_date('Y-m-d') ? $time : get_option('date_format') . ' ' . $time;
 
-		return (string) wp_date($format, $until);
+		return (string) wp_date(get_option('date_format') . ' ' . get_option('time_format'), $until);
 	}
 
+	/**
+	 * The address the shop's emails come from, else the site's admin address.
+	 */
 	private static function store_email(): string
 	{
 		$email = sanitize_email( (string) get_option('woocommerce_email_from_address', ''));

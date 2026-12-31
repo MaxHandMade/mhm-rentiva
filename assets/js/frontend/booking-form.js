@@ -1367,9 +1367,18 @@
         // After "Book": the answer lands under the form, often far above the
         // viewport (and the phone's fixed band). Bring it to the middle of
         // the screen; role="alert" already announces it, so focus stays.
+        // An opened summary fills most of the phone's screen and would cover
+        // the answer: it folds back first.
         revealMessages() {
             const el = this.hook('messages').get(0);
-            if (!el || el.hidden || typeof el.scrollIntoView !== 'function') {
+            if (!el || el.hidden) {
+                return;
+            }
+            const $toggle = this.hook('summary-toggle').filter('[aria-expanded="true"]');
+            if ($toggle.length) {
+                this.toggleSummary($toggle);
+            }
+            if (typeof el.scrollIntoView !== 'function') {
                 return;
             }
             const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

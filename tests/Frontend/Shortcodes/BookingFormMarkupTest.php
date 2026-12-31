@@ -140,6 +140,22 @@ final class BookingFormMarkupTest extends WP_UnitTestCase
 		$this->assertMatchesRegularExpression('/<input type="hidden" name="addons\[\]" value="' . $required . '">/', $card);
 	}
 
+	/** 150 beside a service charged for each day added 600 to a four-day rental, unannounced. */
+	public function test_a_service_charged_for_each_day_says_so_beside_its_price(): void
+	{
+		$daily = $this->addon('Child seat by the day', '150', false, 1);
+		update_post_meta($daily, '_mhmrentiva_addon_pricing_type', 'per_day');
+		$steps = $this->addon('Snow chains by the day', '20', false, 4);
+		update_post_meta($steps, '_mhmrentiva_addon_pricing_type', 'per_day');
+		$once = $this->addon('Delivery', '50', false, 1);
+		$html = $this->render(array( 'vehicle_id' => (string) ShortcodeFixtures::vehicle() ));
+
+		foreach (array( $daily => '150', $steps => '20' ) as $id => $price) {
+			$this->assertMatchesRegularExpression('!rvs-option__price">.*' . $price . '.*/day</span>!s', $this->addon_card($html, $id));
+		}
+		$this->assertStringNotContainsString('/day', $this->addon_card($html, $once));
+	}
+
 	public function test_optional_addons_are_a_box_or_a_stepper_from_zero(): void
 	{
 		$gps  = $this->addon('GPS', '50', false, 1);

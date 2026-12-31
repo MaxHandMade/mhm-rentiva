@@ -224,7 +224,7 @@ final class DeadlineSingleSourceTest extends WP_UnitTestCase
 		$this->assertSame($expected, AutoCancel::payment_deadline($booking_id));
 		$this->assertStringContainsString(
 			(string) wp_date((string) get_option('time_format'), $expected),
-			RentalCheckoutLook::transfer_send_by($order, true)
+			RentalCheckoutLook::transfer_send_by($order)
 		);
 	}
 

@@ -20004,3 +20004,17 @@ msgstr "Queste prenotazioni sono state annullate."
 #: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:270
 msgid "These bookings have been refunded."
 msgstr "Queste prenotazioni sono state rimborsate."
+
+#. translators: %d: the step's number.
+#: templates/partials/rvs/steps.php:58
+#, php-format
+msgid "Step %d · Awaiting payment"
+msgstr "Passaggio %d · In attesa di pagamento"
+
+#: src/Admin/Payment/Remaining/RemainingCopy.php:95
+msgid "Once the deposit is received, you can pay it on the booking page in My Account."
+msgstr "Una volta ricevuto l’acconto, potrai pagare il saldo nella pagina della prenotazione, in Il mio account."
+
+#: src/Admin/Payment/Remaining/RemainingCopy.php:101
+msgid "We will e-mail you a link to pay it one day before the deadline."
+msgstr "Un giorno prima della scadenza ti invieremo via email un link per pagarlo."
