@@ -523,7 +523,7 @@ final class SearchResultsRvsPageTest extends WP_Ajax_UnitTestCase
 		$this->assertSame(1, $runs, 'Only the main grid queries when nothing is booked.');
 	}
 
-	public function test_min_days_guard_still_empties_results(): void
+	public function test_a_rental_shorter_than_the_minimum_is_named_and_the_catalogue_stays(): void
 	{
 		add_filter(
 			'option_' . \MHMRentiva\Admin\Settings\Core\SettingsCore::OPTION_NAME,
@@ -537,8 +537,12 @@ final class SearchResultsRvsPageTest extends WP_Ajax_UnitTestCase
 
 		$data = $this->filter($this->window_post());
 
-		$this->assertSame(0, $data['meta']['total']);
-		$this->assertStringNotContainsString('Zz Page Two', (string) $data['html']);
+		$this->assertSame('bad_dates', $data['meta']['empty_state']);
+		$this->assertStringContainsString('Minimum rental period is 5 days.', (string) $data['notice_html']);
+		$this->assertStringNotContainsString('No cars are free', (string) $data['html'] . $data['notice_html']);
+		$this->assertStringContainsString('Zz Page Two', (string) $data['html']);
+		$this->assertStringContainsString('Zz Page One', (string) $data['html'], 'Nothing is called booked for dates nobody can book.');
+		$this->assertStringNotContainsString('pickup_date=', (string) $data['html'], 'No card carries the refused dates on.');
 		$this->assertSame('', $data['booked_html']);
 	}
 

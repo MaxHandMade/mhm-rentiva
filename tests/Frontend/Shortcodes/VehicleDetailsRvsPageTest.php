@@ -463,15 +463,30 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 	}
 
 	/**
-	 * A booking-rule refusal (past date) keeps today's card: the total stays.
+	 * A booking-rule refusal for dates the fields still show (too short a
+	 * rental) keeps the card: the total stays.
 	 */
 	public function test_a_rule_refusal_keeps_the_total(): void
 	{
-		$html = $this->render_window('2020-01-10', '2020-01-13');
+		add_filter('mhmrentiva_min_rental_days', static fn(): int => 7);
+		$html = $this->render_window('2027-07-12', '2027-07-15');
 
 		$this->assertMatchesRegularExpression('/data-rvs-vd-message role="status">[^<]+</', $html);
 		$this->assertStringContainsString('rvs-breakdown__total', $html);
 		$this->assertSame(0, preg_match_all('/<[^>]*data-rvs-vd-priced[^>]*\shidden[\s>]/', $html));
+	}
+
+	/**
+	 * A link with dates that have passed: the date fields move to today, so
+	 * the old days' total beside them would be for other dates.
+	 */
+	public function test_passed_dates_show_the_reason_without_a_total(): void
+	{
+		$html = $this->render_window('2020-01-10', '2020-01-13');
+
+		$this->assertMatchesRegularExpression('/data-rvs-vd-message role="status">[^<]+</', $html);
+		$this->assertStringNotContainsString('rvs-breakdown__total', $html);
+		$this->assertSame(2, preg_match_all('/<[^>]*data-rvs-vd-priced[^>]*\shidden[\s>]/', $html));
 	}
 
 	/**

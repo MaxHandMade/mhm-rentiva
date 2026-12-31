@@ -268,8 +268,10 @@ final class VehicleDetailsRvsAjaxTest extends WP_Ajax_UnitTestCase
 
 		$past = $this->quote(array( 'pickup_date' => '2020-01-10', 'return_date' => '2020-01-12' ))['data'] ?? array();
 		$this->assertFalse($past['available']);
-		$this->assertFalse($past['taken'] ?? null, 'A rule refusal keeps the total.');
-		$this->assertNotSame('', $past['total_html']);
+		$this->assertFalse($past['taken'] ?? null);
+		$this->assertFalse($past['priced'], 'The fields cannot show days that have passed: no total beside them.');
+		$this->assertSame('', $past['total_html']);
+		$this->assertSame('', $past['breakdown_html']);
 	}
 
 	public function test_quote_suggests_at_most_two_vehicles(): void

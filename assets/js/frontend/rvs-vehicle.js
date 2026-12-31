@@ -252,7 +252,7 @@
 		$root.find( '[data-rvs-vd-days]' ).text( totaled ? daysLabel( parseInt( data.days, 10 ) || 0 ) : '' );
 		$root.find( '[data-rvs-vd-daily]' ).prop( 'hidden', ! taken );
 		$root.find( '[data-rvs-vd-daily-amount]' ).html( taken ? data.daily_html || '' : '' );
-		$root.find( '[data-rvs-vd-breakdown]' ).prop( 'hidden', taken ).html( taken ? '' : data.breakdown_html || '' );
+		$root.find( '[data-rvs-vd-breakdown]' ).prop( 'hidden', ! totaled ).html( totaled ? data.breakdown_html || '' : '' );
 		$root.find( '[data-rvs-vd-breakdown-dialog] details' ).prop( 'open', true );
 		// The deposit bullet follows the same quote as the breakdown above it.
 		if ( typeof data.deposit_text === 'string' && data.deposit_text !== '' ) {
