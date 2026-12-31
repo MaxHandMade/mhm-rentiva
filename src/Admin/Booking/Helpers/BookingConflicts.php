@@ -482,11 +482,10 @@ final class BookingConflicts {
 		}
 
 		$exclude = array_values(array_map('intval', (array) $exclude));
-		$others  = str_repeat(' AND p.ID <> %d', count($exclude));
 		$args    = array_merge(self::rule_args($start, $end), $exclude, array( $vehicle_id ));
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- FROM_SQL and RULE_SQL are private class constants of this file whose placeholders rule_args() binds in order (the sniff cannot read a constant), $others repeats one condition; every value goes through prepare().
-		$ran = $wpdb->query($wpdb->prepare('SELECT COUNT(*) ' . self::FROM_SQL . ' WHERE ' . self::RULE_SQL . $others . ' AND pm_vid.meta_value = %d', $args));
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- FROM_SQL and RULE_SQL are private class constants of this file whose placeholders rule_args() binds in order (the sniff cannot read a constant); the exclusions repeat one condition; every value goes through prepare().
+		$ran = $wpdb->query($wpdb->prepare('SELECT COUNT(*) ' . self::FROM_SQL . ' WHERE ' . self::RULE_SQL . implode('', array_fill(0, count($exclude), ' AND p.ID <> %d')) . ' AND pm_vid.meta_value = %d', $args));
 		// An ungrouped COUNT(*) yields exactly one row, zero matches included. Any
 		// other row count (false, or 0 after something reran a query on this
 		// connection mid-flight) means the result in hand is not this COUNT's.
