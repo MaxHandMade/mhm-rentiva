@@ -17,7 +17,6 @@ use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
 use MHMRentiva\Admin\Settings\Groups\CommentsSettingsGroup;
 use MHMRentiva\Admin\Settings\Groups\EmailSettings;
-use MHMRentiva\Tests\Support\ShortcodeFixtures;
 use WP_UnitTestCase;
 
 /**
@@ -270,23 +269,18 @@ final class SettingsReachTheirReadersTest extends WP_UnitTestCase
 
 	public function test_m1_search_results_apply_the_vehicle_tabs_minimum(): void
 	{
-		ShortcodeFixtures::catalog();
 		$this->save_tab('vehicle', array( 'mhmrentiva_vehicle_min_rental_days' => '3' ));
 
-		$defaults = new \ReflectionMethod(SearchResults::class, 'get_default_attributes');
-		$search = new \ReflectionMethod(SearchResults::class, 'perform_search');
-
-		// The full parameter shape the shortcode builds from the request, with a
-		// two-day range on top.
+		// The parameters the shortcode builds from the request, with a range on top.
 		$from_url = new \ReflectionMethod(SearchResults::class, 'get_search_params_from_url');
-		$pickup = gmdate('Y-m-d', strtotime('+30 days'));
-		$params = array(
+		$pickup   = gmdate('Y-m-d', strtotime('+30 days'));
+		$search   = static fn (int $days): array => array(
 			'pickup_date' => $pickup,
-			'return_date' => gmdate('Y-m-d', strtotime($pickup . ' +2 days')),
+			'return_date' => gmdate('Y-m-d', strtotime($pickup . ' +' . $days . ' days')),
 		) + $from_url->invoke(null);
-		$result = $search->invoke(null, $params, $defaults->invoke(null));
 
-		$this->assertSame(0, $result['total'], 'A two-day search passed a three-day minimum.');
+		$this->assertSame('min_days', SearchResults::date_problem($search(2)), 'A two-day search passed a three-day minimum.');
+		$this->assertSame('', SearchResults::date_problem($search(3)));
 	}
 
 	// ---------------------------------------------------------------- M2
