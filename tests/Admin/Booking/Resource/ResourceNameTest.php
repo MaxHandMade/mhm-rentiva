@@ -444,7 +444,8 @@ final class ResourceNameTest extends WP_UnitTestCase
 
 	public function test_a_transfers_summary_is_titled_by_its_label_and_keeps_its_facts(): void
 	{
-		$data    = array( 'booking_type' => 'transfer' ) + $this->data($this->booking());
+		add_filter('mhmrentiva_location_by_id', static fn($none, $id) => (object) array( 'name' => 'Stop ' . $id ), 10, 2);
+		$data    = array( 'booking_type' => 'transfer', 'transfer_origin_id' => 7, 'transfer_destination_id' => 8 ) + $this->data($this->booking());
 		$summary = CheckoutJourney::cart_summary_vars($data)['summary'];
 
 		$this->assertSame(self::LABEL, $summary['title']);
