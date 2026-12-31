@@ -482,6 +482,33 @@ final class BookingEditLockTest extends WP_UnitTestCase
 		$this->assertSame(array( array( 'pending', $to, false ) ), $this->changes);
 	}
 
+	/** @return array<string, array{0: string, 1: string, 2: bool, 3: string}> from, to, another booking on them?, status it ends with */
+	public static function going_on(): array
+	{
+		return array(
+			'over, sold'           => array( '2020-03-10', '2020-03-12', true, 'completed' ),
+			'over, nobody else'    => array( '2020-03-10', '2020-03-12', false, 'in_progress' ),
+			'not over yet, beside' => array( '2020-03-10', '2031-03-12', true, 'in_progress' ),
+		);
+	}
+
+	/**
+	 * A completed booking that is over has let its vehicle go.
+	 *
+	 * @dataProvider going_on
+	 */
+	public function test_a_completed_booking_that_goes_on_is_asked_about_when_it_was_over(string $from, string $to, bool $sold, string $ends): void
+	{
+		$id = $this->booking('completed', $from, $to);
+		if ($sold) {
+			$this->booking('confirmed', $from, $to);
+		}
+
+		$this->save($id, array( 'mhmrentiva_edit_status' => 'in_progress' ));
+
+		$this->assertSame($ends, $this->stored($id, '_mhmrentiva_status'));
+	}
+
 	public function test_the_note_of_a_completed_booking_is_saved_whatever_else_is_on_its_dates(): void
 	{
 		$this->booking('confirmed', '2031-03-10', '2031-03-12');

@@ -1782,7 +1782,9 @@ final class BookingMeta extends AbstractMetaBox {
 		// One that waits for a payment may lapse any moment: whether it still
 		// holds its dates is asked under the lock, when its status moves.
 		$may_lapse = $moves && in_array($old_status, array( Status::PENDING_PAYMENT, Status::PENDING ), true);
-		if ($stays && ! $may_lapse && ( Status::COMPLETED === $old_status || self::status_holds_vehicle($booking_id, $old_status) )) {
+		// Completed holds the vehicle until its return; one that is over is asked
+		// about when it goes on.
+		if ($stays && ! $may_lapse && ( Status::COMPLETED === $old_status ? $new_range['end_ts'] > time() : self::status_holds_vehicle($booking_id, $old_status) )) {
 			return 'free';
 		}
 		// The dates it is said to stay on, as they are stored.
