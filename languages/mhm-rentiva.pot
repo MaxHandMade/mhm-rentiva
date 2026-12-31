@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T07:56:08+00:00\n"
+"POT-Creation-Date: 2026-12-31T09:05:24+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -1315,7 +1315,7 @@ msgstr ""
 #. translators: %d: minutes until an orphaned refund lock clears on its own.
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:979
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:1275
-#: src/Admin/Payment/Refunds/Service.php:538
+#: src/Admin/Payment/Refunds/Service.php:533
 #, php-format
 msgid "This booking's refund lock is already held by another attempt. If that attempt is still running it will finish shortly; if it failed without releasing the lock, this becomes available again within %d minute."
 msgid_plural "This booking's refund lock is already held by another attempt. If that attempt is still running it will finish shortly; if it failed without releasing the lock, this becomes available again within %d minutes."
@@ -1338,7 +1338,7 @@ msgid "This refund is not awaiting a hand transfer."
 msgstr ""
 
 #: src/Admin/Booking/Actions/DepositManagementAjax.php:1065
-#: src/Admin/Payment/Refunds/Service.php:1178
+#: src/Admin/Payment/Refunds/Service.php:1190
 msgid "Refund notification could not be sent:"
 msgstr ""
 
@@ -6742,209 +6742,209 @@ msgstr ""
 msgid "Select a city..."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1156
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1158
 msgid "Cleanup cancelled: the backup table could not be created or filled. Nothing was deleted."
 msgstr ""
 
 #. translators: 1: current table-prefix length in characters. 2: maximum supported length in characters.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1339
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1341
 #, php-format
 msgid "This site's table prefix (%1$d characters) is too long for the invalid-meta cleanup to name a backup table within MySQL's 64-character identifier limit (maximum supported: %2$d characters). The cleanup was not run."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1858
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1860
 msgid "Database Cleanup Report"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1863
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1865
 #: templates/shortcodes/search-results.php:232
 msgid "Category"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1864
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1866
 msgid "Count"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1865
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1867
 msgid "Size"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1866
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1868
 #: src/Admin/Utilities/ListTable/LogColumns.php:75
 #: templates/partials/rvs/account-bookings.php:59
 msgid "Action"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1871
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1873
 msgid "Orphaned Post Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1877
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1892
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1922
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1949
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1879
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1894
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1924
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1951
 msgid "Cleanup Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1880
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1895
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1925
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1952
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1882
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1897
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1927
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1954
 msgid "Clean"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1886
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1888
 msgid "Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1901
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1903
 msgid "Autoload Options"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1907
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1909
 msgid "Optimization Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1910
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1912
 msgid "Optimized"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1916
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1918
 msgid "Invalid Meta Keys"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1929
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1931
 msgid "All Valid"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1935
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1937
 msgid "Log Records (>30 days)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1959
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1961
 msgid "Custom Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1963
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1965
 #: src/Admin/Frontend/Widgets/Elementor/VehicleComparisonWidget.php:82
 msgid "Table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1964
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1966
 msgid "Exists"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1965
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1967
 msgid "Rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1966
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1968
 msgid "Size (MB)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1979
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1981
 msgid "Repair/Create"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2007
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2009
 msgid "Analyze Database"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2012
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2014
 msgid "Clean Orphaned Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2017
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2019
 msgid "Clean Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2022
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2024
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:125
 msgid "Optimize Autoload"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2027
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2029
 msgid "Optimize Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2032
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2034
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:134
 msgid "Purge Old Logs"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2195
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2197
 msgid "Backup table not found"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2213
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2215
 msgid "This backup holds discarded meta from two different tables and cannot be restored in place. Export it and reapply the rows you need."
 msgstr ""
 
 #. translators: 1: %d; 2: %s.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2259
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2261
 #, php-format
 msgid "Restored %1$d records to %2$s"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2277
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2279
 msgid "Not a backup table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2286
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2699
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2288
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2701
 msgid "Backup deleted successfully"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2286
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2288
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:450
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:597
 msgid "Failed to delete backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2303
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2305
 msgid "Failed to initialize filesystem."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2344
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2346
 msgid "No tables found to backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2394
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2396
 msgid "Failed to write backup file"
 msgstr ""
 
 #. translators: 1: %d; 2: %d.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2445
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2447
 #, php-format
 msgid "Full backup created successfully: %1$d tables, %2$d rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2669
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2671
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:531
 msgid "Invalid backup file path"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2700
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2702
 msgid "Backup deletion completed with some warnings"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2754
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2756
 msgid "Filesystem initialization failed"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2764
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2766
 msgid "Backup directory does not exist"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2771
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2773
 msgid ".htaccess file missing - directory is not protected from web access"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2775
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2777
 msgid ".htaccess file exists but does not deny access properly"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2782
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2784
 msgid "index.php file missing - directory listing is possible"
 msgstr ""
 
@@ -8090,7 +8090,7 @@ msgid "Onboarding email sent after the first successful booking."
 msgstr ""
 
 #: src/Admin/Emails/Templates/BookingNotifications.php:251
-msgid "Sent 24 hours before the remaining payment is due."
+msgid "Sent 24 hours before the remaining payment is due, or when the deposit arrives if that is later."
 msgstr ""
 
 #: src/Admin/Emails/Templates/BookingNotifications.php:252
@@ -12760,13 +12760,13 @@ msgid "Already fully refunded"
 msgstr ""
 
 #: src/Admin/Payment/Refunds/RefundValidator.php:205
-#: src/Admin/Payment/Refunds/Service.php:349
-#: src/Admin/Payment/Refunds/Service.php:808
+#: src/Admin/Payment/Refunds/Service.php:344
+#: src/Admin/Payment/Refunds/Service.php:810
 msgid "No amount left to refund"
 msgstr ""
 
 #: src/Admin/Payment/Refunds/RefundValidator.php:212
-#: src/Admin/Payment/Refunds/Service.php:308
+#: src/Admin/Payment/Refunds/Service.php:303
 msgid "Invalid refund amount"
 msgstr ""
 
@@ -12780,101 +12780,101 @@ msgstr ""
 msgid "You do not have permission to move money on this booking."
 msgstr ""
 
-#. translators: 1: the booking's current refund status, 2: the WooCommerce order id.
-#: src/Admin/Payment/Refunds/Service.php:262
-#, php-format
-msgid "The refund record of this booking ('%1$s') cannot take another refund, so nothing was refunded. Refund order #%2$d from its WooCommerce order screen."
-msgstr ""
-
 #. translators: %d: the WooCommerce order id.
-#: src/Admin/Payment/Refunds/Service.php:326
+#: src/Admin/Payment/Refunds/Service.php:321
 #, php-format
 msgid "Order #%d is not an order of this booking, so it was not refunded."
 msgstr ""
 
 #. translators: %d: the WooCommerce order id.
-#: src/Admin/Payment/Refunds/Service.php:334
+#: src/Admin/Payment/Refunds/Service.php:329
 #, php-format
 msgid "Order #%d was never paid, so there is nothing to refund on it."
 msgstr ""
 
 #. translators: %d: the WooCommerce order id.
-#: src/Admin/Payment/Refunds/Service.php:342
+#: src/Admin/Payment/Refunds/Service.php:337
 #, php-format
 msgid "Order #%d also contains other items, so the share of this booking cannot be refunded automatically. Refund it by hand from the order."
 msgstr ""
 
 #. translators: %d: the WooCommerce order id.
-#: src/Admin/Payment/Refunds/Service.php:354
+#: src/Admin/Payment/Refunds/Service.php:349
 #, php-format
 msgid "The refund amount is more than order #%d can still give back."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:383
+#: src/Admin/Payment/Refunds/Service.php:378
 msgid "This booking has a late payment waiting for review. Use the late payment actions to refund or reopen it."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:439
+#: src/Admin/Payment/Refunds/Service.php:434
 msgid "This booking was already waiting for a refund review, so nothing was refunded automatically. Open the booking and finish the review there."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:440
+#: src/Admin/Payment/Refunds/Service.php:435
 msgid "This booking was paid in an order with other items, so its share cannot be refunded automatically. Refund it by hand from the order."
 msgstr ""
 
 #. translators: %s: the booking's current refund status, which has no edge to needs_review.
-#: src/Admin/Payment/Refunds/Service.php:459
+#: src/Admin/Payment/Refunds/Service.php:454
 #, php-format
 msgid "This booking was paid in an order with other items, so its share cannot be refunded automatically, and it could not be flagged for review: its refund status is '%s'. Refund it by hand from the order."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:497
+#: src/Admin/Payment/Refunds/Service.php:492
 msgid "Refund not attempted: this request was not attributed to a user allowed to move money."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:679
+#: src/Admin/Payment/Refunds/Service.php:681
 msgid "The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:752
+#: src/Admin/Payment/Refunds/Service.php:754
 msgid "Refund processed from MHM Rentiva panel"
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:786
+#: src/Admin/Payment/Refunds/Service.php:788
 msgid "Failed to create WooCommerce refund"
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:826
+#: src/Admin/Payment/Refunds/Service.php:828
 msgid "Refund could not be completed in full"
 msgstr ""
 
 #. translators: 1: amount with currency, 2: booking id.
-#: src/Admin/Payment/Refunds/Service.php:841
+#: src/Admin/Payment/Refunds/Service.php:843
 #, php-format
 msgid "The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order."
 msgstr ""
 
 #. translators: 1: booking id, 2: amount with currency.
-#: src/Admin/Payment/Refunds/Service.php:865
+#: src/Admin/Payment/Refunds/Service.php:867
 #, php-format
 msgid "Booking #%1$d got its own share of this order back. The fees and shipping of the order (%2$s) were not refunded."
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:908
-msgid "The refund could not be saved, so nothing was recorded. Please try again in a moment."
+#. translators: 1: the booking's current refund status, 2: the WooCommerce order id.
+#: src/Admin/Payment/Refunds/Service.php:878
+#, php-format
+msgid "The refund record of this booking ('%1$s') cannot take another refund, so nothing was refunded. Refund order #%2$d from its WooCommerce order screen."
 msgstr ""
 
 #: src/Admin/Payment/Refunds/Service.php:920
+msgid "The refund could not be saved, so nothing was recorded. Please try again in a moment."
+msgstr ""
+
+#: src/Admin/Payment/Refunds/Service.php:932
 msgid "Refund successful"
 msgstr ""
 
 #. translators: 1: the amount already refunded before the failure, 2: the underlying error that stopped the rest
-#: src/Admin/Payment/Refunds/Service.php:941
+#: src/Admin/Payment/Refunds/Service.php:953
 #, php-format
 msgid "%1$s was already refunded before this failed: %2$s"
 msgstr ""
 
-#: src/Admin/Payment/Refunds/Service.php:1099
+#: src/Admin/Payment/Refunds/Service.php:1111
 msgid "A mhmrentiva_refund_completed listener failed:"
 msgstr ""
 
@@ -13139,12 +13139,12 @@ msgstr ""
 msgid "The booking changed without the customer asking: it will not be cancelled automatically for an unpaid remainder. The e-mail to the customer could not be sent; they can pay or cancel free of charge until %s."
 msgstr ""
 
-#: src/Admin/Payment/Remaining/RemainingSchedule.php:396
+#: src/Admin/Payment/Remaining/RemainingSchedule.php:437
 msgid "The remaining payment was not received by the deadline."
 msgstr ""
 
 #. translators: %s: the reason the cancellation was refused.
-#: src/Admin/Payment/Remaining/RemainingSchedule.php:427
+#: src/Admin/Payment/Remaining/RemainingSchedule.php:468
 #, php-format
 msgid "A booking whose remaining payment was not received by its deadline could not be cancelled: %s"
 msgstr ""
