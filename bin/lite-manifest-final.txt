@@ -80,6 +80,10 @@ src/Admin/Booking/Pricing/PricingCalendarStore.php
 src/Admin/Booking/Pricing/PricingUnavailable.php
 src/Admin/Booking/Pricing/RentalPricing.php
 src/Admin/Booking/Pricing/RentalQuote.php
+src/Admin/Booking/Resource/BookingResource.php
+src/Admin/Booking/Resource/BookingResources.php
+src/Admin/Booking/Resource/UnavailableResource.php
+src/Admin/Booking/Resource/VehicleResource.php
 src/Admin/Booking/Rules/RuleOverride.php
 src/Admin/CLI/RepairRatingsCommand.php
 src/Admin/ContactMessages/ContactAttachmentDownload.php

@@ -27,21 +27,9 @@ final class Locker {
 	 * @return mixed The callback's result; null when the lock failed.
 	 */
 	public static function withLock( int $vehicle_id, callable $callback, bool &$locked = false ) {
-		global $wpdb;
+		$take = static function () use ( $vehicle_id ): bool {
+			global $wpdb;
 
-		$locked = false;
-
-		if ( ! self::may_open() ) {
-			return null;
-		}
-
-		// Start transaction
-		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
-			return null;
-		}
-		self::$open = true;
-
-		try {
 			// prefix-rename:ignore-start
 			// Lock vehicle's postmeta records (FOR UPDATE)
 			//
@@ -65,8 +53,7 @@ final class Locker {
 			);
 			// prefix-rename:ignore-end
 			if ( self::last_query_failed() ) {
-				$wpdb->query( 'ROLLBACK' );
-				return null;
+				return false;
 			}
 
 			// The postmeta lock above is not sufficient on its own: if the vehicle
@@ -81,7 +68,40 @@ final class Locker {
 					$vehicle_id
 				)
 			);
-			if ( self::last_query_failed() || ! is_array( $row ) || array() === $row ) {
+
+			return ! self::last_query_failed() && is_array( $row ) && array() !== $row;
+		};
+
+		return self::withLockTakenBy( $take, $callback, $locked );
+	}
+
+	/**
+	 * A lock on other rows than a vehicle's: as withLock(), the same
+	 * transaction, the same refusals, the same meaning of null and $locked.
+	 *
+	 * @param callable(): bool $take   Runs inside the transaction and locks the rows (SELECT ... FOR UPDATE).
+	 *                                 true only when they are locked; anything else refuses. A row that is
+	 *                                 not there is not locked: a gap lock keeps nobody out.
+	 * @param bool             $locked Set to whether the lock was held for the callback and its writes were kept.
+	 * @return mixed The callback's result; null when the lock failed.
+	 */
+	public static function withLockTakenBy( callable $take, callable $callback, bool &$locked = false ) {
+		global $wpdb;
+
+		$locked = false;
+
+		if ( ! self::may_open() ) {
+			return null;
+		}
+
+		// Start transaction
+		if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+			return null;
+		}
+		self::$open = true;
+
+		try {
+			if ( true !== $take() ) {
 				$wpdb->query( 'ROLLBACK' );
 				return null;
 			}
@@ -103,6 +123,7 @@ final class Locker {
 			// (or any other \Error) escape with the transaction still open: the
 			// row lock stayed held and every later write on this connection joined
 			// a transaction that would never be committed.
+			$locked = false;
 			$wpdb->query( 'ROLLBACK' );
 			throw $e;
 		} finally {

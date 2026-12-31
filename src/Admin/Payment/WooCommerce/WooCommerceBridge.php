@@ -14,6 +14,9 @@ if (! defined('ABSPATH')) {
 
 use MHMRentiva\Admin\Booking\Core\PaymentView;
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Resource\BookingResource;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
+use MHMRentiva\Admin\Booking\Resource\UnavailableResource;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentGatewayInterface;
@@ -2332,6 +2335,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			}
 
 			if ($booking_data && is_array($booking_data) && $is_pending) {
+				// What an add-on sells need not name a vehicle.
+				$booking_data['vehicle_id'] ??= 0;
+
 				// A resumed order's line: its booking was made on the first attempt.
 				$own = self::order_booking_for( (int) $order_id, $booking_data, $existing);
 				if ($own > 0) {
@@ -2521,7 +2527,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		foreach ($replaced as list($booking_id, $was)) {
 			list($vehicle_id, $start_ts, $end_ts) = self::booking_window($booking_id);
 			$order_id                             = (int) get_post_meta($booking_id, '_mhmrentiva_woocommerce_order_id', true);
-			$put_back                             = static function () use ($booking_id, $order_id, $was, $vehicle_id, $start_ts, $end_ts): array {
+			$put_back                             = static function (BookingResource $resource) use ($booking_id, $order_id, $was, $start_ts, $end_ts): array {
 				if (Status::CANCELLED !== self::read_booking_meta($booking_id, '_mhmrentiva_status')) {
 					return array( 'kept' );
 				}
@@ -2530,7 +2536,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				if (! $order instanceof \WC_Order || ! $order->has_status(self::RETRIED_ORDER_STATUSES)) {
 					return array( 'settled' );
 				}
-				if (0 !== \MHMRentiva\Admin\Booking\Helpers\Util::count_overlaps_locked($vehicle_id, $start_ts, $end_ts, $booking_id)) {
+				// No window: nothing to count over, so nothing says the dates are free.
+				if ($end_ts <= $start_ts || 0 !== $resource->conflicts($start_ts, $end_ts, $resource->units(), array( $booking_id ))) {
 					return array( 'taken' );
 				}
 				self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_status', $was, Status::CANCELLED);
@@ -2538,7 +2545,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				return array( 'back' );
 			};
 			try {
-				$outcome = self::decide_under_lock($vehicle_id, $booking_id, $put_back);
+				$outcome = self::decide_under_lock($booking_id, $put_back);
 			} catch (\Throwable $e) {
 				// The others still get theirs back; this one is announced.
 				$outcome = array( 'unknown' );
@@ -3449,7 +3456,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	}
 
 	/**
-	 * Run a booking decision under the vehicle's lock. The decision reads and
+	 * Run a booking decision under the lock of what the booking takes
+	 * (BookingResources::for_booking()), which the decision is handed. It reads and
 	 * verifies the booking from the database (read_booking_meta()), never from
 	 * the object cache. Locker rolls back on any Throwable; whatever the
 	 * request cache took in meanwhile is dropped then too, and once after a
@@ -3457,14 +3465,15 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * 'write_failed', a read that failed 'unknown'; any other Throwable reaches
 	 * the caller.
 	 *
-	 * @param callable(): mixed $decide
+	 * @param callable(BookingResource): mixed $decide
 	 * @return array{0: string, 1?: mixed, 2?: mixed}
 	 */
-	private static function decide_under_lock(int $vehicle_id, int $booking_id, callable $decide): array
+	private static function decide_under_lock(int $booking_id, callable $decide): array
 	{
-		$locked = false;
+		$resource = BookingResources::for_booking($booking_id);
+		$locked   = false;
 		try {
-			$outcome = \MHMRentiva\Admin\Booking\Helpers\Locker::withLock($vehicle_id, $decide, $locked);
+			$outcome = $resource->lock(static fn() => $decide($resource), $locked);
 		} catch (\Throwable $e) {
 			wp_cache_delete($booking_id, 'post_meta');
 			if ($e instanceof \RuntimeException && 'mhmrentiva_booking_write_failed' === $e->getMessage()) {
@@ -3546,14 +3555,13 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		$claimed = self::decide_under_lock(
-			$vehicle_id,
 			$booking_id,
-			static function () use ($booking_id, $vehicle_id, $start_ts, $end_ts, $method) {
+			static function (BookingResource $resource) use ($booking_id, $start_ts, $end_ts, $method) {
 				// What the lock protects, read from the database.
 				if (! self::booking_lost_its_dates($booking_id, true)) {
 					return array( 'held' );
 				}
-				$overlaps = \MHMRentiva\Admin\Booking\Helpers\Util::count_overlaps_locked($vehicle_id, $start_ts, $end_ts, $booking_id);
+				$overlaps = $resource->conflicts($start_ts, $end_ts, $resource->units(), array( $booking_id ));
 				if (null === $overlaps) {
 					return array( 'unknown' );
 				}
@@ -3596,7 +3604,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			case 'held':
 				return '';
 			case 'taken':
-				return self::booked_meanwhile_notice($vehicle_id, $start_ts, $end_ts);
+				return self::booked_meanwhile_notice(get_the_title($vehicle_id), $start_ts, $end_ts);
 			case 'write_failed':
 				return self::write_failed_notice();
 			case 'revived':
@@ -3655,7 +3663,6 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		$minutes = (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($method);
 		$outcome = self::decide_under_lock(
-			$vehicle_id,
 			$booking_id,
 			static function () use ($booking_id, $wanted, $minutes) {
 				if (self::booking_lost_its_dates($booking_id, true)) {
@@ -3761,7 +3768,6 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		foreach ($revived as $revival) {
 			$booking_id = $revival['id'];
 			$undone     = self::decide_under_lock(
-				$revival['vehicle'],
 				$booking_id,
 				static function () use ($revival, $booking_id) {
 					// From the database, and only over what this attempt wrote: a
@@ -4035,9 +4041,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		$outcome = self::decide_under_lock(
-			$vehicle_id,
 			$booking_id,
-			static function () use ($booking_id, $vehicle_id, $start_ts, $end_ts, $remaining, $to) {
+			static function (BookingResource $resource) use ($booking_id, $start_ts, $end_ts, $remaining, $to) {
 				$from = self::read_booking_meta($booking_id, '_mhmrentiva_status');
 				if (! in_array($from, self::REVIVABLE, true)) {
 					return array( 'moved', $from );
@@ -4046,7 +4051,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					if ($remaining && Status::CANCELLED === $from) {
 						return array( 'gone', $from );
 					}
-					$overlaps = \MHMRentiva\Admin\Booking\Helpers\Util::count_overlaps_locked($vehicle_id, $start_ts, $end_ts, $booking_id);
+					$overlaps = $resource->conflicts($start_ts, $end_ts, $resource->units(), array( $booking_id ));
 					if (null === $overlaps) {
 						return array( 'unknown', $from );
 					}
@@ -4072,7 +4077,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		switch ($outcome[0]) {
 			case 'taken':
-				return self::booked_meanwhile_notice($vehicle_id, $start_ts, $end_ts);
+				return self::booked_meanwhile_notice(get_the_title($vehicle_id), $start_ts, $end_ts);
 			case 'gone':
 				// Cancelled between the first look and the lock.
 				if ($order instanceof \WC_Order && ! self::park_late_payment($booking_id, $order, $old_status)) {
@@ -4594,20 +4599,22 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			$seen[ $vehicle_id ][] = array( $start_ts, $end_ts );
 
 			if (\MHMRentiva\Admin\Booking\Helpers\Util::has_overlap_locked($vehicle_id, $start_ts, $end_ts, self::own_booking_of_cart_line($booking_data))) {
-				$errors->add('mhmrentiva_booking_refused', self::booked_meanwhile_notice($vehicle_id, $start_ts, $end_ts));
+				$errors->add('mhmrentiva_booking_refused', self::booked_meanwhile_notice(get_the_title($vehicle_id), $start_ts, $end_ts));
 			}
 		}
 	}
 
 	/**
 	 * The dates were free when the customer chose them and are not any more.
+	 *
+	 * @param string $name What was chosen: the vehicle's title (BookingResource::label()).
 	 */
-	private static function booked_meanwhile_notice(int $vehicle_id, int $start_ts, int $end_ts): string
+	private static function booked_meanwhile_notice(string $name, int $start_ts, int $end_ts): string
 	{
 		return sprintf(
 			/* translators: 1: Vehicle title, 2: Pickup date, 3: Dropoff date */
 			__('Sorry, the vehicle "%1$s" is no longer available for the selected dates (%2$s - %3$s). The vehicle may have been booked by another customer. Please select different dates or another vehicle.', 'mhm-rentiva'),
-			get_the_title($vehicle_id),
+			$name,
 			wp_date(get_option('date_format'), $start_ts),
 			wp_date(get_option('date_format'), $end_ts)
 		);
@@ -4709,6 +4716,23 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return null;
 		}
 
+		// What the booking takes: its vehicle, or what an add-on sells instead.
+		// Nobody answers for it: no lock, no count, no name. Nothing is booked.
+		$resource = BookingResources::for_data($booking_data);
+		if ($resource instanceof UnavailableResource) {
+			AdvancedLogger::error(
+				'Cannot create booking - nothing answers for what it takes',
+				array(
+					'order_id'   => $order_id,
+					'vehicle_id' => $booking_data['vehicle_id'],
+					'resource'   => $resource->key(),
+				),
+				AdvancedLogger::CATEGORY_BOOKING
+			);
+			return null;
+		}
+		$keyed = isset($booking_data[ BookingResources::DATA_KEY ]) && '' !== $booking_data[ BookingResources::DATA_KEY ];
+
 		// The last word on a deposit, before payment: the cart was totalled a
 		// moment ago, or on a request that does not reprice it. The booking this
 		// one replaces answers first, as in the cart
@@ -4718,7 +4742,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$is_deposit    = 'deposit' === $booking_data['payment_type'];
 		$own_answer    = $is_deposit && $replaces > 0 ? self::booking_takes_deposit($replaces) : null;
 		$carries_terms = true === $own_answer;
-		$may_deposit   = ! $is_deposit || \MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::deposit_allowed( (int) $booking_data['vehicle_id'], $start_ts, null, self::is_transfer_booking($booking_data));
+		$may_deposit   = ! $is_deposit || $resource->deposit_allowed($start_ts);
 		if ($halt && ! ( $own_answer ?? $may_deposit )) {
 			self::refresh_order_review();
 			self::halt_checkout(self::deposit_repriced_notice(), $order_id);
@@ -4797,7 +4821,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			'post_title'  => sprintf(
 				/* translators: %s: vehicle title */
 				__('Booking - %s', 'mhm-rentiva'),
-				get_the_title($booking_data['vehicle_id'])
+				$resource->label()
 			),
 			'meta_input'  => array(
 				'_mhmrentiva_vehicle_id'           => $booking_data['vehicle_id'],
@@ -4843,6 +4867,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			) + $deadline_values
 				+ ( $is_request ? array( PayAtPickup::META => PayAtPickup::VALUE ) : array() )
 				+ ( '' !== $ip_hash ? array( PayAtPickup::IP_META => $ip_hash ) : array() )
+				+ ( $keyed ? array( BookingResources::META => $resource->key() ) : array() )
 				+ self::agreement_meta($booking_data),
 		);
 
@@ -4890,7 +4915,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			'order_id'        => $order_id,
 		));
 
-		$create = static function () use ($post_data, $booking_data, $order_id, $start_ts, $end_ts, $created_at, $deadline_method, $deadline_values, $replaces, $carries_terms, $may_deposit, $is_request, &$was) {
+		$create = static function () use ($resource, $keyed, $post_data, $booking_data, $order_id, $start_ts, $end_ts, $created_at, $deadline_method, $deadline_values, $replaces, $carries_terms, $may_deposit, $is_request, &$was) {
 			// Asked again under the lock: a payment that landed meanwhile
 			// made that booking one like any other, and its dates refuse.
 			$unpaid = $replaces > 0 ? self::unpaid_status($replaces, true) : '';
@@ -4901,7 +4926,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// Authoritative conflict check, now genuinely holding the lock. A
 			// count that could not be read books nothing (null: the caller's
 			// "could not be created" path, not "taken by someone").
-			$overlaps = \MHMRentiva\Admin\Booking\Helpers\Util::count_overlaps_locked( (int) $booking_data['vehicle_id'], $start_ts, $end_ts, '' !== $unpaid ? $replaces : 0);
+			$overlaps = $resource->conflicts($start_ts, $end_ts, $resource->units(), '' !== $unpaid ? array( $replaces ) : array());
 			if (null === $overlaps) {
 				return null;
 			}
@@ -4948,6 +4973,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				if ($is_request && PayAtPickup::VALUE !== self::read_booking_meta($booking_id, PayAtPickup::META)) {
 					throw new \RuntimeException('mhmrentiva_booking_write_failed');
 				}
+				// Without its key the booking would take nothing, and every
+				// later question about it would be refused.
+				if ($keyed && self::read_booking_meta($booking_id, BookingResources::META) !== $resource->key()) {
+					throw new \RuntimeException('mhmrentiva_booking_write_failed');
+				}
 
 				// ⭐ Ensure payment_deadline is set (meta_input may not always work)
 				// Double-check and set payment_deadline if missing
@@ -4973,7 +5003,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				// transaction as the booking itself.
 				if ('' !== $unpaid && $carries_terms) {
 					\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::carry_over($replaces, $booking_id);
-				} elseif (! $is_request) {
+				} elseif (! $is_request && (int) $booking_data['vehicle_id'] > 0) {
 					\MHMRentiva\Admin\Payment\Remaining\RemainingFreeze::apply($booking_id, (int) $booking_data['vehicle_id'], self::is_transfer_booking($booking_data));
 				}
 
@@ -4985,6 +5015,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 						'system'
 					);
 				}
+
+				$resource->attach($booking_id);
 
 				// Last, so that both hold or neither: a write that does not
 				// hold throws, and the new booking rolls back with it.
@@ -5001,7 +5033,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		};
 
 		try {
-			$creation_result = \MHMRentiva\Admin\Booking\Helpers\Locker::withLock( (int) $booking_data['vehicle_id'], $create);
+			$creation_result = $resource->lock($create);
 		} catch (\RuntimeException $e) {
 			// The booking this one replaces could not be read or written:
 			// nothing was kept, and the caller says it could not be created.
@@ -5037,7 +5069,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				AdvancedLogger::CATEGORY_BOOKING
 			);
 			if ($halt) {
-				self::halt_checkout(self::booked_meanwhile_notice( (int) $booking_data['vehicle_id'], $start_ts, $end_ts), $order_id);
+				self::halt_checkout(self::booked_meanwhile_notice($resource->label(), $start_ts, $end_ts), $order_id);
 			}
 			// ⚠️ Cancel the WooCommerce order if booking cannot be created
 			$order = function_exists('wc_get_order') ? call_user_func('wc_get_order', $order_id) : false;
@@ -5167,7 +5199,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		list($vehicle_id) = self::booking_window($booking_id);
 		try {
 			// Without a vehicle or window there is nothing to lock.
-			$outcome = $vehicle_id > 0 ? self::decide_under_lock($vehicle_id, $booking_id, $decide) : $decide();
+			$outcome = $vehicle_id > 0 ? self::decide_under_lock($booking_id, $decide) : $decide();
 		} catch (\RuntimeException $e) {
 			$outcome = array( self::PAYMENT_UNKNOWN );
 		}
@@ -7336,7 +7368,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					$dropoff_date = wp_date(get_option('date_format'), $end_ts);
 
 					// ⭐ This error will STOP checkout process - NO PAYMENT WILL BE PROCESSED
-					\wc_add_notice(self::booked_meanwhile_notice($vehicle_id, $start_ts, $end_ts), 'error');
+					\wc_add_notice(self::booked_meanwhile_notice(get_the_title($vehicle_id), $start_ts, $end_ts), 'error');
 
 					// Left at warning() deliberately -- the
 					// customer already sees the wc_add_notice() error above,
