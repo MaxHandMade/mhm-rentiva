@@ -586,11 +586,17 @@ function mhmrentiva_network_site_ids(): array
 /**
  * Whether this site never had the plugin before: no version, schema or
  * settings row under its current or pre-6.0.0 name, no vehicle and no booking.
+ * A first installation that stopped half-way has written some of these, but
+ * never the plugin version, so its next attempt still counts as the first.
  *
  * Read before the activation writes anything.
  */
 function mhmrentiva_is_first_installation(): bool
 {
+	if ('1' === get_option('mhmrentiva_first_installation') && false === get_option('mhmrentiva_plugin_version')) {
+		return true;
+	}
+
 	$map     = \MHMRentiva\Admin\Core\Utilities\PrefixMigrationMap::class;
 	$options = array_merge(
 		array( 'mhmrentiva_plugin_version', 'mhmrentiva_db_version', 'mhmrentiva_settings' ),
@@ -598,7 +604,9 @@ function mhmrentiva_is_first_installation(): bool
 		$map::BOOTSTRAP_FALLBACK_ALLOWLIST
 	);
 	foreach ($options as $option) {
-		if (false !== get_option($option)) {
+		// The explicit default matters: without it a registered setting answers
+		// with its defaults when no row is stored (a new site of a network).
+		if (false !== get_option($option, false)) {
 			return false;
 		}
 	}
@@ -632,6 +640,9 @@ function mhmrentiva_is_first_installation(): bool
 function mhmrentiva_single_site_activation(?callable $migration_runner = null, ?callable $table_creator = null)
 {
 	$first_installation = mhmrentiva_is_first_installation();
+	if ($first_installation) {
+		update_option('mhmrentiva_first_installation', '1', false);
+	}
 
 	// Register CPT and taxonomy
 	if (class_exists('MHMRentiva\\Admin\\Vehicle\\PostType\\Vehicle')) {
@@ -707,6 +718,7 @@ function mhmrentiva_single_site_activation(?callable $migration_runner = null, ?
 
 	// Seed plugin version so version drift hook does not fire on fresh install.
 	update_option('mhmrentiva_plugin_version', MHMRENTIVA_VERSION);
+	delete_option('mhmrentiva_first_installation');
 }
 
 // Activation hook - CPT and taxonomy registration + rewrite flush + Multisite support

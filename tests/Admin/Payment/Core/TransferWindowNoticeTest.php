@@ -26,7 +26,7 @@ final class TransferWindowNoticeTest extends WP_UnitTestCase
 	public function setUp(): void
 	{
 		parent::setUp();
-		foreach (array( 'mhmrentiva_plugin_version', 'mhmrentiva_db_version', 'mhmrentiva_settings', TransferWindowNotice::KEPT_OPTION ) as $option) {
+		foreach (array( 'mhmrentiva_plugin_version', 'mhmrentiva_db_version', 'mhmrentiva_settings', 'mhmrentiva_first_installation', TransferWindowNotice::KEPT_OPTION ) as $option) {
 			delete_option($option);
 		}
 		update_option('woocommerce_bacs_settings', array( 'enabled' => 'yes' ));
@@ -53,6 +53,77 @@ final class TransferWindowNoticeTest extends WP_UnitTestCase
 		$this->assertSame(1440, PaymentDeadline::minutes_for('bacs'));
 		$this->assertSame(30, PaymentDeadline::minutes_for('stripe'));
 		$this->assertSame('', $this->shown(), 'Nothing to ask.');
+	}
+
+	public function test_a_new_site_of_a_network_starts_with_the_day_too(): void
+	{
+		// Made on an admin screen: the settings are registered there, with their
+		// defaults, and the new site has no row yet.
+		register_setting(SettingsCore::GROUP, SettingsCore::OPTION_NAME, array( 'type' => 'array', 'sanitize_callback' => array( SettingsSanitizer::class, 'sanitize' ), 'default' => SettingsCore::get_defaults() ));
+		try {
+			$this->assertIsArray(get_option('mhmrentiva_settings'));
+			$this->activate();
+
+			$this->assertSame(1440, PaymentDeadline::minutes_for('bacs'));
+		} finally {
+			unregister_setting(SettingsCore::GROUP, SettingsCore::OPTION_NAME);
+		}
+	}
+
+	public function test_a_first_installation_that_stopped_half_way_still_starts_with_the_day(): void
+	{
+		$stop = static fn(): callable => static function (): void {
+			throw new \RuntimeException('stopped');
+		};
+		add_filter('wp_die_handler', $stop);
+		try {
+			\mhmrentiva_single_site_activation(
+				static fn(): bool => update_option('mhmrentiva_db_version', '4.11.0'),
+				static fn(string $table): bool => false
+			);
+			$this->fail('The activation went on without its tables.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('stopped', $e->getMessage());
+		} finally {
+			remove_filter('wp_die_handler', $stop);
+		}
+
+		$this->activate();
+		$this->assertSame(1440, PaymentDeadline::minutes_for('bacs'));
+		$this->assertFalse(get_option('mhmrentiva_first_installation'));
+	}
+
+	public function test_a_leftover_mark_does_not_make_a_running_site_new(): void
+	{
+		update_option('mhmrentiva_first_installation', '1');
+		update_option('mhmrentiva_plugin_version', '6.9.0');
+		$this->activate();
+
+		$this->assertSame(30, PaymentDeadline::minutes_for('bacs'));
+	}
+
+	/**
+	 * @dataProvider written
+	 */
+	public function test_a_write_without_a_tab_is_held_to_the_same_bounds(mixed $value, string $stored): void
+	{
+		add_filter('sanitize_option_mhmrentiva_settings', array( SettingsSanitizer::class, 'sanitize' ));
+		SettingsCore::set(PaymentDeadline::TRANSFER_SETTING, $value);
+
+		$this->assertSame($stored, (string) SettingsCore::get(PaymentDeadline::TRANSFER_SETTING));
+	}
+
+	/** @return array<string, array{mixed, string}> */
+	public static function written(): array
+	{
+		return array(
+			'a day'          => array( '1440', '1440' ),
+			'above the most' => array( '99999', '10080' ),
+			'below the least' => array( '1', '5' ),
+			'a word'         => array( 'bad', '' ),
+			'an array'       => array( array( '45' ), '' ),
+			'empty'          => array( '', '' ),
+		);
 	}
 
 	public function test_a_site_that_already_ran_the_plugin_keeps_its_window_and_is_asked(): void
@@ -99,6 +170,13 @@ final class TransferWindowNoticeTest extends WP_UnitTestCase
 			'the general window is a day'          => array( static fn() => SettingsCore::set('mhmrentiva_booking_payment_deadline_minutes', 1440) ),
 			'bank transfer is off'                 => array( static fn() => update_option('woocommerce_bacs_settings', array( 'enabled' => 'no' )) ),
 			'bank transfer was never set up'       => array( static fn() => delete_option('woocommerce_bacs_settings') ),
+			'its gateway is no longer there'       => array(
+				static function (): void {
+					update_option('woocommerce_bacs_settings', array( 'enabled' => 'no' ));
+					update_option('woocommerce_gone_transfer_settings', array( 'enabled' => 'yes' ));
+					add_filter('mhmrentiva_transfer_payment_methods', static fn(): array => array( 'bacs', 'gone_transfer' ));
+				},
+			),
 			'the owner kept the window'            => array( static fn() => update_option(TransferWindowNotice::KEPT_OPTION, '1') ),
 			'another screen'                       => array( static fn() => set_current_screen('dashboard') ),
 			'somebody who cannot set it'           => array( static fn() => wp_set_current_user(self::factory()->user->create(array( 'role' => 'editor' ))) ),
@@ -130,6 +208,14 @@ final class TransferWindowNoticeTest extends WP_UnitTestCase
 
 		$this->assertSame(30, PaymentDeadline::minutes_for('bacs'));
 		$this->assertSame('', $this->shown());
+	}
+
+	public function test_anything_but_an_answer_changes_nothing(): void
+	{
+		$this->answer('');
+
+		$this->assertFalse(get_option(TransferWindowNotice::KEPT_OPTION));
+		$this->assertStringContainsString('have 30 minutes until you confirm', $this->shown());
 	}
 
 	/**

@@ -20094,17 +20094,17 @@ msgid "Online booking needs JavaScript. Turn it on in your browser and reload th
 msgstr "Voor online boeken is JavaScript nodig. Zet het aan in je browser en laad de pagina opnieuw, of neem contact met ons op om te boeken."
 
 #. translators: %s: number of minutes.
-#: src/Admin/Payment/Core/TransferWindowNotice.php:71
-#, php-format
-msgid "Customers who pay by bank transfer have %s minutes until you confirm the payment. After that the vehicle can be booked by someone else, so a transfer made in the evening or at the weekend comes too late. We suggest 24 hours; the vehicle is then held for that long."
-msgstr "Klanten die per bankoverschrijving betalen, hebben %s minuten totdat je de betaling bevestigt. Daarna kan iemand anders het voertuig boeken, dus een overschrijving in de avond of het weekend komt te laat. We raden 24 uur aan; het voertuig blijft dan zo lang gereserveerd."
-
 #: src/Admin/Payment/Core/TransferWindowNotice.php:76
+#, php-format
+msgid "Customers who pay by bank transfer have %s minutes until you confirm the payment. After that another customer can book the vehicle, so a transfer made in the evening may arrive too late. We suggest 24 hours; the vehicle is then held for that long."
+msgstr "Klanten die per bankoverschrijving betalen, hebben %s minuten totdat je de betaling bevestigt. Daarna kan iemand anders het voertuig boeken, dus een overschrijving in de avond kan te laat komen. We raden 24 uur aan; het voertuig blijft dan zo lang gereserveerd."
+
+#: src/Admin/Payment/Core/TransferWindowNotice.php:81
 msgid "Give bank transfers 24 hours"
 msgstr "Overschrijvingen 24 uur geven"
 
 #. translators: %s: number of minutes.
-#: src/Admin/Payment/Core/TransferWindowNotice.php:81
+#: src/Admin/Payment/Core/TransferWindowNotice.php:86
 #, php-format
 msgid "Keep %s minutes"
 msgstr "%s minuten houden"

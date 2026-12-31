@@ -962,6 +962,10 @@ final class PrefixMigrationMap {
         // (TransferWindowNotice::KEPT_OPTION). No legacy spelling; swept by the
         // `mhmrentiva%` LIKE.
         'mhmrentiva_transfer_window_kept',
+        // First installation under way (6.10.0): there only while the first
+        // activation runs, or after it stopped half-way. No legacy spelling;
+        // swept by the `mhmrentiva%` LIKE.
+        'mhmrentiva_first_installation',
         // Lasting keys of custom vehicle fields (6.10.0): CustomFieldKeys::OPTION.
         // New in 6.10.0, no legacy spelling; swept by the `mhmrentiva%` LIKE.
         'mhmrentiva_custom_field_keys',

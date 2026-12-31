@@ -45,7 +45,12 @@ final class TransferWindowNotice {
 
 	private static function takes_transfers(): bool
 	{
+		$registered = function_exists('WC') ? WC()->payment_gateways()->payment_gateways() : array();
 		foreach (PaymentDeadline::transfer_methods() as $method) {
+			// The settings row outlives the plugin a gateway came from.
+			if (! isset($registered[ $method ])) {
+				continue;
+			}
 			$gateway = get_option('woocommerce_' . $method . '_settings');
 			if (is_array($gateway) && 'yes' === ( $gateway['enabled'] ?? '' )) {
 				return true;
@@ -68,7 +73,7 @@ final class TransferWindowNotice {
 			esc_html(
 				sprintf(
 					/* translators: %s: number of minutes. */
-					__('Customers who pay by bank transfer have %s minutes until you confirm the payment. After that the vehicle can be booked by someone else, so a transfer made in the evening or at the weekend comes too late. We suggest 24 hours; the vehicle is then held for that long.', 'mhm-rentiva'),
+					__('Customers who pay by bank transfer have %s minutes until you confirm the payment. After that another customer can book the vehicle, so a transfer made in the evening may arrive too late. We suggest 24 hours; the vehicle is then held for that long.', 'mhm-rentiva'),
 					$minutes
 				)
 			),
@@ -97,7 +102,8 @@ final class TransferWindowNotice {
 		}
 		check_admin_referer(self::ACTION);
 
-		if ('day' === sanitize_key(wp_unslash($_GET['answer'] ?? ''))) {
+		$answer = sanitize_key(wp_unslash($_GET['answer'] ?? ''));
+		if ('day' === $answer) {
 			// An answer to a notice that was open for a while does not overwrite a window filled in since.
 			if (self::applies()) {
 				SettingsCore::set(PaymentDeadline::TRANSFER_SETTING, (string) PaymentDeadline::TRANSFER_SUGGESTED);
@@ -106,7 +112,9 @@ final class TransferWindowNotice {
 			exit;
 		}
 
-		update_option(self::KEPT_OPTION, '1', false);
+		if ('keep' === $answer) {
+			update_option(self::KEPT_OPTION, '1', false);
+		}
 		$back = wp_get_referer();
 		wp_safe_redirect(false !== $back ? $back : admin_url('admin.php?page=mhm-rentiva'));
 		exit;
