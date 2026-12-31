@@ -27,6 +27,7 @@
  * @var bool                 $deposit_paid
  * @var list<array{kind: string, label: string, html: string}> $paid_rows
  * @var array<string, mixed>|null $pay     Balance control: null, or hybrid note / button nonce.
+ * @var array<string, mixed>|null $transfer BankTransfer::awaited(): where a transfer that has not arrived is sent.
  * @var array<string, mixed> $receipt      can_upload, has, status, url.
  * @var string               $uid          Id prefix.
  */
@@ -156,6 +157,10 @@ do_action( 'mhmrentiva_booking_detail_rows', $mhmrentiva_bd_id );
 				<span><?php echo wp_kses( (string) $mhmrentiva_bd_row['html'], $mhmrentiva_bd_kses); ?></span>
 			</div>
 		<?php endforeach; ?>
+
+		<?php if (! empty($transfer)) : ?>
+			<?php Templates::render('partials/rvs/account-bank-transfer', array( 'transfer' => (array) $transfer )); ?>
+		<?php endif; ?>
 
 		<?php if (! empty($pay)) : ?>
 			<?php if (! empty($pay['hybrid'])) : ?>

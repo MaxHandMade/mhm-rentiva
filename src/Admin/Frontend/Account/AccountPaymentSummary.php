@@ -4,7 +4,9 @@ declare(strict_types=1);
 namespace MHMRentiva\Admin\Frontend\Account;
 
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Emails\Notifications\RefundNotifications;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Pickup\PickupView;
 
 if (! defined('ABSPATH')) {
@@ -63,6 +65,47 @@ final class AccountPaymentSummary {
 			'refunded_minor' => $state->ownRefunded(),
 			'remaining'      => $remaining,
 			'currency'       => $state->currency(),
+		);
+	}
+
+	/**
+	 * What of this booking's refund a person still has to transfer, in minor
+	 * units. A refund the payment method cannot send is on record as soon as it
+	 * is opened, but the customer has it only once the transfer is confirmed.
+	 */
+	public static function refund_to_transfer(int $booking_id, PaymentState $state): int
+	{
+		if (RefundStatus::MANUAL_PENDING !== RefundStatus::get($booking_id)) {
+			return 0;
+		}
+
+		return min($state->ownRefunded(), RefundNotifications::hand_refunded_kurus($state, $booking_id));
+	}
+
+	/**
+	 * The refund in one line, as plain text: what came back, and what is still
+	 * to be transferred.
+	 */
+	public static function refund_line(int $booking_id, PaymentState $state): string
+	{
+		$text       = static fn(int $minor): string => wp_strip_all_tags(BookingTimeline::recorded_html($minor, $state->currency()));
+		$transfer   = self::refund_to_transfer($booking_id, $state);
+		$given_back = $state->ownRefunded() - $transfer;
+
+		if ($transfer <= 0) {
+			/* translators: %s: refunded amount. */
+			return sprintf(__('%s refunded', 'mhm-rentiva'), $text($given_back));
+		}
+		if ($given_back <= 0) {
+			/* translators: %s: refund amount. */
+			return sprintf(__('Your refund of %s will be transferred to you', 'mhm-rentiva'), $text($transfer));
+		}
+
+		return sprintf(
+			/* translators: 1: amount already refunded, 2: refund amount still to be transferred. */
+			__('%1$s refunded, %2$s will be transferred to you', 'mhm-rentiva'),
+			$text($given_back),
+			$text($transfer)
 		);
 	}
 

@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Core\ShortcodeUrlManager;
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Frontend\Account\AccountController;
 use MHMRentiva\Admin\Frontend\Account\WooCommerceIntegration;
+use MHMRentiva\Admin\Payment\Core\PaymentDeadline;
 use MHMRentiva\Admin\Payment\Pickup\RequestPages;
 
 if (! defined('ABSPATH')) {
@@ -66,6 +67,8 @@ final class RentalCheckoutLook {
 		add_action('woocommerce_thankyou_bacs', array( self::class, 'drop_bank_details_with_nothing_to_send' ), 1, 1);
 		// After WooCommerce's own bank details (WC_Gateway_BACS::thankyou_page, 10).
 		add_action('woocommerce_thankyou_bacs', array( self::class, 'render_bank_transfer' ), 20, 1);
+		// After the bank details in WooCommerce's own e-mail (WC_Gateway_BACS::email_instructions, 10).
+		add_action('woocommerce_email_before_order_table', array( self::class, 'email_transfer_deadline' ), 20, 3);
 
 		// The Cart block and the Mini-Cart block draw their images from the Store
 		// API, which knows no vehicle: the injector runs only where they render.
@@ -386,6 +389,33 @@ final class RentalCheckoutLook {
 				),
 			)
 		);
+	}
+
+	/**
+	 * WooCommerce's order e-mail prints the bank details, but not until when the
+	 * rental waits for the money. The thank-you page's words, in the e-mail.
+	 *
+	 * @param mixed $order         The order the e-mail is about.
+	 * @param mixed $sent_to_admin Whether the shop reads it.
+	 * @param mixed $plain_text    Whether the e-mail is plain text.
+	 */
+	public static function email_transfer_deadline($order, $sent_to_admin = false, $plain_text = false): void
+	{
+		if ($sent_to_admin || ! $order instanceof \WC_Order || ! $order->has_status('on-hold') || ! PaymentDeadline::is_transfer( (string) $order->get_payment_method())) {
+			return;
+		}
+		$by = self::transfer_send_by($order);
+		if ('' === $by) {
+			return;
+		}
+		/* translators: %s: date and time the bank transfer must be approved by. */
+		$line = sprintf(__('Send your transfer by: %s', 'mhm-rentiva'), $by);
+		$note = __('If the payment is not approved by then, the booking is cancelled automatically.', 'mhm-rentiva');
+		if ($plain_text) {
+			echo "\n" . esc_html(wp_strip_all_tags($line)) . "\n" . esc_html(wp_strip_all_tags($note)) . "\n\n";
+			return;
+		}
+		echo '<p><strong>' . esc_html($line) . '</strong><br>' . esc_html($note) . '</p>';
 	}
 
 	/**

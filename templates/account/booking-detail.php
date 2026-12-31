@@ -66,8 +66,6 @@ $deposit_amount   = (float) get_post_meta($booking_id, '_mhmrentiva_deposit_amou
 $remaining_amount = (float) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true);
 $wc_order_id      = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id($booking_id);
 $money_text       = static fn(float $amount): string => wp_strip_all_tags(PriceDisplay::for_cart($amount)['html']);
-// Money that moved: recorded gross, recorded currency (no cart tax display).
-$minor_html = static fn(int $minor): string => BookingTimeline::recorded_html($minor, $payment_state->currency());
 $breakdown  = RvsBreakdown::from_booking($booking_id);
 
 // The payment line under the title (Metin tablosu).
@@ -75,8 +73,7 @@ $breakdown  = RvsBreakdown::from_booking($booking_id);
 $payment_line = null;
 switch (AccountPaymentSummary::for_booking($booking_id, $booking_status)['kind']) {
 	case AccountPaymentSummary::REFUNDED:
-		/* translators: %s: refunded amount. */
-		$payment_line = sprintf(__('%s refunded', 'mhm-rentiva'), wp_strip_all_tags($minor_html($payment_state->refunded())));
+		$payment_line = AccountPaymentSummary::refund_line($booking_id, $payment_state);
 		break;
 	case AccountPaymentSummary::DEPOSIT:
 		$remainder_due = RemainingCopy::due_label($booking_id);
@@ -181,6 +178,7 @@ $view = array(
 	'deposit_paid' => $money_received,
 	'paid_rows'    => $paid_rows,
 	'pay'          => $pay_remaining,
+	'transfer'     => \MHMRentiva\Admin\Payment\WooCommerce\BankTransfer::awaited($booking_id),
 	'receipt'      => $receipt,
 	'uid'          => wp_unique_id('rvs-acc-'),
 );

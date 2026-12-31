@@ -212,7 +212,7 @@ final class BookingNotifications {
 			Mailer::sendBookingEmail( '' !== $request_template ? $request_template : 'booking_created_customer', $booking_id, 'customer' );
 		}
 
-		// Welcome email (send once per user/email)
+		// Welcome email (once per account)
 		self::send_welcome_if_applicable( $booking_id );
 
 		// Admin email (notifications)
@@ -223,7 +223,7 @@ final class BookingNotifications {
 	}
 
 	/**
-	 * Send welcome email once per customer (based on WP user or email)
+	 * Send welcome email once per customer who has an account
 	 */
 	private static function send_welcome_if_applicable( int $booking_id ): void {
 		// Optional global toggle; default on
@@ -238,23 +238,13 @@ final class BookingNotifications {
 			return;
 		}
 
+		// The welcome speaks of the customer's account: a guest has none.
 		$user = get_user_by( 'email', $email );
-		if ( $user ) {
-			if ( get_user_meta( $user->ID, '_mhmrentiva_welcome_sent', true ) === '1' ) {
-				return;
-			}
-			Mailer::sendBookingEmail( 'welcome_customer', $booking_id, 'customer' );
-			update_user_meta( $user->ID, '_mhmrentiva_welcome_sent', '1' );
-			return;
-		}
-
-		// Fallback: avoid duplicates for guests within 30 days
-		$tkey = 'mhmrentiva_welcome_sent_' . md5( strtolower( $email ) );
-		if ( get_transient( $tkey ) ) {
+		if ( ! $user || '1' === get_user_meta( $user->ID, '_mhmrentiva_welcome_sent', true ) ) {
 			return;
 		}
 		Mailer::sendBookingEmail( 'welcome_customer', $booking_id, 'customer' );
-		set_transient( $tkey, 1, 30 * DAY_IN_SECONDS );
+		update_user_meta( $user->ID, '_mhmrentiva_welcome_sent', '1' );
 	}
 
 	/**

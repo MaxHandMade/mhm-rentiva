@@ -995,7 +995,9 @@ final class AccountRenderer {
 				$status_label  = $status_labels[ $payment_status ] ?? ucfirst($payment_status);
 				// A refunded row keeps the cancelled colour but says what happened.
 				if (AccountPaymentSummary::REFUNDED === $summary['kind'] || \MHMRentiva\Admin\Booking\Core\Status::REFUNDED === $booking_status || 'refunded' === $status_key) {
-					$status_label = \MHMRentiva\Admin\Booking\Core\Status::get_label(\MHMRentiva\Admin\Booking\Core\Status::REFUNDED);
+					$status_label = AccountPaymentSummary::refund_to_transfer( (int) $booking->ID, $payment_state) > 0
+						? _x('Refund to be transferred', 'payment box label', 'mhm-rentiva')
+						: \MHMRentiva\Admin\Booking\Core\Status::get_label(\MHMRentiva\Admin\Booking\Core\Status::REFUNDED);
 				} elseif ($due_at_pickup) {
 					$status_label = \MHMRentiva\Admin\Payment\Pickup\PickupWords::due(\MHMRentiva\Admin\Payment\Pickup\PickupWords::of_booking( (int) $booking->ID));
 				}
