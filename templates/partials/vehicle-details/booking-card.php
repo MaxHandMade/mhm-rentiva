@@ -74,6 +74,7 @@ $mhmrentiva_continue   = static function (string $extra_class) use ($mhmrentiva_
 ?>
 <aside class="rvs-vd__booking" aria-label="<?php esc_attr_e('Booking', 'mhm-rentiva'); ?>">
 	<div class="rvs-vd__card">
+		<p class="rvs-notice rvs-notice--alert rvs-notice--no-js"><?php esc_html_e('Online booking needs JavaScript. Turn it on in your browser and reload the page, or contact us to book.', 'mhm-rentiva'); ?></p>
 		<?php if ($mhmrentiva_price) : ?>
 			<div class="rvs-vd__total" data-rvs-vd-priced<?php echo $mhmrentiva_totaled ? '' : ' hidden'; ?>>
 				<span class="rvs-vd__total-amount" data-rvs-vd-total><?php echo $mhmrentiva_totaled ? wp_kses( (string) $mhmrentiva_booking['breakdown']['total']['html'], $mhmrentiva_html) : ''; ?></span>

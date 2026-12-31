@@ -550,6 +550,20 @@
 	color: var(--rvs-alert);
 }
 
+/* Only where scripts are off. Not a <noscript>: WordPress 7.2's wp_kses() ends
+   the whole output there. */
+
+.rvs-shell .rvs-notice--no-js {
+	display: none;
+	margin: 0 0 var(--rvs-s2);
+}
+
+@media (scripting: none) {
+	.rvs-shell .rvs-notice--no-js {
+		display: flex;
+	}
+}
+
 /* The error's icon sits beside its first line. */
 
 .rvs-shell .rvs-error > svg {

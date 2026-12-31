@@ -58,6 +58,8 @@
         init() {
             if (!this.form.length) return;
 
+            // Before the steppers: they read their value, and keep it in range.
+            this.restoreAddons();
             if (window.MHMRvsStepper) {
                 window.MHMRvsStepper.init(this.container[0]);
             }
@@ -113,6 +115,7 @@
 
             // Vehicle chosen from the select (Case B).
             this.container.on('change', '[data-rvs-vehicle-select]', (e) => {
+                this.hook('vehicle-refusal').remove();
                 const vehicleId = $(e.target).val();
                 if (vehicleId) {
                     this.container.attr('data-vehicle-id', vehicleId);
@@ -149,9 +152,11 @@
 
             // Add-ons: a box sold once, or a stepper.
             this.container.on('change', 'input[type="checkbox"][name="addons[]"]', () => {
+                this.storeAddons();
                 this.autoCalculatePrice();
             });
             this.container.on('rvs:stepper-change', () => {
+                this.storeAddons();
                 this.autoCalculatePrice();
             });
 
@@ -161,6 +166,50 @@
             this.container.on('click', '[data-rvs-summary-toggle]', (e) => {
                 this.toggleSummary($(e.currentTarget));
             });
+        }
+
+        /**
+         * The add-ons chosen here survive a reload and the way back to the page,
+         * as its dates do. A fresh visit starts with nothing chosen.
+         */
+        restoreAddons() {
+            const instance = $('[data-rvs-booking-form]').index(this.container);
+            this.addonsKey = ['mhmrentiva_addons', window.location.pathname, this.container.attr('data-vehicle-id') || '', instance].join('|');
+
+            let chosen = null;
+            try {
+                const visit = window.performance.getEntriesByType('navigation')[0];
+                if (visit && (visit.type === 'reload' || visit.type === 'back_forward')) {
+                    chosen = JSON.parse(window.sessionStorage.getItem(this.addonsKey));
+                } else {
+                    window.sessionStorage.removeItem(this.addonsKey);
+                }
+            } catch (e) {
+                // No storage in this browser: nothing to restore.
+            }
+            if (!chosen || !chosen.addons) {
+                return;
+            }
+
+            this.container.find('input[type="checkbox"][name="addons[]"]').each(function () {
+                this.checked = chosen.addons.indexOf(parseInt(this.value, 10)) !== -1;
+            });
+            this.container.find('input[name^="addon_qty["]').each(function () {
+                const id = this.name.slice('addon_qty['.length, -1);
+                this.value = String((chosen.addon_qty || {})[id] || 0);
+            });
+        }
+
+        storeAddons() {
+            if (!this.addonsKey) {
+                return;
+            }
+            const { addons, addon_qty } = this.getFormData();
+            try {
+                window.sessionStorage.setItem(this.addonsKey, JSON.stringify({ addons, addon_qty }));
+            } catch (e) {
+                // No storage in this browser: a reload starts empty.
+            }
         }
 
         syncDropoffTime(time) {
