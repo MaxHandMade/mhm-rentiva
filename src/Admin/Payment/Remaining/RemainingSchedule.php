@@ -25,7 +25,8 @@ if (! defined('ABSPATH')) {
  *
  * A booking whose remainder is collected online is due by the end of its free
  * cancellation period. A day before, the customer is reminded with the amount
- * and the payment link. At the deadline a booking that has paid its first
+ * and the payment link; a deposit that arrives later than that (a bank
+ * transfer approved on the last day) brings the reminder with it. At the deadline a booking that has paid its first
  * payment and still owes the rest is cancelled by the system, and what was paid
  * is kept. Both are single events per booking; a daily sweep puts back events
  * that went missing, acts on deadlines that passed unnoticed and settles
@@ -49,6 +50,9 @@ final class RemainingSchedule {
 
 	/** How long before the deadline the reminder goes out. */
 	public const REMINDER_LEAD = DAY_IN_SECONDS;
+
+	/** Booking meta: the deadline the customer was reminded of. */
+	public const REMINDED_META = '_mhmrentiva_remaining_reminded';
 
 	/** Seconds until an expiry that found its booking busy runs again. */
 	public const BUSY_RETRY = 5 * MINUTE_IN_SECONDS;
@@ -83,6 +87,8 @@ final class RemainingSchedule {
 		add_action(self::EXPIRE_HOOK, array( self::class, 'expire' ));
 		add_action(self::SWEEP_HOOK, array( self::class, 'sweep' ));
 		add_action('init', array( self::class, 'maybe_schedule_sweep' ), 100);
+		// After the order's status is written on its bookings (priority 10).
+		add_action('woocommerce_order_status_changed', array( self::class, 'on_order_paid' ), 20, 4);
 	}
 
 	public static function maybe_schedule_sweep(): void
@@ -192,9 +198,49 @@ final class RemainingSchedule {
 	}
 
 	/**
+	 * An order was paid. When it brings the first payment of a booking on its
+	 * last day, the reminder's own moment has passed with nothing to remind of:
+	 * it goes out now, or a guest would never see the payment link.
+	 *
+	 * @param int|string $order_id
+	 * @param string     $from
+	 * @param string     $to
+	 * @param mixed      $order
+	 */
+	public static function on_order_paid($order_id, $from, $to, $order): void
+	{
+		$paid = array( 'processing', 'completed' );
+		if (! $order instanceof \WC_Order || ! in_array($to, $paid, true) || in_array($from, $paid, true)) {
+			return;
+		}
+
+		$now  = time();
+		$seen = array();
+		foreach ($order->get_items() as $item) {
+			$booking_id = (int) $item->get_meta('_mhmrentiva_booking_id');
+			if ($booking_id <= 0 || isset($seen[ $booking_id ])) {
+				continue;
+			}
+			$seen[ $booking_id ] = true;
+
+			$deadline = self::deadline_ts($booking_id);
+			if (RemainingPolicy::ONLINE !== RemainingPolicy::of_booking($booking_id)
+				|| null === $deadline
+				|| $deadline <= $now
+				|| $deadline - self::REMINDER_LEAD > $now
+			) {
+				continue;
+			}
+
+			// Whether anything is still owed is asked when it is sent.
+			wp_schedule_single_event($now, self::REMINDER_HOOK, array( $booking_id ));
+		}
+	}
+
+	/**
 	 * The reminder: the amount, the deadline and the payment link, to a
-	 * customer who still owes the remainder. A held booking has its own
-	 * e-mail and dates.
+	 * customer who still owes the remainder. Once for a deadline. A held
+	 * booking has its own e-mail and dates.
 	 *
 	 * @param int|string $booking_id
 	 */
@@ -209,6 +255,7 @@ final class RemainingSchedule {
 			|| RemainingHold::is_held($booking_id)
 			|| null === $deadline
 			|| $deadline <= time()
+			|| (string) $deadline === (string) get_post_meta($booking_id, self::REMINDED_META, true)
 			|| ! self::owes_the_remainder($booking_id)
 		) {
 			return;
@@ -221,6 +268,7 @@ final class RemainingSchedule {
 			return;
 		}
 
+		update_post_meta($booking_id, self::REMINDED_META, (string) $deadline);
 		Mailer::sendBookingEmail(
 			'remaining_reminder_customer',
 			$booking_id,
