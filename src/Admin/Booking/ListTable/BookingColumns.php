@@ -13,6 +13,7 @@ if (!defined('ABSPATH')) {
 
 
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Core\Utilities\OccupancyMapService;
 use MHMRentiva\Admin\Core\ListTable\ListScreenLayout;
 use MHMRentiva\Admin\Payment\Core\Money;
@@ -519,7 +520,8 @@ final class BookingColumns {
 					}
 					echo '</div>';
 				} else {
-					echo '—';
+					$booked = BookingResources::label_of( $post_id );
+					echo '' !== $booked ? '<div class="vehicle-info"><span class="vehicle-name">' . esc_html( $booked ) . '</span></div>' : '—';
 				}
 				break;
 

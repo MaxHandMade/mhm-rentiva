@@ -15,6 +15,7 @@ if (! defined('ABSPATH')) {
 
 use MHMRentiva\Admin\Booking\Core\PaymentView;
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Core\CurrencyHelper;
 use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
 use MHMRentiva\Admin\Core\Utilities\SiteLocaleString;
@@ -261,7 +262,7 @@ final class PickupView {
 	}
 
 	/**
-	 * The vehicle of this booking, with the booking's own number when one of
+	 * The vehicle of this booking, or what was booked instead of one, with the booking's own number when one of
 	 * the others has a vehicle of the same name.
 	 *
 	 * @param int[] $others Bookings it stands beside.
@@ -278,7 +279,7 @@ final class PickupView {
 	{
 		$vehicle_id = (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true);
 
-		return $vehicle_id > 0 ? trim(html_entity_decode(wp_strip_all_tags(get_the_title($vehicle_id)), ENT_QUOTES, 'UTF-8')) : '';
+		return $vehicle_id > 0 ? trim(html_entity_decode(wp_strip_all_tags(get_the_title($vehicle_id)), ENT_QUOTES, 'UTF-8')) : BookingResources::label_of($booking_id);
 	}
 
 	/** @return int[] */

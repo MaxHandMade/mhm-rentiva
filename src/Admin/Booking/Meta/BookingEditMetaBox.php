@@ -11,7 +11,6 @@ use MHMRentiva\Admin\Core\MetaBoxes\AbstractMetaBox;
 use MHMRentiva\Admin\Core\Security\VerifiedRequest;
 use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Booking\Core\Status;
-use MHMRentiva\Admin\Booking\Resource\BookingResource;
 use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Booking\Rules\RuleOverride;
 use MHMRentiva\Admin\Addons\AddonManager;
@@ -231,9 +230,9 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		echo '</div>';
 
 		// What takes no vehicle shows its name; its times are not edited here.
-		$named = BookingResources::is_named_booking( $post->ID ) ? BookingResources::for_booking( $post->ID ) : null;
-		if ( null !== $named ) {
-			self::render_named( $named );
+		$named = BookingResources::is_named_booking( $post->ID );
+		if ( $named ) {
+			self::render_named( $post->ID, (int) $vehicle_id );
 		} else {
 			self::render_vehicle_select( (int) $vehicle_id );
 		}
@@ -245,28 +244,28 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 		echo '<div class="mhm-field-row">';
 		echo '<div class="mhm-field-group mhm-field-half">';
 		echo '<label for="mhmrentiva_booking_edit_pickup_date" class="mhm-field-label">' . esc_html__( 'Pickup Date', 'mhm-rentiva' ) . '</label>';
-		echo '<input type="date" id="mhmrentiva_booking_edit_pickup_date" name="mhmrentiva_edit_pickup_date" class="mhm-field-input" value="' . esc_attr( $pickup_date ) . '"' . wp_readonly( null !== $named, true, false ) . '>';
+		echo '<input type="date" id="mhmrentiva_booking_edit_pickup_date" name="mhmrentiva_edit_pickup_date" class="mhm-field-input" value="' . esc_attr( $pickup_date ) . '"' . wp_readonly( $named, true, false ) . '>';
 		echo '</div>';
 
 		echo '<div class="mhm-field-group mhm-field-half">';
 		echo '<label for="mhmrentiva_booking_edit_pickup_time" class="mhm-field-label">' . esc_html__( 'Pickup Time', 'mhm-rentiva' ) . '</label>';
-		echo '<input type="time" id="mhmrentiva_booking_edit_pickup_time" name="mhmrentiva_edit_pickup_time" class="mhm-field-input" value="' . esc_attr( $pickup_time ) . '"' . wp_readonly( null !== $named, true, false ) . '>';
+		echo '<input type="time" id="mhmrentiva_booking_edit_pickup_time" name="mhmrentiva_edit_pickup_time" class="mhm-field-input" value="' . esc_attr( $pickup_time ) . '"' . wp_readonly( $named, true, false ) . '>';
 		echo '</div>';
 		echo '</div>';
 
 		echo '<div class="mhm-field-row">';
 		echo '<div class="mhm-field-group mhm-field-half">';
 		echo '<label for="mhmrentiva_booking_edit_dropoff_date" class="mhm-field-label">' . esc_html__( 'Return Date', 'mhm-rentiva' ) . '</label>';
-		echo '<input type="date" id="mhmrentiva_booking_edit_dropoff_date" name="mhmrentiva_edit_dropoff_date" class="mhm-field-input" value="' . esc_attr( $dropoff_date ) . '"' . wp_readonly( null !== $named, true, false ) . '>';
+		echo '<input type="date" id="mhmrentiva_booking_edit_dropoff_date" name="mhmrentiva_edit_dropoff_date" class="mhm-field-input" value="' . esc_attr( $dropoff_date ) . '"' . wp_readonly( $named, true, false ) . '>';
 		echo '</div>';
 
 		echo '<div class="mhm-field-group mhm-field-half">';
 		echo '<label for="mhmrentiva_booking_edit_dropoff_time" class="mhm-field-label">' . esc_html__( 'Return Time', 'mhm-rentiva' ) . '</label>';
-		echo '<input type="time" id="mhmrentiva_booking_edit_dropoff_time" name="mhmrentiva_edit_dropoff_time" class="mhm-field-input" value="' . esc_attr( $dropoff_time ) . '"' . wp_readonly( null !== $named, true, false ) . '>';
+		echo '<input type="time" id="mhmrentiva_booking_edit_dropoff_time" name="mhmrentiva_edit_dropoff_time" class="mhm-field-input" value="' . esc_attr( $dropoff_time ) . '"' . wp_readonly( $named, true, false ) . '>';
 		echo '</div>';
 		echo '</div>';
 
-		if ( null === $named ) {
+		if ( ! $named ) {
 			RuleOverride::render_checkbox();
 		}
 
@@ -798,15 +797,16 @@ final class BookingEditMetaBox extends AbstractMetaBox {
 	}
 
 	/**
-	 * What stands in its place for a booking without a vehicle.
+	 * What stands in its place for a booking without a vehicle. A record that
+	 * names both shows its vehicle; nobody answers for it.
 	 */
-	private static function render_named( BookingResource $resource ): void {
-		$label = $resource->label();
+	private static function render_named( int $booking_id, int $vehicle_id ): void {
+		$label = $vehicle_id > 0 ? get_the_title( $vehicle_id ) : BookingResources::label_of( $booking_id );
 
 		echo '<div class="mhm-field-group">';
-		echo '<span class="mhm-field-label">' . esc_html__( 'Booked service', 'mhm-rentiva' ) . '</span>';
+		echo '<span class="mhm-field-label">' . ( $vehicle_id > 0 ? esc_html__( 'Vehicle', 'mhm-rentiva' ) : esc_html__( 'Booked service', 'mhm-rentiva' ) ) . '</span>';
 		echo '<strong>' . esc_html( '' !== $label ? $label : '—' ) . '</strong>';
-		if ( '' === $label ) {
+		if ( $vehicle_id <= 0 && ! BookingResources::is_answered( $booking_id ) ) {
 			echo '<p class="description">' . esc_html__( 'The add-on that sold this booking is not active, so its places cannot be checked.', 'mhm-rentiva' ) . '</p>';
 		}
 		echo '<p class="description">' . esc_html__( 'The dates and times of this booking are those of the service and are not changed here.', 'mhm-rentiva' ) . '</p>';

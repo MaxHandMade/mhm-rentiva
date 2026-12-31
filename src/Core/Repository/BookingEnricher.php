@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Core\Repository;
 
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -70,6 +72,25 @@ final class BookingEnricher {
 					if ( $wants_phone && empty( $row['customer_phone'] ) ) {
 						$row['customer_phone'] = \MHMRentiva\Admin\Customers\CustomerContact::phone( (int) $user_id );
 					}
+				}
+			}
+		}
+		unset( $row );
+	}
+
+	/**
+	 * Fill an empty vehicle_title with what was booked, for a booking that
+	 * takes no vehicle. Give it bookings only: a row of another table may
+	 * carry a booking's number.
+	 *
+	 * @param array<int,array<string,mixed>> $rows Mutated in place by reference.
+	 */
+	public static function name_what_was_booked( array &$rows ): void {
+		foreach ( $rows as &$row ) {
+			if ( empty( $row['vehicle_title'] ) && ! empty( $row['id'] ) ) {
+				$booked = BookingResources::label_of( (int) $row['id'] );
+				if ( '' !== $booked ) {
+					$row['vehicle_title'] = $booked;
 				}
 			}
 		}

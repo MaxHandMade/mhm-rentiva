@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Booking\Meta;
 
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Core\CurrencyHelper;
 
 if (! defined('ABSPATH')) {
@@ -63,6 +64,11 @@ final class BookingStatusBox {
 		echo '<strong>' . esc_html__('Booking summary', 'mhm-rentiva') . '</strong>';
 		if ($vehicle_id > 0) {
 			echo '<span><strong>' . esc_html__('Vehicle:', 'mhm-rentiva') . '</strong> ' . esc_html(get_the_title($vehicle_id)) . '</span>';
+		} else {
+			$booked = BookingResources::label_of($post->ID);
+			if ('' !== $booked) {
+				echo '<span><strong>' . esc_html__('Booked service:', 'mhm-rentiva') . '</strong> ' . esc_html($booked) . '</span>';
+			}
 		}
 		echo '<span><strong>' . esc_html__('Days:', 'mhm-rentiva') . '</strong> ' . esc_html(number_format_i18n($days)) . '</span>';
 		echo '<span><strong>' . esc_html__('Total:', 'mhm-rentiva') . '</strong> ' . esc_html(CurrencyHelper::format_price($total, 2)) . '</span>';

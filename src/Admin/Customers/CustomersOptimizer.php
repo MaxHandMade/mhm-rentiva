@@ -18,6 +18,7 @@ if (!defined('ABSPATH')) {
 
 
 use MHMRentiva\Admin\Booking\Core\Status;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Core\CurrencyHelper;
 use MHMRentiva\Admin\Core\Utilities\CacheManager;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
@@ -704,7 +705,7 @@ final class CustomersOptimizer {
 				// Same reference format the booking edit meta box shows
 				// (BookingEditMetaBox: translated prefix + 6-digit display id).
 				'reference'    => __( 'BK-', 'mhm-rentiva' ) . str_pad( (string) mhmrentiva_get_display_id( $booking_id ), 6, '0', STR_PAD_LEFT ),
-				'vehicle'      => $row->vehicle_title ? $row->vehicle_title : $row->booking_title,
+				'vehicle'      => $row->vehicle_title ? $row->vehicle_title : BookingResources::label_of( $booking_id, (string) $row->booking_title ),
 				'date'         => gmdate( 'd.m.Y', strtotime( $row->post_date ) ),
 				// Canonical, symbol included — see get_customers_optimized().
 				'amount'       => CurrencyHelper::format_price( (float) $row->amount, 2 ),

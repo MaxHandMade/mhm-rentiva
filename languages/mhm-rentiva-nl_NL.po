@@ -20093,6 +20093,13 @@ msgstr "BIC"
 msgid "Online booking needs JavaScript. Turn it on in your browser and reload the page, or contact us to book."
 msgstr "Voor online boeken is JavaScript nodig. Zet het aan in je browser en laad de pagina opnieuw, of neem contact met ons op om te boeken."
 
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1035
+#: src/Admin/Booking/Meta/BookingMeta.php:450
+#: src/Admin/Booking/Meta/BookingMeta.php:530
+#: src/Admin/Booking/Meta/BookingStatusBox.php:70
+msgid "Booked service:"
+msgstr "Geboekte dienst:"
+
 #. translators: %s: number of minutes.
 #: src/Admin/Payment/Core/TransferWindowNotice.php:75
 #, php-format

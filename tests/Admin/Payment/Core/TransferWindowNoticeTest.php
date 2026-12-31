@@ -117,7 +117,7 @@ final class TransferWindowNoticeTest extends WP_UnitTestCase
 
 	public function test_an_upgrade_keeps_the_window(): void
 	{
-		update_option('mhmrentiva_plugin_version', '6.9.0');
+		update_option('mhmrentiva_plugin_version', '6.8.0');
 		update_option('mhmrentiva_first_installation', '1');
 		\mhmrentiva_run_version_drift_lane();
 
