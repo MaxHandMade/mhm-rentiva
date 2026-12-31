@@ -20067,3 +20067,13 @@ msgstr "Zarezerwowany na:"
 #: src/Admin/Booking/Helpers/Util.php:531
 msgid "The availability of this vehicle could not be checked. Please try again in a moment."
 msgstr "Nie można było sprawdzić dostępności tego pojazdu. Spróbuj ponownie za chwilę."
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4674
+msgid "Part of your cart can no longer be booked. Remove it to continue, or contact us."
+msgstr "Części Twojego koszyka nie można już zarezerwować. Usuń ją, aby kontynuować, lub skontaktuj się z nami."
+
+#. translators: 1: what was chosen, e.g. "Airport - City centre", 2: its date and time
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4713
+#, php-format
+msgid "There is not enough room left on \"%1$s\" (%2$s). Please choose another time, or fewer places."
+msgstr "Na „%1$s” (%2$s) nie ma już wystarczającej liczby miejsc. Wybierz inną godzinę lub mniej miejsc."

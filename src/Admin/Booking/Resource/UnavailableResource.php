@@ -25,6 +25,11 @@ final class UnavailableResource implements BookingResource {
 		return $this->key;
 	}
 
+	public function slot_key(): string
+	{
+		return $this->key;
+	}
+
 	public function label(): string
 	{
 		return '';
@@ -63,5 +68,13 @@ final class UnavailableResource implements BookingResource {
 	public function deposit_allowed(int $start): bool
 	{
 		return false;
+	}
+
+	/**
+	 * @return null
+	 */
+	public function quote(int $start, int $end, array $booking_data, string $payment_type): ?array
+	{
+		return null;
 	}
 }
