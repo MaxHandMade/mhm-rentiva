@@ -59,7 +59,8 @@ final class BookingFormMarkupTest extends WP_UnitTestCase
 	{
 		$html = $this->render(array());
 
-		$this->assertMatchesRegularExpression('#<noscript><p class="rvs-notice[^"]*">Online booking needs JavaScript\.[^<]+</p></noscript>#', $html);
+		$this->assertMatchesRegularExpression('#<p class="rvs-notice rvs-notice--alert rvs-notice--no-js">Online booking needs JavaScript\.[^<]+</p>#', $html);
+		$this->assertStringNotContainsString('<noscript', $html, 'WordPress 7.2 cuts everything after one.');
 	}
 
 	public function test_a_vehicle_that_is_gone_is_said_above_the_list(): void

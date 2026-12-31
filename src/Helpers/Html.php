@@ -186,7 +186,6 @@ class Html {
 		$allowed['label']    = $common + array( 'for' => true );
 		$allowed['fieldset'] = $common;
 		$allowed['legend']   = $common;
-		$allowed['noscript'] = $common;
 		$allowed['progress'] = $common + array(
 			'value' => true,
 			'max'   => true,

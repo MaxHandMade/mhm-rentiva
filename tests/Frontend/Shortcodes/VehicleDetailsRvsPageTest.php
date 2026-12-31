@@ -69,7 +69,7 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 
 	public function test_the_booking_box_says_what_it_needs_without_javascript(): void
 	{
-		$this->assertStringContainsString('<noscript><p class="rvs-notice rvs-notice--alert">Online booking needs JavaScript.', $this->render());
+		$this->assertStringContainsString('<p class="rvs-notice rvs-notice--alert rvs-notice--no-js">Online booking needs JavaScript.', $this->render());
 	}
 
 	public function test_the_booking_box_ends_with_a_hook_that_knows_the_vehicle(): void

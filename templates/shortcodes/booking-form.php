@@ -68,7 +68,7 @@ $is_preview = RenderContext::current()->is_preview();
 		<<?php echo tag_escape($heading_tag); ?> class="rvs-booking__title" id="<?php echo esc_attr($uid . '-title'); ?>"><?php echo esc_html($heading); ?></<?php echo tag_escape($heading_tag); ?>>
 		<?php Templates::render('partials/rvs/steps', array( 'items' => $steps )); ?>
 	</div>
-	<noscript><p class="rvs-notice rvs-notice--alert"><?php esc_html_e('Online booking needs JavaScript. Turn it on in your browser and reload the page, or contact us to book.', 'mhm-rentiva'); ?></p></noscript>
+	<p class="rvs-notice rvs-notice--alert rvs-notice--no-js"><?php esc_html_e('Online booking needs JavaScript. Turn it on in your browser and reload the page, or contact us to book.', 'mhm-rentiva'); ?></p>
 
 	<?php
 	// No inline handlers: the late wp_kses() strips every on* attribute, and the
