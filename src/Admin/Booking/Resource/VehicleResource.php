@@ -5,6 +5,7 @@ namespace MHMRentiva\Admin\Booking\Resource;
 
 use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Booking\Helpers\Util;
+use MHMRentiva\Admin\Frontend\Shortcodes\BookingForm;
 use MHMRentiva\Admin\Payment\Remaining\RemainingFreeze;
 
 if (! defined('ABSPATH')) {
@@ -30,6 +31,11 @@ final class VehicleResource implements BookingResource {
 	public function key(): string
 	{
 		return 'vehicle:' . $this->vehicle_id;
+	}
+
+	public function slot_key(): string
+	{
+		return $this->key();
 	}
 
 	public function label(): string
@@ -72,5 +78,22 @@ final class VehicleResource implements BookingResource {
 	public function deposit_allowed(int $start): bool
 	{
 		return RemainingFreeze::deposit_allowed($this->vehicle_id, $start, null, $this->transfer);
+	}
+
+	/**
+	 * A rental's price. A transfer has none here: the add-on that sold it priced
+	 * it once, and the cart does not ask again.
+	 */
+	public function quote(int $start, int $end, array $booking_data, string $payment_type): ?array
+	{
+		if ($this->transfer) {
+			return null;
+		}
+
+		$addon_ids  = is_array($booking_data['selected_addons'] ?? null) ? array_values(array_map('intval', $booking_data['selected_addons'])) : array();
+		$quantities = is_array($booking_data['addon_quantities'] ?? null) ? $booking_data['addon_quantities'] : array();
+		$money      = BookingForm::payment_fields($this->vehicle_id, $start, $end, $addon_ids, $quantities, $payment_type);
+
+		return is_wp_error($money) ? null : $money;
 	}
 }

@@ -6,6 +6,7 @@ namespace MHMRentiva\Tests\Support;
 
 use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Booking\Resource\BookingResource;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 
 /**
  * What an add-on would answer for a key of its own. Records what it is asked.
@@ -28,6 +29,17 @@ final class FakeBookingResource implements BookingResource
 
 	public int $units = 3;
 
+	/** Its places: when set, conflicts() counts the bookings that carry the key, as a scheduled run would. */
+	public ?int $places = null;
+
+	/** The run of the day the line is for; the whole key when it has none. */
+	public string $slot = '';
+
+	/** @var array<string, mixed>|null What the line costs now; null: no price. */
+	public ?array $price = null;
+
+	public ?\Throwable $price_fails = null;
+
 	private bool $held = false;
 
 	public function __construct(private string $key)
@@ -37,6 +49,11 @@ final class FakeBookingResource implements BookingResource
 	public function key(): string
 	{
 		return $this->key;
+	}
+
+	public function slot_key(): string
+	{
+		return $this->key . $this->slot;
 	}
 
 	public function label(): string
@@ -69,7 +86,34 @@ final class FakeBookingResource implements BookingResource
 	{
 		$this->counted[] = array( $start, $end, $units, $exclude, $this->held );
 
-		return $this->conflicts;
+		return null === $this->places ? $this->conflicts : max(0, $units + $this->taken($start, $exclude) - $this->places);
+	}
+
+	/** @param int[] $exclude */
+	private function taken(int $start, array $exclude): int
+	{
+		$ids = get_posts(array(
+			'post_type'   => 'mhmrentiva_booking',
+			'numberposts' => -1,
+			'fields'      => 'ids',
+			'exclude'     => $exclude,
+			'meta_query'  => array(
+				array( 'key' => BookingResources::META, 'value' => $this->key ),
+				array( 'key' => '_mhmrentiva_start_ts', 'value' => $start ),
+				array( 'key' => '_mhmrentiva_status', 'value' => 'pending' ),
+			),
+		));
+
+		return array_sum(array_map(static fn($id): int => (int) get_post_meta($id, '_mhmrentiva_guests', true), $ids));
+	}
+
+	public function quote(int $start, int $end, array $booking_data, string $payment_type): ?array
+	{
+		if (null !== $this->price_fails) {
+			throw $this->price_fails;
+		}
+
+		return $this->price;
 	}
 
 	public function attach(int $booking_id): void

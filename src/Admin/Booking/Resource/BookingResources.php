@@ -38,6 +38,30 @@ final class BookingResources {
 	public const DATA_KEY = 'resource';
 
 	/**
+	 * The booking meta that holds the key of the cart line it was made for.
+	 */
+	public const LINE_META = '_mhmrentiva_line_key';
+
+	/**
+	 * The entry of a line's booking data that holds the same key, given when it
+	 * enters the cart (WooCommerceBridge::add_booking_data_to_cart()). It is
+	 * how a retried checkout finds the line's booking: an order line's id is
+	 * new each time WooCommerce resumes an order, and two lines may take
+	 * places on the same run.
+	 */
+	public const LINE_KEY = 'line_key';
+
+	/**
+	 * Whether booking data names something else than a vehicle.
+	 *
+	 * @param array<string, mixed> $booking_data
+	 */
+	public static function is_named(array $booking_data): bool
+	{
+		return '' !== ( $booking_data[ self::DATA_KEY ] ?? '' );
+	}
+
+	/**
 	 * The resource of booking data not booked yet.
 	 *
 	 * @param array<string, mixed> $booking_data
@@ -45,10 +69,9 @@ final class BookingResources {
 	public static function for_data(array $booking_data): BookingResource
 	{
 		$vehicle_id = (int) ( $booking_data['vehicle_id'] ?? 0 );
-		$key        = $booking_data[ self::DATA_KEY ] ?? '';
 
-		return '' !== $key
-			? self::answered($key, $vehicle_id, $booking_data, 0)
+		return self::is_named($booking_data)
+			? self::answered($booking_data[ self::DATA_KEY ], $vehicle_id, $booking_data, 0)
 			: self::vehicle($vehicle_id, WooCommerceBridge::is_transfer_booking($booking_data));
 	}
 

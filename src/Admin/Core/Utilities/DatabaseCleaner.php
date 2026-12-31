@@ -462,6 +462,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_report_vendor',
 			'_mhmrentiva_request_ip_hash',
 			'_mhmrentiva_resource',
+			'_mhmrentiva_line_key',
 			'_mhmrentiva_rules_validated',
 			'_mhmrentiva_availability',
 			'_mhmrentiva_average_rating',

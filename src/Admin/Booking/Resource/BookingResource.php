@@ -30,6 +30,14 @@ interface BookingResource {
 	public function key(): string;
 
 	/**
+	 * Which of its places a line takes: two lines of one cart share them when
+	 * this is the same. The key for a vehicle; for a run, the run of the day
+	 * too, so that the way there and the way back are counted apart. Compared,
+	 * never stored.
+	 */
+	public function slot_key(): string;
+
+	/**
 	 * Its name, as the customer and the site's managers read it.
 	 */
 	public function label(): string;
@@ -82,4 +90,17 @@ interface BookingResource {
 	 * one's deposit terms, whatever this answers.
 	 */
 	public function deposit_allowed(int $start): bool;
+
+	/**
+	 * What a line still in the cart costs now: its money, in the fields
+	 * BookingForm::payment_fields() gives, `amount_to_pay` included. Asked on
+	 * every total of the cart, so a price that changed after the line went in
+	 * is charged, and the customer is asked to look at it first.
+	 *
+	 * @param array<string, mixed> $booking_data The line.
+	 * @param string               $payment_type `deposit` or `full`.
+	 * @return array<string, mixed>|null Null when it has no price now: the line is refused until it has.
+	 * @throws \MHMRentiva\Admin\Booking\Pricing\PricingUnavailable When the price could not be read.
+	 */
+	public function quote(int $start, int $end, array $booking_data, string $payment_type): ?array;
 }

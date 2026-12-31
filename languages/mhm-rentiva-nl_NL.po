@@ -19981,3 +19981,13 @@ msgstr "Gereserveerd voor:"
 #: src/Admin/Booking/Helpers/Util.php:531
 msgid "The availability of this vehicle could not be checked. Please try again in a moment."
 msgstr "De beschikbaarheid van dit voertuig kon niet worden gecontroleerd. Probeer het zo meteen opnieuw."
+
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4674
+msgid "Part of your cart can no longer be booked. Remove it to continue, or contact us."
+msgstr "Een deel van je winkelwagen kan niet meer worden geboekt. Verwijder het om door te gaan, of neem contact met ons op."
+
+#. translators: 1: what was chosen, e.g. "Airport - City centre", 2: its date and time
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4713
+#, php-format
+msgid "There is not enough room left on \"%1$s\" (%2$s). Please choose another time, or fewer places."
+msgstr "Er is niet genoeg plek meer op \"%1$s\" (%2$s). Kies een andere tijd of minder plaatsen."
