@@ -25,6 +25,9 @@ if (! defined('ABSPATH')) {
  * a refund decision was already made for the booking -- the order gets a
  * note and the log a line.
  *
+ * In a shared order the money is the booking's own share, so a booking whose
+ * share is back already is not put up because of the others'.
+ *
  * Correctness rests on the state, not on an event: "own order cancelled,
  * no paid sibling, money still refundable, refund status empty" is read
  * again wherever it is checked, under the booking's refund lock. A
@@ -205,7 +208,7 @@ final class CancelledOrderRefundReview {
 					if ( '1' === (string) $order->get_meta( '_mhmrentiva_is_remaining_payment', true )
 						&& null !== $order->get_date_paid()
 						&& ! self::is_noted( $order, $booking_id )
-						&& PaymentState::forBooking( $booking_id, true )->refundable() > 0
+						&& PaymentState::forBooking( $booking_id, true )->ownRefundable() > 0
 					) {
 						WooCommerceBridge::log_paid_remaining_order_cancelled( (int) $order->get_id(), $booking_id );
 						self::add_noted( $order, $booking_id );
@@ -402,7 +405,7 @@ final class CancelledOrderRefundReview {
 			return;
 		}
 
-		$money = PaymentState::forBooking($booking_id, true)->refundable();
+		$money = PaymentState::forBooking($booking_id, true)->ownRefundable();
 		if ($money <= 0) {
 			return;
 		}
@@ -463,7 +466,7 @@ final class CancelledOrderRefundReview {
 			return 'none';
 		}
 
-		$money = PaymentState::forBooking($booking_id, true)->refundable();
+		$money = PaymentState::forBooking($booking_id, true)->ownRefundable();
 		if ($money <= 0) {
 			return 'none';
 		}
@@ -533,7 +536,7 @@ final class CancelledOrderRefundReview {
 			&& '1' !== (string) $order->get_meta('_mhmrentiva_is_remaining_payment', true)
 			&& ! WooCommerceBridge::has_paid_sibling_order($booking_id, (int) $order->get_id())
 			&& '' === RefundStatus::get($booking_id)
-			&& PaymentState::forBooking($booking_id, true)->refundable() > 0;
+			&& PaymentState::forBooking($booking_id, true)->ownRefundable() > 0;
 	}
 
 	/**
@@ -614,7 +617,7 @@ final class CancelledOrderRefundReview {
 			if (! self::is_live_booking($booking_id)) {
 				return false;
 			}
-			if (PaymentState::forBooking($booking_id, true)->refundable() <= 0) {
+			if (PaymentState::forBooking($booking_id, true)->ownRefundable() <= 0) {
 				return false;
 			}
 			if (! self::preconditions_hold($booking_id, $order)) {

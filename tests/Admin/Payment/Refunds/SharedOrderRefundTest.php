@@ -18,12 +18,14 @@ use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Refunds\Service;
 use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
+use MHMRentiva\Tests\Support\SharedPaidOrderFixtures;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use WP_UnitTestCase;
 
 /**
  * One paid order, more than one booking in it: cancelling one of them must
- * neither pay back the other's money nor cancel the other.
+ * neither pay back the other's money nor cancel the other. What happens when
+ * its share is certain is in OwnShareRefundTest.
  *
  * Measured on a site before the fix: one order with two cars (1,700 + 2,500),
  * remainder collected at pickup. The customer cancelled the first; the whole
@@ -35,6 +37,7 @@ use WP_UnitTestCase;
  */
 final class SharedOrderRefundTest extends WP_UnitTestCase
 {
+	use SharedPaidOrderFixtures;
 	use WooCommerceFixtures;
 
 	private int $admin_id = 0;
@@ -55,129 +58,9 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		parent::tearDown();
 	}
 
-	private function booking(string $total, int $customer = 0): int
-	{
-		$vehicle_id = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle' ));
-		$booking_id = (int) self::factory()->post->create(array(
-			'post_type'   => 'mhmrentiva_booking',
-			'post_status' => 'publish',
-		));
-
-		foreach (array(
-			'_mhmrentiva_status'           => 'confirmed',
-			'_mhmrentiva_vehicle_id'       => $vehicle_id,
-			'_mhmrentiva_pickup_date'      => gmdate('Y-m-d', strtotime('+10 days')),
-			'_mhmrentiva_pickup_time'      => '10:00',
-			'_mhmrentiva_dropoff_date'     => gmdate('Y-m-d', strtotime('+12 days')),
-			'_mhmrentiva_payment_type'     => 'full',
-			'_mhmrentiva_payment_status'   => 'paid',
-			'_mhmrentiva_total_price'      => $total,
-			'_mhmrentiva_customer_user_id' => $customer,
-		) as $key => $value) {
-			update_post_meta($booking_id, $key, $value);
-		}
-
-		return $booking_id;
-	}
-
-	/**
-	 * A paid order with one line per pair [booking id, total, tax]; a booking
-	 * id of 0 is a line of another product. The bookings point at it. As at
-	 * checkout, the order's own booking id is that of the LAST booking.
-	 *
-	 * @param array<int, array{0: int, 1: string, 2?: string}> $lines
-	 */
-	private function paid_order(array $lines, bool $line_ids = true, bool $order_id_meta = true): \WC_Order
-	{
-		$product = $this->ensure_booking_product();
-		$order   = wc_create_order(array( 'status' => 'pending' ));
-		$items   = array();
-		$total   = 0.0;
-
-		foreach ($lines as $line) {
-			$item = new \WC_Order_Item_Product();
-			$item->set_product($product);
-			$item->set_quantity(1);
-			$item->set_subtotal((float) $line[1]);
-			$item->set_total((float) $line[1]);
-			if (isset($line[2])) {
-				$item->set_taxes(array(
-					'total'    => array( 1 => $line[2] ),
-					'subtotal' => array( 1 => $line[2] ),
-				));
-			}
-			$order->add_item($item);
-			$items[] = array( $item, $line[0] );
-			$total  += (float) $line[1] + (float) ( $line[2] ?? 0 );
-		}
-
-		$order->set_total((string) $total);
-		$order->save();
-		$order->update_status('processing');
-
-		$last = 0;
-		foreach ($items as $pair) {
-			if ($pair[1] <= 0) {
-				continue;
-			}
-			$last = $pair[1];
-			if ($line_ids) {
-				$pair[0]->add_meta_data('_mhmrentiva_booking_id', $pair[1], true);
-				$pair[0]->save();
-			}
-			update_post_meta($pair[1], '_mhmrentiva_woocommerce_order_id', $order->get_id());
-		}
-		if ($order_id_meta) {
-			$order->update_meta_data('_mhmrentiva_booking_id', $last);
-		}
-		$order->save();
-
-		return wc_get_order($order->get_id());
-	}
-
-	/** The order line of a booking (0: the other product's line). */
-	private function line_of(\WC_Order $order, int $booking_id): \WC_Order_Item_Product
-	{
-		foreach ($order->get_items() as $item) {
-			if ($item instanceof \WC_Order_Item_Product && (int) $item->get_meta('_mhmrentiva_booking_id', true) === $booking_id) {
-				return $item;
-			}
-		}
-		$this->fail('No line for booking ' . $booking_id);
-	}
-
-	/** A refund made line by line, as WooCommerce's order screen makes it. */
-	private function refund_line(\WC_Order $order, int $booking_id): void
-	{
-		$item   = $this->line_of($order, $booking_id);
-		$tax    = (float) $item->get_total_tax();
-		$refund = wc_create_refund(array(
-			'order_id'   => $order->get_id(),
-			'amount'     => (string) ( (float) $item->get_total() + $tax ),
-			'line_items' => array(
-				$item->get_id() => array(
-					'qty'          => 1,
-					'refund_total' => $item->get_total(),
-					'refund_tax'   => $tax > 0 ? array( 1 => (string) $tax ) : array(),
-				),
-			),
-		));
-		$this->assertInstanceOf(\WC_Order_Refund::class, $refund);
-	}
-
-	private function meta(int $booking_id, string $key): string
-	{
-		wp_cache_delete($booking_id, 'post_meta');
-		return (string) get_post_meta($booking_id, $key, true);
-	}
-
-	private function refunded(\WC_Order $order): int
-	{
-		return Money::toMinor(wc_get_order($order->get_id())->get_total_refunded());
-	}
-
 	public function test_cancelling_one_booking_leaves_the_other_and_its_money(): void
 	{
+		$this->share_not_certain();
 		$customer = (int) self::factory()->user->create(array( 'role' => 'customer' ));
 		foreach (array( 'admin' => $this->admin_id, 'customer' => $customer ) as $who => $actor) {
 			$first  = $this->booking('40', $customer);
@@ -197,8 +80,9 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		}
 	}
 
-	public function test_every_refund_entry_refuses_a_shared_order(): void
+	public function test_every_refund_entry_refuses_a_share_that_is_not_certain(): void
 	{
+		$this->share_not_certain();
 		foreach (array( 'full', 'partial' ) as $entry) {
 			foreach (array( 'booking', 'product' ) as $other) {
 				$booking_id = $this->booking('60');
@@ -221,6 +105,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 
 	public function test_a_second_try_does_not_claim_the_review_could_not_be_opened(): void
 	{
+		$this->share_not_certain();
 		$booking_id = $this->booking('60');
 		$this->paid_order(array( array( $this->booking('40'), '40' ), array( $booking_id, '60' ) ));
 
@@ -389,6 +274,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 
 	public function test_the_refund_box_names_the_line_not_the_order(): void
 	{
+		$this->share_not_certain();
 		$first = $this->booking('40');
 		$order = $this->paid_order(array( array( $first, '40' ), array( $this->booking('60'), '60' ) ));
 		wp_set_current_user($this->admin_id);
@@ -433,6 +319,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 	 */
 	public function test_a_refund_that_was_only_recorded_is_not_called_sent(): void
 	{
+		$this->share_not_certain();
 		$first = $this->booking('40');
 		$order = $this->paid_order(array( array( $first, '40' ), array( $this->booking('60'), '60' ) ));
 		wp_set_current_user($this->admin_id);
@@ -460,6 +347,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 
 	public function test_a_part_of_the_money_back_is_not_called_refunded(): void
 	{
+		$this->share_not_certain();
 		$first = $this->booking('40');
 		$order = $this->paid_order(array( array( $first, '40' ), array( $this->booking('60'), '60' ) ));
 		wp_set_current_user($this->admin_id);
@@ -527,6 +415,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 
 	public function test_the_refund_box_gives_each_order_its_own_amount(): void
 	{
+		$this->share_not_certain();
 		$booking_id = $this->booking('100');
 		list( $deposit, $remainder ) = $this->deposit_and_remainder($booking_id, $this->booking('60'));
 		wp_set_current_user($this->admin_id);
@@ -798,6 +687,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 	/** The whole order given back by hand in one amount: each booking asks for its own part. */
 	public function test_the_box_asks_for_this_bookings_part_of_a_refund_without_lines(): void
 	{
+		$this->share_not_certain();
 		wp_set_current_user($this->admin_id);
 		$first  = $this->booking('40');
 		$second = $this->booking('60');
@@ -900,6 +790,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 	/** A fee given back by hand is nobody's rental money. */
 	public function test_a_refunded_fee_is_not_asked_for_on_a_booking(): void
 	{
+		$this->share_not_certain();
 		wp_set_current_user($this->admin_id);
 		$first  = $this->booking('40');
 		$second = $this->booking('60');
@@ -924,6 +815,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 	/** 100 by hand on a line of 40: the other booking's 60 went by hand too. */
 	public function test_a_refund_above_its_line_is_asked_for_on_the_other_booking(): void
 	{
+		$this->share_not_certain();
 		wp_set_current_user($this->admin_id);
 		$first  = $this->booking('40');
 		$second = $this->booking('60');
@@ -1170,7 +1062,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 
 		$view = CancellationView::for_booking($first, $customer);
 		$this->assertSame('open', $view['state']);
-		$this->assertTrue($view['refund_manual'], 'The refund is made by hand.');
+		$this->assertTrue($view['refund_manual'], 'This order has no payment method that sends refunds.');
 
 		$summary = AccountPaymentSummary::for_booking($first, 'confirmed');
 		$this->assertSame(Money::toMinor('40'), $summary['paid_minor']);

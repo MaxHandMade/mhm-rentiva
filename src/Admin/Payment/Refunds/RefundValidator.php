@@ -159,7 +159,7 @@ final class RefundValidator {
 	public static function validateFullRefund( int $bookingId ): array {
 		$state = PaymentState::forBooking( $bookingId );
 
-		return self::decide( $bookingId, $state, $state->refundable() );
+		return self::decide( $bookingId, $state, $state->ownRefundable() );
 	}
 
 	/**
@@ -173,7 +173,7 @@ final class RefundValidator {
 	 * The part both entry points share.
 	 *
 	 * Order matters and is not arbitrary. The booking and payment-status checks
-	 * come first: every state they reject also produces refundable() === 0, so
+	 * come first: every state they reject also produces ownRefundable() === 0, so
 	 * they narrow nothing, but they say WHY in a sentence an operator can act
 	 * on. Checking the amount first would answer "refund amount exceeds
 	 * remaining balance" for a booking id that does not exist.
@@ -195,7 +195,9 @@ final class RefundValidator {
 			return $statusValidation;
 		}
 
-		$refundable = $state->refundable();
+		// The booking's own share: of a shared order, refundable() also holds the
+		// money of the other items.
+		$refundable = $state->ownRefundable();
 
 		if ( $refundable <= 0 ) {
 			return array(
