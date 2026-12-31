@@ -76,6 +76,8 @@ final class RvsStepsTest extends WP_UnitTestCase
 		$this->assertStringContainsString('Step 2 · Awaiting payment', $html);
 		$this->assertStringNotContainsString('Step 2 · Done', $html);
 		$this->assertSame(1, substr_count($html, 'is-unpaid'));
+		// A phone draws the current step alone: it says it too.
+		$this->assertStringContainsString('<span class="rvs-steps__next">Awaiting payment</span>', $html);
 
 		$one_page = (string) Templates::render('partials/rvs/steps', array( 'items' => RvsSteps::items(2, false, true, 'rental', true) ), true);
 		$this->assertStringContainsString('Step 1 · Awaiting payment', $one_page);

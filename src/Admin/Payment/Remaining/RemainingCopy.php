@@ -6,6 +6,7 @@ namespace MHMRentiva\Admin\Payment\Remaining;
 use MHMRentiva\Admin\Booking\Helpers\CancellationWindow;
 use MHMRentiva\Admin\Emails\Core\Mailer;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
+use MHMRentiva\Admin\Settings\Groups\EmailSettings;
 
 if (! defined('ABSPATH')) {
 	exit;
@@ -86,15 +87,19 @@ final class RemainingCopy {
 	/**
 	 * Where a remainder is paid, for the customer who has just booked: on the
 	 * booking's own page when it can be opened, else through the link of the
-	 * reminder. '' when that reminder will not be sent (switched off, or the
-	 * deadline is less than its lead away).
+	 * reminder. '' when that reminder may not be sent: e-mail or this one is
+	 * switched off, the deadline is less than its lead away, or the deposit has
+	 * not arrived (the reminder goes out once, and only for a paid deposit).
 	 */
-	public static function how_to_pay(int $deadline_ts, bool $has_account): string
+	public static function how_to_pay(int $deadline_ts, bool $has_account, bool $deposit_received): string
 	{
 		if ($has_account) {
 			return __('Once the deposit is received, you can pay it on the booking page in My Account.', 'mhm-rentiva');
 		}
-		if ($deadline_ts - RemainingSchedule::REMINDER_LEAD <= time() || ! Mailer::is_template_enabled('remaining_reminder_customer')) {
+		if (! $deposit_received || $deadline_ts - RemainingSchedule::REMINDER_LEAD <= time()) {
+			return '';
+		}
+		if (! EmailSettings::is_send_enabled() || ! Mailer::is_template_enabled('remaining_reminder_customer')) {
 			return '';
 		}
 

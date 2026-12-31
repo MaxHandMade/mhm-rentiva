@@ -290,6 +290,15 @@
 	width: 100%;
 }
 
+/* One-page booking has two steps. */
+.rvs-shell .rvs-steps__bar[aria-valuemax="2"][aria-valuenow="1"] .rvs-steps__fill {
+	width: 50%;
+}
+
+.rvs-shell .rvs-steps__bar[aria-valuemax="2"][aria-valuenow="2"] .rvs-steps__fill {
+	width: 100%;
+}
+
 @media (max-width: 768px) {
 	.rvs-shell .rvs-steps {
 		display: block;

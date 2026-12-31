@@ -298,6 +298,7 @@ final class RentalMoneyLabelsTest extends WP_UnitTestCase
 		foreach (array( 'bacs', 'cheque', 'cod', self::CARD ) as $method) {
 			$order = $this->order($this->snapshot(), $method, 'on-hold');
 			$order->set_date_paid(time());
+			$order->set_status('completed');
 			$order->save();
 			$this->assertSame(RentalMoneyLabels::STATE_PAID, RentalMoneyLabels::order_state($order), $method);
 
@@ -307,6 +308,43 @@ final class RentalMoneyLabelsTest extends WP_UnitTestCase
 				$this->assertSame(RentalMoneyLabels::STATE_DUE, RentalMoneyLabels::order_state(wc_get_order($order->get_id())), $method . ' ' . $status);
 			}
 		}
+	}
+
+	/** WooCommerce keeps the paid date of an order the shop puts back on hold. */
+	public function test_a_transfer_put_back_on_hold_is_awaited_again(): void
+	{
+		foreach (array( 'bacs', 'cheque' ) as $method) {
+			$order = $this->order($this->snapshot(), $method, 'processing');
+			$this->assertSame(RentalMoneyLabels::STATE_PAID, RentalMoneyLabels::order_state($order), $method);
+
+			$order->update_status('on-hold');
+			$order = wc_get_order($order->get_id());
+			$this->assertNotNull($order->get_date_paid(), 'PREMISE: the date stays.');
+			$this->assertSame(RentalMoneyLabels::STATE_TO_SEND, RentalMoneyLabels::order_state($order), $method);
+		}
+	}
+
+	/** "Mark payment received" on the booking screen leaves the order as it is. */
+	public function test_a_payment_marked_as_received_on_the_booking_counts(): void
+	{
+		$booking = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking' ));
+		$order   = $this->order($this->snapshot(), 'bacs', 'on-hold');
+		foreach ($order->get_items() as $item) {
+			$item->update_meta_data('_mhmrentiva_booking_id', $booking);
+			$item->save();
+		}
+		$state = static fn (): string => RentalMoneyLabels::order_state(wc_get_order($order->get_id()));
+
+		update_post_meta($booking, '_mhmrentiva_payment_status', 'pending');
+		$this->assertSame(RentalMoneyLabels::STATE_TO_SEND, $state());
+
+		update_post_meta($booking, '_mhmrentiva_payment_status', 'paid');
+		$this->assertSame(RentalMoneyLabels::STATE_PAID, $state());
+
+		// The remainder's own order: the mark is about the deposit.
+		$order->update_meta_data('_mhmrentiva_is_remaining_payment', '1');
+		$order->save();
+		$this->assertSame(RentalMoneyLabels::STATE_TO_SEND, $state());
 	}
 
 	public function test_the_order_table_filter_touches_only_the_order_being_drawn(): void

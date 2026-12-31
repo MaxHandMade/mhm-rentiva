@@ -5,8 +5,8 @@
  * One list for both layouts: wide, every step shows its number ("Step 1 · Done"
  * for a finished one, "Step 2 · Awaiting payment" while the money of a placed
  * order is on its way) and label; compact (`$compact`, and every bar on a narrow
- * screen) shows only the current step as "1 / 3 · label" with "Next: …" and the
- * progress bar under it. rvs-forms.css switches between them.
+ * screen) shows only the current step as "1 / 3 · label" with "Next: …" (after the
+ * last one "Awaiting payment", if so) and the progress bar under it. rvs-forms.css switches between them.
  *
  * @var list<array{num: int, label: string, state: string, unpaid?: bool}> $items RvsSteps::items(); `finished` marks a last step with nothing left to do.
  * @var bool                                                $compact The compact layout at every width (no caller sets it today).
@@ -44,6 +44,9 @@ foreach ($mhmrentiva_steps as $mhmrentiva_steps_i => $mhmrentiva_steps_item) {
 			__('Next: %s', 'mhm-rentiva'),
 			(string) $mhmrentiva_steps[ $mhmrentiva_steps_i + 1 ]['label']
 		);
+	} elseif (! empty($mhmrentiva_steps[ $mhmrentiva_steps_i - 1 ]['unpaid'])) {
+		// The payment step itself is not drawn here, so the last one says it.
+		$mhmrentiva_steps_next = __('Awaiting payment', 'mhm-rentiva');
 	}
 }
 ?>

@@ -234,7 +234,7 @@ final class RemainingCopySurfacesTest extends WP_UnitTestCase
 
 	public function test_bank_transfer_page_names_the_deadline_and_the_loss_of_an_online_booking(): void
 	{
-		$order = $this->order_for($this->booking(true), 'bacs', 'on-hold');
+		$order = $this->order_for($this->booking(true, 'pending'), 'bacs', 'on-hold');
 
 		$html = $this->bank_transfer($order);
 
@@ -245,7 +245,7 @@ final class RemainingCopySurfacesTest extends WP_UnitTestCase
 
 	public function test_bank_transfer_page_of_a_pickup_booking_is_todays_copy(): void
 	{
-		$html = $this->bank_transfer($this->order_for($this->booking(false), 'bacs', 'on-hold'));
+		$html = $this->bank_transfer($this->order_for($this->booking(false, 'pending'), 'bacs', 'on-hold'));
 
 		$this->assertStringContainsString('Due at pickup', $html);
 		$this->assertStringNotContainsString('Online by', $html);
@@ -282,7 +282,7 @@ final class RemainingCopySurfacesTest extends WP_UnitTestCase
 
 	public function test_bank_transfer_page_uses_the_frozen_deadline_after_settings_change(): void
 	{
-		$id    = $this->booking(true);
+		$id    = $this->booking(true, 'pending');
 		$order = $this->order_for($id, 'bacs', 'on-hold');
 
 		// The vehicle is back on pickup and the free-cancellation window is longer.
@@ -294,7 +294,7 @@ final class RemainingCopySurfacesTest extends WP_UnitTestCase
 
 		// And a pickup booking is not turned into an online one by a vehicle that went online later.
 		$this->online_vehicles[] = $this->vehicle_id;
-		$pickup                  = $this->bank_transfer($this->order_for($this->booking(false), 'bacs', 'on-hold'));
+		$pickup                  = $this->bank_transfer($this->order_for($this->booking(false, 'pending'), 'bacs', 'on-hold'));
 		$this->assertStringContainsString('Due at pickup', $pickup);
 		$this->assertStringNotContainsString('Online by', $pickup);
 	}

@@ -448,11 +448,20 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 		$year     = (string) ( (int) gmdate('Y') + 2 );
 		$order    = $this->order_with_lines(array( $this->rental_data(array( 'pickup_date' => $year . '-11-06', 'dropoff_date' => $year . '-11-09' )) ), $customer);
 
+		$this->assertStringNotContainsString('rvs-breakdown__how', $this->thankyou_html($order->get_id()), 'The deposit has not arrived: its reminder may never be sent.');
+
+		$order->set_date_paid(time());
+		$order->save();
 		$guest = $this->thankyou_html($order->get_id());
 		$this->assertStringContainsString('We will e-mail you a link to pay it one day before the deadline.', $guest);
 
 		update_option('mhmrentiva_remaining_reminder_enabled', '0');
 		$this->assertStringNotContainsString('rvs-breakdown__how', $this->thankyou_html($order->get_id()), 'The reminder is off: no e-mail is promised.');
+
+		update_option('mhmrentiva_remaining_reminder_enabled', '1');
+		\MHMRentiva\Admin\Settings\Core\SettingsCore::set('mhmrentiva_email_send_enabled', '0');
+		$this->assertStringNotContainsString('rvs-breakdown__how', $this->thankyou_html($order->get_id()), 'The site sends no e-mail.');
+		\MHMRentiva\Admin\Settings\Core\SettingsCore::set('mhmrentiva_email_send_enabled', '1');
 
 		wp_set_current_user($customer);
 		$owner = $this->thankyou_html($order->get_id());
@@ -461,6 +470,12 @@ final class CheckoutJourneyTest extends WP_UnitTestCase
 
 		remove_filter('mhmrentiva_vehicle_remaining_policy', $online);
 		$this->assertStringNotContainsString('rvs-breakdown__how', $this->thankyou_html($order->get_id()), 'Due at pickup says where by itself.');
+		add_filter('mhmrentiva_vehicle_remaining_policy', $online);
+
+		$order->set_status('cancelled');
+		$order->save();
+		$this->assertStringNotContainsString('rvs-breakdown__how', $this->thankyou_html($order->get_id()), 'A cancelled order has nothing left to pay.');
+		remove_filter('mhmrentiva_vehicle_remaining_policy', $online);
 	}
 
 	public function test_thankyou_needs_rentals_only(): void

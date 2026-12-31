@@ -376,6 +376,7 @@ final class CheckoutJourney {
 		// step bar and heading; WooCommerce's order table below carries the
 		// order's own totals. The order-level state names each deposit row.
 		$state     = RentalMoneyLabels::order_state($order);
+		$ended     = self::ended_without_booking($order);
 		$several   = count($rentals) > 1;
 		$summaries = array();
 		foreach ($rentals as $rental) {
@@ -404,13 +405,12 @@ final class CheckoutJourney {
 				$vars['summary']['breakdown']['deposit']['amount'] = $charged;
 				$vars['summary']['breakdown']['deposit']['html']   = (string) wc_price($charged, array( 'currency' => $order->get_currency() ));
 			}
-			if (isset($vars['summary']['breakdown']['on_pickup']['loss'])) {
-				$vars['summary']['breakdown']['on_pickup']['how'] = RemainingCopy::how_to_pay( (int) self::remainder_deadline_of($data, $booking_id), $owner);
+			if (! $ended && isset($vars['summary']['breakdown']['on_pickup']['loss'])) {
+				$vars['summary']['breakdown']['on_pickup']['how'] = RemainingCopy::how_to_pay( (int) self::remainder_deadline_of($data, $booking_id), $owner, RentalMoneyLabels::STATE_PAID === $state);
 			}
 			$summaries[] = $vars;
 		}
 
-		$ended    = self::ended_without_booking($order);
 		$one_page = OnePageBooking::enabled() && array() === $requests;
 		self::render_journey(
 			( $ended ? 2 : 3 ) - ( $one_page ? 1 : 0 ),
