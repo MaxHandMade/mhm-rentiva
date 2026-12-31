@@ -20032,6 +20032,22 @@ msgstr "Diese Buchung teilt sich ihre Bestellung mit anderen Artikeln. Die Ersta
 msgid "This booking is cancelled, and its share can be given back with the \"Process Refund\" button below. If you have already given this money back by hand, do not use the button: write a short note and close the review."
 msgstr "Diese Buchung ist storniert, und ihr Anteil kann unten mit der Schaltfläche \"Rückerstattung durchführen\" erstattet werden. Wenn du dieses Geld bereits von Hand zurückgegeben hast, verwende die Schaltfläche nicht: Schreibe eine kurze Notiz und schließe die Prüfung ab."
 
-#: src/Admin/Payment/Refunds/Service.php:665
+#: src/Admin/Payment/Refunds/Service.php:669
 msgid "The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again."
 msgstr "Die Bestellung dieser Buchung hat sich geändert, während die Erstattung vorbereitet wurde, daher wurde nichts erstattet. Prüfe die Bestellung und versuche es dann erneut."
+
+#: src/Admin/Payment/Refunds/Service.php:431
+msgid "This booking was already waiting for a refund review, so nothing was refunded automatically. Open the booking and finish the review there."
+msgstr "Diese Buchung wartete bereits auf eine Prüfung der Erstattung, daher wurde nichts automatisch erstattet. Öffne die Buchung und schließe die Prüfung dort ab."
+
+#. translators: 1: amount with currency, 2: booking id.
+#: src/Admin/Payment/Refunds/Service.php:814
+#, php-format
+msgid "The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order."
+msgstr "Die Zahlungsmethode hat %1$s für Buchung #%2$d zurückgesendet, aber die Erstattung konnte nicht in der Bestellung gespeichert werden. Erstatte sie nicht noch einmal: Prüfe sie bei der Zahlungsmethode und trage sie dann von Hand in der Bestellung ein."
+
+#. translators: 1: booking id, 2: amount with currency.
+#: src/Admin/Payment/Refunds/Service.php:838
+#, php-format
+msgid "Booking #%1$d got its own share of this order back. The fees and shipping of the order (%2$s) were not refunded."
+msgstr "Buchung #%1$d hat ihren eigenen Anteil an dieser Bestellung zurückerhalten. Die Gebühren und der Versand der Bestellung (%2$s) wurden nicht erstattet."

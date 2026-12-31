@@ -20034,6 +20034,22 @@ msgstr "O pedido desta reserva também contém outros itens. O reembolso devolve
 msgid "This booking is cancelled, and its share can be given back with the \"Process Refund\" button below. If you have already given this money back by hand, do not use the button: write a short note and close the review."
 msgstr "Esta reserva foi cancelada e sua parte pode ser devolvida com o botão \"Processar reembolso\" abaixo. Se você já devolveu esse dinheiro manualmente, não use o botão: escreva uma nota curta e encerre a revisão."
 
-#: src/Admin/Payment/Refunds/Service.php:665
+#: src/Admin/Payment/Refunds/Service.php:669
 msgid "The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again."
 msgstr "O pedido desta reserva mudou enquanto o reembolso era preparado, por isso nada foi reembolsado. Confira o pedido e tente novamente."
+
+#: src/Admin/Payment/Refunds/Service.php:431
+msgid "This booking was already waiting for a refund review, so nothing was refunded automatically. Open the booking and finish the review there."
+msgstr "Esta reserva já aguardava uma revisão de reembolso, por isso nada foi reembolsado automaticamente. Abra a reserva e conclua a revisão por lá."
+
+#. translators: 1: amount with currency, 2: booking id.
+#: src/Admin/Payment/Refunds/Service.php:814
+#, php-format
+msgid "The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order."
+msgstr "A forma de pagamento devolveu %1$s referente à reserva nº %2$d, mas o reembolso não pôde ser salvo no pedido. Não reembolse de novo: confira na forma de pagamento e depois registre manualmente no pedido."
+
+#. translators: 1: booking id, 2: amount with currency.
+#: src/Admin/Payment/Refunds/Service.php:838
+#, php-format
+msgid "Booking #%1$d got its own share of this order back. The fees and shipping of the order (%2$s) were not refunded."
+msgstr "A reserva nº %1$d recebeu de volta a sua parte deste pedido. As taxas e o frete do pedido (%2$s) não foram reembolsados."

@@ -19925,3 +19925,33 @@ msgid "%s point"
 msgid_plural "%s points"
 msgstr[0] "%s punt"
 msgstr[1] "%s punten"
+
+#. translators: %s: amount with currency.
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:106
+#, php-format
+msgid "This booking shares its order with other items. The refund gives back only the share of this booking: %s."
+msgstr "Deze boeking deelt de bestelling met andere items. De terugbetaling geeft alleen het aandeel van deze boeking terug: %s."
+
+#: src/Admin/Booking/Meta/BookingRefundMetaBox.php:274
+msgid "This booking is cancelled, and its share can be given back with the \"Process Refund\" button below. If you have already given this money back by hand, do not use the button: write a short note and close the review."
+msgstr "Deze boeking is geannuleerd en het aandeel ervan kan worden terugbetaald met de knop \"Terugbetaling verwerken\" hieronder. Heb je dit geld al handmatig teruggegeven, gebruik de knop dan niet: schrijf een korte notitie en sluit de beoordeling."
+
+#: src/Admin/Payment/Refunds/Service.php:669
+msgid "The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again."
+msgstr "De bestelling van deze boeking is gewijzigd terwijl de terugbetaling werd voorbereid, dus er is niets terugbetaald. Controleer de bestelling en probeer het opnieuw."
+
+#: src/Admin/Payment/Refunds/Service.php:431
+msgid "This booking was already waiting for a refund review, so nothing was refunded automatically. Open the booking and finish the review there."
+msgstr "Deze boeking wachtte al op een beoordeling van de terugbetaling, dus er is niets automatisch terugbetaald. Open de boeking en rond de beoordeling daar af."
+
+#. translators: 1: amount with currency, 2: booking id.
+#: src/Admin/Payment/Refunds/Service.php:814
+#, php-format
+msgid "The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order."
+msgstr "De betaalmethode heeft %1$s teruggestuurd voor boeking #%2$d, maar de terugbetaling kon niet bij de bestelling worden opgeslagen. Betaal het niet nog een keer terug: controleer het bij de betaalmethode en leg het daarna handmatig vast bij de bestelling."
+
+#. translators: 1: booking id, 2: amount with currency.
+#: src/Admin/Payment/Refunds/Service.php:838
+#, php-format
+msgid "Booking #%1$d got its own share of this order back. The fees and shipping of the order (%2$s) were not refunded."
+msgstr "Boeking #%1$d heeft het eigen aandeel van deze bestelling teruggekregen. De toeslagen en verzendkosten van de bestelling (%2$s) zijn niet terugbetaald."
