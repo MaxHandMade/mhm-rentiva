@@ -24037,3 +24037,7 @@ msgid "%s point"
 msgid_plural "%s points"
 msgstr[0] "%s nokta"
 msgstr[1] "%s nokta"
+
+#: src/Admin/Booking/Actions/BookingApproveAjax.php:253
+msgid "The vehicle is booked or closed for these dates now, so the booking was not approved. Move the booking to other dates or another vehicle first."
+msgstr "Araç bu tarihlerde artık dolu veya kapalı, bu yüzden rezervasyon onaylanmadı. Önce rezervasyonu başka tarihlere veya başka bir araca taşıyın."
