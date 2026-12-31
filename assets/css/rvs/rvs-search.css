@@ -105,6 +105,25 @@
 	max-width: 420px;
 }
 
+/* Why the return time cannot be changed. In a row of fields it takes a line
+   of its own under them (beside the date it would lift the fields out of
+   line); stacked, it follows the return field, where it stands in the page. */
+.rvs-shell .rvs-search__note {
+	order: 1;
+	flex-basis: 100%;
+	margin: 0;
+}
+
+.rvs-shell .rvs-search__where,
+.rvs-shell .rvs-search__field--dropoff {
+	order: 2;
+}
+
+.rvs-shell .rvs-search--vertical .rvs-search__note {
+	order: 0;
+	margin-top: -7px;
+}
+
 /* A site with one pickup point names it under the fields instead of a select. */
 .rvs-shell .rvs-search__where {
 	flex-basis: 100%;
@@ -140,5 +159,10 @@
 
 	.rvs-shell .rvs-search__field--dropoff > .rvs-input {
 		max-width: none;
+	}
+
+	.rvs-shell .rvs-search__note {
+		order: 0;
+		margin-top: -7px;
 	}
 }

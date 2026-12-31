@@ -99,7 +99,7 @@ final class RvsCardViewTest extends WP_UnitTestCase
 
 	public function test_terms_line_deposit_and_cancellation(): void
 	{
-		$this->assertSame('Deposit 10% · Free cancellation (24 hours)', RvsCardView::from_vehicle($this->vehicle(), array())['terms']);
+		$this->assertSame('Deposit 10% · Free cancellation up to 24 hours before pickup', RvsCardView::from_vehicle($this->vehicle(), array())['terms']);
 
 		update_post_meta($this->vehicle_id, '_mhmrentiva_deposit', '0');
 		$settings                                   = get_option('mhmrentiva_settings');
@@ -107,6 +107,59 @@ final class RvsCardViewTest extends WP_UnitTestCase
 		update_option('mhmrentiva_settings', $settings);
 
 		$this->assertStringStartsWith('Full payment', RvsCardView::from_vehicle($this->vehicle(), array())['terms']);
+	}
+
+	public function test_the_deposit_is_not_offered_on_a_pickup_too_near_for_an_online_remainder(): void
+	{
+		$online = static fn(): string => \MHMRentiva\Admin\Payment\Remaining\RemainingPolicy::ONLINE;
+		add_filter('mhmrentiva_vehicle_remaining_policy', $online);
+		$near = array(
+			'pickup_date' => wp_date('Y-m-d', time() + 30 * HOUR_IN_SECONDS),
+			'pickup_time' => wp_date('H:i', time() + 30 * HOUR_IN_SECONDS),
+			'return_date' => wp_date('Y-m-d', time() + 5 * DAY_IN_SECONDS),
+		);
+		$far  = array(
+			'pickup_date' => wp_date('Y-m-d', time() + 20 * DAY_IN_SECONDS),
+			'return_date' => wp_date('Y-m-d', time() + 23 * DAY_IN_SECONDS),
+		);
+
+		$this->assertStringStartsWith('Full payment', RvsCardView::from_vehicle($this->vehicle(), array(), $near)['terms'], 'Checkout takes the whole total.');
+		$this->assertStringStartsWith('Deposit 10%', RvsCardView::from_vehicle($this->vehicle(), array(), $far)['terms']);
+		$this->assertStringStartsWith('Deposit 10%', RvsCardView::from_vehicle($this->vehicle(), array())['terms'], 'Undated: the general rule.');
+
+		remove_filter('mhmrentiva_vehicle_remaining_policy', $online);
+		$this->assertStringStartsWith('Deposit 10%', RvsCardView::from_vehicle($this->vehicle(), array(), $near)['terms'], 'A remainder paid at pickup leaves the deposit open.');
+	}
+
+	public function test_the_vehicle_link_carries_the_searched_dates_but_no_pickup_point(): void
+	{
+		$year  = (int) gmdate('Y') + 1;
+		$dates = array(
+			'pickup_date'     => $year . '-07-12',
+			'pickup_time'     => '09:30',
+			'return_date'     => $year . '-07-15',
+			'pickup_location' => '7',
+		);
+		$link  = RvsCardView::from_vehicle($this->vehicle(), array(), $dates)['permalink'];
+
+		$this->assertStringStartsWith('http://example.org/arac/tucson/?', $link);
+		$this->assertStringContainsString('mhmrentiva_pickup_date=' . $year . '-07-12', $link);
+		$this->assertStringContainsString('mhmrentiva_return_date=' . $year . '-07-15', $link);
+		$this->assertStringContainsString('mhmrentiva_pickup_time=', $link);
+		$this->assertStringNotContainsString('pickup_location', $link);
+
+		$plain = 'http://example.org/arac/tucson/';
+		$this->assertSame($plain, RvsCardView::from_vehicle($this->vehicle(), array())['permalink']);
+		$passed = array( 'pickup_date' => '2020-07-12', 'return_date' => '2020-07-15' );
+		$this->assertSame($plain, RvsCardView::from_vehicle($this->vehicle(), array(), $passed)['permalink'], 'Dates nobody can book do not travel.');
+	}
+
+	public function test_the_price_carries_the_day_s_figure_as_a_number(): void
+	{
+		$this->assertSame(1000.0, RvsCardView::from_vehicle($this->vehicle(), array())['price']['daily_amount']);
+
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '');
+		$this->assertSame(0.0, RvsCardView::from_vehicle($this->vehicle(), array())['price']['daily_amount']);
 	}
 
 	public function test_terms_include_daily_km_limit(): void

@@ -356,6 +356,35 @@ describe( 'rvs vehicle page', () => {
 		expect( message.textContent ).toBe( 'Something went wrong' );
 	} );
 
+	// The total on the page is the one of the dates before the change: beside
+	// the new dates it would be a price nobody gave.
+	test( 'a failed quote takes the old total away; the next answer brings the price back', async () => {
+		await boot( page( 'vd1' ).replaceAll( '<strong data-rvs-vd-total>', '<strong data-rvs-vd-priced data-rvs-vd-total>' ) );
+		const priced = () => Array.from( document.querySelectorAll( '[data-rvs-vd-priced]' ) );
+		const totals = () => Array.from( document.querySelectorAll( '[data-rvs-vd-total]' ) ).map( ( el ) => el.textContent.trim() ).join( '' );
+		change( document.querySelector( '[data-rvs-pickup-date]' ) );
+		jest.advanceTimersByTime( 300 );
+		answer( 0, quote );
+		expect( priced().length ).toBeGreaterThan( 0 );
+		expect( totals() ).not.toBe( '' );
+
+		change( document.querySelector( '[data-rvs-pickup-date]' ) );
+		jest.advanceTimersByTime( 300 );
+		answer( 1, null, false );
+		priced().forEach( ( el ) => expect( el.hidden ).toBe( true ) );
+		expect( totals() ).toBe( '' );
+		document.querySelectorAll( '[data-rvs-vd-breakdown]' ).forEach( ( el ) => {
+			expect( el.hidden ).toBe( true );
+			expect( el.innerHTML ).toBe( '' );
+		} );
+
+		change( document.querySelector( '[data-rvs-pickup-date]' ) );
+		jest.advanceTimersByTime( 300 );
+		answer( 2, quote );
+		priced().forEach( ( el ) => expect( el.hidden ).toBe( false ) );
+		expect( totals() ).not.toBe( '' );
+	} );
+
 	// PR S: the card's date fields show the site format (shared
 	// datepicker init) and the page still posts and writes back Y-m-d.
 	test( 'dates in the site format: posts Y-m-d, writes the server window back formatted', async () => {

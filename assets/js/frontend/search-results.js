@@ -30,7 +30,7 @@
 	function stateOf( $root ) {
 		let state = $root.data( 'rvsState' );
 		if ( ! state ) {
-			state = { loading: false, queued: null, timer: null, page: 1 };
+			state = { loading: false, queued: null, timer: null, page: 1, asked: false };
 			$root.data( 'rvsState', state );
 		}
 		return state;
@@ -186,6 +186,7 @@
 			return;
 		}
 		state.loading = true;
+		state.asked = true;
 		$root.attr( 'aria-busy', 'true' );
 		showSkeleton( $root );
 
@@ -256,6 +257,29 @@
 			}
 		} );
 		reload( $root, 1 );
+	}
+
+	/**
+	 * Does the filter column (or the sort) hold something the page was not
+	 * rendered with? Asked once, before the visitor touched anything: then it
+	 * is the browser, which on the back button puts the old ticks and figures
+	 * back into a page whose list is the unfiltered one.
+	 */
+	function filledByBrowser( $root ) {
+		let filled = false;
+		$root.find( '[data-rvs-filters] input, [data-rvs-sort]' ).each( function () {
+			if ( this.tagName === 'SELECT' ) {
+				const rendered = Array.prototype.filter.call( this.options, function ( option ) {
+					return option.defaultSelected;
+				} )[ 0 ] || this.options[ 0 ];
+				filled = filled || ( !! rendered && rendered.value !== this.value );
+			} else if ( this.type === 'checkbox' ) {
+				filled = filled || this.checked !== this.defaultChecked;
+			} else if ( this.type === 'number' ) {
+				filled = filled || this.value !== this.defaultValue;
+			}
+		} );
+		return filled;
 	}
 
 	/* Drawer --------------------------------------------------------------- */
@@ -396,6 +420,22 @@
 	$( function () {
 		$( '[data-rvs-results]' ).each( function () {
 			init( $( this ) );
+		} );
+	} );
+
+	// `pageshow` comes after the browser has restored the form fields. A page it
+	// kept whole (persisted) still has its filtered list; a change already
+	// being answered needs no second request.
+	window.addEventListener( 'pageshow', function ( event ) {
+		if ( event.persisted ) {
+			return;
+		}
+		$( '[data-rvs-results]' ).each( function () {
+			const $root = $( this );
+			const state = stateOf( $root );
+			if ( ! state.loading && ! state.asked && filledByBrowser( $root ) ) {
+				reload( $root, 1 );
+			}
 		} );
 	} );
 

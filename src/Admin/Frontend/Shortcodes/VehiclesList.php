@@ -373,7 +373,7 @@ final class VehiclesList extends AbstractShortcode {
 		static $location_map = null;
 		if ($location_map === null) {
 			$location_map = array();
-			foreach (apply_filters('mhmrentiva_locations', array(), 'rental') as $loc) {
+			foreach (\MHMRentiva\Admin\Core\LocationContext::rental_locations() as $loc) {
 				$location_map[ (int) $loc->id ] = (string) $loc->name;
 			}
 		}

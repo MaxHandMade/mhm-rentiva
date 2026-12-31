@@ -20017,3 +20017,15 @@ msgstr "Cuando recibamos el anticipo, podrás pagar el resto en la página de la
 #: src/Admin/Payment/Remaining/RemainingCopy.php:101
 msgid "We will e-mail you a link to pay it one day before the deadline."
 msgstr "Un día antes de la fecha límite te enviaremos por correo un enlace para pagarlo."
+
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:604
+msgid "Network error. Please try again."
+msgstr "Error de red. Inténtalo de nuevo."
+
+#. translators: %s: number of pickup points in one city.
+#: templates/shortcodes/search-results.php:107
+#, php-format
+msgid "%s point"
+msgid_plural "%s points"
+msgstr[0] "%s punto"
+msgstr[1] "%s puntos"

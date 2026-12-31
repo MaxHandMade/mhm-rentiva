@@ -108,6 +108,44 @@ describe( 'rvs search results', () => {
 		expect( data.page ).toBe( 1 );
 	} );
 
+	const pageshow = ( persisted ) => {
+		const event = new Event( 'pageshow' );
+		event.persisted = persisted;
+		window.dispatchEvent( event );
+	};
+
+	test( 'a tick the browser put back on the back button asks for that list again', async () => {
+		await boot();
+		document.getElementById( 'cat6' ).checked = true;
+		pageshow( false );
+
+		expect( jQuery.ajax ).toHaveBeenCalledTimes( 1 );
+		expect( jQuery.ajax.mock.calls[ 0 ][ 0 ].data.mhmrentiva_category ).toEqual( [ '5', '6' ] );
+	} );
+
+	test( 'a restored figure or sort order asks again too', async () => {
+		await boot();
+		document.getElementById( 'minp' ).value = '250';
+		pageshow( false );
+		expect( jQuery.ajax ).toHaveBeenCalledTimes( 1 );
+
+		await boot();
+		document.querySelector( '[data-rvs-sort]' ).value = 'price_desc';
+		pageshow( false );
+		expect( jQuery.ajax ).toHaveBeenCalledTimes( 1 );
+		expect( jQuery.ajax.mock.calls[ 0 ][ 0 ].data.mhmrentiva_sort ).toBe( 'price_desc' );
+	} );
+
+	test( 'the page as rendered, or one the browser kept whole, asks nothing', async () => {
+		await boot();
+		pageshow( false );
+		expect( jQuery.ajax ).not.toHaveBeenCalled();
+
+		document.getElementById( 'cat6' ).checked = true;
+		pageshow( true );
+		expect( jQuery.ajax ).not.toHaveBeenCalled();
+	} );
+
 	test( 'a reload holds the grid with skeleton cards and is announced as loading', async () => {
 		let during = null;
 		await boot( () => {

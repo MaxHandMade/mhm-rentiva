@@ -101,7 +101,12 @@ $location_group = static function (array $groups) use ($mhmrentiva_qv, $selected
 			<details class="rvs-results__city"<?php echo $open ? ' open' : ''; ?>>
 				<summary class="rvs-results__city-head">
 					<span class="rvs-results__city-name"><?php echo esc_html($group['city']); ?></span>
-					<span class="rvs-results__city-count">(<?php echo esc_html(number_format_i18n(count($group['options']))); ?>)</span>
+					<span class="rvs-results__city-count">
+					<?php
+					/* translators: %s: number of pickup points in one city. */
+					echo esc_html(sprintf(_n('%s point', '%s points', count($group['options']), 'mhm-rentiva'), number_format_i18n(count($group['options']))));
+					?>
+					</span>
 				</summary>
 				<div class="rvs-results__city-list">
 					<?php foreach ($group['options'] as $value => $label) : ?>

@@ -102,8 +102,9 @@ $mhmrentiva_continue   = static function (string $extra_class) use ($mhmrentiva_
 				<div class="rvs-vd__when">
 					<input id="<?php echo esc_attr($mhmrentiva_uid); ?>-return" type="text" class="rvs-input js-datepicker" name="return_date" value="<?php echo esc_attr(DatepickerAssets::display_date( (string) $mhmrentiva_window['return_date'])); ?>" autocomplete="off" data-rvs-return-date>
 					<input type="hidden" value="<?php echo esc_attr( (string) $mhmrentiva_window['return_date']); ?>" data-rvs-date-value>
-					<span class="rvs-input rvs-vd__time rvs-vd__time--locked" data-rvs-return-time-display title="<?php esc_attr_e('Return time follows the pickup time', 'mhm-rentiva'); ?>"><?php echo esc_html($mhmrentiva_time); ?></span>
+					<span class="rvs-input rvs-vd__time rvs-vd__time--locked" data-rvs-return-time-display><?php echo esc_html($mhmrentiva_time); ?></span>
 				</div>
+				<p class="rvs-help"><?php esc_html_e('Return time follows the pickup time', 'mhm-rentiva'); ?></p>
 			</div>
 		</form>
 
