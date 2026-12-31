@@ -330,14 +330,19 @@ final class SampleVehicles {
 	}
 
 	/**
-	 * A marked draft that never got its fingerprint: a run stopped before the
-	 * vehicle was published.
+	 * A marked draft that a stopped run never published: it still has its working
+	 * name, and either no fingerprint yet or the one written just before
+	 * publishing, unchanged since.
 	 */
 	private static function is_unfinished(int $id): bool
 	{
-		return 'draft' === get_post_status($id)
-			&& '' === (string) get_post_meta($id, self::META_HASH, true)
-			&& str_starts_with( (string) get_post_field('post_name', $id), 'mhmrentiva_sample_');
+		if ('draft' !== get_post_status($id) || ! str_starts_with( (string) get_post_field('post_name', $id), 'mhmrentiva_sample_')) {
+			return false;
+		}
+
+		$made = (string) get_post_meta($id, self::META_HASH, true);
+
+		return '' === $made || hash_equals($made, self::fingerprint($id, 'publish'));
 	}
 
 	// ---- Sorting ------------------------------------------------------------

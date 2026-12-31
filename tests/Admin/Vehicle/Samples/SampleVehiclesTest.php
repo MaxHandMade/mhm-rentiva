@@ -238,6 +238,42 @@ final class SampleVehiclesTest extends WP_UnitTestCase
 
 	// ---- groups ---------------------------------------------------------
 
+	/**
+	 * The fingerprint is written before the vehicle is published. A run that stopped
+	 * between the two left a draft that every later run took for a finished vehicle.
+	 */
+	public function test_a_draft_whose_publishing_failed_is_published_by_the_next_run(): void
+	{
+		$record = $this->record('p');
+		$refuse = static fn ($empty, $post) => 'publish' === ( $post['post_status'] ?? '' ) ? true : $empty;
+		add_filter('wp_insert_post_empty_content', $refuse, 10, 2);
+		$this->assertWPError(SampleVehicles::create($record, array()));
+		remove_filter('wp_insert_post_empty_content', $refuse, 10);
+
+		$left = get_posts(array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'draft', 'fields' => 'ids', 'meta_key' => SampleVehicles::META, 'meta_value' => 'p' ));
+		$this->assertCount(1, $left, 'the stopped run left its draft');
+
+		$this->assertSame($left[0], SampleVehicles::create($record, array()));
+		$this->assertSame('publish', get_post_status($left[0]));
+	}
+
+	/** The owner changed the draft: it is theirs now, and no run may write over it. */
+	public function test_a_stopped_draft_the_owner_edited_is_left_alone(): void
+	{
+		$record = $this->record('q');
+		$refuse = static fn ($empty, $post) => 'publish' === ( $post['post_status'] ?? '' ) ? true : $empty;
+		add_filter('wp_insert_post_empty_content', $refuse, 10, 2);
+		SampleVehicles::create($record, array());
+		remove_filter('wp_insert_post_empty_content', $refuse, 10);
+
+		$left = get_posts(array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'draft', 'fields' => 'ids', 'meta_key' => SampleVehicles::META, 'meta_value' => 'q' ));
+		wp_update_post(array( 'ID' => $left[0], 'post_title' => 'My own car' ));
+
+		$this->assertSame($left[0], SampleVehicles::create($record, array()));
+		$this->assertSame('draft', get_post_status($left[0]));
+		$this->assertSame('My own car', get_the_title($left[0]));
+	}
+
 	public function test_untouched_sample_is_deletable_after_a_plain_resave(): void
 	{
 		$id = $this->sample();
