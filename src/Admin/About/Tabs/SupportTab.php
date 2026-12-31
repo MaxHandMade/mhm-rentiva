@@ -14,6 +14,7 @@ if (! defined('ABSPATH')) {
 
 use MHMRentiva\Admin\About\Helpers;
 use MHMRentiva\Admin\Core\Tabs\AbstractTab;
+use MHMRentiva\Admin\Core\Utilities\UXHelper;
 use MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger;
 
 
@@ -80,14 +81,14 @@ final class SupportTab extends AbstractTab {
 		echo '<div class="support-links">';
 		echo wp_kses_post(
 			Helpers::render_external_link(
-				'https://maxhandmade.github.io/mhm-rentiva-docs/',
+				UXHelper::get_docs_url(),
 				esc_html__('User Guide', 'mhm-rentiva'),
 				array( 'class' => 'button button-secondary' )
 			)
 		);
 		echo wp_kses_post(
 			Helpers::render_external_link(
-				'https://maxhandmade.github.io/mhm-rentiva-docs/docs/developer/rest-api/',
+				UXHelper::get_docs_url('docs/api/overview'),
 				esc_html__('API Documentation', 'mhm-rentiva'),
 				array( 'class' => 'button button-secondary' )
 			)

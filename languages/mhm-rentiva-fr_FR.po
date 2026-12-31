@@ -6389,14 +6389,6 @@ msgstr "Acompte %s"
 msgid "Full payment"
 msgstr "Paiement intégral"
 
-#. translators: %d: number of hours before pickup.
-#: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:344
-#, php-format
-msgid "Free cancellation (%d hour)"
-msgid_plural "Free cancellation (%d hours)"
-msgstr[0] "Annulation gratuite (%d heure)"
-msgstr[1] "Annulation gratuite (%d heures)"
-
 #. translators: 1: number of days, 2: formatted daily price.
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:391
 #, php-format
@@ -20018,3 +20010,15 @@ msgstr "Une fois l’acompte reçu, vous pourrez payer le solde sur la page de l
 #: src/Admin/Payment/Remaining/RemainingCopy.php:101
 msgid "We will e-mail you a link to pay it one day before the deadline."
 msgstr "Un jour avant la date limite, nous vous enverrons par e-mail un lien pour le payer."
+
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:604
+msgid "Network error. Please try again."
+msgstr "Erreur réseau. Veuillez réessayer."
+
+#. translators: %s: number of pickup points in one city.
+#: templates/shortcodes/search-results.php:107
+#, php-format
+msgid "%s point"
+msgid_plural "%s points"
+msgstr[0] "%s point"
+msgstr[1] "%s points"

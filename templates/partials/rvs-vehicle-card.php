@@ -180,6 +180,7 @@ $mhmrentiva_fav_label   = $mhmrentiva_card['favorite']['active'] ? __('Remove fr
 				<label class="rvs-check rvs-card__compare">
 					<input type="checkbox"
 						data-rvs-compare
+						autocomplete="off"
 						data-vehicle-id="<?php echo esc_attr( (string) $mhmrentiva_card['id']); ?>"
 						<?php RenderContext::the_nonce_attr_line('mhmrentiva_toggle_compare'); ?>
 						data-testid="vehicle-compare-btn"<?php checked($mhmrentiva_card['compare']['active']); ?><?php echo $mhmrentiva_preview ? ' disabled' : ''; ?>>

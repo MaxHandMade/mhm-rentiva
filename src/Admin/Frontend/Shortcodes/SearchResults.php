@@ -601,6 +601,7 @@ final class SearchResults extends AbstractShortcode {
 					'next'                   => __('Next', 'mhm-rentiva'),
 					'error'                  => __('Error', 'mhm-rentiva'),
 					'try_again'              => __('Try Again', 'mhm-rentiva'),
+					'network_error'          => __('Network error. Please try again.', 'mhm-rentiva'),
 					/* translators: %d: number of vehicles. */
 					'vehicle_found'          => __('%d vehicle found', 'mhm-rentiva'),
 					/* translators: %d: number of vehicles. */

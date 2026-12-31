@@ -6389,14 +6389,6 @@ msgstr "Anzahlung %s"
 msgid "Full payment"
 msgstr "Vollständige Zahlung"
 
-#. translators: %d: number of hours before pickup.
-#: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:344
-#, php-format
-msgid "Free cancellation (%d hour)"
-msgid_plural "Free cancellation (%d hours)"
-msgstr[0] "Kostenlose Stornierung (%d Stunde)"
-msgstr[1] "Kostenlose Stornierung (%d Stunden)"
-
 #. translators: 1: number of days, 2: formatted daily price.
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:391
 #, php-format
@@ -20017,3 +20009,15 @@ msgstr "Sobald die Anzahlung eingegangen ist, kannst du den Rest auf der Buchung
 #: src/Admin/Payment/Remaining/RemainingCopy.php:101
 msgid "We will e-mail you a link to pay it one day before the deadline."
 msgstr "Einen Tag vor Ablauf der Frist senden wir dir per E-Mail einen Link zum Bezahlen."
+
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:604
+msgid "Network error. Please try again."
+msgstr "Netzwerkfehler. Bitte versuche es erneut."
+
+#. translators: %s: number of pickup points in one city.
+#: templates/shortcodes/search-results.php:107
+#, php-format
+msgid "%s point"
+msgid_plural "%s points"
+msgstr[0] "%s Station"
+msgstr[1] "%s Stationen"
