@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Admin\Booking\Meta;
 
 use MHMRentiva\Admin\Booking\Helpers\Util;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -26,6 +27,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Only a CHANGED range is refused: a booking whose stored range is already
  * equal (a transfer may carry one) saves its other fields without a warning.
+ * A booking without a vehicle keeps its range whatever was posted: it is its
+ * resource's, whose places are counted by it.
  * Both savers ask this one rule; a refused range keeps
  * the stored dates and the rest of the Update is saved. The browser check in
  * booking-edit-meta.js applies the same rule before the form is sent.
@@ -33,6 +36,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class BookingEditDates {
 
 	public static function is_refused( int $booking_id, string $pickup_date, string $pickup_time, string $dropoff_date, string $dropoff_time ): bool {
+		// Not edited on this screen: whatever was posted, the stored range stays.
+		if ( BookingResources::is_named_booking( $booking_id ) ) {
+			return false;
+		}
 		if ( '' === $pickup_date || '' === $dropoff_date ) {
 			return false;
 		}
@@ -55,6 +62,9 @@ final class BookingEditDates {
 	 * @return array{0: string, 1: string, 2: string, 3: string}
 	 */
 	public static function to_write( int $booking_id, array $posted ): array {
+		if ( BookingResources::is_named_booking( $booking_id ) ) {
+			return self::raw( $booking_id );
+		}
 		$posted = array_values( array_map( 'strval', $posted ) );
 		if ( self::is_refused( $booking_id, ...$posted ) || $posted === self::stored( $booking_id ) ) {
 			return self::raw( $booking_id );

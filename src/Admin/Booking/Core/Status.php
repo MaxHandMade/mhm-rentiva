@@ -7,6 +7,7 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
+use MHMRentiva\Admin\Booking\Resource\ResourceGate;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\RequestGate;
 
@@ -110,14 +111,29 @@ final class Status {
 			return RequestGate::change($booking_id, $new_status);
 		}
 
-		// Update meta
-		$updated = update_post_meta($booking_id, '_mhmrentiva_status', $new_status);
+		// A booking without a vehicle takes its places back only when its resource
+		// says that there is room.
+		if (ResourceGate::covers($booking_id, $old_status, $new_status)) {
+			return ResourceGate::change($booking_id, $old_status, $new_status);
+		}
+
+		// A booking goes on, or comes back, only from the status this was decided
+		// on: another request may have cancelled it since, and what it held may be
+		// sold. Letting go is always written. A status that is missing or unknown
+		// reads as pending and has nothing to compare, and of a doubled one every
+		// row has to change.
+		$compare = ! in_array($new_status, array( self::CANCELLED, self::REFUNDED, self::NO_SHOW ), true)
+			&& array( $old_status ) === get_post_meta($booking_id, '_mhmrentiva_status');
+		$updated = update_post_meta($booking_id, '_mhmrentiva_status', $new_status, $compare ? $old_status : '');
 
 		if ($updated) {
 			// Trigger status change action
 			do_action('mhmrentiva_booking_status_changed', $booking_id, $old_status, $new_status);
 			return true;
 		}
+
+		// What was read may be stale.
+		wp_cache_delete($booking_id, 'post_meta');
 
 		return false;
 	}

@@ -20116,6 +20116,32 @@ msgstr "O prazo de cancelamento passou. Esta reserva podia ser cancelada até %s
 msgid "The price of this car is on request. Contact us to book it."
 msgstr "O preço deste carro é sob consulta. Entre em contato conosco para reservá-lo."
 
+#. translators: %s: what was booked, e.g. "Airport - City centre".
+#: src/Admin/Booking/Resource/ResourceGate.php:222
+#, php-format
+msgid "There is not enough room left on \"%s\" for this booking, so it stays a draft and takes no places. Cancel and refund it, or publish it again when there is room."
+msgstr "Não há mais lugar suficiente em \"%s\" para esta reserva, então ela continua como rascunho e não ocupa lugares. Cancele e reembolse, ou publique de novo quando houver lugar."
+
+#: src/Admin/Booking/Resource/ResourceGate.php:225
+msgid "What this booking was made for has been called off, so it stays a draft and takes no places. Cancel and refund it."
+msgstr "O serviço desta reserva foi cancelado, então ela continua como rascunho e não ocupa lugares. Cancele e reembolse."
+
+#: src/Admin/Booking/Resource/ResourceGate.php:181
+msgid "Whether there is room for this booking could not be checked, so it stays a draft and takes no places. Open it and publish it again in a moment."
+msgstr "Não foi possível verificar se há lugar para esta reserva, então ela continua como rascunho e não ocupa lugares. Abra-a e publique de novo em instantes."
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:807
+msgid "Booked service"
+msgstr "Serviço reservado"
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:810
+msgid "The add-on that sold this booking is not active, so its places cannot be checked."
+msgstr "O complemento que vendeu esta reserva não está ativo, então seus lugares não podem ser verificados."
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:812
+msgid "The dates and times of this booking are those of the service and are not changed here."
+msgstr "As datas e os horários desta reserva são os do serviço e não são alterados aqui."
+
 #. translators: %s: refund amount.
 #: src/Admin/Frontend/Account/AccountPaymentSummary.php:101
 #, php-format
@@ -20140,22 +20166,22 @@ msgstr "Reembolso a transferir"
 msgid "Refund to be transferred · %s"
 msgstr "Reembolso a transferir · %s"
 
-#: src/Admin/Payment/WooCommerce/BankTransfer.php:74
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:96
 msgid "Bank"
 msgstr "Banco"
 
-#: src/Admin/Payment/WooCommerce/BankTransfer.php:75
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:97
 msgid "Account number"
 msgstr "Número da conta"
 
-#: src/Admin/Payment/WooCommerce/BankTransfer.php:76
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:98
 msgid "Sort code"
 msgstr "Código da agência"
 
-#: src/Admin/Payment/WooCommerce/BankTransfer.php:77
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:99
 msgid "IBAN"
 msgstr "IBAN"
 
-#: src/Admin/Payment/WooCommerce/BankTransfer.php:78
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:100
 msgid "BIC"
 msgstr "BIC"
