@@ -8,6 +8,7 @@ if (! defined('ABSPATH')) {
 }
 
 use MHMRentiva\Admin\Booking\Helpers\SiteTime;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\ContactMessages\ContactAttachmentStore;
 use MHMRentiva\Admin\ContactMessages\ContactAttachmentValidator;
 use MHMRentiva\Admin\ContactMessages\ContactStatus;
@@ -304,7 +305,7 @@ final class ContactForm extends AbstractShortcode {
 				'id'      => $id,
 				'number'  => (string) mhmrentiva_get_display_id($id),
 				// get_the_title( 0 ) would answer with the displayed page's title.
-				'vehicle' => $vehicle_id > 0 ? get_the_title($vehicle_id) : '',
+				'vehicle' => $vehicle_id > 0 ? get_the_title($vehicle_id) : BookingResources::label_of($id),
 				'dates'   => self::booking_dates($id),
 			);
 		}

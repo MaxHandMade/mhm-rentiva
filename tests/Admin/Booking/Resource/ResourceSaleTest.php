@@ -183,6 +183,16 @@ final class ResourceSaleTest extends WP_UnitTestCase
 		$this->assertSame(array( array( $start, $end, 3, array(), true ) ), $this->resource->counted, 'Its own places, under its own lock.');
 	}
 
+	public function test_a_name_that_cannot_be_read_does_not_stop_a_sale(): void
+	{
+		$this->resource->label_fails = new \RuntimeException('no name');
+
+		$booking_id = $this->create($this->line());
+
+		$this->assertIsInt($booking_id);
+		$this->assertSame('Booking - Booked service', get_post($booking_id)->post_title);
+	}
+
 	public function test_a_vehicles_booking_carries_no_key(): void
 	{
 		$vehicle_id = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'publish', 'post_title' => 'Fiat Egea' ));

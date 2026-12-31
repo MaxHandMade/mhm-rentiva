@@ -637,8 +637,14 @@ class ReportRepository {
 		$total_pages = $per_page > 0 ? (int) ceil( $total / $per_page ) : 1;
 		$offset      = ( max( 1, $page ) - 1 ) * $per_page;
 
+		// Of the shown page only, and of bookings only: a row of the transfer
+		// table has no vehicle_id column, and its number is no booking's.
+		$items    = array_slice( $operations, $offset, $per_page );
+		$bookings = array_filter( $items, static fn( array $row ): bool => array_key_exists( 'vehicle_id', $row ) );
+		\MHMRentiva\Core\Repository\BookingEnricher::name_what_was_booked( $bookings );
+
 		return array(
-			'items'       => array_slice( $operations, $offset, $per_page ),
+			'items'       => array_replace( $items, $bookings ),
 			'total'       => $total,
 			'total_pages' => $total_pages,
 		);

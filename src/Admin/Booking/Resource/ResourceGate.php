@@ -190,7 +190,7 @@ final class ResourceGate {
 				$booking_id,
 				static function () use ($booking_id, &$room, &$label): bool {
 					$resource = BookingResources::for_booking($booking_id);
-					$label    = $resource->label();
+					$label    = BookingResources::name_of($resource, __('Booked service', 'mhm-rentiva'));
 					$locked   = false;
 					$resource->lock(
 						static function () use ($booking_id, $resource, &$room): void {

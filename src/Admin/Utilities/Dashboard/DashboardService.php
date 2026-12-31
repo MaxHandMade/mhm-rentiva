@@ -316,6 +316,8 @@ final class DashboardService {
 		$cache_key = 'mhmrentiva_dashboard_recent_bookings_v4';
 		$cached    = get_transient( $cache_key );
 		if ( $cached !== false ) {
+			// Not kept with the rows: an add-on may rename what it sells.
+			\MHMRentiva\Core\Repository\BookingEnricher::name_what_was_booked( $cached );
 			return $cached;
 		}
 
@@ -412,6 +414,7 @@ final class DashboardService {
 		unset( $booking );
 
 		set_transient( $cache_key, $bookings_data, 12 * HOUR_IN_SECONDS );
+		\MHMRentiva\Core\Repository\BookingEnricher::name_what_was_booked( $bookings_data );
 
 		return $bookings_data;
 	}
@@ -542,6 +545,7 @@ final class DashboardService {
 			);
 
 		$bookings = $bookings ?: array();
+		\MHMRentiva\Core\Repository\BookingEnricher::name_what_was_booked( $bookings );
 
 		// Fill missing customer info via WooCommerce order or WordPress user
 		// fallback (shared with ReportRepository — see BookingEnricher).

@@ -200,6 +200,13 @@ final class ResourceMoneyTest extends WP_UnitTestCase
 	{
 		return array(
 			'full'         => array( static fn(self $t) => $t->resource->conflicts = 2, 'not enough room left on "Airport 10:00"' ),
+			'full, no name' => array(
+				static function (self $t): void {
+					$t->resource->conflicts   = 2;
+					$t->resource->label_fails = new \RuntimeException('no name');
+				},
+				'not enough room left on "Booked service"',
+			),
 			'unreadable'   => array( static fn(self $t) => $t->resource->conflicts = null, 'could not be checked' ),
 			'below zero'   => array( static fn(self $t) => $t->resource->conflicts = -1, 'could not be checked' ),
 			'not lockable' => array( static fn(self $t) => $t->resource->lockable = false, 'could not be checked' ),
@@ -253,7 +260,7 @@ final class ResourceMoneyTest extends WP_UnitTestCase
 	public static function refused_while_it_holds(): array
 	{
 		$all = self::refusals();
-		unset($all['full'], $all['unreadable'], $all['below zero']); // Not counted.
+		unset($all['full'], $all['full, no name'], $all['unreadable'], $all['below zero']); // Not counted.
 
 		return $all;
 	}

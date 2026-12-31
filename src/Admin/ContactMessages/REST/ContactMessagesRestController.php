@@ -7,6 +7,7 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\ContactMessages\ContactAttachmentStore;
 use MHMRentiva\Admin\ContactMessages\ContactMessageRepository;
 use MHMRentiva\Admin\ContactMessages\ContactStatus;
@@ -562,7 +563,7 @@ final class ContactMessagesRestController {
 			'id'            => $id,
 			'number'        => mhmrentiva_get_display_id($id),
 			'vehicle_id'    => '' !== $vehicle ? $vehicle_id : 0,
-			'vehicle_title' => $vehicle,
+			'vehicle_title' => '' !== $vehicle ? $vehicle : BookingResources::label_of($id),
 			'dates'         => ContactForm::booking_dates($id),
 			'edit_url'      => current_user_can('edit_post', $id) ? ( get_edit_post_link($id, 'raw') ?: null ) : null,
 		);

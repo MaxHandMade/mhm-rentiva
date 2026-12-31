@@ -828,7 +828,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	/**
 	 * The name a booking's cart and order line carries.
 	 *
-	 * A rental is named after its vehicle. Lite cannot name a transfer (its
+	 * A rental is named after its vehicle, a line without one after what is
+	 * booked instead. Lite cannot name a transfer (its
 	 * locations belong to the Pro add-on), so a transfer -- like a line whose
 	 * vehicle is gone -- keeps the generic booking name until a filter answers.
 	 *
@@ -843,6 +844,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		$is_transfer  = 'transfer' === (string) ( $booking_data['booking_type'] ?? '' );
 
 		$name = __('Vehicle Rental Booking', 'mhm-rentiva');
+		$name = array() !== $booking_data ? BookingResources::label_of_data($booking_data, $name) : BookingResources::label_of( (int) $normalized['booking_id'], $name);
 		if (! $is_transfer && '' !== $vehicle_name) {
 			/* translators: %s: vehicle name */
 			$name = sprintf(__('%s rental', 'mhm-rentiva'), $vehicle_name);
@@ -890,7 +892,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			$named       = ! $vehicle_id && BookingResources::is_named_booking($booking_id);
 			$item_data[] = array(
 				'key'   => $named ? __('Booking', 'mhm-rentiva') : __('Vehicle', 'mhm-rentiva'),
-				'value' => $named ? BookingResources::for_booking($booking_id)->label() : get_the_title($vehicle_id),
+				'value' => $named ? BookingResources::label_of( (int) $booking_id) : get_the_title($vehicle_id),
 			);
 
 			// Pickup date and time
@@ -945,7 +947,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 		// ⭐ Handle pending booking (from cart data)
 		elseif ($booking_data && ( $vehicle_id || BookingResources::is_named($booking_data) )) {
-			$name = $vehicle_id ? get_the_title($vehicle_id) : BookingResources::for_data($booking_data)->label();
+			$name = $vehicle_id ? get_the_title($vehicle_id) : BookingResources::label_of_data($booking_data);
 			if ('' !== $name || $vehicle_id) {
 				$item_data[] = array(
 					'key'   => $vehicle_id ? esc_html__('Vehicle', 'mhm-rentiva') : esc_html__('Booking', 'mhm-rentiva'),
@@ -1401,7 +1403,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			$messages[ $resource->key() ] = sprintf(
 				/* translators: %s: Vehicle title */
 				__('The price of "%s" cannot be calculated right now. Remove it from your cart to continue, or contact us.', 'mhm-rentiva'),
-				esc_html($resource->label())
+				esc_html(BookingResources::name_of($resource, __('Booked service', 'mhm-rentiva')))
 			);
 		}
 
@@ -2252,6 +2254,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			// 1. Vehicle Name
 			if (! empty($booking_data['vehicle_id'])) {
 				$item->add_meta_data(__('Vehicle', 'mhm-rentiva'), get_the_title($booking_data['vehicle_id']));
+			} elseif (is_array($booking_data)) {
+				$booked = BookingResources::label_of_data($booking_data);
+				if ('' !== $booked) {
+					$item->add_meta_data(__('Booking', 'mhm-rentiva'), $booked);
+				}
 			}
 
 			// 2. Dates
@@ -3743,7 +3750,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	{
 		return $vehicle_id > 0
 			? self::booked_meanwhile_notice(get_the_title($vehicle_id), $start_ts, $end_ts)
-			: self::no_room_notice(BookingResources::for_booking($booking_id)->label(), $start_ts);
+			: self::no_room_notice(BookingResources::label_of( (int) $booking_id), $start_ts);
 	}
 
 	/**
@@ -4812,7 +4819,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		return is_int($conflicts) && $conflicts > 0
 			? array(
-				'message' => self::no_room_notice($resource->label(), $start_ts),
+				'message' => self::no_room_notice(BookingResources::name_of($resource), $start_ts),
 				'full'    => true,
 			)
 			: array(
@@ -4859,7 +4866,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		return sprintf(
 			/* translators: 1: what was chosen, e.g. "Airport - City centre", 2: its date and time */
 			__('There is not enough room left on "%1$s" (%2$s). Please choose another time, or fewer places.', 'mhm-rentiva'),
-			esc_html($name),
+			esc_html('' !== $name ? $name : __('Booked service', 'mhm-rentiva')),
 			esc_html( (string) wp_date(get_option('date_format') . ' ' . get_option('time_format'), $start_ts))
 		);
 	}
@@ -5083,7 +5090,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			'post_title'  => sprintf(
 				/* translators: %s: vehicle title */
 				__('Booking - %s', 'mhm-rentiva'),
-				$resource->label()
+				BookingResources::name_of($resource, __('Booked service', 'mhm-rentiva'))
 			),
 			'meta_input'  => array(
 				'_mhmrentiva_vehicle_id'           => $booking_data['vehicle_id'],
@@ -5348,7 +5355,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				AdvancedLogger::CATEGORY_BOOKING
 			);
 			if ($halt) {
-				self::halt_checkout($keyed ? self::no_room_notice($resource->label(), $start_ts) : self::booked_meanwhile_notice($resource->label(), $start_ts, $end_ts), $order_id);
+				self::halt_checkout($keyed ? self::no_room_notice(BookingResources::name_of($resource), $start_ts) : self::booked_meanwhile_notice(BookingResources::name_of($resource), $start_ts, $end_ts), $order_id);
 			}
 			// ⚠️ Cancel the WooCommerce order if booking cannot be created
 			$order = function_exists('wc_get_order') ? call_user_func('wc_get_order', $order_id) : false;

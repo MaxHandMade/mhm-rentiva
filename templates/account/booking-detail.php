@@ -22,6 +22,7 @@ if (! defined('ABSPATH')) {
 use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
 use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Frontend\Account\BookingPlaces;
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Frontend\Account\AccountController;
@@ -162,7 +163,7 @@ $view = array(
 	'status'       => RvsStatus::for($booking_status),
 	'payment_line' => $payment_line,
 	'vehicle'      => array(
-		'name'         => $vehicle ? $vehicle->post_title : __('Unknown Vehicle', 'mhm-rentiva'),
+		'name'         => $vehicle ? $vehicle->post_title : BookingResources::label_of($booking_id, __('Unknown Vehicle', 'mhm-rentiva')),
 		'image'        => (string) $vehicle_image,
 		'pickup'       => BookingTimeline::moment_text($planned['pickup']),
 		'return'       => BookingTimeline::moment_text($planned['return']),

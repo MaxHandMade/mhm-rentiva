@@ -20189,3 +20189,10 @@ msgstr "BIC"
 #: templates/shortcodes/booking-form.php:71
 msgid "Online booking needs JavaScript. Turn it on in your browser and reload the page, or contact us to book."
 msgstr "La réservation en ligne nécessite JavaScript. Activez-le dans votre navigateur et rechargez la page, ou contactez-nous pour réserver."
+
+#: src/Admin/Booking/Helpers/CancellationHandler.php:1035
+#: src/Admin/Booking/Meta/BookingMeta.php:450
+#: src/Admin/Booking/Meta/BookingMeta.php:530
+#: src/Admin/Booking/Meta/BookingStatusBox.php:70
+msgid "Booked service:"
+msgstr "Prestation réservée :"

@@ -62,7 +62,7 @@ $mhmrentiva_sum_head = sprintf(__('Booking #%s', 'mhm-rentiva'), $mhmrentiva_sum
 				</div>
 			<?php endif; ?>
 			<div>
-				<dt><?php esc_html_e('Vehicle', 'mhm-rentiva'); ?></dt>
+				<dt><?php echo empty($mhmrentiva_sum['service']) ? esc_html__('Vehicle', 'mhm-rentiva') : esc_html__('Booked service', 'mhm-rentiva'); ?></dt>
 				<dd><?php echo esc_html( (string) ( $mhmrentiva_sum['vehicle'] ?? '' )); ?></dd>
 			</div>
 			<?php if ('' !== (string) ( $mhmrentiva_sum['pickup'] ?? '' )) : ?>

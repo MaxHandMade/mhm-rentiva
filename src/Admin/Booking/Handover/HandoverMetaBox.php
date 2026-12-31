@@ -11,6 +11,7 @@ use MHMRentiva\Admin\Booking\Legal\ErasedBooking;
 use MHMRentiva\Admin\Booking\Legal\LegalDelivery;
 use MHMRentiva\Admin\Booking\Legal\LegalPrintEndpoint;
 use MHMRentiva\Admin\Booking\Legal\LegalRecord;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Core\LocationContext;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -38,12 +39,21 @@ final class HandoverMetaBox {
 	public const FORM_ID = 'mhm-handover-form';
 
 	public static function register(): void {
-		add_action( 'add_meta_boxes', array( self::class, 'add' ) );
+		add_action( 'add_meta_boxes', array( self::class, 'add' ), 10, 2 );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
 		add_action( 'admin_footer-post.php', array( self::class, 'print_form' ) );
 	}
 
-	public static function add(): void {
+	/**
+	 * Only a vehicle is handed over: a booking without one gets no box.
+	 *
+	 * @param mixed $post The post being edited.
+	 */
+	public static function add( string $post_type = '', $post = null ): void {
+		if ( $post instanceof \WP_Post && BookingResources::is_without_vehicle( $post->ID ) ) {
+			return;
+		}
+
 		add_meta_box(
 			'mhmrentiva_handover',
 			__( 'Handover and return', 'mhm-rentiva' ),

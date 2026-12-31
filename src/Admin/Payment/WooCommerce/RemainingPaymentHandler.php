@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Payment\WooCommerce;
 
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
+
 if (! defined('ABSPATH')) {
 	exit;
 }
@@ -501,7 +503,7 @@ final class RemainingPaymentHandler {
 		// Vehicle name for line item label
 		$vehicle_id   = (int) get_post_meta($booking_id, '_mhmrentiva_vehicle_id', true);
 		$vehicle      = $vehicle_id ? get_post($vehicle_id) : null;
-		$vehicle_name = $vehicle ? $vehicle->post_title : __('Vehicle', 'mhm-rentiva');
+		$vehicle_name = $vehicle ? $vehicle->post_title : BookingResources::label_of($booking_id, __('Vehicle', 'mhm-rentiva'));
 
 		// Original WC order ID
 		$original_order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id($booking_id);

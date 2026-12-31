@@ -569,6 +569,10 @@ final class LineKeyTest extends WP_UnitTestCase
 		$this->assertStringContainsString('The price of "Airport 10:00" cannot be calculated', $errors[0]);
 		$this->assertSame(200.0, $this->lines()[0]['total_price']);
 
+		$this->resource->label_fails = new \RuntimeException('no name');
+		$this->assertStringContainsString('The price of "Booked service" cannot be calculated', $this->store_errors()[0]);
+		$this->resource->label_fails = null;
+
 		$this->resource->price = $this->price(200.0);
 		WC()->cart->calculate_totals();
 		$this->assertSame(array(), $this->store_errors());

@@ -16,6 +16,7 @@ use MHMRentiva\Admin\Booking\Legal\LegalDocRenderer;
 use MHMRentiva\Admin\Booking\Legal\LegalLock;
 use MHMRentiva\Admin\Booking\Legal\LegalRecord;
 use MHMRentiva\Admin\Booking\Meta\BookingMeta;
+use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
 use MHMRentiva\Admin\Payment\Pickup\PickupPayment;
@@ -112,6 +113,7 @@ final class BookingExporter {
 			__( 'Booking number', 'mhm-rentiva' )       => (string) $id,
 			__( 'Status', 'mhm-rentiva' )               => '' !== $status ? Status::get_label( $status ) : '',
 			__( 'Vehicle', 'mhm-rentiva' )              => $vehicle_id > 0 ? get_the_title( $vehicle_id ) : '',
+			__( 'Booked service', 'mhm-rentiva' )       => BookingResources::label_of( $id ),
 			__( 'Pick-up date', 'mhm-rentiva' )         => trim( $meta( '_mhmrentiva_pickup_date' ) . ' ' . $meta( '_mhmrentiva_start_time' ) ),
 			__( 'Return date', 'mhm-rentiva' )          => trim( ( '' !== $meta( '_mhmrentiva_return_date' ) ? $meta( '_mhmrentiva_return_date' ) : $meta( '_mhmrentiva_dropoff_date' ) ) . ' ' . $meta( '_mhmrentiva_end_time' ) ),
 			__( 'Name', 'mhm-rentiva' )                 => $name,

@@ -493,7 +493,15 @@ final class BookingQueryHelper {
 							get_post_meta( $booking_id, '_mhmrentiva_vehicle_id', true ) ?: 0 );
 
 		if ( $vehicle_id <= 0 ) {
-			return array();
+			$label = \MHMRentiva\Admin\Booking\Resource\BookingResources::label_of( $booking_id );
+
+			// What was booked instead of a vehicle; the messages print its name.
+			return '' === $label ? array() : array(
+				'id'             => 0,
+				'title'          => $label,
+				'price_per_day'  => 0,
+				'featured_image' => '',
+			);
 		}
 
 		$vehicle = get_post( $vehicle_id );
