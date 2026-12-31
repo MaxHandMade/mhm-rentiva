@@ -34,7 +34,7 @@ Everything described below works in full. There are no vehicle, booking or listi
 *   **17 Elementor Widgets:** The same components as Elementor widgets, with Elementor's own controls and live preview. (Two of the seventeen — Vehicle Card and Vehicles List — render the same underlying component with different presets, so the seventeen widgets cover sixteen distinct components.)
 *   **Rental documents and record keeping:** Record your business details, show an optional prepayment notice at checkout, seal the rental agreement the customer accepts, issue pickup and return records from the booking screen and keep a booking's documents for a retention period you set. The agreement, the notice and the retention period are off until you turn them on; the box for pickup and return records is on every booking and can stay empty. These tools give you fields, settings and documents; meeting your legal obligations remains your business's responsibility.
 *   **REST API:** Endpoints under `mhm-rentiva/v1` for availability checks, customer records and admin dashboard data.
-*   **Translations:** Ships fully translated into Turkish, German, Spanish, French, Italian and Brazilian Portuguese; translation-ready for any other language.
+*   **Translations:** Ships fully translated into Turkish, German, Spanish, French, Italian, Brazilian Portuguese, Dutch and Polish; translation-ready for any other language.
 
 **Documentation and support**
 
