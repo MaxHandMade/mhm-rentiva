@@ -682,6 +682,7 @@ src/Admin/Payment/Core/PaymentState.php
 src/Admin/Payment/Core/RefundLock.php
 src/Admin/Payment/Core/RefundReview.php
 src/Admin/Payment/Core/RefundStatus.php
+src/Admin/Payment/Core/TransferWindowNotice.php
 src/Admin/Payment/Notice/PrepaymentNotice.php
 src/Admin/Payment/Pickup/PayAtPickup.php
 src/Admin/Payment/Pickup/PayAtPickupGateway.php

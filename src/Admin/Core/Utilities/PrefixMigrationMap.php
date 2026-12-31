@@ -958,6 +958,10 @@ final class PrefixMigrationMap {
         // summary's evidence that step 4 was saved. New in 6.4.0, no legacy
         // spelling; swept by the `mhmrentiva%` LIKE.
         'mhmrentiva_setup_frontend_saved',
+        // Bank transfer window (6.10.0): the owner keeps a shorter one
+        // (TransferWindowNotice::KEPT_OPTION). No legacy spelling; swept by the
+        // `mhmrentiva%` LIKE.
+        'mhmrentiva_transfer_window_kept',
         // Lasting keys of custom vehicle fields (6.10.0): CustomFieldKeys::OPTION.
         // New in 6.10.0, no legacy spelling; swept by the `mhmrentiva%` LIKE.
         'mhmrentiva_custom_field_keys',

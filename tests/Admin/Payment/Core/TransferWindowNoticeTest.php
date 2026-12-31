@@ -1,0 +1,187 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MHMRentiva\Tests\Admin\Payment\Core;
+
+use MHMRentiva\Admin\Payment\Core\PaymentDeadline;
+use MHMRentiva\Admin\Payment\Core\TransferWindowNotice;
+use MHMRentiva\Admin\Settings\Core\SettingsCore;
+use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
+use MHMRentiva\Admin\Vehicle\PostType\Vehicle;
+use MHMRentiva\Admin\Vehicle\Taxonomies\VehicleCategory;
+use MHMRentiva\Tests\Support\ForgetsMigrationLock;
+use WP_UnitTestCase;
+
+/**
+ * A new site gives a bank transfer 24 hours; a site that already ran the
+ * plugin keeps its window and is asked.
+ *
+ * @covers \MHMRentiva\Admin\Payment\Core\TransferWindowNotice
+ */
+final class TransferWindowNoticeTest extends WP_UnitTestCase
+{
+	use ForgetsMigrationLock;
+
+	public function setUp(): void
+	{
+		parent::setUp();
+		foreach (array( 'mhmrentiva_plugin_version', 'mhmrentiva_db_version', 'mhmrentiva_settings', TransferWindowNotice::KEPT_OPTION ) as $option) {
+			delete_option($option);
+		}
+		update_option('woocommerce_bacs_settings', array( 'enabled' => 'yes' ));
+		self::forget_migration_lock();
+		wp_set_current_user(self::factory()->user->create(array( 'role' => 'administrator' )));
+		set_current_screen('toplevel_page_mhm-rentiva');
+	}
+
+	public function tearDown(): void
+	{
+		$_GET     = array();
+		$_REQUEST = array();
+		remove_all_filters('wp_redirect');
+		set_current_screen('front');
+		parent::tearDown();
+		self::forget_migration_lock();
+	}
+
+	public function test_a_new_site_gives_transfers_a_day_and_card_its_half_hour(): void
+	{
+		add_filter('sanitize_option_mhmrentiva_settings', array( SettingsSanitizer::class, 'sanitize' ));
+		$this->activate();
+
+		$this->assertSame(1440, PaymentDeadline::minutes_for('bacs'));
+		$this->assertSame(30, PaymentDeadline::minutes_for('stripe'));
+		$this->assertSame('', $this->shown(), 'Nothing to ask.');
+	}
+
+	public function test_a_site_that_already_ran_the_plugin_keeps_its_window_and_is_asked(): void
+	{
+		update_option('mhmrentiva_plugin_version', '6.9.0');
+		$this->activate();
+
+		$this->assertSame(30, PaymentDeadline::minutes_for('bacs'));
+		$this->assertStringContainsString('have 30 minutes until you confirm', $this->shown());
+	}
+
+	public function test_activating_again_keeps_the_owners_window(): void
+	{
+		$this->activate();
+		SettingsCore::set(PaymentDeadline::TRANSFER_SETTING, '120');
+		$this->activate();
+
+		$this->assertSame(120, PaymentDeadline::minutes_for('bacs'));
+	}
+
+	public function test_it_names_the_general_window_the_transfer_follows(): void
+	{
+		SettingsCore::set('mhmrentiva_booking_payment_deadline_minutes', 60);
+
+		$this->assertStringContainsString('have 60 minutes until you confirm', $this->shown());
+	}
+
+	/**
+	 * @dataProvider silent
+	 * @param callable():void $make
+	 */
+	public function test_it_stays_silent(callable $make): void
+	{
+		$make();
+
+		$this->assertSame('', $this->shown());
+	}
+
+	/** @return array<string, array{callable():void}> */
+	public static function silent(): array
+	{
+		return array(
+			'transfers have a window of their own' => array( static fn() => SettingsCore::set(PaymentDeadline::TRANSFER_SETTING, '45') ),
+			'the general window is a day'          => array( static fn() => SettingsCore::set('mhmrentiva_booking_payment_deadline_minutes', 1440) ),
+			'bank transfer is off'                 => array( static fn() => update_option('woocommerce_bacs_settings', array( 'enabled' => 'no' )) ),
+			'bank transfer was never set up'       => array( static fn() => delete_option('woocommerce_bacs_settings') ),
+			'the owner kept the window'            => array( static fn() => update_option(TransferWindowNotice::KEPT_OPTION, '1') ),
+			'another screen'                       => array( static fn() => set_current_screen('dashboard') ),
+			'somebody who cannot set it'           => array( static fn() => wp_set_current_user(self::factory()->user->create(array( 'role' => 'editor' ))) ),
+		);
+	}
+
+	public function test_taking_the_day_sets_it_through_the_sanitizer(): void
+	{
+		add_filter('sanitize_option_mhmrentiva_settings', array( SettingsSanitizer::class, 'sanitize' ));
+		SettingsCore::set('mhmrentiva_booking_payment_deadline_minutes', 45);
+
+		$this->assertStringContainsString('page=mhm-rentiva-settings&tab=booking', $this->answer('day'));
+		$this->assertSame(1440, PaymentDeadline::minutes_for('bacs'));
+		$this->assertSame(45, PaymentDeadline::minutes_for('stripe'));
+		$this->assertSame('', $this->shown());
+	}
+
+	public function test_an_old_notice_does_not_overwrite_a_window_filled_in_since(): void
+	{
+		SettingsCore::set(PaymentDeadline::TRANSFER_SETTING, '2880');
+		$this->answer('day');
+
+		$this->assertSame(2880, PaymentDeadline::minutes_for('bacs'));
+	}
+
+	public function test_keeping_it_changes_nothing_and_asks_no_more(): void
+	{
+		$this->answer('keep');
+
+		$this->assertSame(30, PaymentDeadline::minutes_for('bacs'));
+		$this->assertSame('', $this->shown());
+	}
+
+	/**
+	 * @dataProvider refused
+	 */
+	public function test_an_answer_needs_the_nonce_and_the_right(string $role, bool $nonce): void
+	{
+		wp_set_current_user(self::factory()->user->create(array( 'role' => $role )));
+		$this->expectException(\WPDieException::class);
+		$this->answer('day', $nonce);
+	}
+
+	/** @return array<string, array{string, bool}> */
+	public static function refused(): array
+	{
+		return array(
+			'no nonce' => array( 'administrator', false ),
+			'no right' => array( 'editor', true ),
+		);
+	}
+
+	private function answer(string $answer, bool $nonce = true): string
+	{
+		$_GET     = array( 'answer' => $answer ) + ( $nonce ? array( '_wpnonce' => wp_create_nonce('mhmrentiva_transfer_window') ) : array() );
+		$_REQUEST = $_GET;
+		add_filter(
+			'wp_redirect',
+			static function (string $to): string {
+				throw new \RuntimeException(esc_url_raw($to));
+			}
+		);
+		try {
+			TransferWindowNotice::handle();
+		} catch (\RuntimeException $e) {
+			return $e->getMessage();
+		}
+	}
+
+	private function shown(): string
+	{
+		ob_start();
+		TransferWindowNotice::render();
+
+		return (string) ob_get_clean();
+	}
+
+	private function activate(): void
+	{
+		// WordPress includes a plugin after init: its post types are not registered yet.
+		unregister_post_type('mhmrentiva_vehicle');
+		\mhmrentiva_single_site_activation(static fn(): bool => true, static fn(string $table): bool => true);
+		Vehicle::register_post_type();
+		VehicleCategory::register_now();
+	}
+}

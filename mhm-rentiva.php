@@ -695,8 +695,10 @@ function mhmrentiva_single_site_activation(?callable $migration_runner = null, ?
 		}
 	}
 
-	// One-page booking starts on; a site that already ran the plugin keeps its two steps.
+	// One-page booking starts on and a bank transfer has a day to arrive; a site
+	// that already ran the plugin keeps its two steps and its window.
 	if ($first_installation) {
+		\MHMRentiva\Admin\Settings\Core\SettingsCore::set(\MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING, (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SUGGESTED);
 		\MHMRentiva\Admin\Settings\Core\SettingsCore::set(\MHMRentiva\Admin\Payment\WooCommerce\OnePageBooking::OPTION_KEY, '1');
 	}
 

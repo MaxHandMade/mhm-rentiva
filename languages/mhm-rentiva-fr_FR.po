@@ -20189,3 +20189,19 @@ msgstr "BIC"
 #: templates/shortcodes/booking-form.php:71
 msgid "Online booking needs JavaScript. Turn it on in your browser and reload the page, or contact us to book."
 msgstr "La réservation en ligne nécessite JavaScript. Activez-le dans votre navigateur et rechargez la page, ou contactez-nous pour réserver."
+
+#. translators: %s: number of minutes.
+#: src/Admin/Payment/Core/TransferWindowNotice.php:71
+#, php-format
+msgid "Customers who pay by bank transfer have %s minutes until you confirm the payment. After that the vehicle can be booked by someone else, so a transfer made in the evening or at the weekend comes too late. We suggest 24 hours; the vehicle is then held for that long."
+msgstr "Les clients qui paient par virement bancaire disposent de %s minutes jusqu’à ce que vous confirmiez le paiement. Ensuite, le véhicule peut être réservé par quelqu’un d’autre : un virement fait le soir ou le week-end arrive donc trop tard. Nous conseillons 24 heures ; le véhicule reste alors bloqué pendant ce temps."
+
+#: src/Admin/Payment/Core/TransferWindowNotice.php:76
+msgid "Give bank transfers 24 hours"
+msgstr "Accorder 24 heures aux virements"
+
+#. translators: %s: number of minutes.
+#: src/Admin/Payment/Core/TransferWindowNotice.php:81
+#, php-format
+msgid "Keep %s minutes"
+msgstr "Garder %s minutes"
