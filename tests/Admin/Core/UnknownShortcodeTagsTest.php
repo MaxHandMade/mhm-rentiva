@@ -22,10 +22,10 @@ final class UnknownShortcodeTagsTest extends WP_UnitTestCase
 
 	public function test_a_visitor_does_not_read_a_tag_nothing_registered(): void
 	{
-		$html = $this->shown('Before [rentiva_no_such_tag title="x"] between [rentiva_no_such_tag]inside[/rentiva_no_such_tag] after');
+		$html = $this->shown('Before [rentiva_no_such_tag title="x"] between [rentiva_no_such_tag] inside [/rentiva_no_such_tag] after');
 
 		$this->assertStringNotContainsString('rentiva_no_such_tag', $html);
-		$this->assertMatchesRegularExpression('/Before\s+between\s+after/', $html);
+		$this->assertMatchesRegularExpression('/Before\s+between\s+inside\s+after/', $html, 'The page\'s own words stay.');
 	}
 
 	public function test_a_page_builder_that_prints_its_own_output_is_covered(): void

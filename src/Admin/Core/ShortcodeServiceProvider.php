@@ -107,10 +107,11 @@ final class ShortcodeServiceProvider {
 			return $content;
 		}
 
+		// Only the tags go, never what is written between two of them.
 		return (string) preg_replace_callback(
-			'/' . get_shortcode_regex($unknown) . '/',
+			'/(\[?)\[\/?(?:' . implode('|', array_map('preg_quote', $unknown)) . ')(?![\w-])[^\]]*\](\]?)/',
 			// [[tag]] is WordPress's way to show a tag as text.
-			static fn (array $tag): string => '[' === $tag[1] && ']' === $tag[6] ? $tag[0] : $tag[1] . $tag[6],
+			static fn (array $tag): string => '[' === $tag[1] && ']' === $tag[2] ? $tag[0] : $tag[1] . $tag[2],
 			$content
 		);
 	}
