@@ -1,0 +1,85 @@
+<?php
+declare(strict_types=1);
+
+namespace MHMRentiva\Admin\Booking\Resource;
+
+if (! defined('ABSPATH')) {
+	exit;
+}
+
+/**
+ * What a booking takes when it is made: a vehicle, or something an add-on
+ * sells that is not a vehicle of its own, such as a place on a scheduled run.
+ *
+ * Every path that sells, revives or confirms a booking asks its resource "is
+ * there room?" under the resource's own lock, so that no path can decide that
+ * a booking without a vehicle needs no check. BookingResources finds the
+ * resource; for a vehicle it is VehicleResource, which asks what was asked
+ * before this interface existed.
+ *
+ * Not to be implemented by add-ons before BookingResources::CONTRACT is 1:
+ * until then methods are still added.
+ *
+ * @since 6.10.0
+ */
+interface BookingResource {
+
+	/**
+	 * What identifies the thing that is locked, "kind:id".
+	 */
+	public function key(): string;
+
+	/**
+	 * Its name, as the customer and the site's managers read it.
+	 */
+	public function label(): string;
+
+	/**
+	 * How many of its places this booking takes; 1 for a vehicle.
+	 */
+	public function units(): int;
+
+	/**
+	 * Run the callback in a transaction that holds the resource's lock, as
+	 * Locker::withLock() does for a vehicle: null without running it when the
+	 * lock could not be taken, a rollback on any Throwable, a COMMIT whatever
+	 * the callback returns. Open the transaction through
+	 * Locker::withLockTakenBy(); a second one would end the first.
+	 *
+	 * @param bool $locked Set to whether the lock was held for the callback and its writes were kept.
+	 * @return mixed The callback's result; null when the lock failed.
+	 */
+	public function lock(callable $decide, bool &$locked = false);
+
+	/**
+	 * What stands in the way of this many places for [start, end): 0 when
+	 * they fit, null when it could not be read. Asked under lock(). Only 0
+	 * is free: null refuses, and so does a number below 0.
+	 *
+	 * Count the bookings by what they are now, their status and payment
+	 * deadline, not by what attach() wrote: a booking that is cancelled lets
+	 * go, and one that is revived holds again, without a word to the resource.
+	 *
+	 * @param int   $units   Places wanted, this booking's and any other of the same sale.
+	 * @param int[] $exclude Bookings to leave out: the sale's own, on a retry.
+	 */
+	public function conflicts(int $start, int $end, int $units, array $exclude = array()): ?int;
+
+	/**
+	 * Keep what the resource itself records of a booking just made. Runs under
+	 * lock(), in the transaction that makes the booking, and may still be
+	 * rolled back after this returns: write through $wpdb, to a table that
+	 * takes part in transactions, and neither COMMIT nor tell anybody.
+	 *
+	 * @throws \RuntimeException 'mhmrentiva_booking_write_failed' when it was
+	 *                           not kept: a return value would be committed.
+	 */
+	public function attach(int $booking_id): void;
+
+	/**
+	 * May a deposit still be taken for this start? Asked before payment. A
+	 * booking made again in place of the customer's own unpaid one keeps that
+	 * one's deposit terms, whatever this answers.
+	 */
+	public function deposit_allowed(int $start): bool;
+}

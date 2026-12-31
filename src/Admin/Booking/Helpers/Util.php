@@ -308,8 +308,10 @@ final class Util {
 	 * was taken is not what the lock protects.
 	 *
 	 * Operator paths do not come here; they count bookings only.
+	 *
+	 * @param int|int[] $exclude_booking_id A booking to leave out, or several; 0 or none leaves out nothing.
 	 */
-	public static function count_overlaps_locked(int $vehicle_id, int $start_ts, int $end_ts, int $exclude_booking_id = 0): ?int
+	public static function count_overlaps_locked(int $vehicle_id, int $start_ts, int $end_ts, int|array $exclude_booking_id = 0): ?int
 	{
 		$count = BookingConflicts::count_booking_overlaps_locked($vehicle_id, $start_ts, $end_ts, $exclude_booking_id);
 		if (null === $count) {
