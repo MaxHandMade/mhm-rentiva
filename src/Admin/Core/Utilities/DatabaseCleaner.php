@@ -432,6 +432,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_refund_review_dismissed_at',
 			'_mhmrentiva_refund_review_dismissed_by',
 			'_mhmrentiva_refund_review_dismissed_reason',
+			'_mhmrentiva_refund_sent_unrecorded',
 			'_mhmrentiva_refund_status',
 			'_mhmrentiva_refund_txn_id',
 			'_mhmrentiva_refunded_amount',
