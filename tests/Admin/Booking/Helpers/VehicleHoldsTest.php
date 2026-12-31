@@ -162,6 +162,25 @@ final class VehicleHoldsTest extends WP_UnitTestCase
 		);
 	}
 
+	public function test_the_operators_check_asks_once_and_tells_taken_from_unknown(): void
+	{
+		$vehicle = $this->vehicle();
+		$check   = static fn(): array => Util::check_availability_for_operator($vehicle, '2027-05-10', '10:00', '2027-05-12', '10:00');
+
+		$this->answer(array());
+		$this->assertSame('ok', $check()['code']);
+		$this->assertCount(1, $this->asked, 'Two questions could get two answers.');
+
+		$this->hold($vehicle, self::local('2027-05-10', '10:00'), self::local('2027-05-12', '10:00'));
+		$this->assertSame('unavailable', $check()['code']);
+
+		$this->answer(null);
+		$this->assertSame('unknown', $check()['code']);
+
+		$this->booking('confirmed', array( '_mhmrentiva_vehicle_id' => $vehicle, '_mhmrentiva_start_ts' => self::local('2027-05-10', '10:00'), '_mhmrentiva_end_ts' => self::local('2027-05-12', '10:00') ));
+		$this->assertSame('unavailable', $check()['code'], 'A booking is reason enough.');
+	}
+
 	public function test_the_locked_count_adds_holds_to_bookings(): void
 	{
 		$vehicle = $this->vehicle();
@@ -211,6 +230,8 @@ final class VehicleHoldsTest extends WP_UnitTestCase
 			'row is no array'    => array( static fn(int $v) => array( $v => array( 'busy' ) ) ),
 			'end missing'        => array( static fn(int $v) => array( $v => array( array( 'start' => 1 ) ) ) ),
 			'instant is a date'  => array( static fn(int $v) => array( $v => array( array( 'start' => '2027-05-10', 'end' => '2027-05-12' ) ) ) ),
+			'starts at zero'     => array( static fn(int $v) => array( $v => array( array( 'start' => 0, 'end' => PHP_INT_MAX ) ) ) ),
+			'starts below zero'  => array( static fn(int $v) => array( $v => array( array( 'start' => -1, 'end' => PHP_INT_MAX ) ) ) ),
 			'ends before start'  => array( static fn(int $v) => array( $v => array( array( 'start' => 200, 'end' => 100 ) ) ) ),
 		);
 	}

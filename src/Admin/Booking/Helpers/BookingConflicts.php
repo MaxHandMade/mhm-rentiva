@@ -329,7 +329,7 @@ final class BookingConflicts {
 	 */
 	private static function instant_of($value): ?int
 	{
-		return is_int($value) || ( is_string($value) && ctype_digit($value) ) ? (int) $value : null;
+		return ( is_int($value) || ( is_string($value) && ctype_digit($value) ) ) && (int) $value > 0 ? (int) $value : null;
 	}
 
 	/**
@@ -392,12 +392,27 @@ final class BookingConflicts {
 	 */
 	public static function bookings_overlap(int $vehicle_id, int $start, int $end, int $exclude = 0): bool
 	{
+		return true === self::overlap_known($vehicle_id, $start, $end, $exclude);
+	}
+
+	/**
+	 * As bookings_overlap(), but null when no booking overlaps and the holds could not be read.
+	 *
+	 * @since 6.10.0
+	 */
+	public static function overlap_known(int $vehicle_id, int $start, int $end, int $exclude = 0): ?bool
+	{
 		global $wpdb;
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- FROM_SQL and RULE_SQL are private class constants of this file whose placeholders rule_args() binds in order (the sniff cannot read a constant); every value goes through prepare().
 		$found = $wpdb->get_var($wpdb->prepare('SELECT p.ID ' . self::FROM_SQL . ' WHERE ' . self::RULE_SQL . ' AND p.ID <> %d AND pm_vid.meta_value = %d LIMIT 1', array_merge(self::rule_args($start, $end), array( $exclude, $vehicle_id ))));
 
-		return null !== $found || array() !== ( self::vehicle_holds(array( $vehicle_id ), $start, $end) ?? array() );
+		if (null !== $found) {
+			return true;
+		}
+		$holds = self::vehicle_holds(array( $vehicle_id ), $start, $end);
+
+		return null === $holds ? null : array() !== $holds;
 	}
 
 	/**

@@ -262,12 +262,15 @@ final class OccupancyMapService {
 	 */
 	public static function describe( array $cell_entries ): string {
 		$booked = self::reduce( self::bookings_in( $cell_entries ) );
-		$words  = array_values( array_unique( array_filter( array_column( $cell_entries, 'label' ) ) ) );
-		if ( '' !== $booked ) {
-			array_unshift( $words, Status::get_label( $booked ) );
+		$words  = '' === $booked ? array() : array( Status::get_label( $booked ) );
+		foreach ( $cell_entries as $entry ) {
+			if ( $entry['booking_id'] <= 0 ) {
+				$label   = $entry['label'] ?? '';
+				$words[] = '' !== $label ? $label : Status::get_label( $entry['status'] );
+			}
 		}
 
-		return array() === $words ? Status::get_label( self::reduce( $cell_entries ) ) : implode( ', ', $words );
+		return implode( ', ', array_unique( $words ) );
 	}
 
 	/**

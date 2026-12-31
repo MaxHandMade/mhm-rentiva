@@ -80,7 +80,7 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Booking/Helpers/BookingConflicts::(file scope)'                         => array( self::LIFECYCLE, 3 ), // Dates held.
 		'Admin/Booking/Helpers/BookingConflicts::booked_vehicle_ids'                   => array( self::LIFECYCLE, 2 ), // STATUS_SQL: dates held.
 		'Admin/Booking/Helpers/BookingConflicts::booking_intervals'                    => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
-		'Admin/Booking/Helpers/BookingConflicts::bookings_overlap'                     => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
+		'Admin/Booking/Helpers/BookingConflicts::overlap_known'                        => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
 		'Admin/Booking/Helpers/BookingConflicts::count_booking_overlaps_locked'        => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.
 		'Admin/Booking/Helpers/BookingConflicts::holding_ids'                          => array( self::LIFECYCLE, 1 ), // HOLDS_SQL: dates held.
 		'Admin/Booking/Helpers/BookingConflicts::upcoming_booking_ids'                 => array( self::LIFECYCLE, 1 ), // STATUS_SQL: dates held.

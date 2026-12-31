@@ -519,12 +519,13 @@ final class Util {
 		$start_ts = $precheck['window']['start_ts'];
 		$end_ts   = $precheck['window']['end_ts'];
 
-		if (BookingConflicts::bookings_overlap($vehicle_id, $start_ts, $end_ts)) {
+		$taken = BookingConflicts::overlap_known($vehicle_id, $start_ts, $end_ts);
+		if (true === $taken) {
 			return self::unavailable_result();
 		}
 		// The count under the lock refuses an answer nobody could read; say so
 		// now, before the caller opens a customer account for a booking that cannot be made.
-		if (null === BookingConflicts::vehicle_holds(array( $vehicle_id ), $start_ts, $end_ts)) {
+		if (null === $taken) {
 			return array(
 				'ok'      => false,
 				'code'    => 'unknown',
