@@ -637,6 +637,12 @@ final class OwnShareRefundTest extends WP_UnitTestCase
 
 		$this->assertFalse(BookingDepositMetaBox::can_refund_from_deposit_screen($first));
 		$this->assertStringNotContainsString('id="process-refund"', $this->refund_box($first));
+
+		// A request that read the open review before another one closed it.
+		$result = Service::process($first, Money::toMinor('40'), '', $this->admin_id, 'admin_deposit');
+		$this->assertSame('0', $result['mhmrentiva_refund'] ?? '');
+		$this->assertStringContainsString(RefundStatus::NOT_REQUIRED, (string) ($result['mhmrentiva_refund_msg'] ?? ''));
+		$this->assertSame(RefundStatus::NOT_REQUIRED, RefundStatus::get($first));
 		$this->assertSame(0, $this->refunded($order));
 	}
 

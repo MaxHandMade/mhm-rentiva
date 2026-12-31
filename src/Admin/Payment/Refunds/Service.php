@@ -257,12 +257,7 @@ final class Service {
 					if ( RefundStatus::PENDING !== $recorded ) {
 						return array(
 							'mhmrentiva_refund'     => '0',
-							'mhmrentiva_refund_msg' => sprintf(
-								/* translators: 1: the booking's current refund status, 2: the WooCommerce order id. */
-								__( "The refund record of this booking ('%1\$s') cannot take another refund, so nothing was refunded. Refund order #%2\$d from its WooCommerce order screen.", 'mhm-rentiva' ),
-								$recorded,
-								$orderId
-							),
+							'mhmrentiva_refund_msg' => self::recordRefusal( $recorded, $orderId ),
 						);
 					}
 
@@ -675,6 +670,13 @@ final class Service {
 			);
 		}
 
+		// The caller read the booking before the lock. A review closed since then
+		// may mean the share was given back by hand, and nothing on the order
+		// says so (BookingDepositMetaBox::can_refund_from_deposit_screen()).
+		if ( $own && RefundStatus::NOT_REQUIRED === RefundStatus::get( $bookingId ) ) {
+			return self::nothingMoved( $channel, self::recordRefusal( RefundStatus::NOT_REQUIRED, (int) reset( $orders ) ) );
+		}
+
 		if ( $own && ( '' !== $state->ownShareRefusal() || $amountKurus > $state->ownRefundable() ) ) {
 			return self::nothingMoved( $channel, __( 'The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again.', 'mhm-rentiva' ) );
 		}
@@ -866,6 +868,16 @@ final class Service {
 				$bookingId,
 				CurrencyHelper::format_price( (float) Money::toMajor( $left ), Money::decimals(), $order->get_currency() )
 			)
+		);
+	}
+
+	/** What the operator reads when the refund record takes no further refund. */
+	private static function recordRefusal( string $recorded, int $orderId ): string {
+		return sprintf(
+			/* translators: 1: the booking's current refund status, 2: the WooCommerce order id. */
+			__( "The refund record of this booking ('%1\$s') cannot take another refund, so nothing was refunded. Refund order #%2\$d from its WooCommerce order screen.", 'mhm-rentiva' ),
+			$recorded,
+			$orderId
 		);
 	}
 
