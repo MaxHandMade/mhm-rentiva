@@ -7435,6 +7435,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return;
 		}
 
+		// WooCommerce fires this with 0 for a refund it could not save.
+		if ($refund_id <= 0) {
+			return;
+		}
+
 		$order_id = (int) ( $args['order_id'] ?? 0 );
 		if (! $order_id) {
 			return;

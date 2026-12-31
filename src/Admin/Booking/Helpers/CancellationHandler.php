@@ -39,7 +39,7 @@ final class CancellationHandler {
 	 * Both settle_refund()'s PENDING-not-recorded refusal and cancel_booking()'s
 	 * own post-commit recovery block decide to send
 	 * NotificationHelper::send_refund_failed_email() on the identical
-	 * `refundable() > 0` condition, and both can fire in the SAME
+	 * `ownRefundable() > 0` condition, and both can fire in the SAME
 	 * cancel_booking() call: the refusal returns a value rather than
 	 * throwing, so execution continues normally into
 	 * `do_action( 'mhmrentiva_booking_cancelled', ... )`, and if a LATER
@@ -771,7 +771,7 @@ final class CancellationHandler {
 				// nothing owed must not tell the operator a refund is
 				// missing when none was ever due.
 				//
-				// refundable() is zeroed for a
+				// ownRefundable() is zeroed for a
 				// mixed-currency booking, which is precisely the case where
 				// money IS owed and a human IS needed -- without the
 				// isMixedCurrency() disjunct this gate would silently drop
@@ -779,7 +779,7 @@ final class CancellationHandler {
 				// must not close silently.
 				$recovery_state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id );
 
-				if ( $recovery_state->refundable() > 0 || $recovery_state->isMixedCurrency() ) {
+				if ( $recovery_state->ownRefundable() > 0 || $recovery_state->isMixedCurrency() ) {
 					// Routed through send_refund_failed_email_once()
 					// rather than the helper directly -- this branch and
 					// settle_refund()'s PENDING-not-recorded refusal
@@ -1280,7 +1280,7 @@ final class CancellationHandler {
 			$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id );
 
 			// BEFORE pending and before every zero-balance
-			// branch, because refundable() returns the same 0 for "mixed
+			// branch, because ownRefundable() returns the same 0 for "mixed
 			// currency" and "nothing to refund" -- and closing a mixed-currency
 			// booking as not_required is exactly the silent close this guard
 			// exists to prevent.
@@ -1377,11 +1377,12 @@ final class CancellationHandler {
 			}
 
 			// Before pending, for the same reason as the currency guard above:
-			// a booking paid in an order with other items is parked for a human
-			// (needs_review is reachable from the empty status only) and nothing
-			// is refunded. The
-			// cancellation itself has committed already.
-			$unattributable = \MHMRentiva\Admin\Payment\Refunds\Service::refuseUnattributable( $booking_id, $surface );
+			// a booking whose share of a shared order is not certain is parked
+			// for a human (needs_review is reachable from the empty status only)
+			// and nothing is refunded. The cancellation itself has committed
+			// already. One that waits for review already stays there, unless its
+			// own "Cancel and start the refund" button asked.
+			$unattributable = \MHMRentiva\Admin\Payment\Refunds\Service::refuseUnattributable( $booking_id, $surface, 'review_action' === $surface );
 			if ( null !== $unattributable ) {
 				return $unattributable->get_error_message();
 			}
@@ -1421,7 +1422,7 @@ final class CancellationHandler {
 
 				// A throw here would land in cancel_booking()'s post-commit
 				// recovery block, which sends the operator
-				// send_refund_failed_email() whenever refundable() > 0. This
+				// send_refund_failed_email() whenever ownRefundable() > 0. This
 				// refusal is a returned value instead, precisely so it does
 				// not skip do_action('mhmrentiva_booking_cancelled', ...) --
 				// but that also means it never reaches that recovery block,
@@ -1437,10 +1438,10 @@ final class CancellationHandler {
 				// throws, execution still reaches do_action() below and, if
 				// a LATER listener on it throws, cancel_booking()'s own
 				// post-commit recovery block -- which checks this identical
-				// refundable() > 0 condition -- would send the SAME e-mail
+				// ownRefundable() > 0 condition -- would send the SAME e-mail
 				// again. send_refund_failed_email_once() makes that
 				// impossible rather than merely unlikely.
-				if ( $state->refundable() > 0 ) {
+				if ( $state->ownRefundable() > 0 ) {
 					if ( ! self::send_refund_failed_email_once( $booking_id ) ) {
 						\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error_linked(
 							__( 'Refund-failed notification could not be sent for a refused PENDING transition -- no one has been told.', 'mhm-rentiva' ),
@@ -1503,8 +1504,9 @@ final class CancellationHandler {
 			wp_cache_delete( $booking_id, 'post_meta' );
 			$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id );
 
-			if ( $state->refundable() <= 0 ) {
-				$externally_refunded = $state->paid() > 0;
+			// The booking's own share: a shared order still holds the others' money.
+			if ( $state->ownRefundable() <= 0 ) {
+				$externally_refunded = $state->ownPaid() > 0;
 
 				\MHMRentiva\Admin\Payment\Core\RefundStatus::transition(
 					$booking_id,
