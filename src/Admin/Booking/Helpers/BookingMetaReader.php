@@ -127,6 +127,7 @@ final class BookingMetaReader {
 			$ran = $wpdb->query( $sql );
 			// A statement that never ran leaves the rows of the one before it.
 			if ( is_int( $ran ) && '' === (string) $wpdb->last_error ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- no SQL is passed; this reads the result of the prepared query above.
 				return 0 === $ran ? array() : array_values( $wpdb->get_col() );
 			}
 			$errno = $wpdb->dbh instanceof \mysqli ? (int) $wpdb->dbh->errno : 0;
