@@ -20103,3 +20103,29 @@ msgstr "Termin anulowania minął. Tę rezerwację można było anulować do %s.
 #: src/Admin/Vehicle/Helpers/VehicleDataHelper.php:75
 msgid "The price of this car is on request. Contact us to book it."
 msgstr "Cena tego samochodu jest dostępna na zapytanie. Skontaktuj się z nami, aby go zarezerwować."
+
+#. translators: %s: what was booked, e.g. "Airport - City centre".
+#: src/Admin/Booking/Resource/ResourceGate.php:222
+#, php-format
+msgid "There is not enough room left on \"%s\" for this booking, so it stays a draft and takes no places. Cancel and refund it, or publish it again when there is room."
+msgstr "W „%s” nie ma już wystarczająco dużo miejsca na tę rezerwację, więc pozostaje ona szkicem i nie zajmuje miejsc. Anuluj ją i zwróć płatność albo opublikuj ją ponownie, gdy zwolni się miejsce."
+
+#: src/Admin/Booking/Resource/ResourceGate.php:225
+msgid "What this booking was made for has been called off, so it stays a draft and takes no places. Cancel and refund it."
+msgstr "Zarezerwowana usługa została odwołana, więc rezerwacja pozostaje szkicem i nie zajmuje miejsc. Anuluj ją i zwróć płatność."
+
+#: src/Admin/Booking/Resource/ResourceGate.php:181
+msgid "Whether there is room for this booking could not be checked, so it stays a draft and takes no places. Open it and publish it again in a moment."
+msgstr "Nie udało się sprawdzić, czy jest miejsce na tę rezerwację, więc pozostaje ona szkicem i nie zajmuje miejsc. Otwórz ją i za chwilę opublikuj ponownie."
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:807
+msgid "Booked service"
+msgstr "Zarezerwowana usługa"
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:810
+msgid "The add-on that sold this booking is not active, so its places cannot be checked."
+msgstr "Dodatek, który sprzedał tę rezerwację, nie jest aktywny, więc nie można sprawdzić jej miejsc."
+
+#: src/Admin/Booking/Meta/BookingEditMetaBox.php:812
+msgid "The dates and times of this booking are those of the service and are not changed here."
+msgstr "Daty i godziny tej rezerwacji są datami i godzinami usługi i nie zmienia się ich tutaj."

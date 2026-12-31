@@ -532,6 +532,9 @@ final class Plugin {
 		if ($this->is_class_available('\\MHMRentiva\\Admin\\Booking\\Core\\Hooks')) {
 			\MHMRentiva\Admin\Booking\Core\Hooks::register();
 		}
+		if ($this->is_class_available('\\MHMRentiva\\Admin\\Booking\\Resource\\ResourceGate')) {
+			\MHMRentiva\Admin\Booking\Resource\ResourceGate::register();
+		}
 
 		// Customers REST endpoints — must be in the context-agnostic init path.
 		// rest_api_init fires before admin_menu, so registering via Menu→CustomersPage

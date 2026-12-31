@@ -17,8 +17,7 @@ if (! defined('ABSPATH')) {
  * resource; for a vehicle it is VehicleResource, which asks what was asked
  * before this interface existed.
  *
- * Not to be implemented by add-ons before BookingResources::CONTRACT is 1:
- * until then methods are still added.
+ * For add-ons from BookingResources::CONTRACT 1 on.
  *
  * @since 6.10.0
  */

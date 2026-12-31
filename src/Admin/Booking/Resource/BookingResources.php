@@ -24,10 +24,11 @@ if (! defined('ABSPATH')) {
 final class BookingResources {
 
 	/**
-	 * How much of the booking path asks the resource. 0: some paths still ask
-	 * the vehicle, so an add-on must not sell anything else yet.
+	 * How much of the booking path asks the resource. 1: every path that
+	 * sells, revives, confirms or restores a booking does, so an add-on may
+	 * sell something else than a vehicle. Below 1 it must not.
 	 */
-	public const CONTRACT = 0;
+	public const CONTRACT = 1;
 
 	/**
 	 * The booking meta that holds the key. A vehicle's booking has none.
@@ -117,7 +118,10 @@ final class BookingResources {
 				return BookingResource::GONE;
 			}
 
-			return Status::DRAFT === BookingMetaReader::one($booking_id, '_mhmrentiva_status', true) || WooCommerceBridge::booking_lost_its_dates($booking_id, true, true)
+			$status = BookingMetaReader::one($booking_id, '_mhmrentiva_status', true);
+
+			// A status nobody knows is counted by no calendar either.
+			return Status::DRAFT === $status || ! in_array($status, Status::allowed(), true) || WooCommerceBridge::booking_lost_its_dates($booking_id, true, true)
 				? BookingResource::LOST
 				: BookingResource::HOLDS;
 		} catch (\RuntimeException $e) {
@@ -228,8 +232,8 @@ final class BookingResources {
 		 *
 		 * Answer only for keys your add-on wrote, also while it may not sell:
 		 * a booking already sold still has to be paid, confirmed and named.
-		 * Sell nothing while BookingResources::CONTRACT is below 1: some paths
-		 * do not ask the resource yet, and would confirm it unchecked.
+		 * Sell nothing when BookingResources::CONTRACT is missing or below 1:
+		 * that version does not ask the resource everywhere.
 		 *
 		 * @since 6.10.0
 		 *
