@@ -111,12 +111,15 @@ final class VehicleHoldsTest extends WP_UnitTestCase
 		$end      = self::local($return_date, $time);
 		$fragment = QueryHelper::get_availability_subquery($pickup_date, $return_date, $time);
 
+		$locked = Util::count_overlaps_locked($vehicle_id, $start, $end);
+		$this->assertNotNull($locked, 'A failed count is no "free".');
+
 		return array(
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- the fragment is built by QueryHelper.
 			'search'          => (int) $wpdb->get_var($wpdb->prepare("SELECT ID FROM {$wpdb->posts} WHERE ID = %d", $vehicle_id) . $fragment) !== $vehicle_id,
 			'booked ids'      => in_array($vehicle_id, BookingConflicts::booked_vehicle_ids($start, $end, array( $vehicle_id )), true),
 			'has_overlap'     => Util::has_overlap($vehicle_id, $start, $end),
-			'locked count'    => (int) Util::count_overlaps_locked($vehicle_id, $start, $end) > 0,
+			'locked count'    => $locked > 0,
 			'operator, plain' => BookingConflicts::bookings_overlap($vehicle_id, $start, $end),
 		);
 	}
@@ -281,7 +284,15 @@ final class VehicleHoldsTest extends WP_UnitTestCase
 			OccupancyMapService::get_map('2027-05-01', '2027-05-31')[ $vehicle ]
 		);
 		$this->assertSame(array( '2027-05-11' => array( $entry ) ), OccupancyMapService::get_map('2027-05-11', '2027-05-31')[ $vehicle ]);
-		$this->assertSame(array(), OccupancyMapService::get_map('2027-05-12', '2027-05-31')[ $vehicle ] ?? array(), 'The buffer picks holds; it paints no day.');
+	}
+
+	public function test_the_buffer_picks_a_hold_and_paints_no_day(): void
+	{
+		$vehicle = $this->vehicle();
+		$this->hold($vehicle, self::local('2027-05-11', '20:00'), self::local('2027-05-11', '23:30'));
+
+		$this->assertArrayHasKey($vehicle, (array) BookingConflicts::vehicle_holds(array( $vehicle ), self::local('2027-05-12', '00:00'), self::local('2027-05-13', '00:00')), 'Premise: 23:30 plus an hour reaches the 12th.');
+		$this->assertSame(array(), OccupancyMapService::get_map('2027-05-12', '2027-05-31')[ $vehicle ] ?? array());
 	}
 
 	public function test_a_map_drawn_without_a_readable_answer_is_not_kept(): void

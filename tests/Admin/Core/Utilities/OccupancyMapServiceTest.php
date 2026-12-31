@@ -332,4 +332,28 @@ final class OccupancyMapServiceTest extends WP_UnitTestCase
 		$this->assertSame( 'is-blocked', $strip[3]['class'], 'Blocked day wins' );
 		$this->assertSame( 'is-free', $strip[6]['class'], 'Untouched day is free' );
 	}
+
+	public function test_week_strip_names_a_use_that_is_not_a_booking(): void
+	{
+		$held  = self::factory()->post->create( array( 'post_type' => 'mhmrentiva_vehicle' ) );
+		$both  = self::factory()->post->create( array( 'post_type' => 'mhmrentiva_vehicle' ) );
+		$today = current_time( 'Y-m-d' );
+
+		$booking = self::factory()->post->create( array( 'post_type' => 'mhmrentiva_booking' ) );
+		update_post_meta( $booking, '_mhmrentiva_vehicle_id', $both );
+		update_post_meta( $booking, '_mhmrentiva_status', 'pending' );
+		update_post_meta( $booking, '_mhmrentiva_pickup_date', $today );
+		update_post_meta( $booking, '_mhmrentiva_dropoff_date', $today );
+
+		$start = (int) \MHMRentiva\Admin\Booking\Helpers\SiteTime::instant( $today, '12:00' );
+		$use   = array( array( 'start' => $start, 'end' => $start + HOUR_IN_SECONDS, 'label' => 'Airport line' ) );
+		add_filter( 'mhmrentiva_vehicle_holds', static fn() => array( $held => $use, $both => $use ) );
+		OccupancyMapService::invalidate();
+
+		$day = VehicleColumns::get_week_strip( $held )[0];
+		$this->assertSame( 'is-confirmed', $day['class'] );
+		$this->assertStringEndsWith( ' · Airport line', $day['title'] );
+
+		$this->assertStringEndsWith( ' · ' . \MHMRentiva\Admin\Booking\Core\Status::get_label( 'pending' ) . ', Airport line', VehicleColumns::get_week_strip( $both )[0]['title'] );
+	}
 }

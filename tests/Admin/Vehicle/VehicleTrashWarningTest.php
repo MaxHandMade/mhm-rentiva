@@ -201,7 +201,9 @@ final class VehicleTrashWarningTest extends WP_UnitTestCase
 		$this->hold($v, time() + 5 * DAY_IN_SECONDS, time() + 6 * DAY_IN_SECONDS, 'Airport line');
 		wp_trash_post($v);
 		remove_all_filters('mhmrentiva_vehicle_holds');
+		$this->hold($v, time() - HOUR_IN_SECONDS, time() - 5, 'Airport line');
 
+		$this->assertNotEmpty(\MHMRentiva\Admin\Booking\Helpers\BookingConflicts::vehicle_holds(array( $v ), time(), time() + DAY_IN_SECONDS), 'Premise: the buffer still picks it.');
 		$this->assertSame('', $this->notice());
 	}
 }

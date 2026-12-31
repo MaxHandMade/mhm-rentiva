@@ -582,4 +582,19 @@ final class FleetOccupancyMatrixTest extends WP_UnitTestCase
 
         $this->assertStringNotContainsString( 'is-held', $html );
     }
+
+    public function test_a_use_that_wins_the_color_leaves_the_attrs_to_the_strongest_booking(): void
+    {
+        $vehicle = $this->makeVehicle();
+        $this->makeBooking( $vehicle->ID, 'completed', '2027-05-15', '2027-05-15' );
+        $pending = $this->makeBooking( $vehicle->ID, 'pending', '2027-05-15', '2027-05-15' );
+        $this->hold( $vehicle->ID, '2027-05-15', 'Airport line' );
+
+        $html = $this->render( array( $vehicle ), 5, 2027 );
+
+        $this->assertSame( 1, preg_match( '/<td class="day-cell booked status-confirmed"[^>]*>/', $html, $cell ) );
+        $this->assertStringContainsString( 'data-booking-id="' . $pending . '"', $cell[0] );
+        $this->assertStringContainsString( 'data-status="pending"', $cell[0] );
+        $this->assertStringContainsString( 'title="' . \MHMRentiva\Admin\Booking\Core\Status::get_label( 'pending' ) . ', Airport line · 15"', $cell[0] );
+    }
 }

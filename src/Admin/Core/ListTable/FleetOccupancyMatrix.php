@@ -138,18 +138,13 @@ final class FleetOccupancyMatrix {
 				// fallback attrs; the popup itself must list EVERY booking
 				// on this cell (post-filter), not just the winner — that is
 				// what the shared partial's #popup-multi-view exists for.
-				// A use that is not a booking may win the color, never the attrs.
-				$bookings = array_values(
-					array_filter(
-						$entries,
-						static function ( array $entry ): bool {
-							return $entry['booking_id'] > 0;
-						}
-					)
-				);
+				// A use that is not a booking may win the color, never the attrs:
+				// those are the strongest booking's.
+				$bookings = OccupancyMapService::bookings_in( $entries );
+				$booked   = OccupancyMapService::reduce( $bookings );
 				$winner   = $bookings[0] ?? null;
 				foreach ( $bookings as $entry ) {
-					if ( ( $entry['status'] ?? '' ) === $status ) {
+					if ( ( $entry['status'] ?? '' ) === $booked ) {
 						$winner = $entry;
 						break;
 					}
@@ -475,18 +470,17 @@ final class FleetOccupancyMatrix {
 	 * @param array<int, array<string, string>> $booking_fields Keyed by booking id.
 	 */
 	private static function render_booked_cell( int $day, array $cell, array $booking_fields, bool $can_see_pii, string $vehicle_title, string $vehicle_plate ): void {
-		$status        = $cell['status'];
-		$status_class  = self::STATUS_CLASSES[ $status ] ?? 'status-pending';
-		$status_label  = Status::get_label( $status );
-		$uses          = implode( ', ', array_unique( array_filter( array_column( $cell['entries'], 'label' ) ) ) );
+		$status_class = self::STATUS_CLASSES[ $cell['status'] ] ?? 'status-pending';
+		$title        = sprintf( '%s · %d', OccupancyMapService::describe( $cell['entries'] ), $day );
 
 		// Only uses that are not bookings: their names, and nothing to open.
 		if ( $cell['booking_id'] <= 0 ) {
-			echo '<td class="day-cell booked ' . esc_attr( $status_class ) . ' is-held" title="' . esc_attr( sprintf( '%s · %d', '' !== $uses ? $uses : $status_label, $day ) ) . '"></td>';
+			echo '<td class="day-cell booked ' . esc_attr( $status_class ) . ' is-held" title="' . esc_attr( $title ) . '"></td>';
 			return;
 		}
 
-		$title         = sprintf( '%s · %d', '' !== $uses ? $status_label . ', ' . $uses : $status_label, $day );
+		$status        = OccupancyMapService::reduce( OccupancyMapService::bookings_in( $cell['entries'] ) );
+		$status_label  = Status::get_label( $status );
 		$winner_fields = $booking_fields[ $cell['booking_id'] ] ?? array();
 
 		// PII condition: customer name/email/phone (and the other booking

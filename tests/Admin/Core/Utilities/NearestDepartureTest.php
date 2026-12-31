@@ -142,4 +142,39 @@ final class NearestDepartureTest extends WP_UnitTestCase
 	{
 		$this->assertSame(array(), NearestDeparture::order(array(), time()));
 	}
+
+	public function test_a_use_that_is_not_a_booking_is_a_departure_too(): void
+	{
+		$now     = time();
+		$booked  = $this->vehicle('Alpha Booked');
+		$held    = $this->vehicle('Zulu Held');
+		$both    = $this->vehicle('Mike Both');
+		$running = $this->vehicle('Romeo Running');
+		$this->booking($booked, 'confirmed', $now + 10 * DAY_IN_SECONDS);
+		$this->booking($both, 'confirmed', $now + 20 * DAY_IN_SECONDS);
+		$use = static fn(int $start): array => array( 'start' => $start, 'end' => $start + 2 * HOUR_IN_SECONDS );
+		add_filter(
+			'mhmrentiva_vehicle_holds',
+			static fn() => array(
+				$held    => array( $use($now + DAY_IN_SECONDS) ),
+				$both    => array( $use($now + 30 * DAY_IN_SECONDS), $use($now + 5 * DAY_IN_SECONDS) ),
+				// Already left at the reference: like a running booking, no departure ahead.
+				$running => array( $use($now - HOUR_IN_SECONDS) ),
+			)
+		);
+
+		$this->assertSame(array( $held, $both, $booked, $running ), NearestDeparture::order(array( $running, $booked, $both, $held ), $now));
+	}
+
+	public function test_an_unreadable_answer_keeps_the_order_the_bookings_give(): void
+	{
+		$now  = time();
+		$far  = $this->vehicle('Alpha Far');
+		$near = $this->vehicle('Zulu Near');
+		$this->booking($far, 'confirmed', $now + 30 * DAY_IN_SECONDS);
+		$this->booking($near, 'confirmed', $now + 2 * DAY_IN_SECONDS);
+		add_filter('mhmrentiva_vehicle_holds', '__return_null');
+
+		$this->assertSame(array( $near, $far ), NearestDeparture::order(array( $far, $near ), $now));
+	}
 }

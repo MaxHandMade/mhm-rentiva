@@ -522,6 +522,15 @@ final class Util {
 		if (BookingConflicts::bookings_overlap($vehicle_id, $start_ts, $end_ts)) {
 			return self::unavailable_result();
 		}
+		// The count under the lock refuses an answer nobody could read; say so
+		// now, before the caller opens a customer account for a booking that cannot be made.
+		if (null === BookingConflicts::vehicle_holds(array( $vehicle_id ), $start_ts, $end_ts)) {
+			return array(
+				'ok'      => false,
+				'code'    => 'unknown',
+				'message' => __('The availability of this vehicle could not be checked. Please try again in a moment.', 'mhm-rentiva'),
+			);
+		}
 
 		$result                 = self::available_result($vehicle_id, $start_ts, $end_ts);
 		$result['blocked_days'] = BookingConflicts::blocked_days_in($vehicle_id, $start_ts, $end_ts);

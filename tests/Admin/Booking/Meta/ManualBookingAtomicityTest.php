@@ -288,6 +288,25 @@ final class ManualBookingAtomicityTest extends WP_Ajax_UnitTestCase
 	}
 
 	/**
+	 * The count under the lock refuses an answer nobody could read; the check
+	 * before the account is opened has to refuse it too.
+	 */
+	public function test_new_customer_is_not_created_when_availability_cannot_be_read(): void
+	{
+		add_filter('mhmrentiva_vehicle_holds', '__return_null');
+
+		$email = 'unread-availability-customer@example.com';
+		$this->seed_request();
+		$this->seed_new_customer_fields($email);
+
+		$this->dispatch();
+
+		$this->assertFalse($this->decode_response()['success'] ?? true, (string) $this->_last_response);
+		$this->assertStringContainsString('could not be checked', (string) $this->_last_response);
+		$this->assertFalse(email_exists($email));
+	}
+
+	/**
 	 * The new-customer happy path must survive the reordering: moving user
 	 * creation after the availability check must not stop it happening.
 	 */

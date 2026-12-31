@@ -264,6 +264,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_booking_price',
 			'_mhmrentiva_booking_type',
 			'_mhmrentiva_bypass_reason',
+			'_mhmrentiva_cancel_base_ts',
 			'_mhmrentiva_cancellation_data',
 			'_mhmrentiva_cancellation_deadline',
 			'_mhmrentiva_cancellation_policy',

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Core\Utilities;
 
+use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Booking\Helpers\BookingConflicts;
 use MHMRentiva\Admin\Booking\Helpers\SiteTime;
 
@@ -208,7 +209,8 @@ final class OccupancyMapService {
 			}
 		}
 
-		// A map drawn without a readable answer is shown, not kept.
+		// A map drawn without a readable answer is not kept for the next request.
+		// This request does keep it: a list asks once per row, and its rows must agree.
 		if ( null !== $holds ) {
 			set_transient( $cache_key, $map, 5 * MINUTE_IN_SECONDS );
 		}
@@ -249,6 +251,33 @@ final class OccupancyMapService {
 		}
 
 		return $ids;
+	}
+
+	/**
+	 * What takes a day, in words: the strongest booking status, then the names
+	 * of the uses that are not bookings. A use without a name reads as the
+	 * status it is painted with.
+	 *
+	 * @param list<array{booking_id: int, status: string, label?: string}> $cell_entries
+	 */
+	public static function describe( array $cell_entries ): string {
+		$booked = self::reduce( self::bookings_in( $cell_entries ) );
+		$words  = array_values( array_unique( array_filter( array_column( $cell_entries, 'label' ) ) ) );
+		if ( '' !== $booked ) {
+			array_unshift( $words, Status::get_label( $booked ) );
+		}
+
+		return array() === $words ? Status::get_label( self::reduce( $cell_entries ) ) : implode( ', ', $words );
+	}
+
+	/**
+	 * The cell's bookings, without the uses that are not bookings.
+	 *
+	 * @param list<array{booking_id: int, status: string, label?: string}> $cell_entries
+	 * @return list<array{booking_id: int, status: string, label?: string}>
+	 */
+	public static function bookings_in( array $cell_entries ): array {
+		return array_values( array_filter( $cell_entries, static fn( array $entry ): bool => $entry['booking_id'] > 0 ) );
 	}
 
 	/**
