@@ -55,6 +55,34 @@ final class BookingFormMarkupTest extends WP_UnitTestCase
 		$this->assertStringNotContainsString('rv-booking-form-wrapper', $html, 'The old rv-* markup is gone.');
 	}
 
+	public function test_says_what_it_needs_without_javascript(): void
+	{
+		$html = $this->render(array());
+
+		$this->assertMatchesRegularExpression('#<noscript><p class="rvs-notice[^"]*">Online booking needs JavaScript\.[^<]+</p></noscript>#', $html);
+	}
+
+	public function test_a_vehicle_that_is_gone_is_said_above_the_list(): void
+	{
+		$gone = ShortcodeFixtures::vehicle();
+		wp_delete_post($gone, true);
+		$draft = ShortcodeFixtures::vehicle();
+		wp_update_post(array(
+			'ID'          => $draft,
+			'post_status' => 'draft',
+		));
+		$listed = ShortcodeFixtures::vehicle();
+
+		foreach (array( $gone, $draft ) as $vehicle_id) {
+			$html = $this->render(array( 'vehicle_id' => (string) $vehicle_id ));
+			$said = strpos($html, 'This vehicle is not available for rental. Please select another vehicle.');
+			$this->assertIsInt($said);
+			$this->assertLessThan(strpos($html, 'data-rvs-vehicle-select'), $said);
+		}
+		$this->assertStringNotContainsString('data-rvs-vehicle-refusal', $this->render(array( 'vehicle_id' => (string) $listed )));
+		$this->assertStringNotContainsString('data-rvs-vehicle-refusal', $this->render(array()));
+	}
+
 	public function test_two_forms_have_unique_ids(): void
 	{
 		$vehicle = (string) ShortcodeFixtures::vehicle();

@@ -607,6 +607,9 @@ final class BookingForm extends AbstractShortcode {
 					$data['pickup_location_id']   = (int) $location->id;
 					$data['pickup_location_name'] = (string) $location->name;
 				}
+			} else {
+				// Gone, not for rent or not this visitor's to read: one message for all.
+				$data['vehicle_refused'] = true;
 			}
 		}
 

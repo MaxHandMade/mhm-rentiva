@@ -68,6 +68,7 @@ $is_preview = RenderContext::current()->is_preview();
 		<<?php echo tag_escape($heading_tag); ?> class="rvs-booking__title" id="<?php echo esc_attr($uid . '-title'); ?>"><?php echo esc_html($heading); ?></<?php echo tag_escape($heading_tag); ?>>
 		<?php Templates::render('partials/rvs/steps', array( 'items' => $steps )); ?>
 	</div>
+	<noscript><p class="rvs-notice rvs-notice--alert"><?php esc_html_e('Online booking needs JavaScript. Turn it on in your browser and reload the page, or contact us to book.', 'mhm-rentiva'); ?></p></noscript>
 
 	<?php
 	// No inline handlers: the late wp_kses() strips every on* attribute, and the
@@ -76,6 +77,9 @@ $is_preview = RenderContext::current()->is_preview();
 	<form class="rvs-booking__form" id="<?php echo esc_attr($uid . '-form'); ?>" method="post" aria-labelledby="<?php echo esc_attr($uid . '-title'); ?>">
 		<div class="rvs-booking__layout">
 			<div class="rvs-booking__main">
+				<?php if (! empty($vehicle_refused)) : ?>
+					<div class="rvs-booking__availability" data-rvs-vehicle-refusal data-state="error" role="status"><p class="rvs-booking__status-text"><?php esc_html_e('This vehicle is not available for rental. Please select another vehicle.', 'mhm-rentiva'); ?></p></div>
+				<?php endif; ?>
 				<?php if ($show_vehicle_selector && empty($selected_vehicle)) : ?>
 					<section class="rvs-booking__section" aria-labelledby="<?php echo esc_attr($uid . '-vehicle-h'); ?>">
 						<<?php echo tag_escape($section_tag); ?> class="rvs-booking__section-title" id="<?php echo esc_attr($uid . '-vehicle-h'); ?>"><?php esc_html_e('Vehicle Selection', 'mhm-rentiva'); ?></<?php echo tag_escape($section_tag); ?>>

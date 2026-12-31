@@ -79,6 +79,40 @@ final class ShortcodeServiceProvider {
 	public static function register(): void
 	{
 		self::instance()->register_all_shortcodes();
+
+		// After Elementor puts its own output in (9), before WordPress runs the shortcodes (11).
+		add_filter('the_content', array( self::class, 'hide_unknown_tags' ), 10);
+		add_filter('widget_text', array( self::class, 'hide_unknown_tags' ), 5);
+		add_filter('widget_block_content', array( self::class, 'hide_unknown_tags' ), 5);
+	}
+
+	/**
+	 * A page can still carry a shortcode of an add-on that is no longer active;
+	 * WordPress prints a tag nothing registered as it was typed. A visitor sees
+	 * nothing in its place. Whoever can edit the page keeps seeing the tag, so a
+	 * mistyped one is found.
+	 *
+	 * @param mixed $content HTML another callback of the filter may have changed.
+	 * @return mixed
+	 */
+	public static function hide_unknown_tags($content)
+	{
+		if (! is_string($content) || ! str_contains($content, '[rentiva_') || current_user_can('edit_posts')) {
+			return $content;
+		}
+
+		preg_match_all('/\[(rentiva_[a-z0-9_]+)/', $content, $found);
+		$unknown = array_filter(array_unique($found[1]), static fn (string $tag): bool => ! shortcode_exists($tag));
+		if (array() === $unknown) {
+			return $content;
+		}
+
+		return (string) preg_replace_callback(
+			'/' . get_shortcode_regex($unknown) . '/',
+			// [[tag]] is WordPress's way to show a tag as text.
+			static fn (array $tag): string => '[' === $tag[1] && ']' === $tag[6] ? $tag[0] : $tag[1] . $tag[6],
+			$content
+		);
 	}
 
 	/**
