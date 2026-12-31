@@ -43,6 +43,7 @@ final class ConfirmationNamesTheTransferDeadlineTest extends WP_UnitTestCase
 
 		$order = wc_create_order();
 		$order->set_payment_method($method);
+		$order->set_total('292');
 		$order->update_meta_data('_mhmrentiva_booking_id', $id);
 		$order->save();
 		update_post_meta($id, '_mhmrentiva_woocommerce_order_id', $order->get_id());
