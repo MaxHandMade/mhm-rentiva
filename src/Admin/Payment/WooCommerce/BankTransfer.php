@@ -12,6 +12,7 @@ use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentDeadline;
+use MHMRentiva\Admin\Payment\Core\PaymentState;
 
 /**
  * A booking whose bank transfer has not arrived yet: what to send, where to,
@@ -43,13 +44,13 @@ final class BankTransfer {
 		// It is the deposit only when the order carries nothing else: no second
 		// booking, no fee of the shop's own.
 		$deposit    = RvsBreakdown::from_booking($booking_id)['deposit'];
-		$is_deposit = null !== $deposit && Money::toMinor($total) === Money::toMinor($deposit['amount']);
+		$is_deposit = null !== $deposit && $total === Money::toMinor($deposit['amount']);
 
 		return array(
 			'reference' => (string) $order->get_order_number(),
 			'to_send'   => array(
 				'label' => $is_deposit ? RentalMoneyLabels::deposit_label(RentalMoneyLabels::STATE_TO_SEND, 0.0) : __('To send', 'mhm-rentiva'),
-				'html'  => (string) wc_price($total, array( 'currency' => $order->get_currency() )),
+				'html'  => (string) wc_price( (float) Money::toMajor($total), array( 'currency' => $order->get_currency() )),
 			),
 			'send_by'   => RentalCheckoutLook::transfer_send_by($order),
 			'accounts'  => 'bacs' === $order->get_payment_method() ? self::accounts($order) : array(),
@@ -57,15 +58,19 @@ final class BankTransfer {
 	}
 
 	/**
-	 * The order's total, without the bookings whose money the shop has marked
-	 * as received one by one.
+	 * The order's total in minor units, without the bookings whose money the
+	 * shop has marked as received one by one.
 	 */
-	private static function still_to_send(\WC_Order $order): float
+	private static function still_to_send(\WC_Order $order): int
 	{
-		$total = (float) $order->get_total();
+		$bookings = array();
 		foreach ($order->get_items() as $item) {
-			if ($item instanceof \WC_Order_Item_Product && RentalMoneyLabels::is_received( (int) $item->get_meta('_mhmrentiva_booking_id', true))) {
-				$total -= (float) $item->get_total() + (float) $item->get_total_tax();
+			$bookings[] = (int) $item->get_meta('_mhmrentiva_booking_id', true);
+		}
+		$total = Money::toMinor($order->get_total());
+		foreach (array_unique($bookings) as $booking_id) {
+			if (RentalMoneyLabels::is_received($booking_id)) {
+				$total -= PaymentState::shareOf($order, $booking_id)['paid'];
 			}
 		}
 

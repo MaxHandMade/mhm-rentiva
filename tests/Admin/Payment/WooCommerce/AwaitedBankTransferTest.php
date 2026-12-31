@@ -246,6 +246,15 @@ final class AwaitedBankTransferTest extends WP_UnitTestCase
 		update_post_meta($first, '_mhmrentiva_payment_status', 'paid');
 		$this->assertNull(BankTransfer::awaited($first));
 		$this->assertStringContainsString('400', wp_strip_all_tags(BankTransfer::awaited($second)['to_send']['html']));
+
+		// A discount beside the lines is everyone's in proportion: 292 of 692 came with 73 off, 400 with 100.
+		$fee = new \WC_Order_Item_Fee();
+		$fee->set_name('Discount');
+		$fee->set_total('-173');
+		$order->add_item($fee);
+		$order->calculate_totals(false);
+		$order->save();
+		$this->assertStringContainsString('300', wp_strip_all_tags(BankTransfer::awaited($second)['to_send']['html']));
 	}
 
 	public function test_the_shops_changes_to_the_bank_fields_are_kept(): void
