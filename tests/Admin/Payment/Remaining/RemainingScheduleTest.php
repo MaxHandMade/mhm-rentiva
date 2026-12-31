@@ -250,6 +250,23 @@ final class RemainingScheduleTest extends WP_UnitTestCase
 		$this->assertCount(1, array_keys($this->mailed(), 'remaining_reminder_customer', true), 'Once for a deadline.');
 	}
 
+	/** The remainder's own order is paid on the last day too: nothing is owed then. */
+	public function test_the_remainder_paid_on_the_last_day_brings_no_reminder(): void
+	{
+		list( $booking_id, $order ) = $this->awaiting_transfer(20 * HOUR_IN_SECONDS);
+		$order->update_status('processing');
+		RemainingSchedule::send_reminder($booking_id);
+		$remainder      = (int) $this->meta_of($booking_id, '_mhmrentiva_remaining_order_id');
+		$this->orders[] = $remainder;
+		$this->assertGreaterThan(0, $remainder, 'PREMISE');
+		delete_post_meta($booking_id, RemainingSchedule::REMINDED_META);
+
+		wc_get_order($remainder)->update_status('processing');
+		RemainingSchedule::send_reminder($booking_id);
+
+		$this->assertCount(1, array_keys($this->mailed(), 'remaining_reminder_customer', true));
+	}
+
 	/** Earlier than the last day the reminder keeps its own moment; after the deadline there is none. */
 	public function test_a_deposit_approved_at_another_time_moves_no_reminder(): void
 	{
