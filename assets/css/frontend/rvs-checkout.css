@@ -147,7 +147,7 @@ body.rvs-rental .woocommerce .select2-container .select2-selection--single {
 	min-height: 48px;
 	margin: 0;
 	padding: 0 12px;
-	border: 1px solid var(--rvs-line);
+	border: 1px solid var(--rvs-field-line);
 	border-radius: var(--rvs-r);
 	background: var(--rvs-raised);
 	box-shadow: none;
@@ -220,7 +220,7 @@ body.rvs-rental .woocommerce form .form-row .optional {
 body.rvs-rental .woocommerce form .form-row.woocommerce-validated .input-text,
 body.rvs-rental .woocommerce form .form-row.woocommerce-validated select,
 body.rvs-rental .woocommerce form .form-row.woocommerce-validated .select2-selection--single {
-	border-color: var(--rvs-line);
+	border-color: var(--rvs-field-line);
 }
 
 /* A field WooCommerce marks invalid, and its inline message. */
@@ -1047,7 +1047,7 @@ body.rvs-rental .woocommerce #payment ul.payment_methods li {
 	gap: 0 12px;
 	margin: 0;
 	padding: var(--rvs-s3);
-	border: 1px solid var(--rvs-line);
+	border: 1px solid var(--rvs-field-line);
 	border-radius: var(--rvs-r);
 	background: var(--rvs-raised);
 	line-height: 1.4;

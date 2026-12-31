@@ -845,7 +845,7 @@
 	min-height: 48px;
 	margin: 0;
 	padding: 0 12px;
-	border: 1px solid var(--rvs-line);
+	border: 1px solid var(--rvs-field-line);
 	border-radius: var(--rvs-r);
 	background: var(--rvs-raised);
 	box-shadow: none;
