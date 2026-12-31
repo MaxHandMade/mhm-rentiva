@@ -98,7 +98,7 @@ $classes = trim('rvs-reviews' . ( $nested ? ' rvs-reviews--nested' : '' ) . ' ' 
 	<div class="rvs-reviews__status" data-rvs-rating-status role="status"></div>
 
 	<?php if (! empty($show_form) && ! empty($can_post) && ReviewsView::FORM_NONE !== $form_mode) : ?>
-		<form class="rvs-reviews__form" data-rvs-rating-form novalidate
+		<form class="rvs-reviews__form" method="post" data-rvs-rating-form novalidate
 			<?php if ($nested) : ?>
 				aria-label="<?php esc_attr_e('Write a review', 'mhm-rentiva'); ?>"
 			<?php else : ?>

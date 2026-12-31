@@ -484,10 +484,21 @@ final class UXHelper {
 	}
 
 	/**
-	 * Get the external documentation URL
+	 * Languages the documentation is published in besides English, which has no prefix.
 	 */
-	public static function get_docs_url(): string {
-		return 'https://maxhandmade.github.io/mhm-rentiva-docs/';
+	private const DOCS_LANGUAGES = array( 'tr', 'de', 'es' );
+
+	/**
+	 * The documentation in the reader's own admin language, or in English where
+	 * it is not translated.
+	 *
+	 * @param string $path Page below the language root, without a leading slash.
+	 */
+	public static function get_docs_url( string $path = '' ): string {
+		$language = strtolower( (string) strtok( get_user_locale(), '_' ) );
+		$prefix   = in_array( $language, self::DOCS_LANGUAGES, true ) ? $language . '/' : '';
+
+		return 'https://maxhandmade.github.io/mhm-rentiva-docs/' . $prefix . $path;
 	}
 
 	/**
