@@ -230,12 +230,24 @@
 	}
 
 	.mhm-settings-header-actions {
+		flex-wrap: wrap;
 		justify-content: center;
 		margin-top: 10px;
 	}
 
 	.mhm-settings-header-actions .button {
-		flex: 1;
+		flex: 1 1 100%;
+	}
+
+	/* A button keeps its label on one line in WordPress: a long one in another
+	   language is wider than a phone. */
+	.mhm-settings-header-actions .button,
+	.mhm-settings-form .button {
+		max-width: 100%;
+		height: auto;
+		padding-block: 9px;
+		line-height: 1.5;
+		white-space: normal;
 	}
 }
 

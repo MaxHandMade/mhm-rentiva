@@ -3,8 +3,9 @@
  *
  * Values: a 250 px filter column beside the results, a header line with the sort, the
  * active-filter chips, the card grid (rvs-card.css), 44×44 page buttons and a
- * sticky comparison band. At 768 px and below the filter column becomes a
- * drawer (search-results.js gives it the dialog semantics while it is open).
+ * sticky comparison band. Where the column is too narrow for both, the filter
+ * column becomes a drawer (search-results.js gives it the dialog semantics while
+ * it is open).
  */
 
 .rvs-shell .rvs-results {
@@ -413,11 +414,131 @@
 	color: var(--rvs-text);
 }
 
-/* Mobile ------------------------------------------------------------------- */
+/* Filter drawer ------------------------------------------------------------ */
 
 .rvs-shell .rvs-results__mobilebar {
 	display: none;
+	flex-direction: column;
+	gap: 15px;
 }
+
+.rvs-shell .rvs-results__summary-card {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	min-height: 52px;
+	padding: 12px 15px;
+	border-radius: var(--rvs-r);
+	background: var(--rvs-raised);
+	box-shadow: var(--rvs-shadow);
+	color: var(--rvs-text);
+	text-decoration: none;
+}
+
+.rvs-shell .rvs-results__summary-text {
+	display: flex;
+	flex-direction: column;
+}
+
+.rvs-shell .rvs-results__summary-text span {
+	color: var(--rvs-muted);
+	font-size: 14px;
+}
+
+.rvs-shell .rvs-results__change {
+	color: var(--rvs-accent-text);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.rvs-shell .rvs-results__filters-open {
+	width: 100%;
+}
+
+/* The filter column as a full-screen drawer, while it is open. */
+.rvs-shell .rvs-results__filters.is-open {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	gap: 0;
+	min-width: 0;
+	background: var(--rvs-bg);
+}
+
+.rvs-shell .rvs-results__filters.is-open .rvs-results__filters-head {
+	padding-block: 10px;
+	padding-inline: 16px 6px;
+	border-bottom: 1px solid var(--rvs-line);
+}
+
+.rvs-shell .rvs-results__filters.is-open .rvs-results__filters-head .rvs-results__clear {
+	display: none;
+}
+
+.rvs-shell .rvs-results__filters.is-open .rvs-results__drawer-close {
+	display: inline-flex;
+}
+
+.rvs-shell .rvs-results__filters.is-open .rvs-results__form {
+	flex: 1;
+	gap: 22px;
+	padding: 16px;
+	overflow: auto;
+}
+
+.rvs-shell .rvs-results__filters.is-open .rvs-check {
+	min-height: 44px;
+	font-size: 16px;
+}
+
+/* The apply bar sits under the scrolling list, never over a focused field. */
+.rvs-shell .rvs-results__filters.is-open .rvs-results__drawer-foot {
+	display: flex;
+	gap: 10px;
+	padding: 12px 16px;
+	border-top: 1px solid var(--rvs-line);
+	background: var(--rvs-raised);
+}
+
+.rvs-shell .rvs-results__apply {
+	flex: 1;
+}
+
+/* The filters close into the drawer on phones and tablets, and on wider screens
+   where the page gives the results too narrow a column for both side by side
+   (250 + 40 + 560 px, the flex bases above): wrapped, the open filters would
+   stand above the first vehicle. search-results.js measures that column and
+   sets .is-narrow; not a container query, which would take the results' own
+   width away from a flex row that sizes them by their content. */
+.rvs-shell .rvs-results.is-narrow .rvs-results__mobilebar {
+	display: flex;
+}
+
+.rvs-shell .rvs-results.is-narrow .rvs-results__layout {
+	display: block;
+}
+
+.rvs-shell .rvs-results.is-narrow .rvs-results__filters:not(.is-open) {
+	display: none;
+}
+
+@media (max-width: 1024px) {
+	.rvs-shell .rvs-results__mobilebar {
+		display: flex;
+	}
+
+	.rvs-shell .rvs-results__layout {
+		display: block;
+	}
+
+	.rvs-shell .rvs-results__filters:not(.is-open) {
+		display: none;
+	}
+}
+
+/* Mobile ------------------------------------------------------------------- */
 
 @media (max-width: 768px) {
 	.rvs-shell .rvs-results {
@@ -426,104 +547,6 @@
 
 	.rvs-shell .rvs-results__section-title {
 		font-size: 22px;
-	}
-
-	.rvs-shell .rvs-results__mobilebar {
-		display: flex;
-		flex-direction: column;
-		gap: 15px;
-	}
-
-	.rvs-shell .rvs-results__summary-card {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 10px;
-		min-height: 52px;
-		padding: 12px 15px;
-		border-radius: var(--rvs-r);
-		background: var(--rvs-raised);
-		box-shadow: var(--rvs-shadow);
-		color: var(--rvs-text);
-		text-decoration: none;
-	}
-
-	.rvs-shell .rvs-results__summary-text {
-		display: flex;
-		flex-direction: column;
-	}
-
-	.rvs-shell .rvs-results__summary-text span {
-		color: var(--rvs-muted);
-		font-size: 14px;
-	}
-
-	.rvs-shell .rvs-results__change {
-		color: var(--rvs-accent-text);
-		font-size: 14px;
-		font-weight: 600;
-	}
-
-	.rvs-shell .rvs-results__filters-open {
-		width: 100%;
-	}
-
-	.rvs-shell .rvs-results__layout {
-		display: block;
-	}
-
-	/* The filter column becomes a full-screen drawer, closed until opened. */
-	.rvs-shell .rvs-results__filters {
-		display: none;
-	}
-
-	.rvs-shell .rvs-results__filters.is-open {
-		position: fixed;
-		inset: 0;
-		z-index: 100000;
-		display: flex;
-		gap: 0;
-		min-width: 0;
-		background: var(--rvs-bg);
-	}
-
-	.rvs-shell .rvs-results__filters.is-open .rvs-results__filters-head {
-		padding-block: 10px;
-		padding-inline: 16px 6px;
-		border-bottom: 1px solid var(--rvs-line);
-	}
-
-	.rvs-shell .rvs-results__filters.is-open .rvs-results__filters-head .rvs-results__clear {
-		display: none;
-	}
-
-	.rvs-shell .rvs-results__filters.is-open .rvs-results__drawer-close {
-		display: inline-flex;
-	}
-
-	.rvs-shell .rvs-results__filters.is-open .rvs-results__form {
-		flex: 1;
-		gap: 22px;
-		padding: 16px;
-		overflow: auto;
-	}
-
-	.rvs-shell .rvs-results__filters.is-open .rvs-check {
-		min-height: 44px;
-		font-size: 16px;
-	}
-
-	/* The apply bar sits under the scrolling list, never over a focused field. */
-	.rvs-shell .rvs-results__filters.is-open .rvs-results__drawer-foot {
-		display: flex;
-		gap: 10px;
-		padding: 12px 16px;
-		border-top: 1px solid var(--rvs-line);
-		background: var(--rvs-raised);
-	}
-
-	.rvs-shell .rvs-results__apply {
-		flex: 1;
 	}
 
 	.rvs-shell .rvs-results__head {
