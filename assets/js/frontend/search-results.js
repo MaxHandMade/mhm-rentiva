@@ -4,14 +4,17 @@
  * One instance per [data-rvs-results] root: filters, chips, sort, the grid/list
  * switch and the page buttons reload the results over AJAX, keeping the search
  * window and every filter; the header, chips, notice and empty states come back
- * as server-rendered HTML (the page's own partials). At 768 px and below the
- * filter column opens as a modal drawer. The comparison band follows the
+ * as server-rendered HTML (the page's own partials). Where the filters do not fit
+ * beside the results they open as a modal drawer. The comparison band follows the
  * `mhm-rentiva:compare-changed` event vehicle-interactions.js fires.
  */
 ( function ( $ ) {
 	'use strict';
 
-	const MOBILE = '(max-width: 768px)';
+	// Up to this screen width the filters are always a drawer; above it they are
+	// one where the results' column is too narrow for both (rvs-results.css).
+	const TABLET = 1024;
+	const SIDE_BY_SIDE = 850;
 
 	function config() {
 		return window.mhmRentivaSearchResults || {};
@@ -296,6 +299,22 @@
 		}
 	}
 
+	/**
+	 * Whether the filters stand beside the results or close into the drawer.
+	 * Always measured without the class: a column sized by its content is then
+	 * judged by the same width each time, and cannot flip back and forth.
+	 */
+	function fitFilters( $root ) {
+		$root.removeClass( 'is-narrow' );
+		const width = $root.width();
+		// 0: the results sit in a hidden tab; nothing to measure yet.
+		const narrow = width > 0 && width < SIDE_BY_SIDE;
+		$root.toggleClass( 'is-narrow', narrow );
+		if ( ! narrow && window.innerWidth > TABLET ) {
+			closeDrawer( $root );
+		}
+	}
+
 	/* Comparison band ------------------------------------------------------- */
 
 	function renderBand( band, items, max ) {
@@ -380,16 +399,16 @@
 		$root.on( 'click', '[data-rvs-drawer-close], [data-rvs-drawer-apply]', function () {
 			closeDrawer( $root );
 		} );
-		if ( window.matchMedia ) {
-			const query = window.matchMedia( MOBILE );
-			const leave = function () {
-				if ( ! query.matches ) {
-					closeDrawer( $root );
-				}
-			};
-			if ( query.addEventListener ) {
-				query.addEventListener( 'change', leave );
-			}
+		fitFilters( $root );
+		$( window ).on( 'resize', function () {
+			fitFilters( $root );
+		} );
+		// A tab that opens, or a sidebar that folds away, changes the column
+		// without a window resize.
+		if ( window.ResizeObserver ) {
+			new window.ResizeObserver( function () {
+				fitFilters( $root );
+			} ).observe( $root.get( 0 ) );
 		}
 	}
 
