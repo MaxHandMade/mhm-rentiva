@@ -25,13 +25,28 @@ $mhmrentiva_data   = array_map(
 	),
 	$mhmrentiva_images
 );
+// How wide each photo is drawn (rvs-vehicle.css): the whole screen on a phone; on
+// a wider one half the page, or a quarter for the small ones of a full grid. A lone
+// photo takes the page. The browser picks the smallest file that fills it; a phone
+// with three dots per pixel is asked for a little under two (59vw: up to 430 pixels
+// wide it takes WordPress' 768 file), which the eye cannot tell apart on it.
+$mhmrentiva_sizes = static function (bool $main) use ($mhmrentiva_count): string {
+	$wide = '(max-width: 1280px) 50vw, 640px';
+	if ($main && 1 === $mhmrentiva_count) {
+		$wide = '(max-width: 1280px) 100vw, 1280px';
+	} elseif (! $main && $mhmrentiva_count >= 5) {
+		$wide = '(max-width: 1280px) 25vw, 320px';
+	}
+	return '(max-width: 480px) and (min-resolution: 2.5dppx) 59vw, (max-width: 768px) 100vw, ' . $wide;
+};
 ?>
 <section class="rvs-vd__gallery<?php echo $mhmrentiva_count < 5 ? ' rvs-vd__gallery--' . esc_attr( (string) $mhmrentiva_count) : ''; ?>" aria-label="<?php esc_attr_e('Photos', 'mhm-rentiva'); ?>" data-rvs-gallery="<?php echo esc_attr( (string) wp_json_encode($mhmrentiva_data)); ?>">
 	<div class="rvs-vd__strip" data-rvs-gallery-strip>
 	<?php foreach (array_slice($mhmrentiva_images, 0, 5) as $mhmrentiva_i => $mhmrentiva_image) : ?>
+		<?php $mhmrentiva_set = (string) ( $mhmrentiva_image[ 0 === $mhmrentiva_i ? 'large_set' : 'thumb_set' ] ?? '' ); ?>
 		<?php if (4 === $mhmrentiva_i && $mhmrentiva_count > 5) : ?>
 			<button type="button" class="rvs-vd__photo rvs-vd__photo--more" data-rvs-gallery-open="4">
-				<img src="<?php echo esc_url( (string) $mhmrentiva_image['thumb']); ?>" alt="" loading="lazy" decoding="async">
+				<img src="<?php echo esc_url( (string) $mhmrentiva_image['thumb']); ?>"<?php echo '' !== $mhmrentiva_set ? ' srcset="' . esc_attr($mhmrentiva_set) . '" sizes="' . esc_attr($mhmrentiva_sizes(false)) . '"' : ''; ?> alt="" loading="lazy" decoding="async">
 				<span>
 					<?php
 					/* translators: %s: number of photos. */
@@ -45,7 +60,7 @@ $mhmrentiva_data   = array_map(
 			$mhmrentiva_open = sprintf(__('Open photo %1$s of %2$s', 'mhm-rentiva'), number_format_i18n($mhmrentiva_i + 1), number_format_i18n($mhmrentiva_count));
 			?>
 			<button type="button" class="rvs-vd__photo<?php echo 0 === $mhmrentiva_i ? ' rvs-vd__photo--main' : ''; ?>" data-rvs-gallery-open="<?php echo esc_attr( (string) $mhmrentiva_i); ?>" aria-label="<?php echo esc_attr($mhmrentiva_open); ?>">
-				<img src="<?php echo esc_url( (string) ( 0 === $mhmrentiva_i ? $mhmrentiva_image['large'] : $mhmrentiva_image['thumb'] )); ?>" alt="<?php echo esc_attr( (string) $mhmrentiva_image['alt']); ?>"<?php echo 0 === $mhmrentiva_i ? ' fetchpriority="high"' : ' loading="lazy"'; ?> decoding="async">
+				<img src="<?php echo esc_url( (string) ( 0 === $mhmrentiva_i ? $mhmrentiva_image['large'] : $mhmrentiva_image['thumb'] )); ?>"<?php echo '' !== $mhmrentiva_set ? ' srcset="' . esc_attr($mhmrentiva_set) . '" sizes="' . esc_attr($mhmrentiva_sizes(0 === $mhmrentiva_i)) . '"' : ''; ?> alt="<?php echo esc_attr( (string) $mhmrentiva_image['alt']); ?>"<?php echo 0 === $mhmrentiva_i ? ' fetchpriority="high"' : ' loading="lazy"'; ?> decoding="async">
 			</button>
 		<?php endif; ?>
 	<?php endforeach; ?>

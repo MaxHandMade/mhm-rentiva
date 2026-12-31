@@ -104,8 +104,12 @@ class Html {
 		// sweep, where every vehicle card's <img> silently lost its srcset/sizes
 		// and fell back to whatever `src` alone resolves to.
 		$allowed['img'] = ( $allowed['img'] ?? array() ) + array(
-			'srcset' => true,
-			'sizes'  => true,
+			'srcset'        => true,
+			'sizes'         => true,
+			// The vehicle page asks the browser to fetch its cover photo first;
+			// core's list has neither hint, so the request never reached the page.
+			'fetchpriority' => true,
+			'decoding'      => true,
 		);
 
 		$allowed['form']     = $common + array(

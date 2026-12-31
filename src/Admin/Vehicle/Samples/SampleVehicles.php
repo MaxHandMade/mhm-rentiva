@@ -332,7 +332,7 @@ final class SampleVehicles {
 	/**
 	 * A marked draft that a stopped run never published: it still has its working
 	 * name, and either no fingerprint yet or the one written just before
-	 * publishing, unchanged since.
+	 * publishing, with nothing the owner changed or filled in since.
 	 */
 	private static function is_unfinished(int $id): bool
 	{
@@ -342,7 +342,7 @@ final class SampleVehicles {
 
 		$made = (string) get_post_meta($id, self::META_HASH, true);
 
-		return '' === $made || hash_equals($made, self::fingerprint($id, 'publish'));
+		return '' === $made || ( hash_equals($made, self::fingerprint($id, 'publish')) && ! self::has_owner_details($id) );
 	}
 
 	// ---- Sorting ------------------------------------------------------------
