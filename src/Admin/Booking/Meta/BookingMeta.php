@@ -1785,6 +1785,8 @@ final class BookingMeta extends AbstractMetaBox {
 		if ($stays && ! $may_lapse && ( Status::COMPLETED === $old_status || self::status_holds_vehicle($booking_id, $old_status) )) {
 			return 'free';
 		}
+		// The dates it is said to stay on, as they are stored.
+		$stays_on = $stays ? self::stored_edit_range($booking_id) : array();
 
 		// Read the database, not a request cache filled before the lock.
 		if (class_exists(\MHMRentiva\Admin\Booking\Helpers\Cache::class)) {
@@ -1800,7 +1802,7 @@ final class BookingMeta extends AbstractMetaBox {
 				$booking_id,
 				static fn() => Locker::withLock(
 					$vehicle_id,
-					static function () use ($vehicle_id, $new_range, $booking_id, $old_vehicle_id, $old_status, $writes, $stays): ?int {
+					static function () use ($vehicle_id, $new_range, $booking_id, $old_vehicle_id, $old_status, $writes, $stays, $stays_on): ?int {
 						// The verdict was reached on these; another request may have changed them.
 						BookingMetaReader::lockBookingRow($booking_id);
 						$stored = BookingMetaReader::one($booking_id, '_mhmrentiva_status', true);
@@ -1810,6 +1812,10 @@ final class BookingMeta extends AbstractMetaBox {
 							return null;
 						}
 						wp_cache_delete($booking_id, 'post_meta');
+						if ($stays && $stays_on !== self::stored_edit_range($booking_id)) {
+							// Moved meanwhile: this edit would put it back on dates it has let go.
+							return null;
+						}
 						$overlaps = $stays && self::status_holds_vehicle($booking_id, $old_status)
 							? 0
 							: \MHMRentiva\Admin\Booking\Helpers\BookingConflicts::count_booking_overlaps_locked($vehicle_id, $new_range['start_ts'], $new_range['end_ts'], $booking_id);
@@ -1888,6 +1894,21 @@ final class BookingMeta extends AbstractMetaBox {
 		}
 
 		return $writes;
+	}
+
+	/**
+	 * The dates, times and timestamps the booking has: every row of each.
+	 *
+	 * @return array<string, list<string>>
+	 */
+	private static function stored_edit_range(int $booking_id): array
+	{
+		$rows = array();
+		foreach (array( 'pickup_date', 'start_time', 'pickup_time', 'dropoff_date', 'end_time', 'dropoff_time', 'start_ts', 'end_ts' ) as $key) {
+			$rows[ $key ] = array_map('strval', get_post_meta($booking_id, '_mhmrentiva_' . $key));
+		}
+
+		return $rows;
 	}
 
 	/**

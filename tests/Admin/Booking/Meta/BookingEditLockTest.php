@@ -432,6 +432,44 @@ final class BookingEditLockTest extends WP_UnitTestCase
 		$this->assertSame('availability_conflict', get_transient('mhmrentiva_booking_notice_' . $this->user));
 	}
 
+	/**
+	 * Another editor moves it while this edit, which only changes its status,
+	 * waits for the lock; its old dates have been sold.
+	 *
+	 * @dataProvider kept
+	 */
+	public function test_a_booking_moved_before_the_lock_is_not_put_back_on_its_old_dates(string $to): void
+	{
+		$id    = $this->booking('pending', '2031-03-10', '2031-03-12', array( '_mhmrentiva_payment_deadline' => gmdate('Y-m-d H:i:s', time() + HOUR_IN_SECONDS) ));
+		$range = Util::parse_datetimes('2031-03-20', '10:00', '2031-03-22', '10:00');
+		$moved = array(
+			'_mhmrentiva_pickup_date'  => '2031-03-20',
+			'_mhmrentiva_dropoff_date' => '2031-03-22',
+			'_mhmrentiva_start_ts'     => (string) $range['start_ts'],
+			'_mhmrentiva_end_ts'       => (string) $range['end_ts'],
+		);
+		$this->booking('confirmed', '2031-03-10', '2031-03-12');
+		add_filter('query', function ($query) use ($id, $moved) {
+			static $done = false;
+			if (! $done && false !== strpos( (string) $query, 'GET_LOCK')) {
+				$done = true;
+				foreach ($moved as $key => $value) {
+					$this->other->run('UPDATE ' . $GLOBALS['wpdb']->postmeta . " SET meta_value = '" . $value . "' WHERE post_id = " . $id . " AND meta_key = '" . $key . "'");
+				}
+			}
+			return $query;
+		});
+
+		$this->save($id, array( 'mhmrentiva_edit_status' => $to ));
+
+		foreach ($moved as $key => $value) {
+			$this->assertSame($value, $this->stored($id, $key), $key . ' is what the other editor made it.');
+		}
+		$this->assertSame('pending', $this->stored($id, '_mhmrentiva_status'));
+		$this->assertSame('availability_unverified', get_transient('mhmrentiva_booking_notice_' . $this->user));
+		$this->assertSame(array(), $this->changes);
+	}
+
 	/** @dataProvider kept */
 	public function test_a_booking_that_still_holds_its_dates_is_kept_beside_another(string $to): void
 	{
