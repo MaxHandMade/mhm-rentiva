@@ -314,8 +314,7 @@ final class VehicleColumns {
 				// Locations come from an add-on via the filter; the default is empty,
 				// so the lookup below simply finds nothing without one.
 				if ($location_id > 0) {
-					$locations = apply_filters('mhmrentiva_locations', array(), 'rental');
-					foreach ($locations as $loc) {
+					foreach (\MHMRentiva\Admin\Core\LocationContext::rental_locations() as $loc) {
 						if ( (int) $loc->id === $location_id) {
 							$location_name = $loc->name;
 							break;

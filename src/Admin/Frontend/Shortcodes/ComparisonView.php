@@ -12,6 +12,8 @@ use MHMRentiva\Admin\Frontend\Shortcodes\Card\RvsCardView;
 use MHMRentiva\Admin\Frontend\Shortcodes\Card\VehicleCardLinks;
 use MHMRentiva\Admin\Services\CompareService;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleFeatureHelper;
@@ -276,6 +278,9 @@ final class ComparisonView {
 	public static function cell(int $vehicle_id, string $key, string $category): array
 	{
 		if ('deposit' === $key) {
+			if (PayAtPickup::applies_to_vehicle($vehicle_id)) {
+				return self::filled(PickupWords::method(PickupWords::RENTAL), PayAtPickup::VALUE);
+			}
 			$rate = DepositCalculator::resolve_rate($vehicle_id);
 
 			// No deposit is a fact too, in the vehicle card's words: the whole total is paid.

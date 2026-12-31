@@ -277,6 +277,19 @@
 	}
 
 	/**
+	 * No price for the dates in the fields: no total, no breakdown, no daily
+	 * price. The next answered quote brings them back (applyQuote()).
+	 *
+	 * @param {jQuery} $root The vehicle page root.
+	 */
+	function clearPrice( $root ) {
+		$root.find( '[data-rvs-vd-priced], [data-rvs-vd-daily]' ).prop( 'hidden', true );
+		$root.find( '[data-rvs-vd-total], [data-rvs-vd-daily-amount]' ).empty();
+		$root.find( '[data-rvs-vd-days]' ).text( '' );
+		$root.find( '[data-rvs-vd-breakdown]' ).prop( 'hidden', true ).empty();
+	}
+
+	/**
 	 * Free vehicles for a taken window under the message: the quote's
 	 * alternatives_html, the same partial the page printed on first load
 	 * (partials/vehicle-details/alternatives.php), so the two cannot differ.
@@ -320,6 +333,8 @@
 				// As above: a failure for a window already left is not shown;
 				// the queued request answers for the new one.
 				if ( ! state.queued ) {
+					// The total on the page belongs to the dates before this change.
+					clearPrice( $root );
 					showMessage( $root, message || t( 'error', 'An error occurred' ) );
 					// Suggestions for an earlier window must not stay beside the error.
 					showAlternatives( $root, '' );

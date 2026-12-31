@@ -7969,14 +7969,6 @@ msgstr "Kapora %s"
 msgid "Full payment"
 msgstr "Tam ödeme"
 
-#. translators: %d: number of hours before pickup.
-#: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:344
-#, php-format
-msgid "Free cancellation (%d hour)"
-msgid_plural "Free cancellation (%d hours)"
-msgstr[0] "Ücretsiz iptal (%d saat)"
-msgstr[1] "Ücretsiz iptal (%d saat)"
-
 #. translators: 1: number of days, 2: formatted daily price.
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:391
 #, php-format
@@ -24033,3 +24025,15 @@ msgstr "Kapora ulaştıktan sonra kalanı Hesabım'daki rezervasyon sayfasından
 #: src/Admin/Payment/Remaining/RemainingCopy.php:101
 msgid "We will e-mail you a link to pay it one day before the deadline."
 msgstr "Son ödeme zamanından bir gün önce kalanı ödeyeceğiniz bağlantıyı e-postayla göndereceğiz."
+
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:604
+msgid "Network error. Please try again."
+msgstr "Bağlantı hatası. Lütfen yeniden deneyin."
+
+#. translators: %s: number of pickup points in one city.
+#: templates/shortcodes/search-results.php:107
+#, php-format
+msgid "%s point"
+msgid_plural "%s points"
+msgstr[0] "%s nokta"
+msgstr[1] "%s nokta"

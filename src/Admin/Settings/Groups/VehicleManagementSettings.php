@@ -146,7 +146,7 @@ final class VehicleManagementSettings {
 		// Global Default Location. Locations come from an add-on via the filter:
 		// without one the setting has no selectable value and nothing to fall back
 		// to, so the field is withheld instead of offering only "Default (None)".
-		$locations = apply_filters( 'mhmrentiva_locations', array(), 'rental' );
+		$locations = \MHMRentiva\Admin\Core\LocationContext::rental_locations();
 		if ( ! empty( $locations ) ) {
 			$options = array( '' => __( 'Default (None)', 'mhm-rentiva' ) );
 			foreach ( $locations as $loc ) {

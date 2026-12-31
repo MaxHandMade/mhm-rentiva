@@ -6390,14 +6390,6 @@ msgstr "Sinal de %s"
 msgid "Full payment"
 msgstr "Pagamento integral"
 
-#. translators: %d: number of hours before pickup.
-#: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:344
-#, php-format
-msgid "Free cancellation (%d hour)"
-msgid_plural "Free cancellation (%d hours)"
-msgstr[0] "Cancelamento grátis (%d hora)"
-msgstr[1] "Cancelamento grátis (%d horas)"
-
 #. translators: 1: number of days, 2: formatted daily price.
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:391
 #, php-format
@@ -20019,3 +20011,15 @@ msgstr "Depois que o sinal for recebido, você poderá pagar o restante na pági
 #: src/Admin/Payment/Remaining/RemainingCopy.php:101
 msgid "We will e-mail you a link to pay it one day before the deadline."
 msgstr "Um dia antes do prazo, enviaremos por e-mail um link para o pagamento."
+
+#: src/Admin/Frontend/Shortcodes/SearchResults.php:604
+msgid "Network error. Please try again."
+msgstr "Erro de rede. Tente novamente."
+
+#. translators: %s: number of pickup points in one city.
+#: templates/shortcodes/search-results.php:107
+#, php-format
+msgid "%s point"
+msgid_plural "%s points"
+msgstr[0] "%s ponto"
+msgstr[1] "%s pontos"

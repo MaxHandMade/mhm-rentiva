@@ -16,6 +16,8 @@ use MHMRentiva\Admin\Frontend\Shortcodes\Card\RvsCardView;
 use MHMRentiva\Admin\Frontend\Shortcodes\Card\VehicleCardLinks;
 use MHMRentiva\Admin\Frontend\Shortcodes\UnifiedSearch;
 use MHMRentiva\Admin\Frontend\Shortcodes\VehicleDetails;
+use MHMRentiva\Admin\Payment\Pickup\PayAtPickup;
+use MHMRentiva\Admin\Payment\Pickup\PickupWords;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 use MHMRentiva\Admin\Vehicle\Helpers\VehicleDataHelper;
@@ -286,7 +288,7 @@ final class VehicleDetailsView {
 				'deposit'   => null,
 				'on_pickup' => null,
 			),
-			'deposit_text'  => self::deposit_text(DepositCalculator::resolve_rate($vehicle_id)),
+			'deposit_text'  => self::deposit_text($vehicle_id, DepositCalculator::resolve_rate($vehicle_id)),
 			'cancel_text'   => self::cancel_text(),
 			'continue_url'  => self::continue_url($vehicle_id, $atts, $window, null !== $location ? (int) $location->id : 0),
 			'available'     => false,
@@ -351,7 +353,7 @@ final class VehicleDetailsView {
 			'priced'        => $start > 0 && $end > $start,
 			'days'          => $quote->days,
 			'breakdown'     => RvsBreakdown::from_quote($quote, $deposit, array(), $rate, \MHMRentiva\Admin\Payment\Remaining\RemainingCopy::deadline_before_booking($vehicle_id, (int) $start)),
-			'deposit_text'  => self::deposit_text($rate),
+			'deposit_text'  => self::deposit_text($vehicle_id, $rate),
 			'cancel_text'   => self::cancel_text(),
 			'continue_url'  => self::continue_url($vehicle_id, $atts, $window, $location_id),
 			'available'     => $available,
@@ -369,10 +371,15 @@ final class VehicleDetailsView {
 
 	/**
 	 * The deposit bullet: the payment step offers deposit or full payment
-	 * (WooCommerceBridge); the card does not choose for the customer.
+	 * (WooCommerceBridge); the card does not choose for the customer. A vehicle
+	 * that is paid for at pickup takes no money when it is booked.
 	 */
-	private static function deposit_text(float $rate): string
+	private static function deposit_text(int $vehicle_id, float $rate): string
 	{
+		if (PayAtPickup::applies_to_vehicle($vehicle_id)) {
+			return PickupWords::pay_whole(PickupWords::RENTAL);
+		}
+
 		return $rate > 0
 			? __('Choose deposit or full payment at the payment step', 'mhm-rentiva')
 			: __('Paid in full when booking', 'mhm-rentiva');
@@ -596,9 +603,13 @@ final class VehicleDetailsView {
 	 */
 	private static function conditions(int $vehicle_id): array
 	{
-		$conditions   = array();
-		$rate         = DepositCalculator::resolve_rate($vehicle_id);
-		$conditions[] = $rate > 0
+		$conditions = array();
+		$rate       = DepositCalculator::resolve_rate($vehicle_id);
+		$at_pickup  = array(
+			'title' => PickupWords::method(PickupWords::RENTAL),
+			'text'  => PickupWords::pay_whole(PickupWords::RENTAL),
+		);
+		$paid       = $rate > 0
 			? array(
 				/* translators: %s: deposit percentage, e.g. "10%". */
 				'title' => sprintf(__('Deposit %s', 'mhm-rentiva'), CurrencyHelper::format_percentage($rate)),
@@ -610,6 +621,8 @@ final class VehicleDetailsView {
 				'title' => __('Full payment', 'mhm-rentiva'),
 				'text'  => __('Paid in full when booking.', 'mhm-rentiva'),
 			);
+
+		$conditions[] = PayAtPickup::applies_to_vehicle($vehicle_id) ? $at_pickup : $paid;
 
 		$hours = (int) SettingsCore::get('mhmrentiva_booking_cancellation_deadline_hours', 24);
 		if ($hours > 0) {

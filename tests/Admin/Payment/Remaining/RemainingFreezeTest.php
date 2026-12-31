@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Admin\Payment\Remaining;
 
 use MHMRentiva\Admin\Frontend\Shortcodes\BookingForm;
+use MHMRentiva\Admin\Frontend\Shortcodes\Card\RvsCardView;
+use MHMRentiva\Admin\Frontend\Shortcodes\ComparisonView;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\VehicleDetailsView;
 use MHMRentiva\Admin\Payment\Remaining\RemainingFreeze;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
@@ -215,6 +217,27 @@ final class RemainingFreezeTest extends WP_Ajax_UnitTestCase
 		$this->assertSame('Paid in full when booking', $late['deposit_text']);
 		$this->assertNotNull($early['breakdown']['deposit']);
 		$this->assertSame('Choose deposit or full payment at the payment step', $early['deposit_text']);
+	}
+
+	/**
+	 * A vehicle paid for at pickup takes no money when it is booked, so no page
+	 * may say it is paid in full then.
+	 */
+	public function test_a_vehicle_paid_at_pickup_says_so_on_every_page(): void
+	{
+		$this->settings['mhmrentiva_rental_deposit_type'] = 'pay_at_pickup';
+
+		$page = VehicleDetailsView::booking($this->vehicle_id, array(), $this->window(30));
+		$this->assertSame('You pay the whole amount when you pick up the vehicle.', $page['deposit_text']);
+
+		$conditions = VehicleDetailsView::build($this->vehicle_id, array(), $this->window(30))['conditions'];
+		$this->assertSame('Pay at pickup', $conditions[0]['title']);
+		$this->assertSame('You pay the whole amount when you pick up the vehicle.', $conditions[0]['text']);
+
+		$card = RvsCardView::from_vehicle(array( 'id' => $this->vehicle_id ), array());
+		$this->assertStringStartsWith('Pay at pickup', $card['terms']);
+
+		$this->assertSame('Pay at pickup', ComparisonView::cell($this->vehicle_id, 'deposit', 'details')['text']);
 	}
 
 	public function test_form_says_why_an_online_booking_cannot_join_the_cart(): void

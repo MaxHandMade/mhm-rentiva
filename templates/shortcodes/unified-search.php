@@ -115,10 +115,14 @@ $time_options = static function (string $selected): void {
 					<input type="hidden" value="<?php echo esc_attr( (string) ( $values['return_date'] ?? '' )); ?>" data-rvs-date-value>
 					<?php if ($show_time_select) : ?>
 						<?php // Return time follows the pickup time (the booking counts whole days). ?>
-						<span class="rvs-input rvs-input--lg rvs-search__time rvs-search__time--locked" data-rvs-return-time-display title="<?php esc_attr_e('Return time follows the pickup time', 'mhm-rentiva'); ?>"><?php echo esc_html($picked_time); ?></span>
+						<span class="rvs-input rvs-input--lg rvs-search__time rvs-search__time--locked" data-rvs-return-time-display><?php echo esc_html($picked_time); ?></span>
 					<?php endif; ?>
 				</div>
 			</div>
+			<?php if ($show_time_select) : ?>
+				<?php // Stacked it stands under the return field; in a row, under the row (rvs-search.css). ?>
+				<p class="rvs-help rvs-search__note"><?php esc_html_e('Return time follows the pickup time', 'mhm-rentiva'); ?></p>
+			<?php endif; ?>
 		<?php endif; ?>
 		<input type="hidden" name="<?php echo esc_attr($mhmrentiva_qv('return_time')); ?>" value="<?php echo esc_attr($picked_time); ?>" data-rvs-return-time>
 
