@@ -137,10 +137,10 @@ final class BookingRefundMetaBox {
 		// The meta can hold a legacy or foreign value; never echo it raw.
 		$label = $labels[ $status ] ?? __( 'Unrecognised refund status', 'mhm-rentiva' );
 
-		// These two say how the review went, not what happened to the money
+		// These say how the review or the attempt went, not what happened to the money
 		// since. "No money moved" beside a refund that was made invites a
 		// second one, out of the other bookings of a shared order.
-		if ( in_array( $status, array( RefundStatus::NEEDS_REVIEW, RefundStatus::NOT_REQUIRED ), true ) ) {
+		if ( in_array( $status, array( RefundStatus::NEEDS_REVIEW, RefundStatus::NOT_REQUIRED, RefundStatus::FAILED ), true ) ) {
 			$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id );
 			if ( $state->isOwnFullyRefunded() ) {
 				$label = RefundStatus::NEEDS_REVIEW === $status

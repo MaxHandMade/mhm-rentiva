@@ -541,6 +541,9 @@ final class OwnShareRefundTest extends WP_UnitTestCase
 				'line_items' => array( array_key_first($order->get_items()) => array( 'qty' => 1, 'refund_total' => '40' ) ),
 			)
 		);
+		$box = $this->refund_box($first);
+		$this->assertStringContainsString('The payment of this booking was refunded', $box);
+		$this->assertStringNotContainsString('nothing went back', $box);
 		$this->cancel($second);
 
 		$this->assertSame(Money::toMinor('100'), $this->refunded($order));
