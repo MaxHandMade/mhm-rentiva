@@ -45,19 +45,18 @@ final class TransferWindowNotice {
 
 	private static function takes_transfers(): bool
 	{
-		$registered = function_exists('WC') ? WC()->payment_gateways()->payment_gateways() : array();
-		foreach (PaymentDeadline::transfer_methods() as $method) {
-			// The settings row outlives the plugin a gateway came from.
-			if (! isset($registered[ $method ])) {
-				continue;
-			}
-			$gateway = get_option('woocommerce_' . $method . '_settings');
-			if (is_array($gateway) && 'yes' === ( $gateway['enabled'] ?? '' )) {
-				return true;
-			}
-		}
+		$on = array_filter(
+			PaymentDeadline::transfer_methods(),
+			static function (string $method): bool {
+				$gateway = get_option('woocommerce_' . $method . '_settings');
 
-		return false;
+				return is_array($gateway) && 'yes' === ( $gateway['enabled'] ?? '' );
+			}
+		);
+
+		// The settings row outlives the plugin a gateway came from.
+		return array() !== $on && function_exists('WC')
+			&& array() !== array_intersect_key(array_flip($on), WC()->payment_gateways()->payment_gateways());
 	}
 
 	public static function render(): void
@@ -102,7 +101,8 @@ final class TransferWindowNotice {
 		}
 		check_admin_referer(self::ACTION);
 
-		$answer = sanitize_key(wp_unslash($_GET['answer'] ?? ''));
+		// Not sanitize_key(): it would turn a garbled answer into one of the two.
+		$answer = sanitize_text_field(wp_unslash($_GET['answer'] ?? ''));
 		if ('day' === $answer) {
 			// An answer to a notice that was open for a while does not overwrite a window filled in since.
 			if (self::applies()) {

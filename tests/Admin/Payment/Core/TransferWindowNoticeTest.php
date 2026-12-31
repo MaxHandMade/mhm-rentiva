@@ -6,6 +6,7 @@ namespace MHMRentiva\Tests\Admin\Payment\Core;
 
 use MHMRentiva\Admin\Payment\Core\PaymentDeadline;
 use MHMRentiva\Admin\Payment\Core\TransferWindowNotice;
+use MHMRentiva\Admin\Payment\WooCommerce\OnePageBooking;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
 use MHMRentiva\Admin\Vehicle\PostType\Vehicle;
@@ -70,7 +71,13 @@ final class TransferWindowNoticeTest extends WP_UnitTestCase
 		}
 	}
 
-	public function test_a_first_installation_that_stopped_half_way_still_starts_with_the_day(): void
+	/**
+	 * On a single site the owner activates again; on a new site of a network the
+	 * plugin is active already and the next admin request finishes the set-up.
+	 *
+	 * @dataProvider finishers
+	 */
+	public function test_a_first_installation_that_stopped_half_way_still_starts_with_the_day(bool $active): void
 	{
 		$stop = static fn(): callable => static function (): void {
 			throw new \RuntimeException('stopped');
@@ -88,9 +95,43 @@ final class TransferWindowNoticeTest extends WP_UnitTestCase
 			remove_filter('wp_die_handler', $stop);
 		}
 
-		$this->activate();
+		if ($active) {
+			\mhmrentiva_run_version_drift_lane();
+			$this->assertSame(MHMRENTIVA_VERSION, get_option('mhmrentiva_plugin_version'));
+		} else {
+			$this->activate();
+		}
 		$this->assertSame(1440, PaymentDeadline::minutes_for('bacs'));
+		$this->assertTrue(OnePageBooking::enabled());
 		$this->assertFalse(get_option('mhmrentiva_first_installation'));
+	}
+
+	/** @return array<string, array{bool}> */
+	public static function finishers(): array
+	{
+		return array(
+			'activated again'     => array( false ),
+			'active in a network' => array( true ),
+		);
+	}
+
+	public function test_an_upgrade_keeps_the_window(): void
+	{
+		update_option('mhmrentiva_plugin_version', '6.9.0');
+		update_option('mhmrentiva_first_installation', '1');
+		\mhmrentiva_run_version_drift_lane();
+
+		$this->assertSame(MHMRENTIVA_VERSION, get_option('mhmrentiva_plugin_version'));
+		$this->assertSame(30, PaymentDeadline::minutes_for('bacs'));
+	}
+
+	public function test_a_write_without_a_tab_does_not_bring_back_a_key_the_filter_took_out(): void
+	{
+		add_filter('sanitize_option_mhmrentiva_settings', array( SettingsSanitizer::class, 'sanitize' ));
+		add_filter('mhmrentiva_settings_programmatic_keys', static fn(array $keys): array => array_diff($keys, array( PaymentDeadline::TRANSFER_SETTING )));
+		SettingsCore::set(PaymentDeadline::TRANSFER_SETTING, '1440');
+
+		$this->assertFalse(SettingsCore::has(PaymentDeadline::TRANSFER_SETTING));
 	}
 
 	public function test_a_leftover_mark_does_not_make_a_running_site_new(): void
@@ -210,9 +251,15 @@ final class TransferWindowNoticeTest extends WP_UnitTestCase
 		$this->assertSame('', $this->shown());
 	}
 
-	public function test_anything_but_an_answer_changes_nothing(): void
+	/**
+	 * @testWith [""]
+	 *           ["ke!ep"]
+	 *           ["KEEP"]
+	 *           ["d.a.y"]
+	 */
+	public function test_anything_but_an_answer_changes_nothing(string $answer): void
 	{
-		$this->answer('');
+		$this->answer($answer);
 
 		$this->assertFalse(get_option(TransferWindowNotice::KEPT_OPTION));
 		$this->assertStringContainsString('have 30 minutes until you confirm', $this->shown());

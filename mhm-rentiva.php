@@ -509,6 +509,12 @@ function mhmrentiva_run_version_drift_lane(): void
 		// and Plugin.php's unconditional admin_init hook -- not this
 		// lane -- is what retries it. The two stamps are deliberately
 		// independent so that neither can shadow the other's retry.
+		//
+		// A new site of a network whose set-up stopped half-way: the plugin is
+		// active there, so this lane and not a second activation gets to it.
+		if ('' === $stored_version && '1' === get_option('mhmrentiva_first_installation')) {
+			mhmrentiva_finish_first_installation();
+		}
 		update_option('mhmrentiva_plugin_version', MHMRENTIVA_VERSION);
 	}
 
@@ -629,6 +635,17 @@ function mhmrentiva_is_first_installation(): bool
 }
 
 /**
+ * What a new site starts with and an existing one does not get: one-page
+ * booking, and a day for a bank transfer to arrive.
+ */
+function mhmrentiva_finish_first_installation(): void
+{
+	\MHMRentiva\Admin\Settings\Core\SettingsCore::set(\MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING, (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SUGGESTED);
+	\MHMRentiva\Admin\Settings\Core\SettingsCore::set(\MHMRentiva\Admin\Payment\WooCommerce\OnePageBooking::OPTION_KEY, '1');
+	delete_option('mhmrentiva_first_installation');
+}
+
+/**
  * Single site activation operations.
  *
  * The optional callables are narrow test seams. Production callers pass
@@ -706,11 +723,8 @@ function mhmrentiva_single_site_activation(?callable $migration_runner = null, ?
 		}
 	}
 
-	// One-page booking starts on and a bank transfer has a day to arrive; a site
-	// that already ran the plugin keeps its two steps and its window.
 	if ($first_installation) {
-		\MHMRentiva\Admin\Settings\Core\SettingsCore::set(\MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING, (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SUGGESTED);
-		\MHMRentiva\Admin\Settings\Core\SettingsCore::set(\MHMRentiva\Admin\Payment\WooCommerce\OnePageBooking::OPTION_KEY, '1');
+		mhmrentiva_finish_first_installation();
 	}
 
 	// Trigger setup wizard redirect on new installations
@@ -718,7 +732,6 @@ function mhmrentiva_single_site_activation(?callable $migration_runner = null, ?
 
 	// Seed plugin version so version drift hook does not fire on fresh install.
 	update_option('mhmrentiva_plugin_version', MHMRENTIVA_VERSION);
-	delete_option('mhmrentiva_first_installation');
 }
 
 // Activation hook - CPT and taxonomy registration + rewrite flush + Multisite support

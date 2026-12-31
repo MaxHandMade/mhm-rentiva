@@ -318,9 +318,11 @@ final class SettingsSanitizer {
 			$out['mhmrentiva_booking_payment_deadline_minutes'] = self::clamp_value( (int) $input['mhmrentiva_booking_payment_deadline_minutes'], 5, 1440 );
 		}
 
-		// Also for a write without a tab: the activation and the notice store this one.
-		if ( array_key_exists( \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING, $input ) && in_array( $tab, array( 'booking', '' ), true ) ) {
-			$out[ \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING ] = self::transfer_window( $input[ \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING ] );
+		// Also for a write without a tab (the activation and the notice store this
+		// one), there only where sanitize_programmatic_update() let the key through.
+		$written = 'booking' === $tab ? $input : ( '' === $tab ? $out : array() );
+		if ( array_key_exists( \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING, $written ) ) {
+			$out[ \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING ] = self::transfer_window( $written[ \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING ] );
 		}
 
 		if ( isset( $input['mhmrentiva_booking_payment_gateway_timeout_minutes'] ) ) {

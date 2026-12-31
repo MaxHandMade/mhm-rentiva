@@ -9,14 +9,14 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T22:45:28+00:00\n"
+"POT-Creation-Date: 2026-12-31T22:50:44+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
 
 #. Plugin Name of the plugin
 #: mhm-rentiva.php
-#: mhm-rentiva.php:791
+#: mhm-rentiva.php:804
 #: src/Admin/About/Tabs/GeneralTab.php:128
 #: src/Admin/About/Tabs/GeneralTab.php:268
 #: src/Admin/Frontend/Widgets/Elementor/ElementorIntegration.php:110
@@ -67,30 +67,30 @@ msgstr ""
 msgid "MHM Rentiva plugin failed to load. Please reinstall the plugin."
 msgstr ""
 
-#: mhm-rentiva.php:699
+#: mhm-rentiva.php:716
 msgid "MHM Rentiva could not create its required database tables. The plugin was not activated. Check database permissions and try again."
 msgstr ""
 
-#: mhm-rentiva.php:700
+#: mhm-rentiva.php:717
 msgid "Database Setup Failed"
 msgstr ""
 
-#: mhm-rentiva.php:741
+#: mhm-rentiva.php:754
 msgid "MHM Rentiva plugin requires PHP 8.2 or higher."
 msgstr ""
 
 #. translators: %s: Plugin name.
-#: mhm-rentiva.php:750
+#: mhm-rentiva.php:763
 #, php-format
 msgid "%s requires WooCommerce to be installed and active."
 msgstr ""
 
-#: mhm-rentiva.php:753
+#: mhm-rentiva.php:766
 msgid "Plugin Dependency Check"
 msgstr ""
 
 #. translators: %s: Plugin name.
-#: mhm-rentiva.php:790
+#: mhm-rentiva.php:803
 #, php-format
 msgid "%s requires WooCommerce to be installed and active. Please install WooCommerce to use this plugin."
 msgstr ""
@@ -11979,22 +11979,22 @@ msgid "Hand transfer confirmed"
 msgstr ""
 
 #. translators: %s: number of minutes.
-#: src/Admin/Payment/Core/TransferWindowNotice.php:76
+#: src/Admin/Payment/Core/TransferWindowNotice.php:75
 #, php-format
 msgid "Customers who pay by bank transfer have %s minutes until you confirm the payment. After that another customer can book the vehicle, so a transfer made in the evening may arrive too late. We suggest 24 hours; the vehicle is then held for that long."
 msgstr ""
 
-#: src/Admin/Payment/Core/TransferWindowNotice.php:81
+#: src/Admin/Payment/Core/TransferWindowNotice.php:80
 msgid "Give bank transfers 24 hours"
 msgstr ""
 
 #. translators: %s: number of minutes.
-#: src/Admin/Payment/Core/TransferWindowNotice.php:86
+#: src/Admin/Payment/Core/TransferWindowNotice.php:85
 #, php-format
 msgid "Keep %s minutes"
 msgstr ""
 
-#: src/Admin/Payment/Core/TransferWindowNotice.php:101
+#: src/Admin/Payment/Core/TransferWindowNotice.php:100
 #: src/Admin/Setup/SetupWizard.php:210
 #: src/Admin/Setup/SetupWizard.php:679
 #: src/Admin/Setup/SetupWizard.php:820
@@ -14764,19 +14764,19 @@ msgstr ""
 msgid "Select image"
 msgstr ""
 
-#: src/Admin/Settings/Core/SettingsSanitizer.php:730
+#: src/Admin/Settings/Core/SettingsSanitizer.php:732
 msgid "Remaining payments are now collected online: you can no longer mark a remainder as paid in cash for your own vehicles; it is paid through a payment link."
 msgstr ""
 
-#: src/Admin/Settings/Core/SettingsSanitizer.php:731
+#: src/Admin/Settings/Core/SettingsSanitizer.php:733
 msgid "Manual bookings on these vehicles are created in full, with a payment link instead of an offline payment."
 msgstr ""
 
-#: src/Admin/Settings/Core/SettingsSanitizer.php:732
+#: src/Admin/Settings/Core/SettingsSanitizer.php:734
 msgid "When pickup is less than the cancellation period plus 24 hours away, the deposit option is not offered."
 msgstr ""
 
-#: src/Admin/Settings/Core/SettingsSanitizer.php:962
+#: src/Admin/Settings/Core/SettingsSanitizer.php:964
 #: src/Admin/Setup/SetupWizard.php:163
 msgid "No custom color was chosen, so the accent color stays Automatic."
 msgstr ""
