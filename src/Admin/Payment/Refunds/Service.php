@@ -765,7 +765,10 @@ final class Service {
 			// A refund without an id was not saved, and its payment was not asked for.
 			if ( is_wp_error( $refund ) || $refund->get_id() <= 0 ) {
 				$message = is_wp_error( $refund ) ? $refund->get_error_message() : '';
-				if ( $sent && ( $share['shared'] ?? false ) ) {
+				// WooCommerce 11.5 keeps that refund and its error says what
+				// happened; a deleted one has lost its id.
+				$kept = null !== $ours && $ours->get_id() > 0;
+				if ( $sent && ! $kept && ( $share['shared'] ?? false ) ) {
 					$message = self::keepSentUnrecorded( $order, $bookingId, $leg, $before );
 				}
 				// The flow stops here. Refunds already made are NOT rolled back
