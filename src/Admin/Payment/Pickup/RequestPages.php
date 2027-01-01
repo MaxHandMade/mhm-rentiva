@@ -18,6 +18,7 @@ use MHMRentiva\Admin\Booking\Pricing\PriceDisplay;
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Frontend\Account\BookingPlaces;
 use MHMRentiva\Admin\Frontend\Account\BookingTimeline;
+use MHMRentiva\Admin\Frontend\Account\PickupSpan;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsSteps;
 use MHMRentiva\Admin\Payment\Core\Money;
@@ -358,7 +359,7 @@ final class RequestPages {
 				if (! $several) {
 					$rows['vehicle'] = self::fact(__('Vehicle', 'mhm-rentiva'), $name);
 				}
-				$rows['pickup'] = self::fact(__('Pickup', 'mhm-rentiva'), self::moment_and_place($when['pickup'], $where['pickup']));
+				$rows['pickup'] = self::fact(__('Pickup', 'mhm-rentiva'), self::pickup_and_place($booking_id, $when['pickup'], $where['pickup']));
 				$rows['return'] = self::fact(__('Return', 'mhm-rentiva'), self::moment_and_place($when['return'], $where['return']));
 			}
 			$rows['due'] = self::fact(PickupWords::due(PickupWords::of_booking($booking_id)), PickupView::due_text($booking_id));
@@ -406,7 +407,7 @@ final class RequestPages {
 		$guests = (int) get_post_meta($booking_id, '_mhmrentiva_guests', true);
 
 		return array(
-			'pickup'     => self::fact(PickupWords::pickup(PickupWords::TRANSFER), self::moment_and_place($when['pickup'], $where['pickup'])),
+			'pickup'     => self::fact(PickupWords::pickup(PickupWords::TRANSFER), self::pickup_and_place($booking_id, $when['pickup'], $where['pickup'])),
 			'arrival'    => self::fact(__('Arrival', 'mhm-rentiva'), self::moment_and_place($when['return'], $where['return'], true)),
 			'vehicle'    => self::fact(__('Vehicle', 'mhm-rentiva'), $vehicle),
 			'passengers' => self::fact(
@@ -500,6 +501,16 @@ final class RequestPages {
 		}
 
 		return implode(' · ', array_filter(array( $moment, (string) $place )));
+	}
+
+	/** The promised span instead of the booking's start, when an add-on names one. */
+	private static function pickup_and_place(int $booking_id, ?int $start, ?string $place): string
+	{
+		$span = PickupSpan::of($booking_id);
+
+		return null === $span
+			? self::moment_and_place($start, $place)
+			: implode(' · ', array_filter(array( PickupSpan::text($span, ' '), (string) $place )));
 	}
 
 	/** @param array<string, mixed> $view received(). */
