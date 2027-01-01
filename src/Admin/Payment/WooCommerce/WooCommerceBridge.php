@@ -3608,7 +3608,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * just moved to a bank transfer whose window is longer than the deadline
 	 * it holds (a card payment failed, the customer paid by transfer on the
 	 * same order): then its deadline is extended under the vehicle's lock,
-	 * never shortened, and only while it still holds its dates. That
+	 * shortened only to end at the pickup, and only while it still holds its
+	 * dates. That
 	 * extension is best effort: whatever stops it, the answer is still ''.
 	 * One that let go of its dates takes them back under the vehicle's lock
 	 * -- the same lock and the same rule a new booking goes through, leaving
