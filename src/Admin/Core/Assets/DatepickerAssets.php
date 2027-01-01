@@ -90,8 +90,9 @@ final class DatepickerAssets {
      * time and timezone characters, with the literals that only lead into them
      * (`j F Y \a\t g:i a` -> `d MM yy`). Escaped characters and plain letters
      * become quoted jQuery UI literals. A format left without a day, a month and
-     * a year (`F j`, `c`, `U`, '') cannot round-trip a date, so it falls back to
-     * ISO_FORMAT.
+     * a year (`F j`, `c`, `U`, '') cannot round-trip a date, and neither can one
+     * that prints an unpadded number right before another (`jnY`): both fall back
+     * to ISO_FORMAT.
      */
     public static function js_date_format(string $php_format): string
     {
@@ -119,6 +120,17 @@ final class DatepickerAssets {
         $has            = static fn(string $set): bool => array() !== array_filter($parts, static fn(array $part): bool => 'date' === $part[0] && false !== strpos($set, $part[1]));
         if (array() === $date_positions || ! $has('dj') || ! $has('mnMF') || ! $has('Yy')) {
             return self::ISO_FORMAT;
+        }
+
+        // Numbers with nothing between them (`jnY`, 322027): jQuery UI reads as
+        // many digits as it can, so a day or month without a leading zero would
+        // swallow the next number and the field could not be read back.
+        $printed = array_values(array_filter($parts, static fn(array $part): bool => 'date' === $part[0] || 'lit' === $part[0]));
+        foreach ($printed as $i => $part) {
+            $next = $printed[ $i + 1 ] ?? array( 'lit', '' );
+            if ('date' === $part[0] && 'date' === $next[0] && false !== strpos('jn', $part[1]) && false !== strpos('djmnYy', $next[1])) {
+                return self::ISO_FORMAT;
+            }
         }
 
         // A time before the first date character or after the last one takes the
