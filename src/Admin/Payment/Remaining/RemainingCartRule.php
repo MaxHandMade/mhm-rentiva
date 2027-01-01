@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Admin\Payment\Remaining;
 
 use MHMRentiva\Admin\Payment\Pickup\RequestCartRule;
+use MHMRentiva\Admin\Payment\WooCommerce\CartRefusal;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 
 if (! defined('ABSPATH')) {
@@ -183,7 +184,7 @@ final class RemainingCartRule {
 				return true;
 			}
 
-			self::error(__('This booking is paid on its own. Complete or remove the other items in your cart first, then add this booking again.', 'mhm-rentiva'));
+			CartRefusal::say(__('This booking is paid on its own. Complete or remove the other items in your cart first, then add this booking again.', 'mhm-rentiva'));
 
 			return false;
 		}
@@ -193,7 +194,7 @@ final class RemainingCartRule {
 			return true;
 		}
 
-		self::error(self::refusal_notice());
+		CartRefusal::say(self::refusal_notice());
 
 		return false;
 	}
@@ -214,7 +215,7 @@ final class RemainingCartRule {
 			return $passed;
 		}
 
-		self::error(self::refusal_notice());
+		CartRefusal::say(self::refusal_notice());
 
 		return false;
 	}
@@ -224,7 +225,7 @@ final class RemainingCartRule {
 	{
 		// One reason per cart: a request beside anything else is refused first.
 		if (self::is_mixed() && ! RequestCartRule::is_mixed()) {
-			self::error(self::mixed_cart_notice());
+			CartRefusal::say(self::mixed_cart_notice());
 		}
 	}
 
@@ -268,13 +269,5 @@ final class RemainingCartRule {
 		$lines = $cart->get_cart();
 
 		return is_array($lines) ? $lines : array();
-	}
-
-	/** An error notice, said once per request. */
-	private static function error(string $message): void
-	{
-		if (function_exists('wc_add_notice') && ! \wc_has_notice($message, 'error')) {
-			\wc_add_notice($message, 'error');
-		}
 	}
 }

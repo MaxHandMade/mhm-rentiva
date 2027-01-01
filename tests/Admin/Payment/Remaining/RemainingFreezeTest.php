@@ -248,6 +248,8 @@ final class RemainingFreezeTest extends WP_Ajax_UnitTestCase
 		wc_load_cart();
 		WC()->cart->empty_cart();
 		wc_clear_notices();
+		$cart_page = (int) self::factory()->post->create(array( 'post_type' => 'page', 'post_status' => 'publish' ));
+		add_filter('woocommerce_get_cart_page_id', static fn (): int => $cart_page);
 		$product = new \WC_Product_Simple();
 		$product->set_name('Sunglasses');
 		$product->set_regular_price('25');
@@ -269,6 +271,7 @@ final class RemainingFreezeTest extends WP_Ajax_UnitTestCase
 
 		$this->assertFalse($submit['success'] ?? true, (string) wp_json_encode($submit));
 		$this->assertSame('This booking is paid on its own. Complete or remove the other items in your cart first, then add this booking again.', $submit['data']['message'] ?? '');
+		$this->assertSame(array( 'url' => wc_get_cart_url(), 'label' => 'View cart' ), $submit['data']['link'] ?? null, 'The way out.');
 		// Said on the form, not again on the next page.
 		$this->assertSame(array(), wc_get_notices('error'));
 		$this->assertSame(array( 'Earlier notice' ), array_column(wc_get_notices('success'), 'notice'));
@@ -290,7 +293,7 @@ final class RemainingFreezeTest extends WP_Ajax_UnitTestCase
 
 		$take = new \ReflectionMethod(\MHMRentiva\Admin\Frontend\Shortcodes\BookingForm::class, 'take_cart_refusal');
 
-		$this->assertSame('This booking is paid on its own.', $take->invoke(null, $before));
+		$this->assertSame(array( 'message' => 'This booking is paid on its own.', 'cart' => false ), $take->invoke(null, $before));
 		// Only the refusal shown on the form leaves the queue.
 		$this->assertSame(array( 'A second error' ), array_column(wc_get_notices('error'), 'notice'));
 		$this->assertSame(array( 'Another plugin says hello' ), array_column(wc_get_notices('notice'), 'notice'));

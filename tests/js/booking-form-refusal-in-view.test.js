@@ -51,11 +51,11 @@ describe( 'booking form refusal is brought into view', () => {
 		return form;
 	};
 
-	const refuse = ( form ) => {
+	const refuse = ( form, link ) => {
 		$.ajax = jest.fn();
 		form.submitForm();
 		const options = $.ajax.mock.calls[ 0 ][ 0 ];
-		options.success( { success: false, data: { message: 'This booking is paid on its own.' } } );
+		options.success( { success: false, data: { message: 'This booking is paid on its own.', link } } );
 		options.complete();
 	};
 
@@ -69,6 +69,18 @@ describe( 'booking form refusal is brought into view', () => {
 		expect( box.textContent ).toBe( 'This booking is paid on its own.' );
 		expect( box.scrollIntoView ).toHaveBeenCalledWith( { block: 'center', behavior: 'smooth' } );
 		expect( document.activeElement ).not.toBe( box );
+	} );
+
+	test( 'a refusal the cart causes leads to the cart', () => {
+		const form = setup();
+		refuse( form, { url: 'https://example.test/cart/', label: 'View <b>cart' } );
+
+		const box = document.querySelector( '[data-rvs-messages]' );
+		expect( box.textContent ).toBe( 'This booking is paid on its own. View <b>cart' );
+		expect( box.querySelector( 'a' ).getAttribute( 'href' ) ).toBe( 'https://example.test/cart/' );
+
+		refuse( form );
+		expect( box.querySelector( 'a' ) ).toBeNull();
 	} );
 
 	test( 'reduced motion jumps instead of gliding', () => {

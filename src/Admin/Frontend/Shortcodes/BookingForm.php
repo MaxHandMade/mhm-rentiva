@@ -13,6 +13,7 @@ use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Core\ShortcodeUrlManager;
 use MHMRentiva\Admin\Core\CurrencyHelper;
 use MHMRentiva\Admin\Core\LocationContext;
+use MHMRentiva\Admin\Payment\WooCommerce\CartRefusal;
 use MHMRentiva\Admin\Payment\WooCommerce\OnePageBooking;
 use MHMRentiva\Admin\Vehicle\PostType\Vehicle as PT_Vehicle;
 use MHMRentiva\Admin\Frontend\Shortcodes\Core\AbstractShortcode;
@@ -1270,16 +1271,19 @@ final class BookingForm extends AbstractShortcode {
 	}
 
 	/**
-	 * The first error notice added since $before, as plain text. That one
+	 * The first error notice added since $before, as plain text, and whether
+	 * what the cart already holds is the reason (CartRefusal). That one
 	 * notice leaves the session, so the refusal is not shown again on another
 	 * page; every other notice, earlier or added beside it, stays.
 	 *
 	 * @param array<string, mixed>|null $before cart_notices() before the cart was asked.
+	 * @return array{message: string, cart: bool}
 	 */
-	private static function take_cart_refusal(?array $before): string
+	private static function take_cart_refusal(?array $before): array
 	{
+		$none = array( 'message' => '', 'cart' => false );
 		if (null === $before) {
-			return '';
+			return $none;
 		}
 
 		$known  = array_column( (array) ( $before['error'] ?? array() ), 'notice');
@@ -1300,10 +1304,46 @@ final class BookingForm extends AbstractShortcode {
 			}
 			wc_set_notices($all);
 
-			return trim(wp_strip_all_tags($text));
+			return array(
+				'message' => trim(wp_strip_all_tags($text)),
+				'cart'    => CartRefusal::is_one($notice),
+			);
 		}
 
-		return '';
+		return $none;
+	}
+
+	/**
+	 * The way out of a refusal the cart's own lines cause: the cart, where they
+	 * can be paid for or removed. Null on a site without a cart page.
+	 *
+	 * @return array{url: string, label: string}|null
+	 */
+	private static function cart_link(): ?array
+	{
+		if ( (int) wc_get_page_id('cart') <= 0) {
+			return null;
+		}
+
+		return array(
+			'url'   => esc_url_raw(wc_get_cart_url()),
+			'label' => __('View cart', 'mhm-rentiva'),
+		);
+	}
+
+	/**
+	 * The first and last name of a customer's profile, or neither: half a name
+	 * (and a user name in its place) is not a person's name, and checkout asks
+	 * for the whole one (WooCommerceBridge::with_order_contact()).
+	 *
+	 * @return array{0: string, 1: string}
+	 */
+	private static function profile_name(\WP_User $user): array
+	{
+		$first = trim( (string) $user->first_name);
+		$last  = trim( (string) $user->last_name);
+
+		return '' !== $first && '' !== $last ? array( $first, $last ) : array( '', '' );
 	}
 
 	/**
@@ -1429,8 +1469,11 @@ final class BookingForm extends AbstractShortcode {
 				return self::handed_over($booking_data);
 			}
 			$refusal = self::take_cart_refusal($notices_before);
-			if ('' !== $refusal) {
-				return self::failed($refusal);
+			if ('' !== $refusal['message']) {
+				return self::refused(array_filter(array(
+					'message' => $refusal['message'],
+					'link'    => $refusal['cart'] ? self::cart_link() : null,
+				)));
 			}
 		} catch (\Exception $e) {
 			// Log error but continue to fallback (or show error)
@@ -1583,9 +1626,7 @@ final class BookingForm extends AbstractShortcode {
 			if (is_user_logged_in()) {
 				$current_user        = wp_get_current_user();
 				$user_id             = $current_user->ID;
-				$customer_first_name = $current_user->first_name ? $current_user->first_name : $current_user->display_name;
-				$customer_last_name  = $current_user->last_name ? $current_user->last_name : '';
-				$customer_name       = trim($customer_first_name . ' ' . $customer_last_name);
+				list( $customer_first_name, $customer_last_name ) = self::profile_name($current_user);
 				$customer_email      = $current_user->user_email;
 				$customer_phone      = \MHMRentiva\Admin\Customers\CustomerContact::phone( (int) $current_user->ID);
 			}
@@ -1672,19 +1713,12 @@ final class BookingForm extends AbstractShortcode {
 			// If admin, use current user information
 			if ($is_admin && ( empty($customer_first_name) || empty($customer_last_name) || empty($customer_email) )) {
 				$current_user = wp_get_current_user();
-				if ($customer_first_name === '') {
-					$customer_first_name = $current_user->first_name ? $current_user->first_name : $current_user->display_name;
-				}
-				if ($customer_last_name === '') {
-					$customer_last_name = $current_user->last_name ? $current_user->last_name : '';
-				}
 				if ($customer_email === '') {
 					$customer_email = $current_user->user_email;
 				}
 				if ($customer_phone === '') {
 					$customer_phone = \MHMRentiva\Admin\Customers\CustomerContact::phone( (int) $current_user->ID);
 				}
-				$customer_name = trim($customer_first_name . ' ' . $customer_last_name);
 			}
 
 			// Date validation

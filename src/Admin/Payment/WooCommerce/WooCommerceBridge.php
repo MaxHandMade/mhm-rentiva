@@ -2889,7 +2889,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	/**
 	 * A guest's snapshot has no contact: the booking form asks nothing, checkout
 	 * does. Each empty field comes from the order's billing details; what the
-	 * snapshot holds stands.
+	 * snapshot holds stands. The name is one answer: unless the snapshot has
+	 * both halves, it is the order's. Only when nobody gave a name does the
+	 * member's display name stand in.
 	 *
 	 * @param array<string, mixed> $booking_data
 	 * @return array<string, mixed>
@@ -2908,6 +2910,9 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			)
 			: array_fill_keys(array( 'customer_first_name', 'customer_last_name', 'customer_name', 'customer_email', 'customer_phone' ), '');
 
+		if ('' !== $billing['customer_name'] && ( empty($booking_data['customer_first_name']) || empty($booking_data['customer_last_name']) )) {
+			unset($booking_data['customer_first_name'], $booking_data['customer_last_name'], $booking_data['customer_name']);
+		}
 		foreach ($billing as $key => $value) {
 			if (empty($booking_data[ $key ])) {
 				$booking_data[ $key ] = $value;
@@ -2919,6 +2924,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// My Account finds a booking by this id only.
 		if (empty($booking_data['customer_user_id']) && $order instanceof \WC_Order && $order->get_customer_id() > 0) {
 			$booking_data['customer_user_id'] = $order->get_customer_id();
+		}
+		$member = empty($booking_data['customer_name']) ? get_userdata( (int) ( $booking_data['customer_user_id'] ?? 0 )) : false;
+		if ($member instanceof \WP_User) {
+			$booking_data['customer_name']       = (string) $member->display_name;
+			$booking_data['customer_first_name'] = (string) $member->display_name;
 		}
 
 		return $booking_data;

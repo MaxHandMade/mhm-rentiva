@@ -710,6 +710,7 @@ src/Admin/Payment/Remaining/RemainingPolicy.php
 src/Admin/Payment/Remaining/RemainingSchedule.php
 src/Admin/Payment/WooCommerce/BankTransfer.php
 src/Admin/Payment/WooCommerce/CancelledOrderRefundReview.php
+src/Admin/Payment/WooCommerce/CartRefusal.php
 src/Admin/Payment/WooCommerce/CheckoutJourney.php
 src/Admin/Payment/WooCommerce/OnePageBooking.php
 src/Admin/Payment/WooCommerce/OnePageCheckout.php

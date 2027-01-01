@@ -1226,6 +1226,7 @@
                         }
                     } else {
                         this.showError(response.data?.message || this.getMessage('error_occurred'));
+                        this.offerLink(response.data?.link);
                         this.revealMessages();
                     }
                 },
@@ -1419,6 +1420,14 @@
 
         showError(message) {
             this.showMessage('error', message);
+        }
+
+        // The way out of a refusal, after its sentence: the cart when what it
+        // holds is the reason.
+        offerLink(link) {
+            if (link && link.url && link.label) {
+                this.hook('messages').append(' ', $('<a class="rvs-booking__message-link"></a>').attr('href', link.url).text(link.label));
+            }
         }
 
         // After "Book": the answer lands under the form, often far above the
