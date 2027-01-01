@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2027-01-01T01:19:41+00:00\n"
+"POT-Creation-Date: 2027-01-01T23:10:43+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -189,7 +189,7 @@ msgstr ""
 #: src/Admin/About/Tabs/GeneralTab.php:146
 #: src/Admin/About/Tabs/SystemTab.php:127
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:222
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:351
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:352
 msgid "Calculating..."
 msgstr ""
 
@@ -579,7 +579,7 @@ msgstr ""
 #: src/Admin/Emails/Core/EmailTemplates.php:612
 #: src/Admin/Frontend/Account/AccountController.php:289
 #: src/Admin/Frontend/Account/AccountController.php:344
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:354
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:355
 msgid "Processing..."
 msgstr ""
 
@@ -709,9 +709,9 @@ msgstr ""
 #: src/Admin/Frontend/Account/AccountController.php:1175
 #: src/Admin/Frontend/Account/AccountController.php:1293
 #: src/Admin/Frontend/Shortcodes/AvailabilityCalendar.php:125
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1406
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1984
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2458
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1407
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1985
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2465
 #: src/Admin/Frontend/Shortcodes/ContactForm.php:491
 #: src/Admin/Frontend/Shortcodes/Testimonials.php:761
 #: src/Admin/Frontend/Shortcodes/VehicleDetails.php:144
@@ -1466,7 +1466,7 @@ msgstr ""
 #: src/Admin/Emails/Notifications/BookingNotifications.php:327
 #: src/Admin/Emails/Templates/EmailPreview.php:237
 #: src/Admin/Frontend/Account/AccountRenderer.php:996
-#: src/Admin/Frontend/Account/BookingTimeline.php:79
+#: src/Admin/Frontend/Account/BookingTimeline.php:82
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:339
 #: src/Admin/Frontend/Widgets/Elementor/MyBookingsWidget.php:83
 #: src/Admin/Settings/Groups/EmailSettings.php:275
@@ -1505,7 +1505,7 @@ msgstr ""
 #: src/Admin/Core/AssetManager.php:1282
 #: src/Admin/Emails/Core/EmailTemplates.php:555
 #: src/Admin/Emails/Notifications/BookingNotifications.php:324
-#: src/Admin/Frontend/Account/BookingTimeline.php:71
+#: src/Admin/Frontend/Account/BookingTimeline.php:74
 #: src/Admin/Frontend/Widgets/Elementor/MyBookingsWidget.php:80
 #: src/Admin/Settings/Groups/FrontendColorsSection.php:118
 #: src/Admin/Utilities/Dashboard/DashboardService.php:1037
@@ -1532,7 +1532,7 @@ msgstr ""
 #: src/Admin/Core/AssetManager.php:1284
 #: src/Admin/Emails/Notifications/BookingNotifications.php:326
 #: src/Admin/Frontend/Account/AccountRenderer.php:995
-#: src/Admin/Frontend/Account/BookingTimeline.php:122
+#: src/Admin/Frontend/Account/BookingTimeline.php:127
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:338
 #: src/Admin/Frontend/Widgets/Elementor/MyBookingsWidget.php:82
 #: src/Admin/Setup/SetupWizard.php:250
@@ -1700,7 +1700,7 @@ msgstr ""
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:571
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:623
 #: templates/account/payment-history.php:181
-#: templates/partials/rvs/account-booking-detail.php:193
+#: templates/partials/rvs/account-booking-detail.php:196
 #: src-react/admin/shortcode-pages/components/ShortcodeRow.jsx:58
 #: src-react/admin/shortcode-pages/ShortcodePagesPage.jsx:57
 msgid "Remove"
@@ -2134,8 +2134,8 @@ msgstr ""
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:807
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:238
 #: src/Admin/Frontend/Shortcodes/ContactForm.php:916
-#: src/Admin/Payment/Pickup/RequestPages.php:359
-#: src/Admin/Payment/Pickup/RequestPages.php:411
+#: src/Admin/Payment/Pickup/RequestPages.php:360
+#: src/Admin/Payment/Pickup/RequestPages.php:412
 #: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:506
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:894
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:953
@@ -2573,7 +2573,7 @@ msgid "Invalid date/time format."
 msgstr ""
 
 #: src/Admin/Booking/Helpers/Util.php:58
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:327
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:328
 #: src/Admin/Frontend/Shortcodes/SearchResults.php:1707
 msgid "Return date must be after pickup date."
 msgstr ""
@@ -2601,7 +2601,7 @@ msgstr[1] ""
 #. translators: %d: number of days
 #. translators: %d: minimum days
 #: src/Admin/Booking/Helpers/Util.php:213
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:365
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:366
 #, php-format
 msgid "Minimum rental period is %d day."
 msgid_plural "Minimum rental period is %d days."
@@ -2611,7 +2611,7 @@ msgstr[1] ""
 #. translators: %d: number of days
 #. translators: %d: maximum days
 #: src/Admin/Booking/Helpers/Util.php:221
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:372
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:373
 #, php-format
 msgid "Maximum rental period is %d day."
 msgid_plural "Maximum rental period is %d days."
@@ -2619,7 +2619,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Admin/Booking/Helpers/Util.php:379
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:299
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:300
 msgid "Selected vehicle is not available, but we can suggest similar vehicles:"
 msgstr ""
 
@@ -2643,7 +2643,7 @@ msgid "This vehicle is currently not available for rental. Please select another
 msgstr ""
 
 #: src/Admin/Booking/Helpers/Util.php:534
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1783
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1784
 msgid "The availability of this vehicle could not be checked. Please try again in a moment."
 msgstr ""
 
@@ -2652,7 +2652,7 @@ msgid "✅ Great! This vehicle is available for your selected dates."
 msgstr ""
 
 #: src/Admin/Booking/Helpers/Util.php:619
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1791
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1792
 msgid "This vehicle is already booked for the selected dates. Please choose different dates or select another vehicle."
 msgstr ""
 
@@ -2890,7 +2890,7 @@ msgstr ""
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:167
 #: src/Admin/Booking/ListTable/BookingColumns.php:435
 #: src/Admin/Payment/Pickup/PickupWords.php:100
-#: src/Admin/Payment/Pickup/RequestPages.php:361
+#: src/Admin/Payment/Pickup/RequestPages.php:362
 #: src/Admin/Settings/Groups/EmailSettings.php:314
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:786
 #: templates/admin/partials/booking-popup.php:85
@@ -2902,12 +2902,12 @@ msgstr ""
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:147
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:168
 #: src/Admin/Booking/ListTable/BookingColumns.php:436
-#: src/Admin/Frontend/Account/BookingTimeline.php:118
-#: src/Admin/Payment/Pickup/RequestPages.php:362
+#: src/Admin/Frontend/Account/BookingTimeline.php:123
+#: src/Admin/Payment/Pickup/RequestPages.php:363
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:787
 #: templates/account/booking-summary.php:76
 #: templates/admin/partials/booking-popup.php:90
-#: templates/partials/rvs/account-booking-detail.php:122
+#: templates/partials/rvs/account-booking-detail.php:125
 #: templates/partials/rvs/account-next-rental.php:50
 msgid "Return"
 msgstr ""
@@ -2920,8 +2920,8 @@ msgstr ""
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:169
 #: src/Admin/Booking/ListTable/BookingColumns.php:300
 #: src/Admin/Booking/ListTable/BookingColumns.php:437
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:302
-#: src/Admin/Payment/Pickup/RequestPages.php:141
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:303
+#: src/Admin/Payment/Pickup/RequestPages.php:142
 #: src/Admin/Privacy/BookingExporter.php:129
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:788
 #: templates/partials/booking/one-page-summary.php:44
@@ -2948,7 +2948,7 @@ msgid "Security deposit"
 msgstr ""
 
 #: src/Admin/Booking/Legal/LegalDocRenderer.php:153
-#: templates/partials/rvs/account-booking-detail.php:230
+#: templates/partials/rvs/account-booking-detail.php:233
 msgid "Cancellation"
 msgstr ""
 
@@ -3160,13 +3160,13 @@ msgstr ""
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:301
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:282
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:346
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:347
 msgid "Deposit Amount"
 msgstr ""
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:302
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:288
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:347
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:348
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:942
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1019
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2291
@@ -3177,7 +3177,7 @@ msgstr ""
 #: src/Admin/Emails/Core/BookingMailDetails.php:70
 #: src/Admin/Payment/WooCommerce/OnePageCheckout.php:227
 #: templates/account/booking-summary.php:89
-#: templates/partials/rvs/account-booking-detail.php:144
+#: templates/partials/rvs/account-booking-detail.php:147
 msgid "Payment"
 msgstr ""
 
@@ -3237,11 +3237,11 @@ msgstr ""
 #. translators: %d: number of rental days
 #. translators: %d: number of rental days.
 #: src/Admin/Booking/ListTable/BookingColumns.php:558
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:831
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:832
 #: src/Admin/Frontend/Shortcodes/CalendarView.php:316
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:484
 #: src/Admin/Payment/Pickup/PickupBox.php:58
-#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:772
+#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:773
 #, php-format
 msgid "%d day"
 msgid_plural "%d days"
@@ -3256,7 +3256,7 @@ msgstr ""
 
 #: src/Admin/Booking/ListTable/BookingColumns.php:696
 #: src/Admin/Frontend/Shortcodes/Rvs/RvsBreakdown.php:123
-#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:698
+#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:699
 msgid "Transfer"
 msgstr ""
 
@@ -3563,7 +3563,7 @@ msgid "Online"
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingDepositMetaBox.php:275
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:345
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:346
 #: src/Admin/Payment/Pickup/PickupBox.php:52
 msgid "Total Amount"
 msgstr ""
@@ -3810,7 +3810,7 @@ msgstr ""
 #: src/Admin/Core/AssetManager.php:1259
 #: src/Admin/Core/AssetManager.php:1728
 #: src/Admin/Frontend/Account/AccountRenderer.php:564
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:355
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:356
 #: src/Admin/Frontend/Shortcodes/Core/AbstractShortcode.php:656
 #: src/Admin/Frontend/Shortcodes/VehicleDetails.php:399
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:392
@@ -3961,7 +3961,7 @@ msgid "I have checked it"
 msgstr ""
 
 #: src/Admin/Booking/Meta/BookingEditNotice.php:96
-#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:541
+#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:542
 msgid "You do not have permission to do that."
 msgstr ""
 
@@ -4663,7 +4663,7 @@ msgid "Create Booking"
 msgstr ""
 
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:228
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:341
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:342
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:629
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:500
 #: src/Admin/Vehicle/Settings/VehicleSettings.php:757
@@ -4698,7 +4698,7 @@ msgid "Selected Vehicle"
 msgstr ""
 
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:241
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:343
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:344
 msgid "Vehicle Total"
 msgstr ""
 
@@ -4828,7 +4828,7 @@ msgstr ""
 
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:732
 #: src/Admin/Emails/Core/BookingMailDetails.php:67
-#: src/Admin/Frontend/Account/AccountDashboardView.php:260
+#: src/Admin/Frontend/Account/AccountDashboardView.php:266
 #: src/Admin/Payment/Pickup/PickupWords.php:125
 #: templates/partials/rvs/breakdown.php:63
 #: templates/partials/rvs/checkout-bank-transfer.php:42
@@ -4854,7 +4854,7 @@ msgstr ""
 
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:891
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:1234
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1911
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1912
 msgid "Price could not be calculated."
 msgstr ""
 
@@ -5374,7 +5374,7 @@ msgstr ""
 #: src/Admin/Frontend/Account/AccountController.php:455
 #: src/Admin/Frontend/Account/AccountRenderer.php:562
 #: src/Admin/Frontend/Shortcodes/AvailabilityCalendar.php:94
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:350
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:351
 #: src/Admin/Frontend/Shortcodes/Core/AbstractShortcode.php:655
 #: src/Admin/Frontend/Shortcodes/SearchResults.php:584
 #: src/Admin/Frontend/Shortcodes/Testimonials.php:147
@@ -5443,7 +5443,7 @@ msgid "This field is required"
 msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1271
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:334
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:335
 msgid "Please enter a valid email address"
 msgstr ""
 
@@ -5456,7 +5456,7 @@ msgid "Value must be between %min and %max"
 msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1274
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:332
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:333
 msgid "Dropoff date must be after pickup date"
 msgstr ""
 
@@ -6016,8 +6016,8 @@ msgid "Reset"
 msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1716
-#: src/Admin/Core/Assets/DatepickerAssets.php:422
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2598
+#: src/Admin/Core/Assets/DatepickerAssets.php:436
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2605
 #: src/Blocks/BlockRegistry.php:254
 #: templates/admin/partials/booking-popup.php:40
 #: templates/partials/vehicle-details/booking-card.php:179
@@ -6060,7 +6060,7 @@ msgid "Submit"
 msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1721
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2600
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2607
 #: templates/shortcodes/search-results.php:218
 #: templates/shortcodes/search-results.php:288
 #: src-react/admin/shortcode-pages/ShortcodePagesPage.jsx:82
@@ -6084,7 +6084,7 @@ msgid "Please wait..."
 msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1729
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:356
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:357
 #: src/Admin/Frontend/Shortcodes/VehicleDetails.php:400
 msgid "Please try again"
 msgstr ""
@@ -6113,135 +6113,122 @@ msgstr ""
 msgid "Please fill all required fields"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:391
+#: src/Admin/Core/Assets/DatepickerAssets.php:395
 #: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:605
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2602
 #: src/Blocks/BlockRegistry.php:256
 msgid "January"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:392
+#: src/Admin/Core/Assets/DatepickerAssets.php:396
 #: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:606
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2603
 #: src/Blocks/BlockRegistry.php:256
 msgid "February"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:393
+#: src/Admin/Core/Assets/DatepickerAssets.php:397
 #: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:607
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2604
 #: src/Blocks/BlockRegistry.php:256
 msgid "March"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:394
+#: src/Admin/Core/Assets/DatepickerAssets.php:398
 #: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:608
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2605
 #: src/Blocks/BlockRegistry.php:256
 msgid "April"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:395
+#: src/Admin/Core/Assets/DatepickerAssets.php:399
 #: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:609
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2606
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2620
 #: src/Blocks/BlockRegistry.php:256
 msgid "May"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:396
+#: src/Admin/Core/Assets/DatepickerAssets.php:400
 #: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:610
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2607
 #: src/Blocks/BlockRegistry.php:256
 msgid "June"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:397
+#: src/Admin/Core/Assets/DatepickerAssets.php:401
 #: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:611
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2608
 #: src/Blocks/BlockRegistry.php:256
 msgid "July"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:398
+#: src/Admin/Core/Assets/DatepickerAssets.php:402
 #: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:612
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2609
 #: src/Blocks/BlockRegistry.php:256
 msgid "August"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:399
+#: src/Admin/Core/Assets/DatepickerAssets.php:403
 #: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:613
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2610
 #: src/Blocks/BlockRegistry.php:256
 msgid "September"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:400
+#: src/Admin/Core/Assets/DatepickerAssets.php:404
 #: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:614
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2611
 #: src/Blocks/BlockRegistry.php:256
 msgid "October"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:401
+#: src/Admin/Core/Assets/DatepickerAssets.php:405
 #: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:615
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2612
 #: src/Blocks/BlockRegistry.php:256
 msgid "November"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:402
+#: src/Admin/Core/Assets/DatepickerAssets.php:406
 #: src/Admin/Core/ListTable/FleetOccupancyMatrix.php:616
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2613
 #: src/Blocks/BlockRegistry.php:256
 msgid "December"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:423
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2599
+#: src/Admin/Core/Assets/DatepickerAssets.php:437
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2606
 #: src/Blocks/BlockRegistry.php:255
 msgid "Today"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:425
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2648
+#: src/Admin/Core/Assets/DatepickerAssets.php:439
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2609
 #: src/Blocks/BlockRegistry.php:257
 msgid "Su"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:426
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2649
+#: src/Admin/Core/Assets/DatepickerAssets.php:440
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2610
 #: src/Blocks/BlockRegistry.php:257
 msgid "Mo"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:427
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2650
+#: src/Admin/Core/Assets/DatepickerAssets.php:441
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2611
 #: src/Blocks/BlockRegistry.php:257
 msgid "Tu"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:428
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2651
+#: src/Admin/Core/Assets/DatepickerAssets.php:442
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2612
 #: src/Blocks/BlockRegistry.php:257
 msgid "We"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:429
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2652
+#: src/Admin/Core/Assets/DatepickerAssets.php:443
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2613
 #: src/Blocks/BlockRegistry.php:257
 msgid "Th"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:430
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2653
+#: src/Admin/Core/Assets/DatepickerAssets.php:444
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2614
 #: src/Blocks/BlockRegistry.php:257
 msgid "Fr"
 msgstr ""
 
-#: src/Admin/Core/Assets/DatepickerAssets.php:431
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2654
+#: src/Admin/Core/Assets/DatepickerAssets.php:445
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2615
 #: src/Blocks/BlockRegistry.php:257
 msgid "Sa"
 msgstr ""
@@ -6725,7 +6712,7 @@ msgstr ""
 
 #: src/Admin/Core/SecurityHelper.php:372
 #: src/Admin/Core/SecurityHelper.php:406
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1700
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1701
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:323
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:410
 msgid "Invalid vehicle ID."
@@ -6817,209 +6804,209 @@ msgstr ""
 msgid "Select a city..."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1161
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1164
 msgid "Cleanup cancelled: the backup table could not be created or filled. Nothing was deleted."
 msgstr ""
 
 #. translators: 1: current table-prefix length in characters. 2: maximum supported length in characters.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1344
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1347
 #, php-format
 msgid "This site's table prefix (%1$d characters) is too long for the invalid-meta cleanup to name a backup table within MySQL's 64-character identifier limit (maximum supported: %2$d characters). The cleanup was not run."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1863
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1866
 msgid "Database Cleanup Report"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1868
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1871
 #: templates/shortcodes/search-results.php:232
 msgid "Category"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1869
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1872
 msgid "Count"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1870
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1873
 msgid "Size"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1871
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1874
 #: src/Admin/Utilities/ListTable/LogColumns.php:75
 #: templates/partials/rvs/account-bookings.php:59
 msgid "Action"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1876
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1879
 msgid "Orphaned Post Meta"
-msgstr ""
-
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1882
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1897
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1927
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1954
-msgid "Cleanup Recommended"
 msgstr ""
 
 #: src/Admin/Core/Utilities/DatabaseCleaner.php:1885
 #: src/Admin/Core/Utilities/DatabaseCleaner.php:1900
 #: src/Admin/Core/Utilities/DatabaseCleaner.php:1930
 #: src/Admin/Core/Utilities/DatabaseCleaner.php:1957
+msgid "Cleanup Recommended"
+msgstr ""
+
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1888
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1903
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1933
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1960
 msgid "Clean"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1891
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1894
 msgid "Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1906
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1909
 msgid "Autoload Options"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1912
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1915
 msgid "Optimization Recommended"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1915
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1918
 msgid "Optimized"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1921
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1924
 msgid "Invalid Meta Keys"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1934
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1937
 msgid "All Valid"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1940
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1943
 msgid "Log Records (>30 days)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1964
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1967
 msgid "Custom Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1968
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1971
 #: src/Admin/Frontend/Widgets/Elementor/VehicleComparisonWidget.php:82
 msgid "Table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1969
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1972
 msgid "Exists"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1970
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1973
 msgid "Rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1971
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1974
 msgid "Size (MB)"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:1984
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:1987
 msgid "Repair/Create"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2012
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2015
 msgid "Analyze Database"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2017
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2020
 msgid "Clean Orphaned Meta"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2022
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2025
 msgid "Clean Expired Transients"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2027
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2030
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:125
 msgid "Optimize Autoload"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2032
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2035
 msgid "Optimize Tables"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2037
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2040
 #: src/Admin/Settings/View/Tabs/DatabaseCleanupRenderer.php:134
 msgid "Purge Old Logs"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2200
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2203
 msgid "Backup table not found"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2218
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2221
 msgid "This backup holds discarded meta from two different tables and cannot be restored in place. Export it and reapply the rows you need."
 msgstr ""
 
 #. translators: 1: %d; 2: %s.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2264
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2267
 #, php-format
 msgid "Restored %1$d records to %2$s"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2282
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2285
 msgid "Not a backup table"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2291
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2704
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2294
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2707
 msgid "Backup deleted successfully"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2291
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2294
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:450
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:597
 msgid "Failed to delete backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2308
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2311
 msgid "Failed to initialize filesystem."
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2349
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2352
 msgid "No tables found to backup"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2399
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2402
 msgid "Failed to write backup file"
 msgstr ""
 
 #. translators: 1: %d; 2: %d.
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2450
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2453
 #, php-format
 msgid "Full backup created successfully: %1$d tables, %2$d rows"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2674
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2677
 #: src/Admin/Utilities/Database/DatabaseCleanupPage.php:531
 msgid "Invalid backup file path"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2705
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2708
 msgid "Backup deletion completed with some warnings"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2759
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2762
 msgid "Filesystem initialization failed"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2769
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2772
 msgid "Backup directory does not exist"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2776
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2779
 msgid ".htaccess file missing - directory is not protected from web access"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2780
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2783
 msgid ".htaccess file exists but does not deny access properly"
 msgstr ""
 
-#: src/Admin/Core/Utilities/DatabaseCleaner.php:2787
+#: src/Admin/Core/Utilities/DatabaseCleaner.php:2790
 msgid "index.php file missing - directory listing is possible"
 msgstr ""
 
@@ -7807,18 +7794,18 @@ msgstr ""
 msgid "Template reset to default!"
 msgstr ""
 
-#: src/Admin/Emails/Core/Mailer.php:503
+#: src/Admin/Emails/Core/Mailer.php:505
 msgid "valued customer"
 msgstr ""
 
 #. translators: 1: a date, 2: a time of day (e.g. "November 20, 2026, 9:30 am").
-#: src/Admin/Emails/Core/Mailer.php:606
+#: src/Admin/Emails/Core/Mailer.php:639
 #, php-format
 msgctxt "e-mail date and time"
 msgid "%1$s, %2$s"
 msgstr ""
 
-#: src/Admin/Emails/Core/Mailer.php:644
+#: src/Admin/Emails/Core/Mailer.php:677
 #: src/Admin/Frontend/Shortcodes/ReviewsView.php:140
 msgid "Anonymous"
 msgstr ""
@@ -8314,7 +8301,7 @@ msgid "An error occurred."
 msgstr ""
 
 #: src/Admin/Frontend/Account/AccountController.php:346
-#: templates/partials/rvs/account-booking-detail.php:176
+#: templates/partials/rvs/account-booking-detail.php:179
 msgid "Pay Remaining Amount"
 msgstr ""
 
@@ -8533,19 +8520,19 @@ msgstr ""
 msgid "Free cancellation until %s"
 msgstr ""
 
-#: src/Admin/Frontend/Account/AccountDashboardView.php:262
+#: src/Admin/Frontend/Account/AccountDashboardView.php:268
 #: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:271
-#: templates/account/booking-detail.php:82
+#: templates/account/booking-detail.php:84
 msgid "Deposit paid"
 msgstr ""
 
-#: src/Admin/Frontend/Account/AccountDashboardView.php:272
-#: templates/account/booking-detail.php:92
+#: src/Admin/Frontend/Account/AccountDashboardView.php:278
+#: templates/account/booking-detail.php:94
 msgid "Paid in full"
 msgstr ""
 
-#: src/Admin/Frontend/Account/AccountDashboardView.php:279
-#: templates/account/booking-detail.php:101
+#: src/Admin/Frontend/Account/AccountDashboardView.php:285
+#: templates/account/booking-detail.php:103
 #: templates/partials/rvs/steps.php:49
 msgid "Awaiting payment"
 msgstr ""
@@ -8601,7 +8588,7 @@ msgid "View Details"
 msgstr ""
 
 #: src/Admin/Frontend/Account/AccountRenderer.php:567
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:317
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:318
 #: src/Admin/Frontend/Shortcodes/SearchResults.php:593
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:210
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:395
@@ -8612,7 +8599,7 @@ msgid "Added to favorites"
 msgstr ""
 
 #: src/Admin/Frontend/Account/AccountRenderer.php:568
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:318
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:319
 #: src/Admin/Frontend/Shortcodes/SearchResults.php:594
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:211
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:396
@@ -8702,7 +8689,7 @@ msgstr ""
 
 #: src/Admin/Frontend/Account/BookingSummaryPage.php:160
 #: src/Admin/Frontend/Account/BookingSummaryPage.php:166
-#: src/Admin/Payment/Pickup/RequestPages.php:549
+#: src/Admin/Payment/Pickup/RequestPages.php:560
 msgctxt "payment box label"
 msgid "Paid"
 msgstr ""
@@ -8713,50 +8700,50 @@ msgid "Refunded"
 msgstr ""
 
 #: src/Admin/Frontend/Account/BookingSummaryPage.php:218
-#: templates/account/booking-detail.php:166
+#: templates/account/booking-detail.php:168
 msgid "Unknown Vehicle"
 msgstr ""
 
-#: src/Admin/Frontend/Account/BookingTimeline.php:53
+#: src/Admin/Frontend/Account/BookingTimeline.php:56
 msgid "Booking received"
 msgstr ""
 
 #. translators: %s: refunded amount.
-#: src/Admin/Frontend/Account/BookingTimeline.php:88
+#: src/Admin/Frontend/Account/BookingTimeline.php:91
 #, php-format
 msgid "Refunded · %s"
 msgstr ""
 
 #. translators: %s: refund amount.
-#: src/Admin/Frontend/Account/BookingTimeline.php:98
+#: src/Admin/Frontend/Account/BookingTimeline.php:101
 #, php-format
 msgid "Refund to be transferred · %s"
 msgstr ""
 
-#: src/Admin/Frontend/Account/BookingTimeline.php:118
-#: src/Admin/Payment/Pickup/RequestPages.php:410
+#: src/Admin/Frontend/Account/BookingTimeline.php:123
+#: src/Admin/Payment/Pickup/RequestPages.php:411
 #: templates/account/booking-summary.php:76
-#: templates/partials/rvs/account-booking-detail.php:122
+#: templates/partials/rvs/account-booking-detail.php:125
 #: templates/partials/rvs/account-next-rental.php:50
 msgid "Arrival"
 msgstr ""
 
 #. translators: %s: amount paid.
-#: src/Admin/Frontend/Account/BookingTimeline.php:248
+#: src/Admin/Frontend/Account/BookingTimeline.php:253
 #, php-format
 msgid "Balance paid · %s"
 msgstr ""
 
 #. translators: %s: amount paid.
-#: src/Admin/Frontend/Account/BookingTimeline.php:252
-#: src/Admin/Frontend/Account/BookingTimeline.php:272
+#: src/Admin/Frontend/Account/BookingTimeline.php:257
+#: src/Admin/Frontend/Account/BookingTimeline.php:277
 #, php-format
 msgid "Deposit paid · %s"
 msgstr ""
 
 #. translators: %s: amount paid.
-#: src/Admin/Frontend/Account/BookingTimeline.php:256
-#: src/Admin/Frontend/Account/BookingTimeline.php:274
+#: src/Admin/Frontend/Account/BookingTimeline.php:261
+#: src/Admin/Frontend/Account/BookingTimeline.php:279
 #, php-format
 msgid "Payment received · %s"
 msgstr ""
@@ -8900,131 +8887,131 @@ msgstr ""
 msgid "No vehicles found."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:296
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:297
 msgid "Checking availability..."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:297
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:298
 #: src/Admin/Payment/WooCommerce/OnePageCheckout.php:386
 msgid "Vehicle is available"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:298
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1550
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:299
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1551
 msgid "Vehicle is not available for the selected dates. Please choose different dates."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:300
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:301
 msgid "Availability check failed"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:301
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:302
 #: templates/partials/vehicle-details/alternatives.php:62
 msgid "Select This Vehicle"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:304
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:305
 #: templates/shortcodes/booking-form.php:176
 msgid "Show summary"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:305
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:306
 msgid "Hide summary"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:308
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1519
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:309
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1520
 msgid "Redirecting to payment page..."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:309
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:310
 msgid "Payment completed successfully!"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:310
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:311
 msgid "Payment cancelled. Your booking is in pending status."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:311
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:312
 msgid "Payment status is unknown. Please check."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:312
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:313
 msgid "Popup blocked. Redirecting to payment page..."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:313
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:314
 msgid "Please select a payment gateway."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:314
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:315
 msgid "Please select a payment type."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:315
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:316
 msgid "Please select a payment method."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:316
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:317
 msgid "Please log in to manage favorites."
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:319
-#: templates/partials/rvs-vehicle-card.php:38
-msgid "Add to favorites"
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:320
 #: templates/partials/rvs-vehicle-card.php:38
-msgid "Remove from favorites"
+msgid "Add to favorites"
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:321
-msgid "You must accept the terms and conditions to complete your booking."
+#: templates/partials/rvs-vehicle-card.php:38
+msgid "Remove from favorites"
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:322
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:956
+msgid "You must accept the terms and conditions to complete your booking."
+msgstr ""
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:323
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:957
 #: templates/partials/booking/agreement.php:31
 msgid "To complete your booking, accept the rental agreement."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:325
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:326
 msgid "Your booking has been successfully created!"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:326
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:327
 msgid "Your booking has been successfully created! Booking No:"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:330
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:331
 msgid "Please select a vehicle"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:331
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:332
 #: src/Admin/Payment/WooCommerce/OnePageCheckout.php:466
 msgid "Please enter pickup and dropoff dates"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:333
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:334
 msgid "Please enter your full name"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:335
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:336
 msgid "Please enter your phone number"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:336
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:337
 msgid "Please select pickup time."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:337
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:338
 #: templates/partials/vehicle-details/alternatives.php:38
 msgid "Alternative Vehicles"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:340
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:748
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:341
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:749
 #: src/Admin/Frontend/Shortcodes/SearchResults.php:595
 #: templates/partials/vehicle-card.php:297
 #: templates/partials/vehicle-details/alternatives.php:59
@@ -9034,214 +9021,110 @@ msgstr ""
 msgid "/day"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:342
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:343
 msgid "Days"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:344
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:345
 msgid "Add-ons Total"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:352
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:353
 msgid "Submitting..."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:357
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:358
 msgid "Connection error"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:574
-#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:342
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:575
+#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:343
 #: src/Admin/Payment/WooCommerce/OnePageCheckout.php:265
 msgid "Complete your booking"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:729
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:730
 msgid "Required · included in the rental"
 msgstr ""
 
 #. translators: %d: the most of this add-on one booking can take.
 #. translators: %d: the most vehicles that can be compared.
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:737
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:738
 #: src/Admin/Frontend/Shortcodes/ComparisonView.php:496
 #, php-format
 msgid "up to %d"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:873
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:874
 msgid "You must provide consent for data processing before making a booking. Please update your account settings."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:951
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:952
 msgid "Your cart has changed since you opened this page. Reload the page and try again."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:961
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:962
 msgid "The rental agreement has changed. Reload the page and review it before booking."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1337
 msgid "View cart"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1417
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1418
 msgid "Too many booking requests. Please wait 5 minutes."
 msgstr ""
 
 #. translators: %s: error message
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1488
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1489
 #, php-format
 msgid "Payment gateway error: %s"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1496
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1497
 msgid "No payment gateway is available. Please contact the site administrator."
 msgstr ""
 
 #. translators: %s: vehicle status
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1586
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1587
 #, php-format
 msgid "Selected vehicle is not available (Status: %s)."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1606
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1607
 msgid "Pickup time is required."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1704
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1705
 msgid "Please select dates."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1715
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1716
 msgid "Please fill in contact information."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1833
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1834
 msgid "Requests cannot be sent right now because the checkout page is not ready. Please contact us."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:1916
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2091
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1917
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2092
 msgid "Invalid payment type."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2002
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2003
 msgid "Too many price calculation requests. Please wait."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2476
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2483
 msgid "Too many availability checks. Please wait."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2505
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:2512
 msgid "Invalid data."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2616
-msgid "Jan"
-msgstr ""
-
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2617
-msgid "Feb"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2618
-msgid "Mar"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2619
-msgid "Apr"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2621
-msgid "Jun"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2622
-msgid "Jul"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2623
-msgid "Aug"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2624
-msgid "Sep"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2625
-msgid "Oct"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2626
-msgid "Nov"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2627
-msgid "Dec"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2630
-#: src/Admin/Frontend/Widgets/Base/ParityLabels.php:332
-#: assets/blocks/availability-calendar/index.js:58
-msgid "Sunday"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2631
-#: src/Admin/Frontend/Widgets/Base/ParityLabels.php:333
-#: assets/blocks/availability-calendar/index.js:57
-msgid "Monday"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2632
-msgid "Tuesday"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2633
-msgid "Wednesday"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2634
-msgid "Thursday"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2635
-msgid "Friday"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2636
-msgid "Saturday"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2639
-msgid "Sun"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2640
-msgid "Mon"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2641
-msgid "Tue"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2642
-msgid "Wed"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2643
-msgid "Thu"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2644
-msgid "Fri"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2645
-msgid "Sat"
-msgstr ""
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2656
 msgid "Wk"
 msgstr ""
 
@@ -10074,7 +9957,7 @@ msgid "Confirmation"
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/Rvs/RvsSteps.php:43
-#: src/Admin/Payment/Pickup/RequestPages.php:208
+#: src/Admin/Payment/Pickup/RequestPages.php:209
 #: src/Admin/Payment/WooCommerce/OnePageCheckout.php:219
 msgid "Your details"
 msgstr ""
@@ -11295,6 +11178,16 @@ msgstr ""
 msgid "Masonry"
 msgstr ""
 
+#: src/Admin/Frontend/Widgets/Base/ParityLabels.php:332
+#: assets/blocks/availability-calendar/index.js:58
+msgid "Sunday"
+msgstr ""
+
+#: src/Admin/Frontend/Widgets/Base/ParityLabels.php:333
+#: assets/blocks/availability-calendar/index.js:57
+msgid "Monday"
+msgstr ""
+
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:345
 msgid "Feedback"
 msgstr ""
@@ -12174,7 +12067,7 @@ msgid "We will contact you about the refund of your payment."
 msgstr ""
 
 #: src/Admin/Payment/Pickup/PickupView.php:226
-#: src/Admin/Payment/Pickup/RequestPages.php:374
+#: src/Admin/Payment/Pickup/RequestPages.php:375
 msgid "There is nothing to pay now."
 msgstr ""
 
@@ -12807,68 +12700,68 @@ msgstr ""
 msgid "The status and the payment of booking #%1$d were not changed (%2$s)."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:166
+#: src/Admin/Payment/Pickup/RequestPages.php:167
 msgid "We get in touch with you and approve the request."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:167
+#: src/Admin/Payment/Pickup/RequestPages.php:168
 msgid "When it is approved, you get an e-mail and your booking is confirmed."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:215
+#: src/Admin/Payment/Pickup/RequestPages.php:216
 msgid "Your request"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:232
+#: src/Admin/Payment/Pickup/RequestPages.php:233
 #: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:166
 #: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:109
 #: templates/partials/booking/one-page-due.php:21
 msgid "Due now"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:256
+#: src/Admin/Payment/Pickup/RequestPages.php:257
 msgid "Your note"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:257
+#: src/Admin/Payment/Pickup/RequestPages.php:258
 msgid "Flight time, hotel name and the like"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:313
+#: src/Admin/Payment/Pickup/RequestPages.php:314
 #: src/Admin/Payment/WooCommerce/RentalMoneyLabels.php:318
 msgid "Paid:"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:313
+#: src/Admin/Payment/Pickup/RequestPages.php:314
 msgid "Total recorded on the order:"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:349
+#: src/Admin/Payment/Pickup/RequestPages.php:350
 msgid "Request no"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:366
+#: src/Admin/Payment/Pickup/RequestPages.php:367
 msgid "Answer by"
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:378
+#: src/Admin/Payment/Pickup/RequestPages.php:379
 msgid "If the request is not approved in this time, it is cancelled by itself and we let you know."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:385
+#: src/Admin/Payment/Pickup/RequestPages.php:386
 msgid "The vehicle is held for you until your request is answered."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:386
+#: src/Admin/Payment/Pickup/RequestPages.php:387
 msgid "When it is approved, we send you an e-mail and your booking is confirmed."
 msgstr ""
 
-#: src/Admin/Payment/Pickup/RequestPages.php:413
+#: src/Admin/Payment/Pickup/RequestPages.php:414
 msgid "Passengers"
 msgstr ""
 
 #. translators: %s: number of people travelling.
-#: src/Admin/Payment/Pickup/RequestPages.php:415
+#: src/Admin/Payment/Pickup/RequestPages.php:416
 #, php-format
 msgid "%s person"
 msgid_plural "%s people"
@@ -12876,7 +12769,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: date and time.
-#: src/Admin/Payment/Pickup/RequestPages.php:499
+#: src/Admin/Payment/Pickup/RequestPages.php:500
 #, php-format
 msgid "%s (estimated)"
 msgstr ""
@@ -13295,29 +13188,30 @@ msgstr ""
 msgid "A booking whose remaining payment was not received by its deadline could not be cancelled: %s"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/BankTransfer.php:52
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:54
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:105
 #: src/Admin/Payment/WooCommerce/RentalCheckoutLook.php:358
 msgid "To send"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/BankTransfer.php:96
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:155
 msgid "Bank"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/BankTransfer.php:97
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:156
 msgid "Account number"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/BankTransfer.php:98
-msgid "Sort code"
-msgstr ""
-
-#: src/Admin/Payment/WooCommerce/BankTransfer.php:99
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:158
 msgid "IBAN"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/BankTransfer.php:100
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:159
 msgid "BIC"
+msgstr ""
+
+#: src/Admin/Payment/WooCommerce/BankTransfer.php:198
+msgid "Sort code"
 msgstr ""
 
 #. translators: 1: order id, 2: amount still refundable, 3: booking id.
@@ -13346,28 +13240,28 @@ msgstr ""
 msgid "The order was reopened; the refund review is still open. If no refund is due, close it with \"No refund is due\"."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:393
+#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:394
 msgid "Your booking"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:419
+#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:420
 msgid "Your bookings are received"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:419
+#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:420
 msgid "Your booking is received"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:527
+#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:528
 msgid "Your cart or checkout page uses a WooCommerce block. MHM Rentiva shows the classic cart, and the classic checkout whenever a booking is in the cart, so the booking steps and the payment-type choice keep working. An order without a booking still uses the Checkout block. To keep the Cart block, turn off \"Classic cart page\" in the Payment tab of the MHM Rentiva settings."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:529
+#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:530
 msgid "Got it, do not show this again"
 msgstr ""
 
 #. translators: %s: number of passengers.
-#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:794
+#: src/Admin/Payment/WooCommerce/CheckoutJourney.php:799
 #, php-format
 msgid "%s passenger"
 msgid_plural "%s passengers"
@@ -13411,7 +13305,7 @@ msgid "Access denied."
 msgstr ""
 
 #: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:105
-#: templates/partials/rvs/account-booking-detail.php:169
+#: templates/partials/rvs/account-booking-detail.php:172
 msgid "Your deposit has not been received yet. We will contact you about the payment."
 msgstr ""
 
@@ -19342,13 +19236,13 @@ msgid "Confirm New Password"
 msgstr ""
 
 #. translators: 1: remaining amount, 2: "Online by {date}".
-#: templates/account/booking-detail.php:85
+#: templates/account/booking-detail.php:87
 #, php-format
 msgid "Deposit paid, %1$s remaining. %2$s"
 msgstr ""
 
 #. translators: %s: amount due at pickup.
-#: templates/account/booking-detail.php:88
+#: templates/account/booking-detail.php:90
 #, php-format
 msgid "Deposit paid, %s due at pickup"
 msgstr ""
@@ -19450,13 +19344,13 @@ msgstr ""
 
 #. translators: %s: status of the uploaded bank receipt (Submitted, Approved, Rejected).
 #: templates/account/payment-history.php:174
-#: templates/partials/rvs/account-booking-detail.php:187
+#: templates/partials/rvs/account-booking-detail.php:190
 #, php-format
 msgid "Bank receipt: %s"
 msgstr ""
 
 #: templates/account/payment-history.php:178
-#: templates/partials/rvs/account-booking-detail.php:190
+#: templates/partials/rvs/account-booking-detail.php:193
 #: templates/partials/rvs/account-bookings.php:120
 #: templates/partials/rvs/account-bookings.php:122
 #: templates/shortcodes/search-results.php:309
@@ -19465,7 +19359,7 @@ msgid "View"
 msgstr ""
 
 #: templates/account/payment-history.php:185
-#: templates/partials/rvs/account-booking-detail.php:197
+#: templates/partials/rvs/account-booking-detail.php:200
 msgid "Upload bank receipt"
 msgstr ""
 
@@ -19992,19 +19886,19 @@ msgstr ""
 msgid "Send by"
 msgstr ""
 
-#: templates/partials/rvs/account-booking-detail.php:167
+#: templates/partials/rvs/account-booking-detail.php:170
 msgid "Your deposit was paid outside our website, so we will contact you directly to collect the remaining balance."
 msgstr ""
 
-#: templates/partials/rvs/account-booking-detail.php:207
+#: templates/partials/rvs/account-booking-detail.php:210
 msgid "Progress"
 msgstr ""
 
-#: templates/partials/rvs/account-booking-detail.php:215
+#: templates/partials/rvs/account-booking-detail.php:218
 msgid "(upcoming)"
 msgstr ""
 
-#: templates/partials/rvs/account-booking-detail.php:246
+#: templates/partials/rvs/account-booking-detail.php:249
 #: templates/partials/rvs/account-cancel-dialog.php:67
 msgid "Cancel booking"
 msgstr ""

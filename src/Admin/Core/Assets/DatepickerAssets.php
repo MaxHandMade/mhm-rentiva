@@ -378,13 +378,17 @@ final class DatepickerAssets {
         return $year >= 1 && checkdate($month, $day, $year) ? sprintf('%04d-%02d-%02d', $year, $month, $day) : '';
     }
 
+    /** The source texts of the month names, to tell an untranslated one. */
+    private const MONTHS = array( 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December' );
+
     /**
-     * Month and day names the field may show: the init's (localized) and the
-     * page's render (display_date()) use this one list.
+     * Month and day names the field may show: the init's (localized), the
+     * booking form's calendar and the page's render (display_date()) use this
+     * one list.
      *
      * @return array{monthNames: list<string>, monthNamesShort: list<string>, dayNames: list<string>, dayNamesShort: list<string>}
      */
-    private static function names(): array
+    public static function names(): array
     {
         $names = array(
             'monthNames'      => array(
@@ -406,6 +410,16 @@ final class DatepickerAssets {
             'dayNames'        => array( 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday' ),
             'dayNamesShort'   => array( 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat' ),
         );
+
+        // A language the plugin has no month names in takes WordPress's own.
+        global $wp_locale;
+        if ($wp_locale instanceof \WP_Locale) {
+            foreach (self::MONTHS as $index => $english) {
+                if ($english === $names['monthNames'][ $index ]) {
+                    $names['monthNames'][ $index ] = (string) $wp_locale->get_month($index + 1);
+                }
+            }
+        }
 
         return array_merge($names, self::locale_names());
     }

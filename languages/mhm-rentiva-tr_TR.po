@@ -7779,50 +7779,6 @@ msgstr "Çok fazla müsaitlik kontrolü yapıldı. Lütfen bekleyin."
 msgid "Invalid data."
 msgstr "Geçersiz veri."
 
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2036
-msgid "Jan"
-msgstr "Oca"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2037
-msgid "Feb"
-msgstr "Şub"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2038
-msgid "Mar"
-msgstr "Mart"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2039
-msgid "Apr"
-msgstr "Nis"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2041
-msgid "Jun"
-msgstr "Haz"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2042
-msgid "Jul"
-msgstr "Tem"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2043
-msgid "Aug"
-msgstr "Ağu"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2044
-msgid "Sep"
-msgstr "Eyl"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2045
-msgid "Oct"
-msgstr "Eki"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2046
-msgid "Nov"
-msgstr "Kas"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2047
-msgid "Dec"
-msgstr "Ara"
-
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2050
 #: src/Admin/Frontend/Widgets/Base/ParityLabels.php:334
 #: assets/blocks/availability-calendar/index.js:58
@@ -7834,54 +7790,6 @@ msgstr "Pazar"
 #: assets/blocks/availability-calendar/index.js:57
 msgid "Monday"
 msgstr "Pazartesi"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2052
-msgid "Tuesday"
-msgstr "Salı"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2053
-msgid "Wednesday"
-msgstr "Çarşamba"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2054
-msgid "Thursday"
-msgstr "Perşembe"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2055
-msgid "Friday"
-msgstr "Cuma"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2056
-msgid "Saturday"
-msgstr "Cumartesi"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2059
-msgid "Sun"
-msgstr "Paz"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2060
-msgid "Mon"
-msgstr "Pzt"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2061
-msgid "Tue"
-msgstr "Sal"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2062
-msgid "Wed"
-msgstr "Çar"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2063
-msgid "Thu"
-msgstr "Per"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2064
-msgid "Fri"
-msgstr "Cum"
-
-#: src/Admin/Frontend/Shortcodes/BookingForm.php:2065
-msgid "Sat"
-msgstr "Cmt"
 
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2076
 msgid "Wk"
