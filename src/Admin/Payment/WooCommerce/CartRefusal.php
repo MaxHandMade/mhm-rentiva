@@ -20,7 +20,7 @@ if (! defined('ABSPATH')) {
  */
 final class CartRefusal {
 
-	private const MARK = 'mhmrentiva-cart-refusal';
+	private const MARK = 'mhmrentiva_cart_refusal';
 
 	/** An error notice, said once per request. */
 	public static function say(string $message): void
