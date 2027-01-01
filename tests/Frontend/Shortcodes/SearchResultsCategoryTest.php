@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Frontend\Shortcodes;
 
 use MHMRentiva\Admin\Frontend\Shortcodes\SearchResults;
+use MHMRentiva\Tests\Support\RentalDates;
 use MHMRentiva\Tests\Support\RequestSimulator;
 use MHMRentiva\Tests\Support\ShortcodeFixtures;
 use WP_UnitTestCase;
@@ -91,7 +92,7 @@ final class SearchResultsCategoryTest extends WP_UnitTestCase
 
 	public function test_summary_counts_days_like_the_card(): void
 	{
-		$summary = SearchResults::summary(array( 'pickup_date' => '2027-07-12', 'return_date' => '2027-07-15' ), 6);
+		$summary = SearchResults::summary(array( 'pickup_date' => RentalDates::day(), 'return_date' => RentalDates::day(3) ), 6);
 
 		$this->assertSame(3, $summary['days']);
 		$this->assertStringContainsString('6', $summary['count']);
@@ -104,7 +105,7 @@ final class SearchResultsCategoryTest extends WP_UnitTestCase
 
 	public function test_empty_state_kinds(): void
 	{
-		$dated = array( 'pickup_date' => '2027-07-12', 'return_date' => '2027-07-15' );
+		$dated = array( 'pickup_date' => RentalDates::day(), 'return_date' => RentalDates::day(3) );
 
 		$this->assertSame('not_searched', SearchResults::empty_state(array(), 3));
 		$this->assertNull(SearchResults::empty_state($dated, 3));

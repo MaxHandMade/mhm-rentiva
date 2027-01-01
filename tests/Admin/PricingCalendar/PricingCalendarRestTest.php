@@ -15,6 +15,7 @@ use MHMRentiva\Admin\Booking\Pricing\RentalPricing;
 use MHMRentiva\Admin\Frontend\Shortcodes\SearchResults;
 use MHMRentiva\Admin\PricingCalendar\REST\PricingCalendarRestController;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
+use MHMRentiva\Tests\Support\RentalDates;
 use MHMRentiva\Tests\Support\SiteClock;
 use WP_REST_Request;
 use WP_REST_Server;
@@ -1105,7 +1106,7 @@ final class PricingCalendarRestTest extends WP_UnitTestCase
 	{
 		$vehicle = $this->vehicle(100.0);
 		PricingCalendarFixture::set(PricingCalendarFixture::neutral());
-		$window = array( '2027-08-18', '10:00', '2027-08-19', '10:00' );
+		$window = array( RentalDates::day(), '10:00', RentalDates::day(1), '10:00' );
 		$seen   = array();
 		$listen = static function (array $rule) use (&$listen, &$seen, $vehicle, $window): array {
 			remove_filter(PricingCalendar::RULE_HOOK, $listen);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Admin\Payment\WooCommerce;
 
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
+use MHMRentiva\Tests\Support\RentalDates;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use WP_UnitTestCase;
 
@@ -47,9 +48,9 @@ final class GuestCheckoutAccountTest extends WP_UnitTestCase
 		$vehicle = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'publish' ));
 		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart(array(
 			'vehicle_id'   => $vehicle,
-			'pickup_date'  => '2027-04-02',
+			'pickup_date'  => RentalDates::day(),
 			'pickup_time'  => '10:00',
-			'dropoff_date' => '2027-04-04',
+			'dropoff_date' => RentalDates::day(2),
 			'dropoff_time' => '10:00',
 		), 100.0));
 

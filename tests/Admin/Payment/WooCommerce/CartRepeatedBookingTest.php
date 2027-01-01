@@ -9,6 +9,7 @@ use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\SiteClock;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
+use MHMRentiva\Tests\Support\RentalDates;
 use WP_UnitTestCase;
 
 /**
@@ -66,8 +67,8 @@ final class CartRepeatedBookingTest extends WP_UnitTestCase
 
 	public function test_the_same_rental_sent_twice_leaves_one_line(): void
 	{
-		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-03-02', '2027-03-04'), 200.0));
-		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-03-02', '2027-03-04'), 200.0));
+		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(), RentalDates::day(2)), 200.0));
+		$this->assertTrue(WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(), RentalDates::day(2)), 200.0));
 
 		// WooCommerce merges identical item data into ONE line and raises its
 		// quantity: that, not a second line, is how the total doubled.
@@ -78,21 +79,21 @@ final class CartRepeatedBookingTest extends WP_UnitTestCase
 
 	public function test_a_changed_choice_for_overlapping_dates_replaces_the_line(): void
 	{
-		WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-03-02', '2027-03-04'), 200.0);
-		WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-03-03', '2027-03-06'), 300.0);
+		WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(), RentalDates::day(2)), 200.0);
+		WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(1), RentalDates::day(4)), 300.0);
 
 		$lines = $this->rental_lines();
 		$this->assertCount(1, $lines, 'The newer choice of the same vehicle wins.');
-		$this->assertSame('2027-03-03', $lines[0]['mhmrentiva_booking_data']['pickup_date']);
+		$this->assertSame(RentalDates::day(1), $lines[0]['mhmrentiva_booking_data']['pickup_date']);
 		$this->assertEqualsWithDelta(300.0, $this->line_prices_total(), 0.001);
 		$this->assertSame(1, wc_notice_count('notice'), 'The customer is told the line was updated.');
 	}
 
 	public function test_other_rentals_stay_in_the_cart(): void
 	{
-		WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-03-02', '2027-03-04'), 200.0);
-		WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-03-10', '2027-03-12'), 200.0);
-		WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-03-02', '2027-03-04', $this->vehicle('Second Hatch')), 150.0);
+		WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(), RentalDates::day(2)), 200.0);
+		WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(8), RentalDates::day(10)), 200.0);
+		WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(), RentalDates::day(2), $this->vehicle('Second Hatch')), 150.0);
 
 		$this->assertCount(3, $this->rental_lines(), 'Other dates and other vehicles are separate rentals.');
 		$this->assertSame(0, wc_notice_count('notice'));
@@ -101,8 +102,8 @@ final class CartRepeatedBookingTest extends WP_UnitTestCase
 	public function test_back_to_back_rentals_of_one_vehicle_do_not_replace_each_other(): void
 	{
 		// Return at 10:00 on the 4th, the next pickup at 10:00 on the 4th: no overlap.
-		WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-03-02', '2027-03-04'), 200.0);
-		WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-03-04', '2027-03-06'), 200.0);
+		WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(), RentalDates::day(2)), 200.0);
+		WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(2), RentalDates::day(4)), 200.0);
 
 		$this->assertCount(2, $this->rental_lines());
 	}
@@ -110,8 +111,8 @@ final class CartRepeatedBookingTest extends WP_UnitTestCase
 	public function test_a_cart_clashing_with_itself_says_so_not_another_customer(): void
 	{
 		// A cart built before this fix (a saved session) can still hold both lines.
-		$this->force_line($this->rental('2027-03-02', '2027-03-04'));
-		$this->force_line($this->rental('2027-03-03', '2027-03-05'));
+		$this->force_line($this->rental(RentalDates::day(), RentalDates::day(2)));
+		$this->force_line($this->rental(RentalDates::day(1), RentalDates::day(3)));
 
 		WooCommerceBridge::validate_checkout_availability();
 
@@ -123,9 +124,9 @@ final class CartRepeatedBookingTest extends WP_UnitTestCase
 
 	public function test_a_lost_race_is_one_message_and_the_line_stays_until_the_cart_is_seen(): void
 	{
-		WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-03-02', '2027-03-04'), 200.0);
+		WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(), RentalDates::day(2)), 200.0);
 		// Another customer's booking lands meanwhile.
-		$this->confirmed_booking('2027-03-01', '2027-03-05');
+		$this->confirmed_booking(RentalDates::day(-1), RentalDates::day(3));
 
 		// WC_Checkout::process_checkout(): woocommerce_checkout_process, then
 		// validate_checkout() -> check_cart_items() -> woocommerce_check_cart_items.
@@ -148,17 +149,17 @@ final class CartRepeatedBookingTest extends WP_UnitTestCase
 
 	public function test_a_refused_add_keeps_the_line_it_would_have_replaced(): void
 	{
-		WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-03-02', '2027-03-04'), 200.0);
+		WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(), RentalDates::day(2)), 200.0);
 
 		// WooCommerce refuses the new line (add_to_cart() answers false).
 		add_filter('woocommerce_is_purchasable', '__return_false');
-		$added = WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-03-03', '2027-03-06'), 300.0);
+		$added = WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(1), RentalDates::day(4)), 300.0);
 		remove_filter('woocommerce_is_purchasable', '__return_false');
 
 		$this->assertFalse($added, 'A refused add is reported as one, not sent to an empty checkout.');
 		$lines = $this->rental_lines();
 		$this->assertCount(1, $lines, 'The earlier choice is not lost to a refused one.');
-		$this->assertSame('2027-03-02', $lines[0]['mhmrentiva_booking_data']['pickup_date']);
+		$this->assertSame(RentalDates::day(), $lines[0]['mhmrentiva_booking_data']['pickup_date']);
 		$this->assertSame(0, wc_notice_count('notice'), 'Nothing was replaced, so nothing is announced.');
 	}
 
@@ -167,15 +168,15 @@ final class CartRepeatedBookingTest extends WP_UnitTestCase
 		// A saved cart: two overlapping lines of one vehicle; the first one's
 		// dates were then taken by another customer, the second one's were not.
 		// (A day apart from the other booking, clear of any turnaround buffer.)
-		$this->force_line($this->rental('2027-03-01', '2027-03-04'));
-		$this->force_line($this->rental('2027-03-03', '2027-03-06'));
-		$this->confirmed_booking('2027-02-26', '2027-03-02');
+		$this->force_line($this->rental(RentalDates::day(-1), RentalDates::day(2)));
+		$this->force_line($this->rental(RentalDates::day(1), RentalDates::day(4)));
+		$this->confirmed_booking(RentalDates::day(-4), RentalDates::day());
 
 		WooCommerceBridge::validate_cart_availability();
 
 		$lines = $this->rental_lines();
 		$this->assertCount(1, $lines, 'Only the refused line goes.');
-		$this->assertSame('2027-03-03', $lines[0]['mhmrentiva_booking_data']['pickup_date']);
+		$this->assertSame(RentalDates::day(1), $lines[0]['mhmrentiva_booking_data']['pickup_date']);
 	}
 
 	private function vehicle( string $title ): int

@@ -11,6 +11,7 @@ use MHMRentiva\Admin\Core\QueryHelper;
 use MHMRentiva\Admin\REST\Availability;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Vehicle\Meta\BlockedDatesMetaBox;
+use MHMRentiva\Tests\Support\RentalDates;
 use MHMRentiva\Tests\Support\SiteClock;
 use WP_UnitTestCase;
 
@@ -398,12 +399,12 @@ final class BookingConflictsTest extends WP_UnitTestCase
 	public function test_customer_paths_refuse_blocked_day(): void
 	{
 		$this->pin_zone('Europe/Istanbul');
-		$vehicle = $this->vehicle(array( '2027-10-11' ));
-		$start   = self::local('2027-10-10', '10:00');
-		$end     = self::local('2027-10-12', '10:00');
+		$vehicle = $this->vehicle(array( RentalDates::day(1) ));
+		$start   = self::local(RentalDates::day(), '10:00');
+		$end     = self::local(RentalDates::day(2), '10:00');
 
 		// Booking form submit, step 1 and the availability AJAX: the same call.
-		$result = Util::check_availability_with_alternatives($vehicle, '2027-10-10', '10:00', '2027-10-12', '10:00');
+		$result = Util::check_availability_with_alternatives($vehicle, RentalDates::day(), '10:00', RentalDates::day(2), '10:00');
 		$this->assertFalse($result['ok']);
 		$this->assertStringNotContainsStringIgnoringCase('closed', (string) $result['message'], 'The customer is not told why.');
 
@@ -413,9 +414,9 @@ final class BookingConflictsTest extends WP_UnitTestCase
 		// REST.
 		$request = new \WP_REST_Request('GET', '/mhm-rentiva/v1/availability');
 		$request->set_param('vehicle_id', $vehicle);
-		$request->set_param('pickup_date', '2027-10-10');
+		$request->set_param('pickup_date', RentalDates::day());
 		$request->set_param('pickup_time', '10:00');
-		$request->set_param('dropoff_date', '2027-10-12');
+		$request->set_param('dropoff_date', RentalDates::day(2));
 		$request->set_param('dropoff_time', '10:00');
 		$data = Availability::check($request)->get_data();
 		$this->assertFalse($data['ok']);
@@ -428,8 +429,8 @@ final class BookingConflictsTest extends WP_UnitTestCase
 
 		// Alternatives never offer a vehicle blocked on the window.
 		$free     = $this->vehicle();
-		$also_off = $this->vehicle(array( '2027-10-10' ));
-		$offered  = wp_list_pluck(Util::get_alternative_vehicles($vehicle, '2027-10-10', '10:00', '2027-10-12', '10:00', 5), 'id');
+		$also_off = $this->vehicle(array( RentalDates::day() ));
+		$offered  = wp_list_pluck(Util::get_alternative_vehicles($vehicle, RentalDates::day(), '10:00', RentalDates::day(2), '10:00', 5), 'id');
 		$this->assertContains($free, $offered);
 		$this->assertNotContains($also_off, $offered);
 	}
@@ -438,14 +439,14 @@ final class BookingConflictsTest extends WP_UnitTestCase
 	{
 		$this->pin_zone('Europe/Istanbul');
 		$vehicle = $this->vehicle();
-		BlockedDatesMetaBox::toggle_blocked_date($vehicle, '2027-11-11');
+		BlockedDatesMetaBox::toggle_blocked_date($vehicle, RentalDates::day(1));
 
-		$first = Util::check_availability($vehicle, '2027-11-10', '10:00', '2027-11-12', '10:00');
+		$first = Util::check_availability($vehicle, RentalDates::day(), '10:00', RentalDates::day(2), '10:00');
 		$this->assertFalse($first['ok'], 'Precondition: "booked" is now cached.');
 
-		BlockedDatesMetaBox::toggle_blocked_date($vehicle, '2027-11-11');
+		BlockedDatesMetaBox::toggle_blocked_date($vehicle, RentalDates::day(1));
 
 		// Same request, no cache flush: the answer cached a moment ago is not served.
-		$this->assertTrue(Util::check_availability($vehicle, '2027-11-10', '10:00', '2027-11-12', '10:00')['ok']);
+		$this->assertTrue(Util::check_availability($vehicle, RentalDates::day(), '10:00', RentalDates::day(2), '10:00')['ok']);
 	}
 }

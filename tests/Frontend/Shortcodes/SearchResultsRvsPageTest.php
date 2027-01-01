@@ -882,8 +882,8 @@ final class SearchResultsRvsPageTest extends WP_Ajax_UnitTestCase
 	{
 		$this->assertStringContainsString('data-rvs-empty="not_searched"', $this->page());
 
-		set_query_var(SearchResults::query_var('pickup_date'), '2027-07-12');
-		set_query_var(SearchResults::query_var('return_date'), '2027-07-15');
+		set_query_var(SearchResults::query_var('pickup_date'), self::day(60));
+		set_query_var(SearchResults::query_var('return_date'), self::day(63));
 		$html = $this->page();
 		$this->assertStringNotContainsString('data-rvs-empty="not_searched"', $html);
 		$this->assertStringContainsString('3 days', $html);
@@ -926,8 +926,8 @@ final class SearchResultsRvsPageTest extends WP_Ajax_UnitTestCase
 	public function test_a_same_day_return_names_the_date_problem_and_offers_new_dates(): void
 	{
 		$data = $this->filter(array(
-			'mhmrentiva_pickup_date' => '2027-07-12',
-			'mhmrentiva_return_date' => '2027-07-12',
+			'mhmrentiva_pickup_date' => self::day(60),
+			'mhmrentiva_return_date' => self::day(60),
 		));
 
 		$this->assertSame('bad_dates', $data['meta']['empty_state']);
@@ -940,14 +940,14 @@ final class SearchResultsRvsPageTest extends WP_Ajax_UnitTestCase
 	public function test_ajax_payload_carries_the_same_summary_and_chips_as_the_page(): void
 	{
 		set_query_var(SearchResults::query_var('fuel_type'), 'diesel');
-		set_query_var(SearchResults::query_var('pickup_date'), '2027-07-12');
-		set_query_var(SearchResults::query_var('return_date'), '2027-07-15');
+		set_query_var(SearchResults::query_var('pickup_date'), self::day(60));
+		set_query_var(SearchResults::query_var('return_date'), self::day(63));
 		$page = $this->page();
 
 		$data = $this->filter(array(
 			'mhmrentiva_fuel_type'   => array( 'diesel' ),
-			'mhmrentiva_pickup_date' => '2027-07-12',
-			'mhmrentiva_return_date' => '2027-07-15',
+			'mhmrentiva_pickup_date' => self::day(60),
+			'mhmrentiva_return_date' => self::day(63),
 		));
 
 		// The page goes out through the shortcode kses pass; the AJAX fragments

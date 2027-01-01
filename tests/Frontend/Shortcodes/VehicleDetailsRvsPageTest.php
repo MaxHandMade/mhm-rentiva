@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Frontend\Shortcodes;
 
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
+use MHMRentiva\Tests\Support\RentalDates;
 use MHMRentiva\Tests\Support\RequestSimulator;
 use WP_UnitTestCase;
 
@@ -255,8 +256,8 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 	 */
 	public function test_dates_in_the_wrong_order_show_no_total(): void
 	{
-		set_query_var('mhmrentiva_pickup_date', '2027-07-20');
-		set_query_var('mhmrentiva_return_date', '2027-07-15');
+		set_query_var('mhmrentiva_pickup_date', RentalDates::day(8));
+		set_query_var('mhmrentiva_return_date', RentalDates::day(3));
 		$html = $this->render();
 		set_query_var('mhmrentiva_pickup_date', '');
 		set_query_var('mhmrentiva_return_date', '');
@@ -280,8 +281,8 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 	{
 		$saved = get_option('date_format');
 		update_option('date_format', 'd/m/Y');
-		set_query_var('mhmrentiva_pickup_date', '2027-07-12');
-		set_query_var('mhmrentiva_return_date', '2027-07-15');
+		set_query_var('mhmrentiva_pickup_date', RentalDates::day());
+		set_query_var('mhmrentiva_return_date', RentalDates::day(3));
 		try {
 			$html = $this->render();
 		} finally {
@@ -290,21 +291,23 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 			set_query_var('mhmrentiva_return_date', '');
 		}
 
+		$shown = static fn(int $day): string => preg_quote(gmdate('d/m/Y', strtotime(RentalDates::day($day))), '/');
+
 		// Named on the visible field until the script hands the name to the
 		// hidden Y-m-d field (datepicker-init.js); the server reads either.
-		$this->assertMatchesRegularExpression('/<input [^>]*class="rvs-input js-datepicker"[^>]* id="[^"]+-pickup"[^>]* name="pickup_date"[^>]* type="text" value="12\/07\/2027">\s*<input data-rvs-date-value type="hidden" value="2027-07-12">/', \MHMRentiva\Tests\Support\CanonicalHtml::of($html));
-		$this->assertMatchesRegularExpression('/<input [^>]*class="rvs-input js-datepicker"[^>]* id="[^"]+-return"[^>]* name="return_date"[^>]* type="text" value="15\/07\/2027">\s*<input data-rvs-date-value type="hidden" value="2027-07-15">/', \MHMRentiva\Tests\Support\CanonicalHtml::of($html));
+		$this->assertMatchesRegularExpression('/<input [^>]*class="rvs-input js-datepicker"[^>]* id="[^"]+-pickup"[^>]* name="pickup_date"[^>]* type="text" value="' . $shown(0) . '">\s*<input data-rvs-date-value type="hidden" value="' . RentalDates::day() . '">/', \MHMRentiva\Tests\Support\CanonicalHtml::of($html));
+		$this->assertMatchesRegularExpression('/<input [^>]*class="rvs-input js-datepicker"[^>]* id="[^"]+-return"[^>]* name="return_date"[^>]* type="text" value="' . $shown(3) . '">\s*<input data-rvs-date-value type="hidden" value="' . RentalDates::day(3) . '">/', \MHMRentiva\Tests\Support\CanonicalHtml::of($html));
 	}
 
 	public function test_unavailable_window_disables_continue(): void
 	{
 		$booking = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
 		update_post_meta($booking, '_mhmrentiva_vehicle_id', (string) $this->vehicle_id);
-		update_post_meta($booking, '_mhmrentiva_pickup_date', '2027-07-13');
-		update_post_meta($booking, '_mhmrentiva_dropoff_date', '2027-07-14');
+		update_post_meta($booking, '_mhmrentiva_pickup_date', RentalDates::day(1));
+		update_post_meta($booking, '_mhmrentiva_dropoff_date', RentalDates::day(2));
 		update_post_meta($booking, '_mhmrentiva_status', 'confirmed');
-		set_query_var('mhmrentiva_pickup_date', '2027-07-12');
-		set_query_var('mhmrentiva_return_date', '2027-07-15');
+		set_query_var('mhmrentiva_pickup_date', RentalDates::day());
+		set_query_var('mhmrentiva_return_date', RentalDates::day(3));
 
 		$html = $this->render();
 		set_query_var('mhmrentiva_pickup_date', '');
@@ -362,8 +365,8 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 	{
 		$booking = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
 		update_post_meta($booking, '_mhmrentiva_vehicle_id', (string) $this->vehicle_id);
-		update_post_meta($booking, '_mhmrentiva_pickup_date', '2027-07-13');
-		update_post_meta($booking, '_mhmrentiva_dropoff_date', '2027-07-14');
+		update_post_meta($booking, '_mhmrentiva_pickup_date', RentalDates::day(1));
+		update_post_meta($booking, '_mhmrentiva_dropoff_date', RentalDates::day(2));
 		update_post_meta($booking, '_mhmrentiva_status', 'confirmed');
 		$other = $this->free_car('Renault Clio');
 		$b     = $this->free_car('Free B');
@@ -380,7 +383,7 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 			));
 		}
 
-		$html = $this->render_window('2027-07-12', '2027-07-15');
+		$html = $this->render_window(RentalDates::day(), RentalDates::day(3));
 
 		$this->assertMatchesRegularExpression('/data-rvs-vd-message role="status">[^<]+</', $html, 'The red message stays.');
 		$box = $this->alternatives_box($html);
@@ -389,7 +392,7 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 		$this->assertSame(2, preg_match_all('/<a [^>]*class="rvs-btn rvs-btn--ghost rvs-vd__alt-link"/', (string) $box), 'One link each.');
 		$this->assertStringContainsString('Renault Clio', (string) $box);
 		$this->assertStringContainsString('href="' . esc_url(get_permalink($other)), (string) $box);
-		$this->assertStringContainsString('mhmrentiva_pickup_date=2027-07-12', (string) $box);
+		$this->assertStringContainsString('mhmrentiva_pickup_date=' . RentalDates::day(), (string) $box);
 		$this->assertMatchesRegularExpression('/aria-describedby="(rvs-vd-alt-' . $this->vehicle_id . '-' . $other . ')"/', (string) $box);
 	}
 
@@ -397,7 +400,7 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 	{
 		$this->free_car('Renault Clio');
 
-		$html = $this->render_window('2027-07-12', '2027-07-15');
+		$html = $this->render_window(RentalDates::day(), RentalDates::day(3));
 
 		$this->assertSame('', $this->alternatives_box($html), 'Empty, without even whitespace (the card CSS keys on :empty).');
 	}
@@ -406,8 +409,8 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 	{
 		$booking = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking', 'post_status' => 'publish' ));
 		update_post_meta($booking, '_mhmrentiva_vehicle_id', (string) $this->vehicle_id);
-		update_post_meta($booking, '_mhmrentiva_pickup_date', '2027-07-13');
-		update_post_meta($booking, '_mhmrentiva_dropoff_date', '2027-07-14');
+		update_post_meta($booking, '_mhmrentiva_pickup_date', RentalDates::day(1));
+		update_post_meta($booking, '_mhmrentiva_dropoff_date', RentalDates::day(2));
 		update_post_meta($booking, '_mhmrentiva_status', 'confirmed');
 	}
 
@@ -434,7 +437,7 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 		$this->with_deposit();
 		$this->book_the_car();
 
-		$html = $this->render_window('2027-07-12', '2027-07-15');
+		$html = $this->render_window(RentalDates::day(), RentalDates::day(3));
 
 		$this->assertStringNotContainsString('rvs-breakdown__total', $html, 'No "Total" row.');
 		$this->assertStringNotContainsString('rvs-breakdown__deposit', $html, 'No deposit row.');
@@ -455,7 +458,7 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 	{
 		$this->with_deposit();
 
-		$html = $this->render_window('2027-07-12', '2027-07-15');
+		$html = $this->render_window(RentalDates::day(), RentalDates::day(3));
 
 		$this->assertStringContainsString('rvs-breakdown__total', $html);
 		$this->assertStringContainsString('rvs-breakdown__deposit', $html);
@@ -474,7 +477,7 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 	public function test_a_rule_refusal_keeps_the_total(): void
 	{
 		add_filter('mhmrentiva_min_rental_days', static fn(): int => 7);
-		$html = $this->render_window('2027-07-12', '2027-07-15');
+		$html = $this->render_window(RentalDates::day(), RentalDates::day(3));
 
 		$this->assertMatchesRegularExpression('/data-rvs-vd-message role="status">[^<]+</', $html);
 		$this->assertStringContainsString('rvs-breakdown__total', $html);
@@ -516,7 +519,7 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 	{
 		$this->book_the_car();
 		$this->free_car('Renault Clio');
-		$window = array( 'pickup_date' => '2027-07-12', 'pickup_time' => '10:00', 'return_date' => '2027-07-15' );
+		$window = array( 'pickup_date' => RentalDates::day(), 'pickup_time' => '10:00', 'return_date' => RentalDates::day(3) );
 		$view   = \MHMRentiva\Admin\Frontend\Shortcodes\Rvs\VehicleDetailsView::build($this->vehicle_id, array(), $window);
 		$this->assertNotSame(array(), $view['booking']['alternatives'], 'With the card the finder runs.');
 
@@ -530,7 +533,7 @@ final class VehicleDetailsRvsPageTest extends WP_UnitTestCase
 		$this->free_car('Renault Clio');
 		update_post_meta($this->vehicle_id, \MHMRentiva\Admin\Core\MetaKeys::VEHICLE_SERVICE_TYPE, 'transfer');
 
-		$view = \MHMRentiva\Admin\Frontend\Shortcodes\Rvs\VehicleDetailsView::build($this->vehicle_id, array(), array( 'pickup_date' => '2027-07-12', 'pickup_time' => '10:00', 'return_date' => '2027-07-15' ));
+		$view = \MHMRentiva\Admin\Frontend\Shortcodes\Rvs\VehicleDetailsView::build($this->vehicle_id, array(), array( 'pickup_date' => RentalDates::day(), 'pickup_time' => '10:00', 'return_date' => RentalDates::day(3) ));
 		$this->assertSame(array(), $view['booking']['alternatives']);
 	}
 

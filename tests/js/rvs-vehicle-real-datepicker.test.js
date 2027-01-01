@@ -42,6 +42,8 @@ describe( 'vehicle booking card with the real datepicker', () => {
 		<input id="outside" class="js-datepicker" name="elsewhere" value="2027-07-12">`;
 
 	const boot = async ( minDays ) => {
+		// The popup refuses days that have passed: here it is always 1 June 2027.
+		jest.useFakeTimers( { now: new Date( 2027, 5, 1, 12 ), advanceTimers: true } );
 		jest.resetModules();
 		document.body.innerHTML = page;
 		jQuery = require( 'jquery' );
@@ -101,7 +103,6 @@ describe( 'vehicle booking card with the real datepicker', () => {
 
 	test( 'a pickup past the return moves the return to pickup + the minimum rental', async () => {
 		await boot( 1 );
-		jest.useFakeTimers();
 		realDatepicker.pick( jQuery, pickup(), 2027, 7, 20 );
 
 		expect( pickup().value ).toBe( '20/07/2027' );
@@ -203,7 +204,6 @@ describe( 'vehicle booking card with the real datepicker', () => {
 
 	test( 'no total next to dates the server could not price', async () => {
 		await boot( 1 );
-		jest.useFakeTimers();
 		jQuery( pickup() ).trigger( 'change' );
 		jest.advanceTimersByTime( 300 );
 		const options = jQuery.ajax.mock.calls[ 0 ][ 0 ];
