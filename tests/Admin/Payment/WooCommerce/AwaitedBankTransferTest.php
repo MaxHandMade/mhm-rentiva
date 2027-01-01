@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Emails\Core\Templates;
 use MHMRentiva\Admin\Frontend\Account\AccountDashboardView;
 use MHMRentiva\Admin\Frontend\Account\AccountRenderer;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
+use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 use MHMRentiva\Admin\Payment\WooCommerce\BankTransfer;
 use MHMRentiva\Admin\Payment\WooCommerce\RentalCheckoutLook;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
@@ -257,12 +258,12 @@ final class AwaitedBankTransferTest extends WP_UnitTestCase
 		$this->assertStringContainsString('300', wp_strip_all_tags(BankTransfer::awaited($second)['to_send']['html']));
 	}
 
-	private function remaining_order(int $booking_id, string $status, string $method = 'bacs', int $due_minor = 262300): \WC_Order
+	private function remaining_order(int $booking_id, string $status, string $method = 'bacs', int $due_minor = 262300, string $total = '2623'): \WC_Order
 	{
 		$order = wc_create_order(array( 'customer_id' => $this->customer_id ));
 		$fee   = new \WC_Order_Item_Fee();
 		$fee->set_name('Remaining');
-		$fee->set_total('2623');
+		$fee->set_total($total);
 		$order->add_item($fee);
 		$order->set_payment_method($method);
 		$order->update_meta_data('_mhmrentiva_booking_id', $booking_id);
@@ -291,6 +292,48 @@ final class AwaitedBankTransferTest extends WP_UnitTestCase
 		$this->assertStringContainsString('2,623', wp_strip_all_tags($shown['to_send']['html']));
 		$this->assertSame('', $shown['send_by']);
 		$this->assertStringContainsString(self::IBAN, $this->detail($id));
+	}
+
+	public function test_the_remainder_keeps_its_decimals_in_a_currency_that_has_none(): void
+	{
+		list( $id, $deposit ) = $this->deposit_booking();
+		$deposit->payment_complete();
+		update_post_meta($id, '_mhmrentiva_remaining_amount', '2623.40');
+		$order = $this->remaining_order($id, 'on-hold', 'bacs', 262340, '2623.40');
+		add_filter('wc_get_price_decimals', static fn (): int => 0, 20);
+		\MHMRentiva\Admin\Payment\Core\PaymentState::forgetLoadedOrders(array( $order->get_id() ));
+		wc_get_order($order->get_id())->get_total();
+
+		$this->assertStringContainsString('2,623.40', wp_strip_all_tags(BankTransfer::awaited_remaining($id)['to_send']['html'] ?? ''));
+	}
+
+	public function test_money_that_came_in_by_an_older_link_is_not_asked_for_again(): void
+	{
+		list( $id, $deposit ) = $this->deposit_booking();
+		$deposit->payment_complete();
+		update_post_meta($id, '_mhmrentiva_status', 'confirmed');
+		update_post_meta($id, RemainingPolicy::BOOKING_META, RemainingPolicy::ONLINE);
+		$older = $this->remaining_order($id, 'pending');
+		$this->remaining_order($id, 'on-hold');
+		$this->assertIsArray(BankTransfer::awaited_remaining($id));
+
+		$older->set_date_paid(time());
+		$older->set_status('completed');
+		$older->save();
+		\MHMRentiva\Admin\Payment\Core\PaymentState::flushCache();
+
+		$this->assertNull(BankTransfer::awaited_remaining($id));
+	}
+
+	public function test_an_order_of_another_booking_is_not_shown(): void
+	{
+		list( $id, $deposit ) = $this->deposit_booking();
+		$deposit->payment_complete();
+		$order = $this->remaining_order($id, 'on-hold');
+		$order->update_meta_data('_mhmrentiva_booking_id', $id + 1);
+		$order->save();
+
+		$this->assertNull(BankTransfer::awaited_remaining($id));
 	}
 
 	/** @return array<string, array{0: string, 1: string, 2: int}> */

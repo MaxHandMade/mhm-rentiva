@@ -13,6 +13,7 @@ use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentDeadline;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Remaining\RemainingPolicy;
 
 /**
  * A booking whose bank transfer has not arrived yet: what to send, where to,
@@ -74,7 +75,12 @@ final class BankTransfer {
 			return null;
 		}
 		$owed = RemainingPaymentHandler::owed_minor($booking_id, get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true));
-		if (RemainingPaymentHandler::VERDICT_MATCH !== RemainingPaymentHandler::amount_verdict($order, $owed)) {
+		if ($booking_id !== (int) $order->get_meta('_mhmrentiva_booking_id', true) || RemainingPaymentHandler::VERDICT_MATCH !== RemainingPaymentHandler::amount_verdict($order, $owed)) {
+			return null;
+		}
+		// Money that came in meanwhile, from an older link say: the pay button
+		// is withdrawn then, and so is this.
+		if (RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id) && null !== RemainingPaymentHandler::online_link_refusal($booking_id)) {
 			return null;
 		}
 
@@ -82,10 +88,27 @@ final class BankTransfer {
 			'reference' => (string) $order->get_order_number(),
 			'to_send'   => array(
 				'label' => __('To send', 'mhm-rentiva'),
-				'html'  => (string) wc_price( (float) $order->get_total(), array( 'currency' => $order->get_currency() )),
+				'html'  => self::remaining_total( (int) $order->get_id()),
 			),
 			'send_by'   => '',
 			'accounts'  => self::accounts($order),
+		);
+	}
+
+	/**
+	 * What the remaining payment's order asks for, in the store's own decimals:
+	 * a visitor's currency may have none, and an order loaded under it has
+	 * already lost them.
+	 */
+	private static function remaining_total(int $order_id): string
+	{
+		return RemainingPaymentHandler::at_debt_precision(
+			static function () use ($order_id): string {
+				PaymentState::forgetLoadedOrders(array( $order_id ));
+				$order = wc_get_order($order_id);
+
+				return $order instanceof \WC_Order ? (string) wc_price( (float) $order->get_total(), array( 'currency' => $order->get_currency() )) : '';
+			}
 		);
 	}
 

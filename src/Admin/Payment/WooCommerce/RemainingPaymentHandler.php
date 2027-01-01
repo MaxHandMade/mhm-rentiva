@@ -147,7 +147,7 @@ final class RemainingPaymentHandler {
 	 * @param callable(): T $read
 	 * @return T
 	 */
-	private static function at_debt_precision(callable $read): mixed
+	public static function at_debt_precision(callable $read): mixed
 	{
 		$pin = static function () {
 			return self::debt_decimals();
