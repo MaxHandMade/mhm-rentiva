@@ -844,6 +844,7 @@ final class BookingForm extends AbstractShortcode {
 	{
 		$current_user = wp_get_current_user();
 		$is_logged_in = is_user_logged_in();
+		$name         = self::profile_name($current_user);
 
 		return array(
 			'is_logged_in' => $is_logged_in,
@@ -851,8 +852,8 @@ final class BookingForm extends AbstractShortcode {
 			'user_name'    => $is_logged_in ? $current_user->display_name : '',
 			'user_email'   => $is_logged_in ? $current_user->user_email : '',
 			'user_phone'   => $is_logged_in ? \MHMRentiva\Admin\Customers\CustomerContact::phone( (int) $current_user->ID) : '',
-			'first_name'   => $is_logged_in ? $current_user->first_name : '',
-			'last_name'    => $is_logged_in ? $current_user->last_name : '',
+			'first_name'   => $name[0],
+			'last_name'    => $name[1],
 		);
 	}
 
@@ -1315,13 +1316,13 @@ final class BookingForm extends AbstractShortcode {
 
 	/**
 	 * The way out of a refusal the cart's own lines cause: the cart, where they
-	 * can be paid for or removed. Null on a site without a cart page.
+	 * can be paid for or removed. Null on a site whose cart page is gone.
 	 *
 	 * @return array{url: string, label: string}|null
 	 */
 	private static function cart_link(): ?array
 	{
-		if ( (int) wc_get_page_id('cart') <= 0) {
+		if ('publish' !== get_post_status(max(0, (int) wc_get_page_id('cart')))) {
 			return null;
 		}
 

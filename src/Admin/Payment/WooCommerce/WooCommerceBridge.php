@@ -2927,8 +2927,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 		$member = empty($booking_data['customer_name']) ? get_userdata( (int) ( $booking_data['customer_user_id'] ?? 0 )) : false;
 		if ($member instanceof \WP_User) {
-			$booking_data['customer_name']       = (string) $member->display_name;
-			$booking_data['customer_first_name'] = (string) $member->display_name;
+			$booking_data['customer_name'] = (string) $member->display_name;
 		}
 
 		return $booking_data;

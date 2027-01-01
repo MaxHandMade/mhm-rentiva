@@ -62,11 +62,12 @@ final class BookingFormMemberNameTest extends WP_Ajax_UnitTestCase
 	{
 		foreach (array( 'customer', 'administrator' ) as $role) {
 			WC()->cart->empty_cart();
-			$member = (int) self::factory()->user->create(array( 'role' => $role, 'user_login' => $role . '.yilmaz', 'display_name' => $role . '.yilmaz', 'first_name' => $profile[0], 'last_name' => $profile[1] ));
+			$member = (int) self::factory()->user->create(array( 'role' => $role, 'user_login' => $role . '.yilmaz', 'display_name' => 'Ayşe Y.', 'first_name' => $profile[0], 'last_name' => $profile[1] ));
 			wp_set_current_user($member);
 
 			$snapshot = $this->submitted();
-			$this->assertStringNotContainsString($role . '.yilmaz', $snapshot['customer_name'] . $snapshot['customer_first_name'], $role);
+			$whole    = 'Fatma Yılmaz' === implode(' ', $profile) ? 'Fatma Yılmaz' : '';
+			$this->assertSame(array( $whole, '' === $whole ? '' : 'Fatma' ), array( $snapshot['customer_name'], $snapshot['customer_first_name'] ), $role);
 
 			$booking = $this->at_checkout($snapshot, $member, 'Ayşe', 'Öztürk');
 			$this->assertSame(array( $expected[0], $expected[1], implode(' ', $expected) ), array( $booking['customer_first_name'], $booking['customer_last_name'], $booking['customer_name'] ), $role);
@@ -109,7 +110,12 @@ final class BookingFormMemberNameTest extends WP_Ajax_UnitTestCase
 	{
 		$vehicle = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'publish' ));
 		update_post_meta($vehicle, '_mhmrentiva_price_per_day', '1000');
+		// What the page itself sends along for a member.
+		$form = BookingForm::render(array( 'vehicle_id' => (string) $vehicle ));
+		$this->assertSame(1, preg_match('/name="customer_first_name" value="([^"]*)".*?name="customer_last_name" value="([^"]*)"/s', $form, $name));
 		$_POST    = array(
+			'customer_first_name' => html_entity_decode($name[1]),
+			'customer_last_name'  => html_entity_decode($name[2]),
 			'action'       => 'mhmrentiva_booking_form',
 			'nonce'        => wp_create_nonce('mhmrentiva_booking_form_nonce'),
 			'vehicle_id'   => (string) $vehicle,

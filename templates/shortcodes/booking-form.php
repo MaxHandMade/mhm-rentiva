@@ -176,17 +176,12 @@ $is_preview = RenderContext::current()->is_preview();
 						<span class="rvs-sr-only" data-rvs-summary-toggle-label><?php esc_html_e('Show summary', 'mhm-rentiva'); ?></span>
 					</button>
 					<?php
-					// Logged-in visitors: their name and contact ride along for the
-					// cart; WooCommerce collects them from guests at checkout.
+					// Logged-in visitors: their contact rides along for the cart, and
+					// their name when the profile has all of it; WooCommerce collects
+					// the rest, and everything of a guest, at checkout.
 					if (! empty($user_data['is_logged_in'])) :
 						$first_name = (string) ( $user_data['first_name'] ?? '' );
 						$last_name  = (string) ( $user_data['last_name'] ?? '' );
-						$user_name  = (string) ( $user_data['user_name'] ?? '' );
-						if ('' === $first_name && '' !== $user_name) {
-							$name_parts = explode(' ', $user_name);
-							$first_name = (string) array_shift($name_parts);
-							$last_name  = implode(' ', $name_parts);
-						}
 						?>
 						<input type="hidden" name="customer_first_name" value="<?php echo esc_attr($first_name); ?>">
 						<input type="hidden" name="customer_last_name" value="<?php echo esc_attr($last_name); ?>">
