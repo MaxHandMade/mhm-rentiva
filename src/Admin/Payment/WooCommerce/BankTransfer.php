@@ -67,47 +67,45 @@ final class BankTransfer {
 	 */
 	public static function awaited_remaining(int $booking_id): ?array
 	{
-		if ($booking_id <= 0 || ! function_exists('wc_get_order') || in_array(get_post_status($booking_id), array( false, 'trash' ), true) || RvsBreakdown::is_closed($booking_id)) {
+		if ($booking_id <= 0 || ! function_exists('wc_get_order') || in_array(get_post_status($booking_id), array( false, 'trash' ), true)) {
 			return null;
 		}
-		$order = wc_get_order( (int) get_post_meta($booking_id, '_mhmrentiva_remaining_order_id', true));
-		if (! $order instanceof \WC_Order || ! $order->has_status('on-hold') || ! PaymentDeadline::is_transfer( (string) $order->get_payment_method())) {
+		// A remainder paid online stays owed after the return and has its own
+		// answer to whether it can be paid; one due at pickup ends with the booking.
+		$online = RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id);
+		if ($online ? null !== RemainingPaymentHandler::online_link_refusal($booking_id) : RvsBreakdown::is_closed($booking_id)) {
 			return null;
 		}
-		$owed = RemainingPaymentHandler::owed_minor($booking_id, get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true));
-		if ($booking_id !== (int) $order->get_meta('_mhmrentiva_booking_id', true) || RemainingPaymentHandler::VERDICT_MATCH !== RemainingPaymentHandler::amount_verdict($order, $owed)) {
-			return null;
-		}
-		// Money that came in meanwhile, from an older link say: the pay button
-		// is withdrawn then, and so is this.
-		if (RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id) && null !== RemainingPaymentHandler::online_link_refusal($booking_id)) {
+		// Money came in that is not this order's, by an older link say. What is
+		// still owed waits for a person: nobody is asked to send the full amount.
+		if (! empty(get_post_meta($booking_id, '_mhmrentiva_payment_mismatch', true))) {
 			return null;
 		}
 
-		return array(
-			'reference' => (string) $order->get_order_number(),
-			'to_send'   => array(
-				'label' => __('To send', 'mhm-rentiva'),
-				'html'  => self::remaining_total( (int) $order->get_id()),
-			),
-			'send_by'   => '',
-			'accounts'  => self::accounts($order),
-		);
-	}
-
-	/**
-	 * What the remaining payment's order asks for, in the store's own decimals:
-	 * a visitor's currency may have none, and an order loaded under it has
-	 * already lost them.
-	 */
-	private static function remaining_total(int $order_id): string
-	{
+		// In the store's own decimals: a visitor's currency may have none, and
+		// an order loaded under it has already lost them.
 		return RemainingPaymentHandler::at_debt_precision(
-			static function () use ($order_id): string {
+			static function () use ($booking_id): ?array {
+				$order_id = (int) get_post_meta($booking_id, '_mhmrentiva_remaining_order_id', true);
 				PaymentState::forgetLoadedOrders(array( $order_id ));
 				$order = wc_get_order($order_id);
+				if (! $order instanceof \WC_Order || ! $order->has_status('on-hold') || ! PaymentDeadline::is_transfer( (string) $order->get_payment_method())) {
+					return null;
+				}
+				$owed = RemainingPaymentHandler::owed_minor($booking_id, get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true));
+				if ($booking_id !== (int) $order->get_meta('_mhmrentiva_booking_id', true) || RemainingPaymentHandler::VERDICT_MATCH !== RemainingPaymentHandler::amount_verdict($order, $owed)) {
+					return null;
+				}
 
-				return $order instanceof \WC_Order ? (string) wc_price( (float) $order->get_total(), array( 'currency' => $order->get_currency() )) : '';
+				return array(
+					'reference' => (string) $order->get_order_number(),
+					'to_send'   => array(
+						'label' => __('To send', 'mhm-rentiva'),
+						'html'  => (string) wc_price( (float) $order->get_total(), array( 'currency' => $order->get_currency() )),
+					),
+					'send_by'   => '',
+					'accounts'  => self::accounts($order),
+				);
 			}
 		);
 	}

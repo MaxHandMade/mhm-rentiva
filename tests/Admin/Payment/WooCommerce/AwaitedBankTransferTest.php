@@ -305,6 +305,13 @@ final class AwaitedBankTransferTest extends WP_UnitTestCase
 		wc_get_order($order->get_id())->get_total();
 
 		$this->assertStringContainsString('2,623.40', wp_strip_all_tags(BankTransfer::awaited_remaining($id)['to_send']['html'] ?? ''));
+
+		// An order made before the amount was stamped on it is compared by its total.
+		$order->delete_meta_data('_mhmrentiva_remaining_due_minor');
+		$order->save_meta_data();
+		\MHMRentiva\Admin\Payment\Core\PaymentState::forgetLoadedOrders(array( $order->get_id() ));
+		wc_get_order($order->get_id())->get_total();
+		$this->assertStringContainsString('2,623.40', wp_strip_all_tags(BankTransfer::awaited_remaining($id)['to_send']['html'] ?? ''));
 	}
 
 	public function test_money_that_came_in_by_an_older_link_is_not_asked_for_again(): void
@@ -323,6 +330,30 @@ final class AwaitedBankTransferTest extends WP_UnitTestCase
 		\MHMRentiva\Admin\Payment\Core\PaymentState::flushCache();
 
 		$this->assertNull(BankTransfer::awaited_remaining($id));
+	}
+
+	public function test_an_unexplained_payment_stops_the_request_for_the_rest(): void
+	{
+		list( $id, $deposit ) = $this->deposit_booking();
+		$deposit->payment_complete();
+		$this->remaining_order($id, 'on-hold');
+		$this->assertIsArray(BankTransfer::awaited_remaining($id), 'Due at pickup, paid by link.');
+
+		update_post_meta($id, '_mhmrentiva_payment_mismatch', array( 'order_id' => 1, 'reason' => 'not_link' ));
+
+		$this->assertNull(BankTransfer::awaited_remaining($id));
+	}
+
+	public function test_an_online_remainder_is_still_sent_after_the_return(): void
+	{
+		list( $id, $deposit ) = $this->deposit_booking();
+		$deposit->payment_complete();
+		$this->remaining_order($id, 'on-hold');
+		update_post_meta($id, '_mhmrentiva_status', 'completed');
+		$this->assertNull(BankTransfer::awaited_remaining($id), 'Due at pickup: over with the booking.');
+
+		update_post_meta($id, RemainingPolicy::BOOKING_META, RemainingPolicy::ONLINE);
+		$this->assertIsArray(BankTransfer::awaited_remaining($id));
 	}
 
 	public function test_an_order_of_another_booking_is_not_shown(): void
