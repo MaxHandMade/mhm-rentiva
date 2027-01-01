@@ -60,7 +60,7 @@ final class VehicleDetailsView {
 		if ($undated && self::shows_booking_card($vehicle_id, $atts)) {
 			$window = self::free_window($vehicle_id, $window);
 		}
-		$booking  = self::booking($vehicle_id, $atts, $window);
+		$booking = self::booking($vehicle_id, $atts, $window);
 		// A page opened with taken dates (from search) suggests free vehicles on
 		// first load, as the quote does after a change -- only into a booking
 		// card the page shows (no finder run for nothing).

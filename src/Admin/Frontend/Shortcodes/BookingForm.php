@@ -1282,7 +1282,10 @@ final class BookingForm extends AbstractShortcode {
 	 */
 	private static function take_cart_refusal(?array $before): array
 	{
-		$none = array( 'message' => '', 'cart' => false );
+		$none = array(
+			'message' => '',
+			'cart'    => false,
+		);
 		if (null === $before) {
 			return $none;
 		}
@@ -1322,7 +1325,9 @@ final class BookingForm extends AbstractShortcode {
 	 */
 	private static function cart_link(): ?array
 	{
-		if ('publish' !== get_post_status(max(0, (int) wc_get_page_id('cart')))) {
+		// Not get_post_status(0): that reads the page being shown.
+		$page = (int) wc_get_page_id('cart');
+		if ($page <= 0 || 'publish' !== get_post_status($page)) {
 			return null;
 		}
 
@@ -1625,11 +1630,11 @@ final class BookingForm extends AbstractShortcode {
 
 			// If user is logged in, get their information (optional, for cart data)
 			if (is_user_logged_in()) {
-				$current_user        = wp_get_current_user();
-				$user_id             = $current_user->ID;
+				$current_user = wp_get_current_user();
+				$user_id      = $current_user->ID;
 				list( $customer_first_name, $customer_last_name ) = self::profile_name($current_user);
-				$customer_email      = $current_user->user_email;
-				$customer_phone      = \MHMRentiva\Admin\Customers\CustomerContact::phone( (int) $current_user->ID);
+				$customer_email                                   = $current_user->user_email;
+				$customer_phone                                   = \MHMRentiva\Admin\Customers\CustomerContact::phone( (int) $current_user->ID);
 			}
 
 			// If form fields are provided (for logged-in users or manual entry), use them
