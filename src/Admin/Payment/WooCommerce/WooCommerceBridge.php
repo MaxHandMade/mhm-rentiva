@@ -3774,6 +3774,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 	 * A booking that still holds its dates, whose order now pays by bank
 	 * transfer: its deadline becomes creation + the transfer window, or its
 	 * start when that comes first, if that is later than the one it holds.
+	 * One that a card was given past the start comes back to the start.
 	 * Under the vehicle's lock, read again there, and only while the deadline
 	 * it holds is still ahead -- a booking whose deadline passed has let go of
 	 * its dates and is a revival instead.
@@ -3790,10 +3791,16 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 			return;
 		}
 		list($vehicle_id, $start_ts) = self::booking_window($booking_id);
-		list($wanted, $minutes)      = array_values(\MHMRentiva\Admin\Payment\Core\PaymentDeadline::values( (int) $made, $method, $start_ts));
-		$current                     = (string) get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
-		if ('' === $current || $wanted <= $current) {
-			return; // Nothing to extend: no deadline (the creation rule holds it) or already as long.
+		$wanted                      = \MHMRentiva\Admin\Payment\Core\PaymentDeadline::values( (int) $made, $method, $start_ts)['_mhmrentiva_payment_deadline'];
+		// Never shorter, except for the start: GMT text compares as time.
+		$switched = static function (string $deadline) use ($wanted, $start_ts): string {
+			$until = max($wanted, $deadline);
+
+			return $start_ts > time() ? min($until, gmdate('Y-m-d H:i:s', $start_ts)) : $until;
+		};
+		$current  = (string) get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
+		if ('' === $current || $switched($current) === $current) {
+			return; // Nothing to change: no deadline (the creation rule holds it) or already the right one.
 		}
 
 		if ($vehicle_id <= 0 && ! BookingResources::is_named_booking($booking_id)) {
@@ -3803,7 +3810,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		$outcome = self::decide_under_lock(
 			$booking_id,
-			static function (BookingResource $resource) use ($booking_id, $wanted, $minutes) {
+			static function (BookingResource $resource) use ($booking_id, $switched, $made) {
 				$state = BookingResources::state($resource, $booking_id);
 				if (BookingResource::HOLDS !== $state) {
 					// Not ours to extend any more, or not to be told.
@@ -3811,20 +3818,22 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				}
 				$deadline = self::read_booking_meta($booking_id, '_mhmrentiva_payment_deadline');
 				$window   = self::read_booking_meta($booking_id, '_mhmrentiva_payment_window_minutes');
-				// Only while it still holds and only longer: GMT text compares as time.
-				if ('' === $deadline || $deadline <= gmdate('Y-m-d H:i:s') || $wanted <= $deadline) {
-					return array( 'held' );
+				$until    = $switched($deadline);
+				if ('' === $deadline || $deadline <= gmdate('Y-m-d H:i:s') || $until === $deadline) {
+					return array( 'held' ); // Only while it still holds.
 				}
-				$status = self::read_booking_meta($booking_id, '_mhmrentiva_status');
-				self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_deadline', $wanted, $deadline);
+				$minutes = (string) (int) ceil( ( (int) strtotime($until . ' UTC') - (int) $made ) / MINUTE_IN_SECONDS );
+				$status  = self::read_booking_meta($booking_id, '_mhmrentiva_status');
+				self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_deadline', $until, $deadline);
 				self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_window_minutes', $minutes, $window);
 
-				return array( 'extended', array( $status, $deadline, $window ) );
+				return array( 'extended', array( $status, $deadline, $window ), array( $until, $minutes ) );
 			}
 		);
 
 		if ('extended' === $outcome[0]) {
 			$before    = (array) ( $outcome[1] ?? array() );
+			$after     = (array) ( $outcome[2] ?? array() );
 			$status    = (string) ( $before[0] ?? '' );
 			$revived[] = array(
 				'id'               => $booking_id,
@@ -3832,8 +3841,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				'deadline'         => (string) ( $before[1] ?? '' ),
 				'window'           => (string) ( $before[2] ?? '' ),
 				'wrote_status'     => $status,
-				'wrote_deadline'   => $wanted,
-				'wrote_window'     => $minutes,
+				'wrote_deadline'   => (string) ( $after[0] ?? '' ),
+				'wrote_window'     => (string) ( $after[1] ?? '' ),
 				'status_written'   => false,
 				'deadline_written' => true,
 				'extension'        => true,
@@ -3927,8 +3936,10 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 					}
 					if ($revival['deadline_written']) {
 						self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_deadline', $revival['deadline'], $revival['wrote_deadline']);
-						self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_window_minutes', $revival['window'] ?? '', $revival['wrote_window'] ?? '');
 					}
+					// Apart from the deadline: one that ends at the start is the same
+					// again after a revival, the minutes left to it are not.
+					self::write_booking_meta_or_roll_back($booking_id, '_mhmrentiva_payment_window_minutes', $revival['window'] ?? '', $revival['wrote_window'] ?? '');
 					// Read as stored: the data of a cancellation is a serialized array.
 					RequestGate::store($booking_id, array_map(static fn(string $value) => '' === $value ? null : maybe_unserialize($value), $revival['closed'] ?? array()));
 

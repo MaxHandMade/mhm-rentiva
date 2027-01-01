@@ -220,7 +220,54 @@ final class TransferSwitchExtendsDeadlineTest extends WP_UnitTestCase
 		$this->assertSame('30', get_post_meta($booking_id, PaymentDeadline::WINDOW_META, true));
 	}
 
+	public function test_a_card_deadline_past_the_pickup_comes_back_to_it_and_undo_restores_it(): void
+	{
+		list($booking_id, $order, $made) = $this->card_booking();
+		$kept  = (string) get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
+		$start = $this->starts_in($booking_id, 10 * MINUTE_IN_SECONDS);
+		$this->assertGreaterThan($start, strtotime($kept . ' UTC'), 'Premise: the card was given longer.');
+
+		$card = array();
+		$this->assertSame('', $this->claim($booking_id, $card, $order, 'stripe'));
+		$this->assertSame($kept, get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true), 'A card keeps its time.');
+
+		$revived = array();
+		$this->assertSame('', $this->claim($booking_id, $revived, $order, 'bacs'));
+		$this->assertSame(gmdate('Y-m-d H:i:s', $start), get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true));
+		$this->assertSame((string) (int) ceil(( $start - $made ) / 60), get_post_meta($booking_id, PaymentDeadline::WINDOW_META, true));
+
+		( new ReflectionMethod(WooCommerceBridge::class, 'undo_revivals') )->invoke(null, $revived);
+		$this->assertSame($kept, get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true));
+		$this->assertSame('30', get_post_meta($booking_id, PaymentDeadline::WINDOW_META, true));
+	}
+
+	public function test_undo_restores_the_window_when_the_deadline_was_the_pickup_both_times(): void
+	{
+		list($booking_id, $order) = $this->card_booking();
+		$start = $this->starts_in($booking_id, 3 * HOUR_IN_SECONDS);
+		update_post_meta($booking_id, '_mhmrentiva_status', 'cancelled');
+		update_post_meta($booking_id, '_mhmrentiva_payment_deadline', gmdate('Y-m-d H:i:s', $start));
+		update_post_meta($booking_id, PaymentDeadline::WINDOW_META, '300');
+
+		$revived = array();
+		$this->assertSame('', $this->claim($booking_id, $revived, $order, 'bacs'));
+		$this->assertEqualsWithDelta(180, (int) get_post_meta($booking_id, PaymentDeadline::WINDOW_META, true), 1);
+
+		( new ReflectionMethod(WooCommerceBridge::class, 'undo_revivals') )->invoke(null, $revived);
+		$this->assertSame('cancelled', get_post_meta($booking_id, '_mhmrentiva_status', true));
+		$this->assertSame('300', get_post_meta($booking_id, PaymentDeadline::WINDOW_META, true));
+	}
+
 	// ---------------------------------------------------------------------
+
+	private function starts_in(int $booking_id, int $seconds): int
+	{
+		$start = time() + $seconds;
+		update_post_meta($booking_id, '_mhmrentiva_start_ts', $start);
+		update_post_meta($booking_id, '_mhmrentiva_end_ts', $start + DAY_IN_SECONDS);
+
+		return $start;
+	}
 
 	/**
 	 * A pending booking made a minute ago from a card order, deadline
