@@ -27,7 +27,7 @@
  * @var bool                 $deposit_paid
  * @var list<array{kind: string, label: string, html: string}> $paid_rows
  * @var array<string, mixed>|null $pay     Balance control: null, or hybrid note / button nonce.
- * @var array<string, mixed>|null $transfer BankTransfer::awaited(): where a transfer that has not arrived is sent.
+ * @var array<string, mixed>|null $transfer BankTransfer::awaited() or awaited_remaining(): where a transfer that has not arrived is sent.
  * @var array<string, mixed> $receipt      can_upload, has, status, url.
  * @var string               $uid          Id prefix.
  */

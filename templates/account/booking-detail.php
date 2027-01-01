@@ -67,7 +67,7 @@ $deposit_amount   = (float) get_post_meta($booking_id, '_mhmrentiva_deposit_amou
 $remaining_amount = (float) get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true);
 $wc_order_id      = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::resolve_wc_order_id($booking_id);
 $money_text       = static fn(float $amount): string => wp_strip_all_tags(PriceDisplay::for_cart($amount)['html']);
-$breakdown  = RvsBreakdown::from_booking($booking_id);
+$breakdown        = RvsBreakdown::from_booking($booking_id);
 
 // The payment line under the title (Metin tablosu).
 // The card on the dashboard reads the same AccountPaymentSummary.
@@ -179,7 +179,7 @@ $view = array(
 	'deposit_paid' => $money_received,
 	'paid_rows'    => $paid_rows,
 	'pay'          => $pay_remaining,
-	'transfer'     => \MHMRentiva\Admin\Payment\WooCommerce\BankTransfer::awaited($booking_id),
+	'transfer'     => \MHMRentiva\Admin\Payment\WooCommerce\BankTransfer::awaited($booking_id) ?? \MHMRentiva\Admin\Payment\WooCommerce\BankTransfer::awaited_remaining($booking_id),
 	'receipt'      => $receipt,
 	'uid'          => wp_unique_id('rvs-acc-'),
 );
