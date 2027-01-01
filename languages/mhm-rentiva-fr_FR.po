@@ -20212,3 +20212,7 @@ msgstr "Accorder 24 heures aux virements"
 #, php-format
 msgid "Keep %s minutes"
 msgstr "Garder %s minutes"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:476
+msgid "When the pickup comes sooner, the time ends at the pickup."
+msgstr "Si la prise en charge a lieu avant, le délai se termine à ce moment-là."

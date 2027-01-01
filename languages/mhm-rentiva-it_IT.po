@@ -20212,3 +20212,7 @@ msgstr "Concedi 24 ore ai bonifici"
 #, php-format
 msgid "Keep %s minutes"
 msgstr "Mantieni %s minuti"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:476
+msgid "When the pickup comes sooner, the time ends at the pickup."
+msgstr "Se il ritiro avviene prima, il tempo termina al momento del ritiro."

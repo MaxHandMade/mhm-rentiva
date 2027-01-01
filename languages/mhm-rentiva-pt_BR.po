@@ -20213,3 +20213,7 @@ msgstr "Dar 24 horas às transferências"
 #, php-format
 msgid "Keep %s minutes"
 msgstr "Manter %s minutos"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:476
+msgid "When the pickup comes sooner, the time ends at the pickup."
+msgstr "Se a retirada for antes, o prazo termina na hora da retirada."

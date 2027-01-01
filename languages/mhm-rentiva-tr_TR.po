@@ -24227,3 +24227,7 @@ msgstr "Havaleye 24 saat ver"
 #, php-format
 msgid "Keep %s minutes"
 msgstr "%s dakika kalsın"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:476
+msgid "When the pickup comes sooner, the time ends at the pickup."
+msgstr "Alış saati daha yakınsa süre alış saatinde biter."

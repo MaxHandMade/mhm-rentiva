@@ -21,7 +21,9 @@ if (! defined('ABSPATH')) {
  * A bank transfer gets its own window, because a transfer is confirmed by a
  * person during working hours while a card payment is confirmed at once.
  * Left empty, the transfer window follows the general payment deadline --
- * so a site that never touches it behaves as before.
+ * so a site that never touches it behaves as before. The booking's start
+ * ends it when that comes first: a vehicle is not held for a transfer past
+ * the time it should have been picked up.
  */
 final class PaymentDeadline {
 
@@ -91,16 +93,36 @@ final class PaymentDeadline {
 	}
 
 	/**
+	 * The deadline and the minutes it leaves, as a booking stores them.
+	 *
+	 * @param int $start_ts The booking's start, Unix time; 0 when it has none.
+	 * @return array<string, string>
+	 */
+	public static function values(int $base_ts, string $method, int $start_ts): array
+	{
+		$until = $base_ts + self::minutes_for($method) * MINUTE_IN_SECONDS;
+		if ($start_ts > 0 && self::is_transfer($method)) {
+			// A start already past has nothing left to wait for: no long window.
+			$until = min($until, $start_ts > $base_ts ? $start_ts : $base_ts + self::general_minutes() * MINUTE_IN_SECONDS);
+		}
+
+		return array(
+			'_mhmrentiva_payment_deadline' => gmdate('Y-m-d H:i:s', $until),
+			self::WINDOW_META              => (string) (int) ceil( ( $until - $base_ts ) / MINUTE_IN_SECONDS ),
+		);
+	}
+
+	/**
 	 * Store the deadline and the window it was given, together.
 	 *
 	 * @return string The deadline written.
 	 */
-	public static function write(int $booking_id, int $base_ts, string $method): string
+	public static function write(int $booking_id, int $base_ts, string $method, int $start_ts): string
 	{
-		$deadline = self::for_method($base_ts, $method);
-		update_post_meta($booking_id, '_mhmrentiva_payment_deadline', $deadline);
-		update_post_meta($booking_id, self::WINDOW_META, (string) self::minutes_for($method));
+		$values = self::values($base_ts, $method, $start_ts);
+		update_post_meta($booking_id, '_mhmrentiva_payment_deadline', $values['_mhmrentiva_payment_deadline']);
+		update_post_meta($booking_id, self::WINDOW_META, $values[ self::WINDOW_META ]);
 
-		return $deadline;
+		return $values['_mhmrentiva_payment_deadline'];
 	}
 }

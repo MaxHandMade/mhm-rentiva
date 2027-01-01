@@ -175,6 +175,7 @@ final class TransferWindowNoticeTest extends WP_UnitTestCase
 
 		$this->assertSame(30, PaymentDeadline::minutes_for('bacs'));
 		$this->assertStringContainsString('have 30 minutes until you confirm', $this->shown());
+		$this->assertStringContainsString('the time ends at the pickup', $this->shown());
 	}
 
 	public function test_activating_again_keeps_the_owners_window(): void

@@ -71,8 +71,35 @@ final class DeadlineSingleSourceTest extends WP_UnitTestCase
 		SettingsCore::set(PaymentDeadline::TRANSFER_SETTING, '1440');
 
 		$before = time();
-		$this->assert_deadline_near($this->make_booking('bacs', 1), $before + 1440 * 60, 'bacs');
+		$this->assert_deadline_near($this->make_booking('bacs', 3), $before + 1440 * 60, 'bacs');
 		$this->assert_deadline_near($this->make_booking('stripe', 20), $before + 30 * 60, 'stripe');
+	}
+
+	/**
+	 * @testWith [false]
+	 *           [true]
+	 */
+	public function test_a_transfer_booking_waits_no_longer_than_its_pickup(bool $lost_at_insert): void
+	{
+		// Longer than the days to the pickup, so that the hour of the run does not matter.
+		SettingsCore::set(PaymentDeadline::TRANSFER_SETTING, '10080');
+		$lost = static function ($check, $object_id, $meta_key) use (&$lost_at_insert) {
+			if ($lost_at_insert && '_mhmrentiva_payment_deadline' === $meta_key) {
+				$lost_at_insert = false;
+				return false;
+			}
+			return $check;
+		};
+		add_filter('add_post_metadata', $lost, 10, 3);
+		$before     = time();
+		$booking_id = $this->make_booking('bacs', 3);
+		remove_filter('add_post_metadata', $lost, 10);
+
+		$start = (int) get_post_meta($booking_id, '_mhmrentiva_start_ts', true);
+		$this->assertFalse($lost_at_insert);
+		$this->assertGreaterThan($before + DAY_IN_SECONDS, $start);
+		$this->assertSame(gmdate('Y-m-d H:i:s', $start), get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true));
+		$this->assertLessThanOrEqual(1, abs( (int) ceil( ( $start - $before ) / 60 ) - (int) get_post_meta($booking_id, PaymentDeadline::WINDOW_META, true)));
 	}
 
 	public function test_a_deadline_lost_at_insert_is_written_by_the_fallback(): void
@@ -234,7 +261,7 @@ final class DeadlineSingleSourceTest extends WP_UnitTestCase
 		SettingsCore::set(PaymentDeadline::TRANSFER_SETTING, '600');
 
 		$before = time();
-		$this->assert_deadline_near($this->make_booking('cheque', 1), $before + 600 * 60, 'cheque');
+		$this->assert_deadline_near($this->make_booking('cheque', 3), $before + 600 * 60, 'cheque');
 	}
 
 	public function test_sweep_does_not_relog_the_same_refusal_every_run(): void

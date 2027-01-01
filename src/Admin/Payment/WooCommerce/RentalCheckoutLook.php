@@ -426,6 +426,9 @@ final class RentalCheckoutLook {
 	 * not one it selects, the order pays a remainder (never swept), or the
 	 * time has already passed. The date is always there: the page and the
 	 * e-mail are both read again later, often on another day.
+	 * Never past the pickup: WooCommerce writes its e-mail about an order that
+	 * moved to a transfer before the booking's deadline follows
+	 * (WooCommerceBridge::extend_transfer_deadline()).
 	 */
 	public static function transfer_send_by(\WC_Order $order): string
 	{
@@ -441,6 +444,10 @@ final class RentalCheckoutLook {
 		$until = null;
 		foreach (array_unique(array_filter($ids)) as $booking_id) {
 			$deadline = \MHMRentiva\Admin\PostTypes\Maintenance\AutoCancel::payment_deadline( (int) $booking_id);
+			$start    = (int) get_post_meta( (int) $booking_id, '_mhmrentiva_start_ts', true);
+			if (null !== $deadline && $start > time()) {
+				$deadline = min($deadline, $start);
+			}
 			if (null !== $deadline && $deadline > time() && ( null === $until || $deadline < $until )) {
 				$until = $deadline;
 			}

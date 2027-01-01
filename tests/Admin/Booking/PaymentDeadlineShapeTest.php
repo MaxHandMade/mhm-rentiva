@@ -7,7 +7,7 @@ namespace MHMRentiva\Tests\Admin\Booking;
 use MHMRentiva\Admin\Booking\Meta\BookingDepositMetaBox;
 use MHMRentiva\Admin\Emails\Core\Mailer;
 use MHMRentiva\Admin\Frontend\Shortcodes\BookingForm;
-use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
+use MHMRentiva\Admin\Payment\Core\PaymentDeadline;
 use MHMRentiva\Admin\Utilities\Dashboard\DashboardService;
 use MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator;
 use MHMRentiva\Tests\Support\SiteClock;
@@ -21,7 +21,7 @@ use WP_UnitTestCase;
  * stores GMT and every display converts to the site zone.
  *
  * @covers \MHMRentiva\Admin\Frontend\Shortcodes\BookingForm
- * @covers \MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge
+ * @covers \MHMRentiva\Admin\Payment\Core\PaymentDeadline
  * @covers \MHMRentiva\Admin\Utilities\Dashboard\DashboardService
  * @covers \MHMRentiva\Admin\Booking\Meta\BookingDepositMetaBox
  * @covers \MHMRentiva\Admin\Emails\Core\Mailer
@@ -97,29 +97,20 @@ final class PaymentDeadlineShapeTest extends WP_UnitTestCase
 	/**
 	 * @dataProvider zones
 	 */
-	public function test_every_writer_stores_gmt( string $tz ): void
+	public function test_form_writer_stores_gmt( string $tz ): void
 	{
 		$this->zone( $tz );
 		update_option( 'mhmrentiva_settings', array( 'mhmrentiva_booking_payment_deadline_minutes' => 30 ) );
 
-		$writers = array(
-			'form'   => new \ReflectionMethod( BookingForm::class, 'get_payment_deadline' ),
-			'bridge' => new \ReflectionMethod( WooCommerceBridge::class, 'get_payment_deadline' ),
-		);
+		$method = new \ReflectionMethod( BookingForm::class, 'get_payment_deadline' );
+		$before = time();
+		$value  = (string) $method->invoke( null, 'woocommerce' );
 
-		foreach ( $writers as $name => $method ) {
-			$before = time();
-			$value  = 'form' === $name ? $method->invoke( null, 'woocommerce' ) : $method->invoke( null );
-			$this->assertLessThanOrEqual(
-				2,
-				abs( (int) strtotime( $value . ' UTC' ) - ( $before + 30 * 60 ) ),
-				"The {$name} writer must store GMT ({$tz}), got {$value}."
-			);
-		}
+		$this->assertLessThanOrEqual( 2, abs( (int) strtotime( $value . ' UTC' ) - ( $before + 30 * 60 ) ), "The form must store GMT ({$tz}), got {$value}." );
 	}
 
 	/**
-	 * The Bridge's own writer must agree.
+	 * The writer the order bridge stores a booking's deadline with must agree.
 	 *
 	 * @dataProvider zones
 	 */
@@ -128,9 +119,10 @@ final class PaymentDeadlineShapeTest extends WP_UnitTestCase
 		$this->zone( $tz );
 		update_option( 'mhmrentiva_settings', array( 'mhmrentiva_booking_payment_deadline_minutes' => 30 ) );
 
-		$method = new \ReflectionMethod( WooCommerceBridge::class, 'get_payment_deadline' );
-		$before = time();
-		$value  = (string) $method->invoke( null, '' );
+		$booking = $this->booking();
+		$before  = time();
+		PaymentDeadline::write( $booking, $before, '', 0 );
+		$value = (string) get_post_meta( $booking, '_mhmrentiva_payment_deadline', true );
 
 		$this->assertLessThanOrEqual( 2, abs( (int) strtotime( $value . ' UTC' ) - ( $before + 30 * 60 ) ), "Bridge writer ({$tz}): {$value}" );
 	}
