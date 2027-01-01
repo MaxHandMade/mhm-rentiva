@@ -391,6 +391,11 @@
 	margin: 0;
 }
 
+.rvs-shell .rvs-account-detail__note {
+	margin-top: 4px;
+	color: var(--rvs-muted);
+}
+
 /* Progress: numbered dots for the steps still ahead. */
 .rvs-shell .rvs-account-detail__timeline > h2 {
 	font-size: 24px;

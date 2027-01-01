@@ -199,10 +199,16 @@ final class AccountDashboardView {
 	}
 
 	/**
-	 * Pickup moment text of a booking, same shape as return_text().
+	 * Pickup moment text of a booking, same shape as return_text(); the
+	 * promised span when an add-on names one.
 	 */
 	private static function pickup_text(int $booking_id): string
 	{
+		$span = PickupSpan::of($booking_id);
+		if (null !== $span) {
+			return PickupSpan::text($span);
+		}
+
 		$start_ts = (string) get_post_meta($booking_id, '_mhmrentiva_start_ts', true);
 		if (1 === preg_match('/^[1-9]\d*$/', $start_ts)) {
 			return BookingTimeline::moment_text( (int) $start_ts);

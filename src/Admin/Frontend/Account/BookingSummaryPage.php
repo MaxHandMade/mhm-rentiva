@@ -218,7 +218,7 @@ final class BookingSummaryPage {
 			'vehicle'      => $vehicle instanceof \WP_Post ? $vehicle->post_title : ( '' !== $booked ? $booked : __('Unknown Vehicle', 'mhm-rentiva') ),
 			// No vehicle: the document names a service.
 			'service'      => '' !== $booked,
-			'pickup'       => BookingTimeline::moment_text($planned['pickup']),
+			'pickup'       => PickupSpan::or_start($booking_id, $planned['pickup']),
 			'return'       => BookingTimeline::moment_text($planned['return']),
 			'transfer'     => $places['transfer'],
 			// A transfer prints its route, a rental the vehicle's one place.

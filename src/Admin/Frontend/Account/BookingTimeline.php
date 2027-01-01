@@ -41,7 +41,10 @@ final class BookingTimeline {
 	private const CONFIRMED_OR_LATER = array( Status::CONFIRMED, Status::IN_PROGRESS, Status::COMPLETED );
 
 	/**
-	 * @return list<array{key: string, label: string, detail: ?string, at: ?int, done: bool}>
+	 * `when` is there only for a pickup promised between two moments: its
+	 * text, printed instead of `at` (its first moment).
+	 *
+	 * @return list<array{key: string, label: string, detail: ?string, at: ?int, done: bool, when?: string}>
 	 */
 	public static function for_booking(int $booking_id): array
 	{
@@ -113,7 +116,9 @@ final class BookingTimeline {
 		}
 
 		$planned = self::planned($booking_id);
-		$steps[] = self::step('pickup', PickupWords::pickup(PickupWords::of_booking($booking_id)), null, $planned['pickup'], in_array($status, array( Status::IN_PROGRESS, Status::COMPLETED ), true));
+		$span    = PickupSpan::of($booking_id);
+		$pickup  = self::step('pickup', PickupWords::pickup(PickupWords::of_booking($booking_id)), null, $span['from'] ?? $planned['pickup'], in_array($status, array( Status::IN_PROGRESS, Status::COMPLETED ), true));
+		$steps[] = null === $span ? $pickup : $pickup + array( 'when' => PickupSpan::text($span) );
 		// A transfer ends where the customer gets out: no vehicle comes back.
 		$end_label = BookingMeta::is_transfer_booking($booking_id) ? __('Arrival', 'mhm-rentiva') : __('Return', 'mhm-rentiva');
 		$steps[]   = self::step('return', $end_label, null, $planned['return'], Status::COMPLETED === $status);

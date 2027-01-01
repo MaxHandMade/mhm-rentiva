@@ -20,7 +20,7 @@
  * @var string               $summary_url  BookingSummaryPage::url().
  * @var array{modifier: string, label: string} $status RvsStatus::for().
  * @var string|null          $payment_line
- * @var array<string, string> $vehicle     name, image, pickup, return, location.
+ * @var array<string, string> $vehicle     name, image, pickup, pickup_note, return, location.
  * @var list<array{label: string, meta: string, done: bool, n: int}> $steps
  * @var array<string, mixed> $cancel       CancellationView::for_booking().
  * @var array<string, mixed> $breakdown    RvsBreakdown::from_booking().
@@ -115,6 +115,9 @@ $mhmrentiva_bd_to       = (string) ( $mhmrentiva_bd_vehicle['return_place'] ?? (
 						<strong><?php echo esc_html( (string) ( $mhmrentiva_bd_vehicle['pickup'] ?? '' )); ?></strong>
 						<?php if ('' !== $mhmrentiva_bd_from) : ?>
 							<span><?php echo esc_html($mhmrentiva_bd_from); ?></span>
+						<?php endif; ?>
+						<?php if ('' !== (string) ( $mhmrentiva_bd_vehicle['pickup_note'] ?? '' )) : ?>
+							<span class="rvs-account-detail__note"><?php echo esc_html( (string) $mhmrentiva_bd_vehicle['pickup_note']); ?></span>
 						<?php endif; ?>
 					</dd>
 				</div>

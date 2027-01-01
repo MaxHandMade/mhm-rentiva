@@ -11,6 +11,7 @@ use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Frontend\Account\AccountController;
 use MHMRentiva\Admin\Frontend\Account\BookingPlaces;
 use MHMRentiva\Admin\Frontend\Account\BookingSummaryPage;
+use MHMRentiva\Admin\Frontend\Account\PickupSpan;
 use MHMRentiva\Admin\Frontend\Account\WooCommerceIntegration;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsSteps;
@@ -646,11 +647,11 @@ final class CheckoutJourney {
 		$title      = $vehicle_id > 0 ? get_the_title($vehicle_id) : $booked;
 		$dates      = self::window_text($snap);
 		if ('' !== $booked && WooCommerceBridge::is_transfer_booking($snap)) {
-			$dates = self::transfer_facts($snap, '');
+			$dates = self::transfer_facts($snap, '', $booking_id);
 		} elseif (WooCommerceBridge::is_transfer_booking($snap)) {
 			// A transfer is known by where it goes; the vehicle is one of its facts.
 			$route = BookingPlaces::route_text(BookingPlaces::for_transfer_data($snap));
-			$dates = self::transfer_facts($snap, '' !== $route ? $title : '');
+			$dates = self::transfer_facts($snap, '' !== $route ? $title : '', $booking_id);
 			$title = '' !== $route ? $route : $title;
 		}
 
@@ -781,14 +782,18 @@ final class CheckoutJourney {
 	 * that sells transfers.
 	 *
 	 * @param array<string, mixed> $snap
-	 * @param string               $vehicle '' when the vehicle is the title already.
+	 * @param string               $vehicle    '' when the vehicle is the title already.
+	 * @param int                  $booking_id 0 while there is only a cart line.
 	 */
-	private static function transfer_facts(array $snap, string $vehicle): string
+	private static function transfer_facts(array $snap, string $vehicle, int $booking_id): string
 	{
+		// 24-hour times, as the cart's and the order's own rows print them.
+		$span   = PickupSpan::of($booking_id, $snap);
 		$day    = (string) ( $snap['pickup_date'] ?? '' );
 		$guests = (int) ( $snap['guests'] ?? 0 );
+		$start  = '' === $day ? '' : trim(date_i18n( (string) get_option('date_format', 'Y-m-d'), (int) strtotime($day . ' 00:00:00 UTC')) . ' ' . (string) ( $snap['pickup_time'] ?? '' ));
 		$facts  = array(
-			'time'       => '' === $day ? '' : trim(date_i18n( (string) get_option('date_format', 'Y-m-d'), (int) strtotime($day . ' 00:00:00 UTC')) . ' ' . (string) ( $snap['pickup_time'] ?? '' )),
+			'time'       => null !== $span ? PickupSpan::text($span, ' ', 'H:i') : $start,
 			'vehicle'    => $vehicle,
 			/* translators: %s: number of passengers. */
 			'passengers' => $guests > 0 ? sprintf(_n('%s passenger', '%s passengers', $guests, 'mhm-rentiva'), number_format_i18n($guests)) : '',

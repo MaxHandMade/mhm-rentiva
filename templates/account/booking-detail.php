@@ -30,6 +30,7 @@ use MHMRentiva\Admin\Frontend\Account\AccountPaymentSummary;
 use MHMRentiva\Admin\Frontend\Account\BookingSummaryPage;
 use MHMRentiva\Admin\Frontend\Account\BookingTimeline;
 use MHMRentiva\Admin\Frontend\Account\CancellationView;
+use MHMRentiva\Admin\Frontend\Account\PickupSpan;
 use MHMRentiva\Admin\Payment\Remaining\RemainingCopy;
 use MHMRentiva\Admin\Frontend\Shortcodes\Core\AbstractShortcode;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown;
@@ -58,6 +59,7 @@ if (! $vehicle_image) {
 // Where the trip starts and ends: the vehicle's point for a rental, origin and destination for a transfer.
 $places  = BookingPlaces::for_booking($booking_id);
 $planned = BookingTimeline::planned($booking_id);
+$span    = PickupSpan::of($booking_id);
 
 // Money.
 $payment_state    = PaymentState::forBooking($booking_id);
@@ -145,7 +147,7 @@ $steps = array();
 $index = 0;
 foreach (BookingTimeline::for_booking($booking_id) as $step) {
 	++$index;
-	$meta = array_filter(array( null !== $step['at'] ? BookingTimeline::moment_text( (int) $step['at']) : '', (string) $step['detail'] ));
+	$meta = array_filter(array( $step['when'] ?? BookingTimeline::moment_text($step['at']), (string) $step['detail'] ));
 
 	$steps[] = array(
 		'label' => $step['label'],
@@ -165,7 +167,8 @@ $view = array(
 	'vehicle'      => array(
 		'name'         => $vehicle ? $vehicle->post_title : BookingResources::label_of($booking_id, __('Unknown Vehicle', 'mhm-rentiva')),
 		'image'        => (string) $vehicle_image,
-		'pickup'       => BookingTimeline::moment_text($planned['pickup']),
+		'pickup'       => null !== $span ? PickupSpan::text($span) : BookingTimeline::moment_text($planned['pickup']),
+		'pickup_note'  => $span['note'] ?? '',
 		'return'       => BookingTimeline::moment_text($planned['return']),
 		'transfer'     => $places['transfer'],
 		'pickup_place' => (string) ( $places['pickup'] ?? '' ),
