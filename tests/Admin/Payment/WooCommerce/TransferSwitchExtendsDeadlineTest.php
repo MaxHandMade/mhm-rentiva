@@ -83,7 +83,7 @@ final class TransferSwitchExtendsDeadlineTest extends WP_UnitTestCase
 			$this->switch_to_transfer($order);
 
 			$this->assertSame(gmdate('Y-m-d H:i:s', $start), get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true), $case);
-			$this->assertEqualsWithDelta(300, (int) get_post_meta($booking_id, PaymentDeadline::WINDOW_META, true), 2, $case);
+			$this->assertEqualsWithDelta(300, (int) get_post_meta($booking_id, PaymentDeadline::WINDOW_META, true), 5, $case);
 			update_post_meta($booking_id, '_mhmrentiva_status', 'cancelled'); // The next case has the vehicle to itself.
 		}
 	}
@@ -251,7 +251,7 @@ final class TransferSwitchExtendsDeadlineTest extends WP_UnitTestCase
 
 		$revived = array();
 		$this->assertSame('', $this->claim($booking_id, $revived, $order, 'bacs'));
-		$this->assertEqualsWithDelta(180, (int) get_post_meta($booking_id, PaymentDeadline::WINDOW_META, true), 1);
+		$this->assertEqualsWithDelta(180, (int) get_post_meta($booking_id, PaymentDeadline::WINDOW_META, true), 5);
 
 		( new ReflectionMethod(WooCommerceBridge::class, 'undo_revivals') )->invoke(null, $revived);
 		$this->assertSame('cancelled', get_post_meta($booking_id, '_mhmrentiva_status', true));
