@@ -14,6 +14,7 @@ if (!defined('ABSPATH')) {
 
 
 use MHMRentiva\Admin\Frontend\Account\BookingPlaces;
+use MHMRentiva\Admin\Frontend\Account\PickupSpan;
 use MHMRentiva\Admin\Payment\Pickup\PickupView;
 use MHMRentiva\Admin\Payment\Pickup\RequestMails;
 use MHMRentiva\Admin\Settings\Settings;
@@ -441,7 +442,7 @@ final class Mailer {
 
 		$customer_name = trim( (string) $customer_info['first_name'] . ' ' . (string) $customer_info['last_name'] );
 
-		$pickup_time_raw = self::first_meta( $booking_id, array( '_mhmrentiva_start_time', '_mhmrentiva_pickup_time', '_mhmrentiva_booking_pickup_time' ) );
+		$pickup          = self::pickup( $booking_id, (string) ( $date_info['pickup_date'] ?? '' ) );
 		$return_time_raw = self::first_meta( $booking_id, array( '_mhmrentiva_end_time', '_mhmrentiva_dropoff_time', '_mhmrentiva_booking_dropoff_time' ) );
 		$return_date_raw = (string) ( $date_info['return_date'] ?? '' );
 
@@ -472,18 +473,19 @@ final class Mailer {
 				// carries the same moment as Y-m-d / H:i for anything that
 				// compares. The return values are the end the customer is shown
 				// (mhmrentiva_booking_shown_end), which an add-on may move off
-				// the end the booking keeps (_mhmrentiva_end_ts).
-				'pickup_date'      => self::display_date( (string) ( $date_info['pickup_date'] ?? '' ) ),
+				// the end the booking keeps (_mhmrentiva_end_ts); the pick-up
+				// values are the span it promises (PickupSpan), if it does.
+				'pickup_date'      => self::display_date( $pickup['date'] ),
 				'return_date'      => self::display_date( $return_date_raw ),
-				'pickup_date_raw'  => (string) ( $date_info['pickup_date'] ?? '' ),
+				'pickup_date_raw'  => $pickup['date'],
 				'return_date_raw'  => $return_date_raw,
 				// The times in the site's time format, and a date-and-time value
 				// that prints the date alone when no time is stored (11-08).
-				'pickup_time'      => self::display_time( $pickup_time_raw ),
+				'pickup_time'      => $pickup['shown_time'],
 				'return_time'      => self::display_time( $return_time_raw ),
-				'pickup_time_raw'  => $pickup_time_raw,
+				'pickup_time_raw'  => $pickup['time'],
 				'return_time_raw'  => $return_time_raw,
-				'pickup_datetime'  => self::display_datetime( (string) ( $date_info['pickup_date'] ?? '' ), $pickup_time_raw ),
+				'pickup_datetime'  => $pickup['shown'],
 				'return_datetime'  => self::display_datetime( $return_date_raw, $return_time_raw ),
 				'rental_days'      => $date_info['rental_days'] ?? 0,
 				'payment_type'     => $payment_type,
@@ -531,6 +533,37 @@ final class Mailer {
 				'admin_email' => get_option( 'admin_email' ),
 			),
 		);
+	}
+
+	/**
+	 * When the customer is picked up: the span an add-on promises, else the
+	 * booking's own start.
+	 *
+	 * @param string $stored_date The booking's own pickup date, Y-m-d.
+	 * @return array{date: string, time: string, shown_time: string, shown: string} The moment it begins as Y-m-d and H:i, then as the e-mails print it.
+	 */
+	private static function pickup( int $booking_id, string $stored_date ): array {
+		$span = PickupSpan::of( $booking_id );
+		$date = null !== $span ? (string) wp_date( 'Y-m-d', $span['from'] ) : $stored_date;
+		$time = null !== $span
+			? (string) wp_date( 'H:i', $span['from'] )
+			: self::first_meta( $booking_id, array( '_mhmrentiva_start_time', '_mhmrentiva_pickup_time', '_mhmrentiva_booking_pickup_time' ) );
+		$told = array(
+			'date'       => $date,
+			'time'       => $time,
+			'shown_time' => self::display_time( $time ),
+			'shown'      => self::display_datetime( $date, $time ),
+		);
+		if ( null === $span || $span['from'] === $span['to'] ) {
+			return $told;
+		}
+
+		$last_date           = (string) wp_date( 'Y-m-d', $span['to'] );
+		$last_time           = (string) wp_date( 'H:i', $span['to'] );
+		$told['shown_time'] .= ' – ' . self::display_time( $last_time );
+		$told['shown']      .= ' – ' . ( $last_date === $date ? self::display_time( $last_time ) : self::display_datetime( $last_date, $last_time ) );
+
+		return $told;
 	}
 
 	/**
