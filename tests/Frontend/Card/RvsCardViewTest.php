@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Frontend\Shortcodes\Card\RvsCardView;
 use MHMRentiva\Admin\Frontend\Shortcodes\Card\VehicleCardLinks;
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
+use MHMRentiva\Tests\Support\RentalDates;
 use WP_UnitTestCase;
 
 /**
@@ -33,9 +34,14 @@ final class RvsCardViewTest extends WP_UnitTestCase
 		update_post_meta($this->vehicle_id, '_mhmrentiva_transmission', 'auto');
 		update_post_meta($this->vehicle_id, '_mhmrentiva_fuel_type', 'hybrid');
 
-		// A migrated site: the 6.6.2 default seasons (summer 1.3) switched on,
+		// A migrated site: a season at 1.3 over the days these tests rent,
 		// Saturday and Sunday at 1.2.
-		PricingCalendarFixture::set(PricingCalendarFixture::default_seasons(true));
+		$calendar            = PricingCalendarFixture::weekend(1.2);
+		$calendar['enabled'] = true;
+		$calendar['periods'] = array(
+			array( 'id' => 'p_eb392658', 'kind' => 'range', 'name' => 'Season', 'preset' => 'summer', 'part' => 1, 'start' => substr(RentalDates::day(-7), 5), 'end' => substr(RentalDates::day(14), 5), 'multiplier' => 1.3 ),
+		);
+		PricingCalendarFixture::set($calendar);
 		update_option('mhmrentiva_settings', SettingsSanitizer::sanitize(array( 'current_active_tab' => 'vehicle' )));
 		$settings                                                  = get_option('mhmrentiva_settings');
 		$settings['mhmrentiva_rental_deposit_type']                = 'percentage';
@@ -186,11 +192,11 @@ final class RvsCardViewTest extends WP_UnitTestCase
 
 	public function test_total_price_with_dates_uses_rental_pricing(): void
 	{
-		// Monday 12 -> Thursday 15 July 2027 (summer x1.3, no weekend): 3 x 1300.
+		// Monday -> Thursday (season x1.3, no weekend): 3 x 1300.
 		$view = RvsCardView::from_vehicle(
 			$this->vehicle(),
 			array(),
-			array( 'pickup_date' => '2027-07-12', 'return_date' => '2027-07-15', 'pickup_time' => '10:00' )
+			array( 'pickup_date' => RentalDates::day(), 'return_date' => RentalDates::day(3), 'pickup_time' => '10:00' )
 		);
 
 		$this->assertTrue($view['price']['is_total']);
@@ -204,11 +210,11 @@ final class RvsCardViewTest extends WP_UnitTestCase
 
 	public function test_a_dated_daily_figure_averages_the_period_with_its_weekend(): void
 	{
-		// Friday 16 -> Monday 19 July 2027: Fri 1300 + Sat 1560 + Sun 1560 = 4420, 3 days -> 1473.33/day.
+		// Friday -> Monday: Fri 1300 + Sat 1560 + Sun 1560 = 4420, 3 days -> 1473.33/day.
 		$view = RvsCardView::from_vehicle(
 			$this->vehicle(),
 			array(),
-			array( 'pickup_date' => '2027-07-16', 'return_date' => '2027-07-19', 'pickup_time' => '10:00' )
+			array( 'pickup_date' => RentalDates::day(4), 'return_date' => RentalDates::day(7), 'pickup_time' => '10:00' )
 		);
 
 		$this->assertSame(PriceDisplay::for_shop(4420.0)['html'], $view['price']['primary_html']);
@@ -227,7 +233,7 @@ final class RvsCardViewTest extends WP_UnitTestCase
 			$this->markTestSkipped('The add-on fixture did not register as required in this environment.');
 		}
 
-		$view = RvsCardView::from_vehicle($this->vehicle(), array(), array( 'pickup_date' => '2027-07-12', 'return_date' => '2027-07-15' ));
+		$view = RvsCardView::from_vehicle($this->vehicle(), array(), array( 'pickup_date' => RentalDates::day(), 'return_date' => RentalDates::day(3) ));
 
 		$this->assertSame(PriceDisplay::for_shop(3925.0)['html'], $view['price']['primary_html']);
 	}
@@ -251,7 +257,7 @@ final class RvsCardViewTest extends WP_UnitTestCase
 	{
 		$this->required_addon('Full insurance', '25');
 
-		$view = RvsCardView::from_vehicle($this->vehicle(), array(), array( 'pickup_date' => '2027-07-12', 'return_date' => '2027-07-15' ));
+		$view = RvsCardView::from_vehicle($this->vehicle(), array(), array( 'pickup_date' => RentalDates::day(), 'return_date' => RentalDates::day(3) ));
 
 		$this->assertSame(
 			'Required service included: Full insurance ' . wp_strip_all_tags(PriceDisplay::for_shop(25.0)['html']),
@@ -264,7 +270,7 @@ final class RvsCardViewTest extends WP_UnitTestCase
 		$this->required_addon('Full insurance', '25');
 		$this->required_addon('Cleaning', '50');
 
-		$view = RvsCardView::from_vehicle($this->vehicle(), array(), array( 'pickup_date' => '2027-07-12', 'return_date' => '2027-07-15' ));
+		$view = RvsCardView::from_vehicle($this->vehicle(), array(), array( 'pickup_date' => RentalDates::day(), 'return_date' => RentalDates::day(3) ));
 
 		$this->assertStringStartsWith('Required services included: ', $view['price']['required_note']);
 		$this->assertStringContainsString('Full insurance', $view['price']['required_note']);
@@ -274,7 +280,7 @@ final class RvsCardViewTest extends WP_UnitTestCase
 
 	public function test_no_note_without_dates_or_without_a_required_service(): void
 	{
-		$plain = RvsCardView::from_vehicle($this->vehicle(), array(), array( 'pickup_date' => '2027-07-12', 'return_date' => '2027-07-15' ));
+		$plain = RvsCardView::from_vehicle($this->vehicle(), array(), array( 'pickup_date' => RentalDates::day(), 'return_date' => RentalDates::day(3) ));
 		$this->assertSame('', $plain['price']['required_note'], 'No required service, no note.');
 
 		$this->required_addon('Full insurance', '25');
@@ -287,7 +293,7 @@ final class RvsCardViewTest extends WP_UnitTestCase
 		$this->required_addon('Full insurance', '25');
 		$vehicle = $this->vehicle();
 		$atts    = array();
-		$dates   = array( 'pickup_date' => '2027-07-12', 'return_date' => '2027-07-15' );
+		$dates   = array( 'pickup_date' => RentalDates::day(), 'return_date' => RentalDates::day(3) );
 
 		ob_start();
 		include dirname(__DIR__, 3) . '/templates/partials/rvs-vehicle-card.php';
@@ -322,7 +328,7 @@ final class RvsCardViewTest extends WP_UnitTestCase
 
 		return array(
 			RvsCardView::from_vehicle($this->vehicle(), array(), array( 'pickup_location' => '7' )),
-			RvsCardView::from_vehicle($this->vehicle(), array(), array( 'pickup_date' => '2027-07-12', 'return_date' => '2027-07-15', 'pickup_time' => '10:00' )),
+			RvsCardView::from_vehicle($this->vehicle(), array(), array( 'pickup_date' => RentalDates::day(), 'return_date' => RentalDates::day(3), 'pickup_time' => '10:00' )),
 		);
 	}
 
@@ -411,10 +417,10 @@ final class RvsCardViewTest extends WP_UnitTestCase
 
 	public function test_booking_url_forwards_given_dates(): void
 	{
-		$url = VehicleCardLinks::booking_url($this->vehicle(), array(), array( 'pickup_date' => '2027-07-12', 'return_date' => '2027-07-15' ));
+		$url = VehicleCardLinks::booking_url($this->vehicle(), array(), array( 'pickup_date' => RentalDates::day(), 'return_date' => RentalDates::day(3) ));
 
 		$this->assertStringContainsString('mhmrentiva_vehicle_id=' . $this->vehicle_id, $url);
-		$this->assertStringContainsString('mhmrentiva_pickup_date=2027-07-12', $url);
-		$this->assertStringContainsString('mhmrentiva_return_date=2027-07-15', $url);
+		$this->assertStringContainsString('mhmrentiva_pickup_date=' . RentalDates::day(), $url);
+		$this->assertStringContainsString('mhmrentiva_return_date=' . RentalDates::day(3), $url);
 	}
 }

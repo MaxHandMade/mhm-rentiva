@@ -7,6 +7,7 @@ namespace MHMRentiva\Tests\Admin\Booking\Helpers;
 use MHMRentiva\Admin\Booking\Helpers\Cache;
 use MHMRentiva\Admin\Booking\Helpers\Util;
 use MHMRentiva\Admin\Vehicle\Meta\BlockedDatesMetaBox;
+use MHMRentiva\Tests\Support\RentalDates;
 use WP_UnitTestCase;
 
 /**
@@ -64,13 +65,13 @@ final class AvailabilityCacheLanguageTest extends WP_UnitTestCase
 
 	private function check(int $vehicle_id): array
 	{
-		return Util::check_availability($vehicle_id, '2027-03-08', '10:00', '2027-03-11', '10:00');
+		return Util::check_availability($vehicle_id, RentalDates::day(), '10:00', RentalDates::day(3), '10:00');
 	}
 
 	public function test_a_cached_booked_answer_is_worded_in_the_readers_language(): void
 	{
 		$vehicle_id = $this->vehicle();
-		BlockedDatesMetaBox::toggle_blocked_date($vehicle_id, '2027-03-09');
+		BlockedDatesMetaBox::toggle_blocked_date($vehicle_id, RentalDates::day(1));
 
 		$this->turkish = true;
 		$first         = $this->check($vehicle_id);
@@ -106,11 +107,11 @@ final class AvailabilityCacheLanguageTest extends WP_UnitTestCase
 		// An entry written before this fix carries its message; it lives until
 		// its TTL, so the read side must not trust it.
 		$vehicle_id = $this->vehicle();
-		BlockedDatesMetaBox::toggle_blocked_date($vehicle_id, '2027-03-09');
+		BlockedDatesMetaBox::toggle_blocked_date($vehicle_id, RentalDates::day(1));
 		$this->check($vehicle_id);
 
 		$precheck = new \ReflectionMethod(Util::class, 'availability_precheck');
-		$window = $precheck->invoke(null, $vehicle_id, '2027-03-08', '10:00', '2027-03-11', '10:00')['window'];
+		$window = $precheck->invoke(null, $vehicle_id, RentalDates::day(), '10:00', RentalDates::day(3), '10:00')['window'];
 		Cache::setAvailability($vehicle_id, $window['start_ts'], $window['end_ts'], array(
 			'ok'      => false,
 			'code'    => 'unavailable',

@@ -7,6 +7,7 @@ namespace MHMRentiva\Tests\Admin\Payment\WooCommerce;
 use MHMRentiva\Admin\Payment\Remaining\RemainingCartRule;
 use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
+use MHMRentiva\Tests\Support\RentalDates;
 use MHMRentiva\Tests\Support\SiteClock;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use WP_UnitTestCase;
@@ -53,11 +54,11 @@ final class OnePageCartTest extends WP_UnitTestCase
 
 	public function test_a_new_choice_takes_the_place_of_every_changeable_rental(): void
 	{
-		WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-03-02', '2027-03-04'), 200.0);
-		WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-05-02', '2027-05-04', $this->vehicle('Second')), 200.0);
+		WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(), RentalDates::day(2)), 200.0);
+		WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(61), RentalDates::day(63), $this->vehicle('Second')), 200.0);
 
 		$third = $this->vehicle('Third');
-		$this->assertTrue(WooCommerceBridge::enter_single_rental($this->rental('2027-06-01', '2027-06-04', $third), 300.0));
+		$this->assertTrue(WooCommerceBridge::enter_single_rental($this->rental(RentalDates::day(91), RentalDates::day(94), $third), 300.0));
 
 		$lines = $this->lines();
 		$this->assertCount(1, $lines);
@@ -70,33 +71,33 @@ final class OnePageCartTest extends WP_UnitTestCase
 	{
 		$online = $this->vehicle_id;
 		add_filter('mhmrentiva_vehicle_remaining_policy', static fn($policy, $id): string => (int) $id === $online ? 'online' : 'pickup', 10, 2);
-		$this->assertTrue(WooCommerceBridge::enter_single_rental($this->rental('2027-03-02', '2027-03-04'), 200.0));
+		$this->assertTrue(WooCommerceBridge::enter_single_rental($this->rental(RentalDates::day(), RentalDates::day(2)), 200.0));
 		$this->assertTrue(RemainingCartRule::cart_holds_online_booking());
 
 		$other = $this->vehicle('Second');
-		$this->assertTrue(WooCommerceBridge::enter_single_rental($this->rental('2027-05-02', '2027-05-04', $other), 200.0));
+		$this->assertTrue(WooCommerceBridge::enter_single_rental($this->rental(RentalDates::day(61), RentalDates::day(63), $other), 200.0));
 		$this->assertSame(array( $other ), array_column(array_column($this->lines(), 'mhmrentiva_booking_data'), 'vehicle_id'));
 
 		// Two steps: nothing joins a rental paid online, as before.
-		$this->assertTrue(WooCommerceBridge::enter_single_rental($this->rental('2027-03-02', '2027-03-04'), 200.0));
-		$this->assertFalse(WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-05-02', '2027-05-04', $other), 200.0));
+		$this->assertTrue(WooCommerceBridge::enter_single_rental($this->rental(RentalDates::day(), RentalDates::day(2)), 200.0));
+		$this->assertFalse(WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(61), RentalDates::day(63), $other), 200.0));
 	}
 
 	public function test_a_refused_entry_keeps_the_rental_that_was_there(): void
 	{
-		WooCommerceBridge::add_booking_data_to_cart($this->rental('2027-03-02', '2027-03-04'), 200.0);
+		WooCommerceBridge::add_booking_data_to_cart($this->rental(RentalDates::day(), RentalDates::day(2)), 200.0);
 
 		// A pickup in the past breaks the rental rules.
 		$this->assertFalse(WooCommerceBridge::enter_single_rental($this->rental('2020-06-01', '2020-06-04'), 300.0));
 
 		$this->assertCount(1, $this->lines());
-		$this->assertSame('2027-03-02', $this->lines()[0]['mhmrentiva_booking_data']['pickup_date']);
+		$this->assertSame(RentalDates::day(), $this->lines()[0]['mhmrentiva_booking_data']['pickup_date']);
 	}
 
 	public function test_the_same_rental_entered_twice_is_one_unit(): void
 	{
-		WooCommerceBridge::enter_single_rental($this->rental('2027-03-02', '2027-03-04'), 200.0);
-		WooCommerceBridge::enter_single_rental($this->rental('2027-03-02', '2027-03-04'), 200.0);
+		WooCommerceBridge::enter_single_rental($this->rental(RentalDates::day(), RentalDates::day(2)), 200.0);
+		WooCommerceBridge::enter_single_rental($this->rental(RentalDates::day(), RentalDates::day(2)), 200.0);
 
 		$this->assertCount(1, $this->lines());
 		$this->assertSame(1, (int) $this->lines()[0]['quantity']);
@@ -104,18 +105,18 @@ final class OnePageCartTest extends WP_UnitTestCase
 
 	public function test_a_changed_line_keeps_its_key_and_charges_the_new_rental(): void
 	{
-		WooCommerceBridge::enter_single_rental($this->rental('2027-03-02', '2027-03-04'), 200.0);
+		WooCommerceBridge::enter_single_rental($this->rental(RentalDates::day(), RentalDates::day(2)), 200.0);
 		$key = $this->key();
 		WC()->cart->cart_contents[ $key ][ WooCommerceBridge::PRICE_UNCONFIRMED_CLASSIC ] = 'price';
 		WC()->cart->cart_contents[ $key ][ WooCommerceBridge::PRICE_UNCONFIRMED ]         = 'price';
 		WC()->cart->cart_contents[ $key ][ WooCommerceBridge::PRICE_REFUSED ]             = true;
 
-		$this->assertTrue(WooCommerceBridge::change_rental_line($key, $this->rental('2027-03-02', '2027-03-07'), 'full'));
+		$this->assertTrue(WooCommerceBridge::change_rental_line($key, $this->rental(RentalDates::day(), RentalDates::day(5)), 'full'));
 		WC()->cart->calculate_totals();
 
 		$this->assertSame($key, $this->key());
 		$line = $this->lines()[0];
-		$this->assertSame('2027-03-07', $line['mhmrentiva_booking_data']['dropoff_date']);
+		$this->assertSame(RentalDates::day(5), $line['mhmrentiva_booking_data']['dropoff_date']);
 		$this->assertEqualsWithDelta(500.0, (float) $line['mhmrentiva_booking_price'], 0.001);
 		$this->assertEqualsWithDelta(500.0, (float) WC()->cart->get_total('edit'), 0.001);
 		$this->assertTrue($line['mhmrentiva_terms_due']);
@@ -126,15 +127,15 @@ final class OnePageCartTest extends WP_UnitTestCase
 
 	public function test_a_change_while_full_is_chosen_keeps_the_way_back_to_the_deposit(): void
 	{
-		WooCommerceBridge::enter_single_rental($this->with_deposit($this->rental('2027-03-02', '2027-03-04')), 40.0);
+		WooCommerceBridge::enter_single_rental($this->with_deposit($this->rental(RentalDates::day(), RentalDates::day(2))), 40.0);
 
-		WooCommerceBridge::change_rental_line($this->key(), $this->with_deposit($this->rental('2027-03-02', '2027-03-07')), 'full');
+		WooCommerceBridge::change_rental_line($this->key(), $this->with_deposit($this->rental(RentalDates::day(), RentalDates::day(5))), 'full');
 		$line = $this->lines()[0];
 		$this->assertSame('full', $line['mhmrentiva_booking_data']['payment_type']);
 		$this->assertEqualsWithDelta(500.0, (float) $line['mhmrentiva_booking_price'], 0.001);
 		$this->assertEqualsWithDelta(100.0, (float) $line['mhmrentiva_booking_data']['deposit_amount'], 0.001, 'The deposit card stays.');
 
-		WooCommerceBridge::change_rental_line($this->key(), $this->with_deposit($this->rental('2027-03-02', '2027-03-06')), 'deposit');
+		WooCommerceBridge::change_rental_line($this->key(), $this->with_deposit($this->rental(RentalDates::day(), RentalDates::day(4))), 'deposit');
 		$line = $this->lines()[0];
 		$this->assertSame('deposit', $line['mhmrentiva_booking_data']['payment_type']);
 		$this->assertEqualsWithDelta(80.0, (float) $line['mhmrentiva_booking_price'], 0.001);
@@ -148,16 +149,16 @@ final class OnePageCartTest extends WP_UnitTestCase
 			'terms_version'     => hash('sha256', 'Text'),
 			'terms_text'        => 'Text',
 		);
-		WooCommerceBridge::enter_single_rental($this->rental('2027-03-02', '2027-03-04') + $accepted, 200.0);
+		WooCommerceBridge::enter_single_rental($this->rental(RentalDates::day(), RentalDates::day(2)) + $accepted, 200.0);
 
-		WooCommerceBridge::change_rental_line($this->key(), $this->rental('2027-03-02', '2027-03-07'), 'full');
+		WooCommerceBridge::change_rental_line($this->key(), $this->rental(RentalDates::day(), RentalDates::day(5)), 'full');
 
 		$this->assertSame($accepted, array_intersect_key($this->lines()[0]['mhmrentiva_booking_data'], $accepted));
 	}
 
 	public function test_a_line_that_cannot_be_changed_is_left_alone(): void
 	{
-		$transfer = $this->rental('2027-03-02', '2027-03-04') + array( 'transfer_origin_id' => 5, 'transfer_destination_id' => 6, 'service_type' => 'transfer' );
+		$transfer = $this->rental(RentalDates::day(), RentalDates::day(2)) + array( 'transfer_origin_id' => 5, 'transfer_destination_id' => 6, 'service_type' => 'transfer' );
 		WC()->cart->add_to_cart(
 			WooCommerceBridge::get_booking_product_id(),
 			1,
@@ -170,9 +171,9 @@ final class OnePageCartTest extends WP_UnitTestCase
 			)
 		);
 
-		$this->assertFalse(WooCommerceBridge::change_rental_line($this->key(), $this->rental('2027-03-02', '2027-03-07'), 'full'));
-		$this->assertFalse(WooCommerceBridge::change_rental_line('nothing-here', $this->rental('2027-03-02', '2027-03-07'), 'full'));
-		$this->assertSame('2027-03-04', $this->lines()[0]['mhmrentiva_booking_data']['dropoff_date']);
+		$this->assertFalse(WooCommerceBridge::change_rental_line($this->key(), $this->rental(RentalDates::day(), RentalDates::day(5)), 'full'));
+		$this->assertFalse(WooCommerceBridge::change_rental_line('nothing-here', $this->rental(RentalDates::day(), RentalDates::day(5)), 'full'));
+		$this->assertSame(RentalDates::day(2), $this->lines()[0]['mhmrentiva_booking_data']['dropoff_date']);
 	}
 
 	private function key(): string

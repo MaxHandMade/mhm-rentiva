@@ -11,6 +11,7 @@ use MHMRentiva\Admin\Frontend\Shortcodes\UnifiedSearch;
 use MHMRentiva\Admin\Frontend\Shortcodes\VehicleDetails;
 use MHMRentiva\Admin\Settings\Core\SettingsSanitizer;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
+use MHMRentiva\Tests\Support\RentalDates;
 use WP_UnitTestCase;
 
 /**
@@ -24,13 +25,21 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 {
 	private int $vehicle_id;
 
-	/** Monday 12 -> Thursday 15 July 2027: three weekdays at 1000. */
-	private const WINDOW = array(
-		'pickup_date'     => '2027-07-12',
-		'pickup_time'     => '10:00',
-		'return_date'     => '2027-07-15',
-		'pickup_location' => '',
-	);
+	/**
+	 * Monday -> Thursday: three days at 1000.
+	 *
+	 * @param array<string, string> $extra
+	 * @return array<string, string>
+	 */
+	private static function window(array $extra = array()): array
+	{
+		return array_merge(array(
+			'pickup_date'     => RentalDates::day(),
+			'pickup_time'     => '10:00',
+			'return_date'     => RentalDates::day(3),
+			'pickup_location' => '',
+		), $extra);
+	}
 
 	public function setUp(): void
 	{
@@ -74,9 +83,9 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 		update_post_meta($id, '_mhmrentiva_status', $status);
 	}
 
-	private function view(array $window = self::WINDOW, array $atts = array()): array
+	private function view(?array $window = null, array $atts = array()): array
 	{
-		return VehicleDetailsView::build($this->vehicle_id, $atts, $window);
+		return VehicleDetailsView::build($this->vehicle_id, $atts, $window ?? self::window());
 	}
 
 	public function test_cache_key_differs_per_vehicle_slug(): void
@@ -131,10 +140,10 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 		// gives these): the card rounded total x rate on its own, checkout
 		// rounds the total to cents first -- 10.00 on the card, 10.01 charged.
 		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '100.046');
-		$window = array_merge(self::WINDOW, array( 'return_date' => '2027-07-13' ));
+		$window = self::window(array( 'return_date' => RentalDates::day(1) ));
 
 		$card     = $this->view($window)['booking']['breakdown']['deposit'];
-		$checkout = \MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator::calculate_booking_deposit($this->vehicle_id, 1, 'deposit', \MHMRentiva\Admin\Frontend\Shortcodes\Card\RvsCardView::required_addon_ids(), (int) strtotime('2027-07-12 10:00:00'));
+		$checkout = \MHMRentiva\Admin\Vehicle\Deposit\DepositCalculator::calculate_booking_deposit($this->vehicle_id, 1, 'deposit', \MHMRentiva\Admin\Frontend\Shortcodes\Card\RvsCardView::required_addon_ids(), (int) strtotime(RentalDates::day() . ' 10:00:00'));
 
 		$this->assertNotNull($card);
 		$this->assertSame($checkout['deposit_amount'], $card['amount']);
@@ -189,22 +198,23 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 
 	public function test_months_start_at_the_window_and_mark_it(): void
 	{
-		$this->booking('2027-07-20', '2027-07-21');
+		$this->booking(RentalDates::day(8), RentalDates::day(9));
 		$months = $this->view()['months'];
 
 		$this->assertCount(2, $months);
-		$this->assertSame(array( 7, 8 ), array( $months[0]['month'], $months[1]['month'] ));
+		$month = (int) substr(RentalDates::day(), 5, 2);
+		$this->assertSame(array( $month, $month % 12 + 1 ), array( $months[0]['month'], $months[1]['month'] ));
 		$days = array();
 		foreach ($months[0]['weeks'] as $week) {
 			foreach (array_filter($week) as $cell) {
 				$days[ $cell['date'] ] = $cell['state'];
 			}
 		}
-		$this->assertSame('selected', $days['2027-07-13']);
+		$this->assertSame('selected', $days[ RentalDates::day(1) ]);
 		// Ç6: the booking's pickup day is free until pickup - buffer, its
 		// return day free from return + buffer -- both partly free now.
-		$this->assertSame('partial', $days['2027-07-20']);
-		$this->assertSame('partial', $days['2027-07-21']);
+		$this->assertSame('partial', $days[ RentalDates::day(8) ]);
+		$this->assertSame('partial', $days[ RentalDates::day(9) ]);
 	}
 
 	public function test_booking_continue_url_carries_window(): void
@@ -212,8 +222,8 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 		$url = $this->view()['booking']['continue_url'];
 
 		$this->assertStringContainsString('mhmrentiva_vehicle_id=' . $this->vehicle_id, $url);
-		$this->assertStringContainsString('mhmrentiva_pickup_date=2027-07-12', $url);
-		$this->assertStringContainsString('mhmrentiva_return_date=2027-07-15', $url);
+		$this->assertStringContainsString('mhmrentiva_pickup_date=' . RentalDates::day(), $url);
+		$this->assertStringContainsString('mhmrentiva_return_date=' . RentalDates::day(3), $url);
 		$this->assertStringContainsString('mhmrentiva_pickup_time=10', $url);
 	}
 
@@ -230,7 +240,7 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 
 	public function test_unavailable_window_is_reported(): void
 	{
-		$this->booking('2027-07-13', '2027-07-14');
+		$this->booking(RentalDates::day(1), RentalDates::day(2));
 		$booking = $this->view()['booking'];
 
 		$this->assertFalse($booking['available']);
@@ -244,7 +254,7 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 		$settings['mhmrentiva_vehicle_max_rental_days'] = 30;
 		update_option('mhmrentiva_settings', $settings);
 
-		$booking = $this->view(array( 'pickup_date' => '2027-07-12', 'pickup_time' => '10:00', 'return_date' => '2027-08-21' ))['booking'];
+		$booking = $this->view(array( 'pickup_date' => RentalDates::day(), 'pickup_time' => '10:00', 'return_date' => RentalDates::day(40) ))['booking'];
 
 		$this->assertFalse($booking['available']);
 		$this->assertStringContainsString('30', $booking['message']);
@@ -254,22 +264,22 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 	{
 		// Out of any sane range: the search strip's default window instead.
 		$started = microtime(true);
-		$view    = $this->view(array( 'pickup_date' => '2027-07-12', 'pickup_time' => '10:00', 'return_date' => '9999-12-31' ));
+		$view    = $this->view(array( 'pickup_date' => RentalDates::day(), 'pickup_time' => '10:00', 'return_date' => '9999-12-31' ));
 		$this->assertLessThan(2.0, microtime(true) - $started);
 		$this->assertSame(UnifiedSearch::values()['return_date'], $view['booking']['window']['return_date']);
 
 		// In range but years long: quoted up to the cap, reported as not bookable.
-		$view = $this->view(array( 'pickup_date' => '2027-07-12', 'pickup_time' => '10:00', 'return_date' => '2035-01-01' ));
+		$view = $this->view(array( 'pickup_date' => RentalDates::day(), 'pickup_time' => '10:00', 'return_date' => ( (int) gmdate('Y') + 8 ) . '-01-01' ));
 		$this->assertLessThanOrEqual(366, $view['booking']['days']);
 		$this->assertFalse($view['booking']['available']);
 	}
 
 	public function test_edited_window_with_return_before_pickup_is_reported_not_replaced(): void
 	{
-		$booking = $this->view(array( 'pickup_date' => '2027-07-15', 'pickup_time' => '10:00', 'return_date' => '2027-07-12' ))['booking'];
+		$booking = $this->view(array( 'pickup_date' => RentalDates::day(3), 'pickup_time' => '10:00', 'return_date' => RentalDates::day() ))['booking'];
 
-		$this->assertSame('2027-07-15', $booking['window']['pickup_date'], 'The visitor\'s dates are kept, not swapped for the default window.');
-		$this->assertSame('2027-07-12', $booking['window']['return_date']);
+		$this->assertSame(RentalDates::day(3), $booking['window']['pickup_date'], 'The visitor\'s dates are kept, not swapped for the default window.');
+		$this->assertSame(RentalDates::day(), $booking['window']['return_date']);
 		$this->assertFalse($booking['available']);
 		$this->assertNotSame('', $booking['message']);
 		// No total for dates in the wrong order -- only the message.
@@ -290,18 +300,18 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 		$saved = get_option('date_format');
 		update_option('date_format', 'd/m/Y');
 		try {
-			$window = VehicleDetailsView::window(array( 'pickup_date' => '12/07/2027', 'pickup_time' => '10:00', 'return_date' => '15/07/2027' ));
+			$window = VehicleDetailsView::window(array( 'pickup_date' => gmdate('d/m/Y', strtotime(RentalDates::day())), 'pickup_time' => '10:00', 'return_date' => gmdate('d/m/Y', strtotime(RentalDates::day(3))) ));
 		} finally {
 			update_option('date_format', $saved);
 		}
 
-		$this->assertSame('2027-07-12', $window['pickup_date']);
-		$this->assertSame('2027-07-15', $window['return_date']);
+		$this->assertSame(RentalDates::day(), $window['pickup_date']);
+		$this->assertSame(RentalDates::day(3), $window['return_date']);
 	}
 
 	public function test_time_outside_the_half_hour_options_falls_back(): void
 	{
-		$window = VehicleDetailsView::window(array( 'pickup_date' => '2027-07-12', 'pickup_time' => '10:15', 'return_date' => '2027-07-15' ));
+		$window = VehicleDetailsView::window(array( 'pickup_date' => RentalDates::day(), 'pickup_time' => '10:15', 'return_date' => RentalDates::day(3) ));
 
 		$this->assertSame(UnifiedSearch::values()['pickup_time'], $window['pickup_time'], 'The time select only offers :00 and :30.');
 	}
@@ -422,7 +432,7 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 		$this->locations(array( 3 => 'Zz Airport', 6 => 'Zz Center' ));
 		update_post_meta($this->vehicle_id, '_mhmrentiva_location_id', '3');
 
-		$view = $this->view(array_merge(self::WINDOW, array( 'pickup_location' => '6' )));
+		$view = $this->view(self::window(array( 'pickup_location' => '6' )));
 		$html = $this->card($view);
 
 		$this->assertSame('Zz Airport', $view['booking']['pickup_return']);
@@ -442,7 +452,7 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 		$this->locations(array( 3 => 'Zz Airport', 6 => 'Zz Center' ));
 		update_post_meta($this->vehicle_id, '_mhmrentiva_location_id', '3');
 
-		$url = $this->view(array_merge(self::WINDOW, array( 'pickup_location' => '6' )))['booking']['continue_url'];
+		$url = $this->view(self::window(array( 'pickup_location' => '6' )))['booking']['continue_url'];
 
 		parse_str( (string) wp_parse_url($url, PHP_URL_QUERY), $query);
 		$this->assertSame('3', $query['mhmrentiva_pickup_location'] ?? null);
@@ -457,7 +467,7 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 		$this->locations(array( 3 => 'Zz Airport', 6 => 'Zz Center' ));
 		update_post_meta($this->vehicle_id, '_mhmrentiva_location_id', '44');
 
-		$view = $this->view(array_merge(self::WINDOW, array( 'pickup_location' => '6' )));
+		$view = $this->view(self::window(array( 'pickup_location' => '6' )));
 
 		$this->assertSame('', $view['booking']['pickup_return']);
 		$this->assertStringNotContainsString('pickup_location', $view['booking']['continue_url']);
@@ -486,7 +496,7 @@ final class VehicleDetailsViewTest extends WP_UnitTestCase
 	{
 		update_post_meta($this->vehicle_id, '_mhmrentiva_location_id', '3');
 
-		$view = $this->view(array_merge(self::WINDOW, array( 'pickup_location' => '6' )));
+		$view = $this->view(self::window(array( 'pickup_location' => '6' )));
 
 		$this->assertSame('', $view['booking']['pickup_return']);
 		$this->assertStringNotContainsString('pickup_location', $view['booking']['continue_url']);

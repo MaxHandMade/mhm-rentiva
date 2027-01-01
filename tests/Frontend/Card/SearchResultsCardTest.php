@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Frontend\Card;
 
 use MHMRentiva\Admin\Frontend\Shortcodes\SearchResults;
+use MHMRentiva\Tests\Support\RentalDates;
 use WP_Ajax_UnitTestCase;
 
 /**
@@ -66,15 +67,15 @@ final class SearchResultsCardTest extends WP_Ajax_UnitTestCase
 	public function test_ajax_rerender_uses_rvs_card_with_dates_and_booking_toggle(): void
 	{
 		$data = $this->filter(array(
-			'mhmrentiva_pickup_date' => '2027-07-12',
-			'mhmrentiva_return_date' => '2027-07-15',
+			'mhmrentiva_pickup_date' => RentalDates::day(),
+			'mhmrentiva_return_date' => RentalDates::day(3),
 		));
 		$html = (string) $data['html'];
 
 		$this->assertStringContainsString('data-rvs-card', $html);
 		$this->assertStringNotContainsString('mhm-vehicle-card', $html);
 		$this->assertStringContainsString('3 days total', $html, 'The search window reaches the card: period total.');
-		$this->assertStringContainsString('mhmrentiva_pickup_date=2027-07-12', $html, 'The booking link carries the window.');
+		$this->assertStringContainsString('mhmrentiva_pickup_date=' . RentalDates::day(), $html, 'The booking link carries the window.');
 		$this->assertStringNotContainsString('class="rvs-shell"', $html, 'A re-render is inner content; the page already has its shell.');
 
 		$this->assertStringContainsString('data-testid="vehicle-book-btn"', $html);

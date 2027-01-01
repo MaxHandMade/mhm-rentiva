@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Frontend\Shortcodes\Card\VehicleCardLinks;
 use MHMRentiva\Admin\Frontend\Shortcodes\ComparisonView;
 use MHMRentiva\Admin\Frontend\Shortcodes\Core\BookingUrl;
 use MHMRentiva\Admin\Services\CompareService;
+use MHMRentiva\Tests\Support\RentalDates;
 use WP_UnitTestCase;
 
 /**
@@ -311,7 +312,7 @@ final class ComparisonViewTest extends WP_UnitTestCase
 
 	public function test_with_dates_a_column_has_the_total_and_the_header_the_range(): void
 	{
-		$dates  = array( 'pickup_date' => '2027-03-08', 'return_date' => '2027-03-11', 'pickup_time' => '10:00' );
+		$dates  = array( 'pickup_date' => RentalDates::day(), 'return_date' => RentalDates::day(3), 'pickup_time' => '10:00' );
 		$id     = $this->vehicle();
 		$view   = ComparisonView::build(array(), array( $id, $this->vehicle() ), true, $dates);
 		$column = $view['columns'][0];
@@ -320,10 +321,10 @@ final class ComparisonViewTest extends WP_UnitTestCase
 		$this->assertSame('3 days', $column['days_label']);
 		$this->assertStringStartsWith('2 vehicles · up to 3 · Prices for ', $view['header']);
 		$this->assertStringContainsString(' – ', $view['range']);
-		$this->assertStringContainsString('mhmrentiva_pickup_date=2027-03-08', html_entity_decode($column['booking_url']));
+		$this->assertStringContainsString('mhmrentiva_pickup_date=' . RentalDates::day(), html_entity_decode($column['booking_url']));
 		$this->assertStringContainsString('mhmrentiva_vehicle_id=' . $id, $column['booking_url']);
 		$this->assertStringStartsWith(BookingUrl::base_url(), $column['booking_url']);
-		$this->assertStringContainsString('mhmrentiva_pickup_date=2027-03-08', $view['browse_url']);
+		$this->assertStringContainsString('mhmrentiva_pickup_date=' . RentalDates::day(), $view['browse_url']);
 	}
 
 	public function test_the_column_carries_the_price_suffix(): void
@@ -341,8 +342,8 @@ final class ComparisonViewTest extends WP_UnitTestCase
 
 	public function test_a_booked_vehicle_gets_its_cards_note_and_link(): void
 	{
-		$dates = array( 'pickup_date' => '2027-03-08', 'return_date' => '2027-03-11', 'pickup_time' => '10:00' );
-		$id    = $this->vehicle(array( 'blocked_dates' => array( '2027-03-09' ) ));
+		$dates = array( 'pickup_date' => RentalDates::day(), 'return_date' => RentalDates::day(3), 'pickup_time' => '10:00' );
+		$id    = $this->vehicle(array( 'blocked_dates' => array( RentalDates::day(1) ) ));
 
 		$view   = ComparisonView::build(array(), array( $id, $this->vehicle() ), true, $dates);
 		$column = $view['columns'][0];

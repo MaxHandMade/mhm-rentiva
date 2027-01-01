@@ -29,6 +29,8 @@ describe( 'search strip with the real datepicker', () => {
 		</div>`;
 
 	const boot = async ( minDays ) => {
+		// The popup refuses days that have passed: here it is always 1 June 2027.
+		jest.useFakeTimers( { now: new Date( 2027, 5, 1, 12 ), advanceTimers: true } );
 		jest.resetModules();
 		document.body.innerHTML = strip;
 		jQuery = require( 'jquery' );
@@ -65,6 +67,7 @@ describe( 'search strip with the real datepicker', () => {
 	};
 
 	afterEach( () => {
+		jest.useRealTimers();
 		if ( jQuery && jQuery.fn.datepicker ) {
 			jQuery( '.hasDatepicker' ).datepicker( 'destroy' );
 		}
