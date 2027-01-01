@@ -9,6 +9,7 @@ use MHMRentiva\Admin\Frontend\Shortcodes\BookingForm;
 use MHMRentiva\Admin\Settings\Core\SettingsCore;
 use MHMRentiva\Admin\Vehicle\Settings\VehiclePricingSettings;
 use MHMRentiva\Tests\Support\PricingCalendarFixture;
+use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use MHMRentiva\Tests\Support\WooCommerceOptionSandbox;
 use WP_Ajax_UnitTestCase;
 
@@ -55,6 +56,7 @@ use WP_Ajax_UnitTestCase;
  */
 final class BookingFormSeasonalMasterSwitchTest extends WP_Ajax_UnitTestCase
 {
+    use WooCommerceFixtures;
     use WooCommerceOptionSandbox;
 
     /** @var string */
@@ -66,6 +68,7 @@ final class BookingFormSeasonalMasterSwitchTest extends WP_Ajax_UnitTestCase
     {
         parent::setUp();
         BookingForm::register();
+        $this->lift_the_advance_limit(); // july_monday() is over a year ahead until July.
 
         $this->vehicle_id = self::factory()->post->create(array(
             'post_type'   => 'mhmrentiva_vehicle',

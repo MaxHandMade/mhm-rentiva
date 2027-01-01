@@ -133,18 +133,19 @@ final class RvsCardViewTest extends WP_UnitTestCase
 
 	public function test_the_vehicle_link_carries_the_searched_dates_but_no_pickup_point(): void
 	{
-		$year  = (int) gmdate('Y') + 1;
+		$from  = wp_date('Y-m-d', time() + 20 * DAY_IN_SECONDS);
+		$to    = wp_date('Y-m-d', time() + 23 * DAY_IN_SECONDS);
 		$dates = array(
-			'pickup_date'     => $year . '-07-12',
+			'pickup_date'     => $from,
 			'pickup_time'     => '09:30',
-			'return_date'     => $year . '-07-15',
+			'return_date'     => $to,
 			'pickup_location' => '7',
 		);
 		$link  = RvsCardView::from_vehicle($this->vehicle(), array(), $dates)['permalink'];
 
 		$this->assertStringStartsWith('http://example.org/arac/tucson/?', $link);
-		$this->assertStringContainsString('mhmrentiva_pickup_date=' . $year . '-07-12', $link);
-		$this->assertStringContainsString('mhmrentiva_return_date=' . $year . '-07-15', $link);
+		$this->assertStringContainsString('mhmrentiva_pickup_date=' . $from, $link);
+		$this->assertStringContainsString('mhmrentiva_return_date=' . $to, $link);
 		$this->assertStringContainsString('mhmrentiva_pickup_time=', $link);
 		$this->assertStringNotContainsString('pickup_location', $link);
 

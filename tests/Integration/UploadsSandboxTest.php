@@ -27,7 +27,7 @@ final class UploadsSandboxTest extends WP_UnitTestCase {
 
 	public function test_uploads_url_is_left_as_core_computes_it(): void {
 		$core = _wp_upload_dir();
-		$dir  = wp_upload_dir( null, false );
+		$dir  = wp_upload_dir( null, false, true ); // Core's copy may be from last month.
 
 		$this->assertSame( $core['baseurl'], $dir['baseurl'] );
 		$this->assertSame( $core['url'], $dir['url'] );
