@@ -20201,3 +20201,7 @@ msgstr "Daj przelewom 24 godziny"
 #, php-format
 msgid "Keep %s minutes"
 msgstr "Pozostaw %s minut"
+
+#: src/Admin/Settings/Groups/BookingSettings.php:476
+msgid "When the pickup comes sooner, the time ends at the pickup."
+msgstr "Jeśli odbiór przypada wcześniej, czas kończy się w chwili odbioru."

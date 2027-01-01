@@ -69,6 +69,25 @@ final class TransferSwitchExtendsDeadlineTest extends WP_UnitTestCase
 		$this->assertFalse($this->has_history($booking_id, 'holds them again'), 'Not a revival: no revival note.');
 	}
 
+	public function test_neither_an_extension_nor_a_revival_goes_past_the_pickup(): void
+	{
+		foreach (array( 'extension', 'revival' ) as $case) {
+			list($booking_id, $order) = $this->card_booking();
+			$start = time() + 5 * HOUR_IN_SECONDS;
+			update_post_meta($booking_id, '_mhmrentiva_start_ts', $start);
+			update_post_meta($booking_id, '_mhmrentiva_end_ts', $start + DAY_IN_SECONDS);
+			if ('revival' === $case) {
+				update_post_meta($booking_id, '_mhmrentiva_payment_deadline', gmdate('Y-m-d H:i:s', time() - 60));
+			}
+
+			$this->switch_to_transfer($order);
+
+			$this->assertSame(gmdate('Y-m-d H:i:s', $start), get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true), $case);
+			$this->assertEqualsWithDelta(300, (int) get_post_meta($booking_id, PaymentDeadline::WINDOW_META, true), 2, $case);
+			update_post_meta($booking_id, '_mhmrentiva_status', 'cancelled'); // The next case has the vehicle to itself.
+		}
+	}
+
 	public function test_extension_never_shortens(): void
 	{
 		list($booking_id, $order) = $this->card_booking();

@@ -3682,9 +3682,8 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				$deadline = self::read_booking_meta($booking_id, '_mhmrentiva_payment_deadline');
 				$window   = self::read_booking_meta($booking_id, '_mhmrentiva_payment_window_minutes');
 				$to       = Status::CANCELLED === $from ? Status::PENDING : $from;
-				$fresh    = self::get_payment_deadline($method);
-				$minutes  = (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($method);
 				$closed   = array();
+				list($fresh, $minutes) = array_values(\MHMRentiva\Admin\Payment\Core\PaymentDeadline::values(time(), $method, $start_ts));
 				if (PayAtPickup::is_marked($booking_id)) {
 					// A request waits for an answer, not for its payment method.
 					list($fresh, $minutes) = array_values(RequestExpiry::values(time(), $start_ts));
@@ -3773,10 +3772,11 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 	/**
 	 * A booking that still holds its dates, whose order now pays by bank
-	 * transfer: its deadline becomes creation + the transfer window when that
-	 * is later than the one it holds. Under the vehicle's lock, read again
-	 * there, and only while the deadline it holds is still ahead -- a booking
-	 * whose deadline passed has let go of its dates and is a revival instead.
+	 * transfer: its deadline becomes creation + the transfer window, or its
+	 * start when that comes first, if that is later than the one it holds.
+	 * Under the vehicle's lock, read again there, and only while the deadline
+	 * it holds is still ahead -- a booking whose deadline passed has let go of
+	 * its dates and is a revival instead.
 	 * Never a refusal: when the lock, the read or the write does not work
 	 * out, the deadline stays and a line is logged.
 	 *
@@ -3789,19 +3789,18 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		if (false === $made || $made <= 0) {
 			return;
 		}
-		$wanted  = \MHMRentiva\Admin\Payment\Core\PaymentDeadline::for_method( (int) $made, $method);
-		$current = (string) get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
+		list($vehicle_id, $start_ts) = self::booking_window($booking_id);
+		list($wanted, $minutes)      = array_values(\MHMRentiva\Admin\Payment\Core\PaymentDeadline::values( (int) $made, $method, $start_ts));
+		$current                     = (string) get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true);
 		if ('' === $current || $wanted <= $current) {
 			return; // Nothing to extend: no deadline (the creation rule holds it) or already as long.
 		}
 
-		list($vehicle_id) = self::booking_window($booking_id);
 		if ($vehicle_id <= 0 && ! BookingResources::is_named_booking($booking_id)) {
 			self::log_extension_skipped($booking_id, 'no_vehicle');
 			return;
 		}
 
-		$minutes = (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($method);
 		$outcome = self::decide_under_lock(
 			$booking_id,
 			static function (BookingResource $resource) use ($booking_id, $wanted, $minutes) {
@@ -5078,10 +5077,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		// A request waits for the business to answer, not for a payment.
 		$deadline_values = $is_request
 			? RequestExpiry::values($created_at, $start_ts)
-			: array(
-				'_mhmrentiva_payment_deadline' => \MHMRentiva\Admin\Payment\Core\PaymentDeadline::for_method($created_at, $deadline_method),
-				\MHMRentiva\Admin\Payment\Core\PaymentDeadline::WINDOW_META => (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::minutes_for($deadline_method),
-			);
+			: \MHMRentiva\Admin\Payment\Core\PaymentDeadline::values($created_at, $deadline_method, $start_ts);
 
 		// Create booking post
 		$post_data = array(
@@ -5268,7 +5264,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 						RequestExpiry::write($booking_id, $created_at);
 						$deadline = $deadline_values['_mhmrentiva_payment_deadline'];
 					} else {
-						$deadline = \MHMRentiva\Admin\Payment\Core\PaymentDeadline::write($booking_id, $created_at, $deadline_method);
+						$deadline = \MHMRentiva\Admin\Payment\Core\PaymentDeadline::write($booking_id, $created_at, $deadline_method, $start_ts);
 					}
 					AdvancedLogger::info(
 						'Payment deadline was missing for booking, set automatically',
@@ -7088,16 +7084,6 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 
 		// Fallback to default
 		return '24_hours';
-	}
-
-	/**
-	 * Get payment deadline for auto-cancellation
-	 *
-	 * @return string Payment deadline in 'Y-m-d H:i:s' format (GMT)
-	 */
-	private static function get_payment_deadline(string $method = ''): string
-	{
-		return \MHMRentiva\Admin\Payment\Core\PaymentDeadline::for_method(time(), $method);
 	}
 
 	/**

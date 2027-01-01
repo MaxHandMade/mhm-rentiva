@@ -99,11 +99,49 @@ final class PaymentDeadlineTest extends WP_UnitTestCase
 		SettingsCore::set(PaymentDeadline::TRANSFER_SETTING, '1440');
 		$booking_id = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_booking' ));
 
-		$written = PaymentDeadline::write($booking_id, 1796600000, 'bacs');
+		$written = PaymentDeadline::write($booking_id, 1796600000, 'bacs', 1796600000 + 3 * DAY_IN_SECONDS);
 
 		$this->assertSame(gmdate('Y-m-d H:i:s', 1796600000 + 1440 * 60), $written);
 		$this->assertSame($written, get_post_meta($booking_id, '_mhmrentiva_payment_deadline', true));
 		$this->assertSame('1440', get_post_meta($booking_id, PaymentDeadline::WINDOW_META, true));
+	}
+
+	/**
+	 * @dataProvider starts
+	 */
+	public function test_a_transfer_waits_no_longer_than_the_start(string $method, int $start_in, int $minutes): void
+	{
+		SettingsCore::set(PaymentDeadline::TRANSFER_SETTING, '1440');
+		$base = 1796600000;
+
+		$this->assertSame(
+			array(
+				'_mhmrentiva_payment_deadline' => gmdate('Y-m-d H:i:s', 0 === $minutes ? $base + $start_in : $base + $minutes * 60),
+				PaymentDeadline::WINDOW_META   => (string) ( 0 === $minutes ? (int) ceil($start_in / 60) : $minutes ),
+			),
+			PaymentDeadline::values($base, $method, $base + $start_in)
+		);
+	}
+
+	/** @return array<string, array{string, int, int}> Minutes 0: up to the start. */
+	public static function starts(): array
+	{
+		return array(
+			'in three days'          => array( 'bacs', 3 * DAY_IN_SECONDS, 1440 ),
+			'in exactly a day'       => array( 'bacs', DAY_IN_SECONDS, 1440 ),
+			'a second under a day'   => array( 'bacs', DAY_IN_SECONDS - 1, 0 ),
+			'in five hours'          => array( 'bacs', 5 * HOUR_IN_SECONDS, 0 ),
+			'in ten minutes'         => array( 'bacs', 600, 0 ),
+			'an hour ago'            => array( 'bacs', -HOUR_IN_SECONDS, 30 ),
+			'a card, in ten minutes' => array( 'stripe', 600, 30 ),
+		);
+	}
+
+	public function test_a_booking_without_a_start_gets_the_whole_window(): void
+	{
+		SettingsCore::set(PaymentDeadline::TRANSFER_SETTING, '1440');
+
+		$this->assertSame('1440', PaymentDeadline::values(1796600000, 'bacs', 0)[ PaymentDeadline::WINDOW_META ]);
 	}
 
 	public function test_sanitizer_keeps_empty_transfer_and_floors_general(): void
