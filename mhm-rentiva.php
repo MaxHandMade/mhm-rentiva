@@ -509,6 +509,12 @@ function mhmrentiva_run_version_drift_lane(): void
 		// and Plugin.php's unconditional admin_init hook -- not this
 		// lane -- is what retries it. The two stamps are deliberately
 		// independent so that neither can shadow the other's retry.
+		//
+		// A new site of a network whose set-up stopped half-way: the plugin is
+		// active there, so this lane and not a second activation gets to it.
+		if ('' === $stored_version && '1' === get_option('mhmrentiva_first_installation')) {
+			mhmrentiva_finish_first_installation();
+		}
 		update_option('mhmrentiva_plugin_version', MHMRENTIVA_VERSION);
 	}
 
@@ -586,11 +592,17 @@ function mhmrentiva_network_site_ids(): array
 /**
  * Whether this site never had the plugin before: no version, schema or
  * settings row under its current or pre-6.0.0 name, no vehicle and no booking.
+ * A first installation that stopped half-way has written some of these, but
+ * never the plugin version, so its next attempt still counts as the first.
  *
  * Read before the activation writes anything.
  */
 function mhmrentiva_is_first_installation(): bool
 {
+	if ('1' === get_option('mhmrentiva_first_installation') && false === get_option('mhmrentiva_plugin_version')) {
+		return true;
+	}
+
 	$map     = \MHMRentiva\Admin\Core\Utilities\PrefixMigrationMap::class;
 	$options = array_merge(
 		array( 'mhmrentiva_plugin_version', 'mhmrentiva_db_version', 'mhmrentiva_settings' ),
@@ -598,7 +610,9 @@ function mhmrentiva_is_first_installation(): bool
 		$map::BOOTSTRAP_FALLBACK_ALLOWLIST
 	);
 	foreach ($options as $option) {
-		if (false !== get_option($option)) {
+		// The explicit default matters: without it a registered setting answers
+		// with its defaults when no row is stored (a new site of a network).
+		if (false !== get_option($option, false)) {
 			return false;
 		}
 	}
@@ -621,6 +635,17 @@ function mhmrentiva_is_first_installation(): bool
 }
 
 /**
+ * What a new site starts with and an existing one does not get: one-page
+ * booking, and a day for a bank transfer to arrive.
+ */
+function mhmrentiva_finish_first_installation(): void
+{
+	\MHMRentiva\Admin\Settings\Core\SettingsCore::set(\MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SETTING, (string) \MHMRentiva\Admin\Payment\Core\PaymentDeadline::TRANSFER_SUGGESTED);
+	\MHMRentiva\Admin\Settings\Core\SettingsCore::set(\MHMRentiva\Admin\Payment\WooCommerce\OnePageBooking::OPTION_KEY, '1');
+	delete_option('mhmrentiva_first_installation');
+}
+
+/**
  * Single site activation operations.
  *
  * The optional callables are narrow test seams. Production callers pass
@@ -632,6 +657,9 @@ function mhmrentiva_is_first_installation(): bool
 function mhmrentiva_single_site_activation(?callable $migration_runner = null, ?callable $table_creator = null)
 {
 	$first_installation = mhmrentiva_is_first_installation();
+	if ($first_installation) {
+		update_option('mhmrentiva_first_installation', '1', false);
+	}
 
 	// Register CPT and taxonomy
 	if (class_exists('MHMRentiva\\Admin\\Vehicle\\PostType\\Vehicle')) {
@@ -695,9 +723,8 @@ function mhmrentiva_single_site_activation(?callable $migration_runner = null, ?
 		}
 	}
 
-	// One-page booking starts on; a site that already ran the plugin keeps its two steps.
 	if ($first_installation) {
-		\MHMRentiva\Admin\Settings\Core\SettingsCore::set(\MHMRentiva\Admin\Payment\WooCommerce\OnePageBooking::OPTION_KEY, '1');
+		mhmrentiva_finish_first_installation();
 	}
 
 	// Trigger setup wizard redirect on new installations

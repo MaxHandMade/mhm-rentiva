@@ -670,6 +670,7 @@ final class Plugin {
 			Admin\Payment\Remaining\RemainingHold::register();
 			Admin\Payment\Remaining\LatePayment::register();
 			Admin\Payment\Remaining\RemainingAdminNotices::register();
+			Admin\Payment\Core\TransferWindowNotice::register();
 			Admin\Payment\Remaining\RemainingAdminCancel::register();
 			Admin\Payment\WooCommerce\CancelledOrderRefundReview::register();
 			Admin\Payment\WooCommerce\OrderItemAdminMeta::register();
