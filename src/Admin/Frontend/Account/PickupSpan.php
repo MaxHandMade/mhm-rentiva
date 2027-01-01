@@ -28,8 +28,8 @@ final class PickupSpan {
 	{
 		/**
 		 * Filters the span in which a customer is picked up, printed instead
-		 * of the booking's start at the checkout, on the order received page
-		 * and in My Account. The e-mails and the calendar do not ask.
+		 * of the booking's start at the checkout, on the order received page,
+		 * in My Account and in the booking e-mails. The calendar does not ask.
 		 *
 		 * @param array{from: int, to: int, note?: string}|null $span         Unix timestamps, `to` not before `from` (the same moment prints one time), and
 		 *                                                                    a plain sentence for the booking's own page. Null, or anything else, keeps the booking's start.
