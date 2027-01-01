@@ -658,10 +658,14 @@ final class VehicleDetailsView {
 				'text'  => __('Paid in full when booking.', 'mhm-rentiva'),
 			);
 
-		$conditions[] = PayAtPickup::applies_to_vehicle($vehicle_id) ? $at_pickup : $paid;
+		// A vehicle whose price is on request is not booked here.
+		$sold = ! VehicleDataHelper::is_price_on_request($vehicle_id);
+		if ($sold) {
+			$conditions[] = PayAtPickup::applies_to_vehicle($vehicle_id) ? $at_pickup : $paid;
+		}
 
 		$hours = (int) SettingsCore::get('mhmrentiva_booking_cancellation_deadline_hours', 24);
-		if ($hours > 0) {
+		if ($sold && $hours > 0) {
 			$conditions[] = array(
 				'title' => __('Free cancellation', 'mhm-rentiva'),
 				/* translators: %d: hours before pickup. */

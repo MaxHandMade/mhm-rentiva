@@ -379,7 +379,8 @@ final class RvsCardView {
 	 *
 	 * On a pickup too near to pay a remainder that is collected online,
 	 * checkout takes the whole total, and the card says so. A vehicle that is
-	 * paid for at pickup says that instead.
+	 * paid for at pickup says that instead. One whose price is on request is
+	 * not booked here, so it promises neither.
 	 *
 	 * @param array<string, string> $dates Search context.
 	 */
@@ -392,12 +393,15 @@ final class RvsCardView {
 		}
 		$hours = (int) SettingsCore::get('mhmrentiva_booking_cancellation_deadline_hours', 24);
 
-		$parts   = array();
-		$parts[] = PayAtPickup::applies_to_vehicle($vehicle_id) ? PickupWords::method(PickupWords::RENTAL) : ( $rate > 0
-			/* translators: %s: deposit percentage as written in the site's language, e.g. "10%" or "%10". */
-			? sprintf(__('Deposit %s', 'mhm-rentiva'), CurrencyHelper::format_percentage($rate))
-			: __('Full payment', 'mhm-rentiva') );
-		if ($hours > 0) {
+		$parts = array();
+		$sold  = ! VehicleDataHelper::is_price_on_request($vehicle_id);
+		if ($sold) {
+			$parts[] = PayAtPickup::applies_to_vehicle($vehicle_id) ? PickupWords::method(PickupWords::RENTAL) : ( $rate > 0
+				/* translators: %s: deposit percentage as written in the site's language, e.g. "10%" or "%10". */
+				? sprintf(__('Deposit %s', 'mhm-rentiva'), CurrencyHelper::format_percentage($rate))
+				: __('Full payment', 'mhm-rentiva') );
+		}
+		if ($sold && $hours > 0) {
 			/* translators: %d: number of hours before pickup. */
 			$parts[] = sprintf(_n('Free cancellation up to %d hour before pickup', 'Free cancellation up to %d hours before pickup', $hours, 'mhm-rentiva'), $hours);
 		}
