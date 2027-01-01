@@ -68,7 +68,7 @@ final class TransferWindowNotice {
 
 		$minutes = number_format_i18n(PaymentDeadline::general_minutes());
 		printf(
-			'<div class="notice notice-warning"><p>%1$s</p><p><a class="button button-primary" href="%2$s">%3$s</a> <a class="button" href="%4$s">%5$s</a></p></div>',
+			'<div class="notice notice-warning"><p>%1$s %6$s</p><p><a class="button button-primary" href="%2$s">%3$s</a> <a class="button" href="%4$s">%5$s</a></p></div>',
 			esc_html(
 				sprintf(
 					/* translators: %s: number of minutes. */
@@ -85,7 +85,8 @@ final class TransferWindowNotice {
 					__('Keep %s minutes', 'mhm-rentiva'),
 					$minutes
 				)
-			)
+			),
+			esc_html__('When the pickup comes sooner, the time ends at the pickup.', 'mhm-rentiva')
 		);
 	}
 
