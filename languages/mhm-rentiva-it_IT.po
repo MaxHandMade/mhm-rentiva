@@ -20212,3 +20212,7 @@ msgstr "Concedi 24 ore ai bonifici"
 #, php-format
 msgid "Keep %s minutes"
 msgstr "Mantieni %s minuti"
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
+msgid "View cart"
+msgstr "Visualizza carrello"

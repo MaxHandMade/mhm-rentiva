@@ -20201,3 +20201,7 @@ msgstr "Daj przelewom 24 godziny"
 #, php-format
 msgid "Keep %s minutes"
 msgstr "Pozostaw %s minut"
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
+msgid "View cart"
+msgstr "Zobacz koszyk"

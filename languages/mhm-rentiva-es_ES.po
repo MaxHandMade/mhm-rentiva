@@ -20211,3 +20211,7 @@ msgstr "Dar 24 horas a las transferencias"
 #, php-format
 msgid "Keep %s minutes"
 msgstr "Mantener %s minutos"
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
+msgid "View cart"
+msgstr "Ver carrito"

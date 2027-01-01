@@ -20212,3 +20212,7 @@ msgstr "Accorder 24 heures aux virements"
 #, php-format
 msgid "Keep %s minutes"
 msgstr "Garder %s minutes"
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
+msgid "View cart"
+msgstr "Voir le panier"

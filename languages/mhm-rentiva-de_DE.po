@@ -20211,3 +20211,7 @@ msgstr "Banküberweisungen 24 Stunden geben"
 #, php-format
 msgid "Keep %s minutes"
 msgstr "Bei %s Minuten bleiben"
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
+msgid "View cart"
+msgstr "Warenkorb ansehen"

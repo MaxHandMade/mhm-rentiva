@@ -24227,3 +24227,7 @@ msgstr "Havaleye 24 saat ver"
 #, php-format
 msgid "Keep %s minutes"
 msgstr "%s dakika kalsın"
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
+msgid "View cart"
+msgstr "Sepeti görüntüle"

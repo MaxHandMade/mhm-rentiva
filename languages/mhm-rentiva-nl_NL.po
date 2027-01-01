@@ -20115,3 +20115,7 @@ msgstr "Overschrijvingen 24 uur geven"
 #, php-format
 msgid "Keep %s minutes"
 msgstr "%s minuten houden"
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
+msgid "View cart"
+msgstr "Winkelwagen bekijken"
