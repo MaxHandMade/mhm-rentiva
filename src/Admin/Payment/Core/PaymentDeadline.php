@@ -35,6 +35,9 @@ final class PaymentDeadline {
 
 	public const TRANSFER_MAX = 10080;
 
+	/** The window a new site starts with: 24 hours. */
+	public const TRANSFER_SUGGESTED = 1440;
+
 	/**
 	 * Payment methods confirmed by hand, like a bank transfer.
 	 *
