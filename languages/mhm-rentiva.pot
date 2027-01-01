@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2027-01-01T00:59:18+00:00\n"
+"POT-Creation-Date: 2027-01-01T01:19:41+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
@@ -1113,8 +1113,8 @@ msgstr ""
 #: src/Admin/Frontend/Account/AccountController.php:791
 #: src/Admin/Frontend/Account/AccountController.php:1121
 #: src/Admin/Frontend/Account/AccountController.php:1352
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8477
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8536
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8475
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8534
 msgid "Invalid booking ID."
 msgstr ""
 
@@ -2879,8 +2879,8 @@ msgstr ""
 #: src/Admin/Booking/Resource/BookingResources.php:273
 #: src/Admin/Booking/Resource/ResourceGate.php:193
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1406
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4878
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5102
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4889
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5110
 #: src/Admin/Privacy/BookingExporter.php:116
 #: templates/account/booking-summary.php:65
 msgid "Booked service"
@@ -3540,7 +3540,7 @@ msgstr ""
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1004
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1513
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2281
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6842
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6850
 #: src/Admin/Vehicle/Deposit/DepositCalculator.php:272
 #: src/Admin/Vehicle/Deposit/DepositCalculator.php:307
 #: src/Admin/Vehicle/Meta/VehicleMeta.php:414
@@ -3923,7 +3923,7 @@ msgstr ""
 #. translators: %s: vehicle title.
 #. translators: %s: vehicle title
 #: src/Admin/Booking/Meta/BookingEditMetaBox.php:642
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5101
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5109
 #, php-format
 msgid "Booking - %s"
 msgstr ""
@@ -4703,7 +4703,7 @@ msgid "Vehicle Total"
 msgstr ""
 
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:242
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7475
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7473
 msgid "Add-ons"
 msgstr ""
 
@@ -12015,7 +12015,12 @@ msgstr ""
 msgid "Keep %s minutes"
 msgstr ""
 
-#: src/Admin/Payment/Core/TransferWindowNotice.php:100
+#: src/Admin/Payment/Core/TransferWindowNotice.php:89
+#: src/Admin/Settings/Groups/BookingSettings.php:476
+msgid "When the pickup comes sooner, the time ends at the pickup."
+msgstr ""
+
+#: src/Admin/Payment/Core/TransferWindowNotice.php:101
 #: src/Admin/Setup/SetupWizard.php:210
 #: src/Admin/Setup/SetupWizard.php:679
 #: src/Admin/Setup/SetupWizard.php:820
@@ -13530,7 +13535,7 @@ msgid "Deposit due at pickup:"
 msgstr ""
 
 #: src/Admin/Payment/WooCommerce/SharedUnpaidOrder.php:193
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6607
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6615
 msgid "The booking was cancelled, so its order is cancelled too."
 msgstr ""
 
@@ -13622,7 +13627,7 @@ msgstr ""
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:930
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:1004
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2280
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6818
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6826
 #: src/Admin/Vehicle/Deposit/DepositCalculator.php:306
 msgid "Deposit Payment"
 msgstr ""
@@ -13663,7 +13668,7 @@ msgstr ""
 
 #. translators: %s: why the booking was refused, as the customer read it.
 #: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:2771
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4360
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4371
 #, php-format
 msgid "Booking refused, no payment taken: %s"
 msgstr ""
@@ -13685,222 +13690,222 @@ msgid "The availability of this booking could not be checked, so no payment was 
 msgstr ""
 
 #. translators: %d: booking id.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3862
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3871
 #, php-format
 msgid "The payment deadline of booking #%d was not extended for its bank transfer; it keeps the deadline it had."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3892
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3901
 msgid "The dates were still free when the order was paid again; the booking holds them again."
 msgstr ""
 
 #. translators: %d: booking id.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3953
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:3964
 #, php-format
 msgid "Booking #%d was revived for a payment that was then refused, and could not be put back; it stays pending until its payment deadline."
 msgstr ""
 
 #. translators: %d: booking id.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4090
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4101
 #, php-format
 msgid "Payment recorded on the order, but booking #%d could not be read back afterwards: its payment status and status are not known. Check the booking before anything else."
 msgstr ""
 
 #. translators: 1: booking id, 2: the booking's payment status as stored, 3: the booking status.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4097
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4108
 #, php-format
 msgid "Payment recorded on the order, but booking #%1$d is not marked paid: its payment status is \"%2$s\" and its status %3$s. Check the booking."
 msgstr ""
 
 #. translators: 1: booking id, 2: the booking status.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4106
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4117
 #, php-format
 msgid "Payment recorded and booking #%1$d is marked paid, but its status is %2$s, so it no longer holds its dates. Reconcile it: give the booking its dates back, or refund the payment."
 msgstr ""
 
 #. translators: 1: booking id, 2: the booking status it should have moved to.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4114
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4125
 #, php-format
 msgid "Payment recorded and booking #%1$d marked paid, but it could not be moved to %2$s. Check the booking."
 msgstr ""
 
 #. translators: 1: booking id, 2: the booking status now, 3: the booking status it should have moved to.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4122
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4133
 #, php-format
 msgid "Payment recorded and booking #%1$d marked paid, but it is %2$s instead of %3$s. Check the booking."
 msgstr ""
 
 #. translators: 1: booking id, 2: why, as the customer would have read it.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4388
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4399
 #, php-format
 msgid "Order on hold, but booking #%1$d was not confirmed: it no longer holds its dates (%2$s). Do not accept the payment for it, or move the booking first."
 msgstr ""
 
 #. translators: 1: booking id, 2: why, as the customer would have read it.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4394
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4405
 #, php-format
 msgid "Payment recorded, but booking #%1$d was not confirmed: it no longer holds its dates (%2$s). Refund the payment in WooCommerce, or move the booking."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4439
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4553
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4572
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4450
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4564
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4583
 msgid "Cash on delivery is not available for a booking. Please choose another payment method."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4441
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4452
 msgid "Payment method refused: cash on delivery is not available for a booking. No booking was made and no payment was taken."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4469
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4480
 msgid "MHM Rentiva booking created from the block checkout. The customer could not change the payment type there."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4645
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4656
 msgid "Cash on delivery is not offered for rentals, and no other payment method is set up yet. Please contact us to complete your booking."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4763
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4804
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7713
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4774
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4815
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7711
 msgid "Invalid booking dates. Please try again."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4867
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4878
 msgid "Part of your cart can no longer be booked. Remove it to continue, or contact us."
 msgstr ""
 
 #. translators: 1: what was chosen, e.g. "Airport - City centre", 2: its date and time
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4877
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4888
 #, php-format
 msgid "There is not enough room left on \"%1$s\" (%2$s). Please choose another time, or fewer places."
 msgstr ""
 
 #. translators: 1: Vehicle title, 2: Pickup date, 3: Dropoff date
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4892
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4903
 #, php-format
 msgid "Sorry, the vehicle \"%1$s\" is no longer available for the selected dates (%2$s - %3$s). The vehicle may have been booked by another customer. Please select different dates or another vehicle."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4974
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:4985
 msgid "Booking cancelled: the amount paid does not match the deposit of the booking."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5047
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5058
 msgid "Booking cancelled: Vehicle is not available for rental."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5304
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5312
 msgid "Booking created from WooCommerce order"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5372
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5380
 msgid "Booking cancelled: Vehicle already booked for selected dates."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5728
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5736
 msgid "The booking was kept: a remaining-payment order that fails or is cancelled does not cancel its booking. Send the customer a new payment link if one is needed."
 msgstr ""
 
 #. translators: 1: the WooCommerce order id that was cancelled/failed, 2: the booking id it belongs to.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5765
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5773
 #, php-format
 msgid "Order #%1$d was cancelled/failed on booking #%2$d while a sibling order still holds paid money, but the notification e-mail could not be sent -- no one has been told a new payment link may be needed."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5798
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5806
 msgid "The payment failed. The booking waits for payment: the customer can pay again on this order. If no payment comes in time, the booking is cancelled automatically."
 msgstr ""
 
 #. translators: 1: booking id, 2: the booking status it keeps.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5803
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:5811
 #, php-format
 msgid "The payment failed. Booking #%1$d keeps its status (%2$s). Check whether a payment is still due."
 msgstr ""
 
 #. translators: 1: the WooCommerce order id, 2: number of attempts.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6117
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6125
 #, php-format
 msgid "The payment of order #%1$d could not be dealt with in %2$d attempts; from now on it is retried only once a day. Check the order in WooCommerce: refund it, or correct the booking by hand."
 msgstr ""
 
 #. translators: %d: the WooCommerce order id.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6145
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6153
 #, php-format
 msgid "The remaining payment of a booking (order #%d) could not be dealt with now: the booking was being changed elsewhere or could not be read. The balance was left unchanged and the payment will be retried in a minute."
 msgstr ""
 
 #. translators: %d: the WooCommerce order id.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6267
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6275
 #, php-format
 msgid "The remaining amount of a booking could not be read when its payment (order #%d) arrived; the balance was left unchanged and will be settled on the next status change."
 msgstr ""
 
 #. translators: %d: the WooCommerce order id.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6354
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6362
 #, php-format
 msgid "The remaining amount of a booking could not be cleared when its payment (order #%d) arrived; it will be retried on the next status change."
 msgstr ""
 
 #. translators: %d: the WooCommerce order id.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6356
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6364
 #, php-format
 msgid "The remaining amount of a booking was cleared when its payment (order #%d) arrived, but the cleared balance could not be read back. Check the booking's remaining amount and correct it by hand if needed; the order will not clear it again."
 msgstr ""
 
 #. translators: 1: the WooCommerce order id, 2: the amount the order collected, 3: the booking's current remaining amount.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6420
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6428
 #, php-format
 msgid "A payment arrived on this booking through order #%1$d, which is no longer its payment link (it collected %2$s; the remaining amount is %3$s). The remaining amount was left unchanged: check it and correct it by hand. While this order stays paid, money recorded on the booking by hand is no longer counted, and a refund made on the order replaces any refund recorded by hand."
 msgstr ""
 
 #. translators: 1: the WooCommerce order id, 2: the amount the order collected, 3: the booking's current remaining amount.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6430
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6438
 #, php-format
 msgid "Order #%1$d was marked paid again, but its payment (%2$s) was taken before this status change and has most likely been counted on this booking already. The remaining amount of %3$s was left unchanged: check the booking's payments, then collect it with a new payment link or correct it by hand."
 msgstr ""
 
 #. translators: 1: the WooCommerce order id, 2: the amount the order collected, 3: the booking's current remaining amount.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6439
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6447
 #, php-format
 msgid "A payment arrived on this booking for an amount that is no longer current (order #%1$d collected %2$s; the remaining amount is %3$s). The remaining amount was left unchanged: check it and correct it by hand."
 msgstr ""
 
 #. translators: 1: the WooCommerce order id that was cancelled, 2: the booking id it belongs to.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6486
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6494
 #, php-format
 msgid "Remaining-payment order #%1$d was cancelled on booking #%2$d after it had been paid. The money is still on that order: refund it, or restore the order."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6575
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6583
 msgid "Booking completed — rental period ended."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6616
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6624
 msgid "The booking was completed, but its order is still waiting for payment, so the order was not marked completed."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6806
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6814
 msgid "Payment Options"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6822
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6830
 msgid "Pay the deposit now and the remaining amount online before the free cancellation period ends"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6823
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6831
 msgid "Pay deposit for booking, pay remaining amount at vehicle delivery"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6826
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6834
 msgid "Remaining:"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6843
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6851
 msgid "Pay full amount now"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6920
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6928
 #: src/Admin/Settings/APIKeysPage.php:81
 #: src/Admin/Utilities/Cron/CronMonitorPage.php:29
 #: src/Admin/Utilities/Cron/CronMonitorPage.php:52
@@ -13924,101 +13929,101 @@ msgstr ""
 msgid "Invalid security nonce."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6929
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6937
 msgid "Cart not available"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6935
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6943
 msgid "Booking not found in cart"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6951
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:6959
 msgid "Payment type updated"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7222
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7220
 msgid "The rental period could not be checked. Please try again."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7256
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7254
 msgid "The pickup time of this transfer has passed. Please search again for a later time."
 msgstr ""
 
 #. translators: %d: minimum rental days the checkout validated
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7340
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7338
 #, php-format
 msgid "Minimum rental days could not be read after checkout validation (validated: %d); the paid booking was created without this check"
 msgstr ""
 
 #. translators: 1: minimum rental days the checkout validated, 2: minimum rental days now
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7353
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7351
 #, php-format
 msgid "Minimum rental days rose from %1$d to %2$d after checkout validation"
 msgstr ""
 
 #. translators: %s: Vehicle title
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7482
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7480
 #, php-format
 msgid "Sorry, the vehicle \"%s\" is not available for rental. Please select another vehicle."
 msgstr ""
 
 #. translators: 1: Vehicle title, 2: Pickup date, 3: Dropoff date
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7587
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7585
 #, php-format
 msgid "Sorry, the vehicle \"%1$s\" is no longer available for the selected dates (%2$s - %3$s). Please select different dates or another vehicle."
 msgstr ""
 
 #. translators: %s: Vehicle title
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7648
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7779
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7646
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:7777
 #, php-format
 msgid "Sorry, booking for vehicle \"%s\" has been cancelled. Please select another vehicle."
 msgstr ""
 
 #. translators: %s: amount with currency.
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8084
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8082
 #, php-format
 msgid "%s of this refund is not explained by an order line, and the order holds more than one item, so it was recorded on no booking. The bookings of this order were put up for refund review. If the money was for one of them, delete this refund and enter it again on the line of that booking, with the manual refund button: it sends no money a second time."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8432
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8430
 #: src/Admin/Setup/SetupWizard.php:1197
 msgid "WooCommerce"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8488
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8486
 msgid "Payment already processed by WooCommerce."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8506
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8504
 msgid "Redirecting to checkout..."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8513
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8511
 msgid "Failed to add booking to cart."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8529
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8527
 msgid "WooCommerce is not installed or activated."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8544
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8542
 msgid "Invalid payment amount."
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8654
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8652
 msgid "City"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8655
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8653
 msgid "District / Neighborhood"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8793
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8791
 msgid "Return to Cart"
 msgstr ""
 
-#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8826
+#: src/Admin/Payment/WooCommerce/WooCommerceBridge.php:8824
 msgid "(incl. tax)"
 msgstr ""
 

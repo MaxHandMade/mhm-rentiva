@@ -20116,6 +20116,10 @@ msgstr "Overschrijvingen 24 uur geven"
 msgid "Keep %s minutes"
 msgstr "%s minuten houden"
 
+#: src/Admin/Settings/Groups/BookingSettings.php:476
+msgid "When the pickup comes sooner, the time ends at the pickup."
+msgstr "Als het ophalen eerder is, eindigt de tijd op het ophaalmoment."
+
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
 msgid "View cart"
 msgstr "Winkelwagen bekijken"

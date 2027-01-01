@@ -471,8 +471,9 @@ final class BookingSettings {
 			)
 		);
 		printf(
-			'<p class="description">%s</p>',
-			esc_html__( 'The time a customer paying by bank transfer is given for the payment to be confirmed. The vehicle is held during this time; if the payment is not confirmed, the booking is cancelled automatically (when automatic cancellation is on). If you confirm transfers during the working day, make it longer (e.g. 1440 = 24 hours), or payments that arrive at night are cancelled. A longer window also means someone who does not pay can hold the vehicle for longer.', 'mhm-rentiva' )
+			'<p class="description">%1$s %2$s</p>',
+			esc_html__( 'The time a customer paying by bank transfer is given for the payment to be confirmed. The vehicle is held during this time; if the payment is not confirmed, the booking is cancelled automatically (when automatic cancellation is on). If you confirm transfers during the working day, make it longer (e.g. 1440 = 24 hours), or payments that arrive at night are cancelled. A longer window also means someone who does not pay can hold the vehicle for longer.', 'mhm-rentiva' ),
+			esc_html__( 'When the pickup comes sooner, the time ends at the pickup.', 'mhm-rentiva' )
 		);
 	}
 }
