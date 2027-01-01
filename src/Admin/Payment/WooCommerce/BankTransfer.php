@@ -53,7 +53,39 @@ final class BankTransfer {
 				'html'  => (string) wc_price( (float) Money::toMajor($total), array( 'currency' => $order->get_currency() )),
 			),
 			'send_by'   => RentalCheckoutLook::transfer_send_by($order),
-			'accounts'  => 'bacs' === $order->get_payment_method() ? self::accounts($order) : array(),
+			'accounts'  => self::accounts($order),
+		);
+	}
+
+	/**
+	 * The same for the remaining payment, once the customer chose the transfer
+	 * for it: the order is on hold and still asks for what the booking owes.
+	 * Until when is the remainder's own matter, said beside the amount.
+	 *
+	 * @return array{reference: string, to_send: array{label: string, html: string}, send_by: string, accounts: list<array{name: string, rows: list<array{label: string, value: string}>}>}|null
+	 */
+	public static function awaited_remaining(int $booking_id): ?array
+	{
+		if ($booking_id <= 0 || ! function_exists('wc_get_order') || in_array(get_post_status($booking_id), array( false, 'trash' ), true) || RvsBreakdown::is_closed($booking_id)) {
+			return null;
+		}
+		$order = wc_get_order( (int) get_post_meta($booking_id, '_mhmrentiva_remaining_order_id', true));
+		if (! $order instanceof \WC_Order || ! $order->has_status('on-hold') || ! PaymentDeadline::is_transfer( (string) $order->get_payment_method())) {
+			return null;
+		}
+		$owed = RemainingPaymentHandler::owed_minor($booking_id, get_post_meta($booking_id, '_mhmrentiva_remaining_amount', true));
+		if (RemainingPaymentHandler::VERDICT_MATCH !== RemainingPaymentHandler::amount_verdict($order, $owed)) {
+			return null;
+		}
+
+		return array(
+			'reference' => (string) $order->get_order_number(),
+			'to_send'   => array(
+				'label' => __('To send', 'mhm-rentiva'),
+				'html'  => (string) wc_price( (float) $order->get_total(), array( 'currency' => $order->get_currency() )),
+			),
+			'send_by'   => '',
+			'accounts'  => self::accounts($order),
 		);
 	}
 
@@ -79,12 +111,16 @@ final class BankTransfer {
 
 	/**
 	 * The shop's bank accounts as WooCommerce's bank transfer method keeps
-	 * them, through the filters it prints them with.
+	 * them, through the filters it prints them with. Another method confirmed
+	 * by hand has none.
 	 *
 	 * @return list<array{name: string, rows: list<array{label: string, value: string}>}>
 	 */
 	private static function accounts(\WC_Order $order): array
 	{
+		if ('bacs' !== $order->get_payment_method()) {
+			return array();
+		}
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter (WC_Gateway_BACS::bank_details()): a site that changes the accounts of an order there changes them here.
 		$stored = apply_filters('woocommerce_bacs_accounts', get_option('woocommerce_bacs_accounts', array()), $order->get_id());
 		$shown  = array();
@@ -95,7 +131,7 @@ final class BankTransfer {
 				array(
 					'bank_name'      => __('Bank', 'mhm-rentiva'),
 					'account_number' => __('Account number', 'mhm-rentiva'),
-					'sort_code'      => __('Sort code', 'mhm-rentiva'),
+					'sort_code'      => self::sort_code_label( (string) $order->get_billing_country()),
 					'iban'           => __('IBAN', 'mhm-rentiva'),
 					'bic'            => __('BIC', 'mhm-rentiva'),
 				) as $key => $label
@@ -127,6 +163,16 @@ final class BankTransfer {
 		}
 
 		return $shown;
+	}
+
+	/** What the sort code is called in the customer's country, as WooCommerce names it on its own pages. */
+	private static function sort_code_label(string $country): string
+	{
+		$gateway = function_exists('WC') ? ( WC()->payment_gateways()->payment_gateways()['bacs'] ?? null ) : null;
+		$locale  = $gateway instanceof \WC_Gateway_BACS ? $gateway->get_country_locale() : array();
+		$label   = self::text($locale[ $country ]['sortcode']['label'] ?? '');
+
+		return '' !== $label ? $label : __('Sort code', 'mhm-rentiva');
 	}
 
 	/** @param mixed $value What the settings or a filter gave. */

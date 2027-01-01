@@ -257,6 +257,80 @@ final class AwaitedBankTransferTest extends WP_UnitTestCase
 		$this->assertStringContainsString('300', wp_strip_all_tags(BankTransfer::awaited($second)['to_send']['html']));
 	}
 
+	private function remaining_order(int $booking_id, string $status, string $method = 'bacs', int $due_minor = 262300): \WC_Order
+	{
+		$order = wc_create_order(array( 'customer_id' => $this->customer_id ));
+		$fee   = new \WC_Order_Item_Fee();
+		$fee->set_name('Remaining');
+		$fee->set_total('2623');
+		$order->add_item($fee);
+		$order->set_payment_method($method);
+		$order->update_meta_data('_mhmrentiva_booking_id', $booking_id);
+		$order->update_meta_data('_mhmrentiva_is_remaining_payment', '1');
+		$order->update_meta_data('_mhmrentiva_remaining_due_minor', (string) $due_minor);
+		$order->calculate_totals(false);
+		$order->set_status($status);
+		$order->save();
+		update_post_meta($booking_id, '_mhmrentiva_remaining_order_id', $order->get_id());
+
+		return $order;
+	}
+
+	public function test_the_remaining_payment_by_transfer_has_the_bank_details_too(): void
+	{
+		list( $id, $deposit ) = $this->deposit_booking();
+		$deposit->payment_complete();
+		update_post_meta($id, '_mhmrentiva_status', 'confirmed');
+		$this->assertStringNotContainsString(self::IBAN, $this->detail($id), 'The deposit is in, the remainder not asked for yet.');
+
+		$order = $this->remaining_order($id, 'on-hold');
+		$shown = BankTransfer::awaited_remaining($id);
+
+		$this->assertIsArray($shown);
+		$this->assertSame( (string) $order->get_order_number(), $shown['reference']);
+		$this->assertStringContainsString('2,623', wp_strip_all_tags($shown['to_send']['html']));
+		$this->assertSame('', $shown['send_by']);
+		$this->assertStringContainsString(self::IBAN, $this->detail($id));
+	}
+
+	/** @return array<string, array{0: string, 1: string, 2: int}> */
+	public static function remaining_orders_nobody_transfers(): array
+	{
+		return array(
+			'not chosen yet'         => array( 'pending', 'bacs', 262300 ),
+			'arrived'                => array( 'processing', 'bacs', 262300 ),
+			'given up'               => array( 'cancelled', 'bacs', 262300 ),
+			'another method'         => array( 'on-hold', 'stripe', 262300 ),
+			'made for an old amount' => array( 'on-hold', 'bacs', 200000 ),
+		);
+	}
+
+	/** @dataProvider remaining_orders_nobody_transfers */
+	public function test_other_remaining_orders_ask_for_no_transfer(string $status, string $method, int $due_minor): void
+	{
+		list( $id, $deposit ) = $this->deposit_booking();
+		$deposit->payment_complete();
+		update_post_meta($id, '_mhmrentiva_status', 'confirmed');
+		$this->remaining_order($id, $status, $method, $due_minor);
+
+		$this->assertNull(BankTransfer::awaited_remaining($id));
+	}
+
+	public function test_the_sort_code_has_the_name_of_the_customers_country(): void
+	{
+		$accounts                 = get_option('woocommerce_bacs_accounts');
+		$accounts[0]['sort_code'] = '062-000';
+		update_option('woocommerce_bacs_accounts', $accounts);
+		list( $id, $order ) = $this->deposit_booking();
+		$labels             = static fn (): array => array_column(BankTransfer::awaited($id)['accounts'][0]['rows'] ?? array(), 'label', 'value');
+		$this->assertSame('Sort code', $labels()['062-000']);
+
+		$order->set_billing_country('AU');
+		$order->save();
+
+		$this->assertSame('BSB', $labels()['062-000']);
+	}
+
 	public function test_the_shops_changes_to_the_bank_fields_are_kept(): void
 	{
 		list( $id, $order ) = $this->deposit_booking();
