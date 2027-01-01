@@ -38,6 +38,7 @@ final class BookingFormQuoteDisplayTest extends WP_Ajax_UnitTestCase
 		parent::setUp();
 		$this->require_woocommerce();
 		BookingForm::register();
+		$this->lift_the_advance_limit(); // july_monday() is over a year ahead until July.
 
 		$this->vehicle_id = self::factory()->post->create(array(
 			'post_type'   => 'mhmrentiva_vehicle',
