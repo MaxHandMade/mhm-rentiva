@@ -8,6 +8,7 @@ if (! defined('ABSPATH')) {
 	exit;
 }
 
+use MHMRentiva\Admin\Booking\Core\Status;
 use MHMRentiva\Admin\Core\Utilities\BookingQueryHelper;
 use MHMRentiva\Admin\Frontend\Shortcodes\Rvs\RvsBreakdown;
 use MHMRentiva\Admin\Payment\Core\Money;
@@ -71,9 +72,10 @@ final class BankTransfer {
 			return null;
 		}
 		// A remainder paid online stays owed after the return and has its own
-		// answer to whether it can be paid; one due at pickup ends with the booking.
+		// answer to whether it can be paid (money for a no-show is given back); one
+		// due at pickup ends with the booking.
 		$online = RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id);
-		if ($online ? null !== RemainingPaymentHandler::online_link_refusal($booking_id) : RvsBreakdown::is_closed($booking_id)) {
+		if ($online ? Status::NO_SHOW === Status::get($booking_id) || null !== RemainingPaymentHandler::online_link_refusal($booking_id) : RvsBreakdown::is_closed($booking_id)) {
 			return null;
 		}
 		// Money came in that is not this order's, by an older link say. What is

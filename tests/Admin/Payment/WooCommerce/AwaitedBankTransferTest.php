@@ -354,6 +354,11 @@ final class AwaitedBankTransferTest extends WP_UnitTestCase
 
 		update_post_meta($id, RemainingPolicy::BOOKING_META, RemainingPolicy::ONLINE);
 		$this->assertIsArray(BankTransfer::awaited_remaining($id));
+
+		foreach (array( 'no_show', 'cancelled', 'refunded' ) as $over) {
+			update_post_meta($id, '_mhmrentiva_status', $over);
+			$this->assertNull(BankTransfer::awaited_remaining($id), $over);
+		}
 	}
 
 	public function test_an_order_of_another_booking_is_not_shown(): void
