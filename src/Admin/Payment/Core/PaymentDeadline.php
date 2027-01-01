@@ -120,9 +120,8 @@ final class PaymentDeadline {
 	public static function write(int $booking_id, int $base_ts, string $method, int $start_ts): string
 	{
 		$values = self::values($base_ts, $method, $start_ts);
-		foreach ($values as $key => $value) {
-			update_post_meta($booking_id, $key, $value);
-		}
+		update_post_meta($booking_id, '_mhmrentiva_payment_deadline', $values['_mhmrentiva_payment_deadline']);
+		update_post_meta($booking_id, self::WINDOW_META, $values[ self::WINDOW_META ]);
 
 		return $values['_mhmrentiva_payment_deadline'];
 	}
