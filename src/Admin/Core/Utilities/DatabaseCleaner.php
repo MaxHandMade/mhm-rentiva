@@ -742,6 +742,9 @@ final class DatabaseCleaner {
 			'_mhmrentiva_swap_from',
 			'_mhmrentiva_swap_original_vehicle',
 			'_mhmrentiva_swap_called',
+			// Pro's record of what was sold on a booking that names a resource
+			// instead of a vehicle: the only copy of its terms and unit prices.
+			'_mhmrentiva_resource_sale',
 			'mhmrentiva_addon_description',
 			'mhmrentiva_addon_enabled',
 			'mhmrentiva_addon_max_quantity',

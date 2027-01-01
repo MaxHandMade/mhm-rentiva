@@ -178,6 +178,8 @@ final class DatabaseCleanerAllowlistTest extends WP_UnitTestCase
 		'_mhmrentiva_swap_from',
 		'_mhmrentiva_swap_original_vehicle',
 		'_mhmrentiva_swap_called',
+		// Pro's record of what was sold on a booking that names a resource.
+		'_mhmrentiva_resource_sale',
 		// Slice 3 Task 12 bound Lite's last active reader of this key
 		// (EmailTemplates, RefundNotifications, BookingColumns) to PaymentState.
 		// Pro's BackgroundProcessor.php and Export.php still read it directly, so
