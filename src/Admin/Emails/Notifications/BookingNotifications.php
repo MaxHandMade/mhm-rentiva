@@ -238,8 +238,11 @@ final class BookingNotifications {
 			return;
 		}
 
-		// The welcome speaks of the customer's account: a guest has none.
+		// The welcome speaks of the customer's account: a guest has none. The
+		// account of the address comes first, as it is the one that is written
+		// to; a member may also have given an address no account has.
 		$user = get_user_by( 'email', $email );
+		$user = $user ? $user : get_userdata( (int) get_post_meta( $booking_id, '_mhmrentiva_customer_user_id', true ) );
 		if ( ! $user || '1' === get_user_meta( $user->ID, '_mhmrentiva_welcome_sent', true ) ) {
 			return;
 		}

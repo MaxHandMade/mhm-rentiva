@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Payment\Pickup;
 
+use MHMRentiva\Admin\Payment\WooCommerce\CartRefusal;
+
 if (! defined('ABSPATH')) {
 	exit;
 }
@@ -46,14 +48,14 @@ final class RequestCartRule {
 			if (0 === $others) {
 				return true;
 			}
-			self::error(self::arrival_notice());
+			CartRefusal::say(self::arrival_notice());
 
 			return false;
 		}
 		if (0 === $requests) {
 			return true;
 		}
-		self::error(self::refusal_notice());
+		CartRefusal::say(self::refusal_notice());
 
 		return false;
 	}
@@ -82,7 +84,7 @@ final class RequestCartRule {
 		if (! $passed || 0 === self::count_lines(null)[0]) {
 			return $passed;
 		}
-		self::error(self::refusal_notice());
+		CartRefusal::say(self::refusal_notice());
 
 		return false;
 	}
@@ -91,7 +93,7 @@ final class RequestCartRule {
 	public static function check_cart_items(): void
 	{
 		if (self::is_mixed()) {
-			self::error(self::refusal_notice());
+			CartRefusal::say(self::refusal_notice());
 		}
 	}
 
@@ -145,13 +147,5 @@ final class RequestCartRule {
 		}
 
 		return $count;
-	}
-
-	/** An error notice, said once per request. */
-	private static function error(string $message): void
-	{
-		if (function_exists('wc_add_notice') && ! \wc_has_notice($message, 'error')) {
-			\wc_add_notice($message, 'error');
-		}
 	}
 }

@@ -277,6 +277,7 @@ src/Admin/Payment/Remaining/RemainingPolicy.php
 src/Admin/Payment/Remaining/RemainingSchedule.php
 src/Admin/Payment/Refunds/Service.php
 src/Admin/Payment/WooCommerce/BankTransfer.php
+src/Admin/Payment/WooCommerce/CartRefusal.php
 src/Admin/Payment/WooCommerce/CheckoutJourney.php
 src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php
 src/Admin/Payment/WooCommerce/RentalCheckoutLook.php

@@ -118,6 +118,13 @@
 	margin: 0;
 }
 
+.rvs-shell .rvs-booking__message-link {
+	color: inherit;
+	font-weight: 600;
+	text-decoration: underline;
+	white-space: nowrap;
+}
+
 /* Rental agreement: the text scrolls in its box, the consent sits under it. */
 .rvs-shell .rvs-agreement__text {
 	max-height: 240px;

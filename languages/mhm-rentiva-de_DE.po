@@ -20215,3 +20215,7 @@ msgstr "Bei %s Minuten bleiben"
 #: src/Admin/Settings/Groups/BookingSettings.php:476
 msgid "When the pickup comes sooner, the time ends at the pickup."
 msgstr "Liegt die Abholung früher, endet die Zeit mit der Abholung."
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
+msgid "View cart"
+msgstr "Warenkorb ansehen"

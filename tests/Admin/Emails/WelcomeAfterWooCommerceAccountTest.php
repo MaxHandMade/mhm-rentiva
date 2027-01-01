@@ -96,6 +96,31 @@ final class WelcomeAfterWooCommerceAccountTest extends WP_UnitTestCase
         $this->assertSame( 1, $this->welcomeMailsTo( 'lucas.martin@example.com' ) );
     }
 
+    public function test_a_member_is_welcomed_also_at_another_billing_address(): void
+    {
+        list( $user_id, $booking ) = $this->customerWithBooking( 'ada@example.com' );
+        update_post_meta( $booking, '_mhmrentiva_customer_email', 'ada.work@example.com' );
+
+        $this->sendWelcome( $booking );
+        $this->sendWelcome( $booking );
+
+        $this->assertSame( 1, $this->welcomeMailsTo( 'ada.work@example.com' ) );
+        $this->assertSame( '1', get_user_meta( $user_id, '_mhmrentiva_welcome_sent', true ) );
+    }
+
+    public function test_the_welcome_is_counted_for_the_member_it_is_written_to(): void
+    {
+        list( $ada, $booking ) = $this->customerWithBooking( 'ada@example.com' );
+        list( $ben )           = $this->customerWithBooking( 'ben@example.com' );
+        update_post_meta( $booking, '_mhmrentiva_customer_email', 'ben@example.com' );
+
+        $this->sendWelcome( $booking );
+
+        $this->assertSame( 1, $this->welcomeMailsTo( 'ben@example.com' ) );
+        $this->assertSame( '1', get_user_meta( $ben, '_mhmrentiva_welcome_sent', true ) );
+        $this->assertSame( '', get_user_meta( $ada, '_mhmrentiva_welcome_sent', true ) );
+    }
+
     /**
      * WooCommerce decides "is the new-account e-mail on?" with the new customer
      * set on the e-mail (woocommerce_email_enabled_customer_new_account gets

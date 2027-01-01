@@ -60,7 +60,7 @@ final class VehicleDetailsView {
 		if ($undated && self::shows_booking_card($vehicle_id, $atts)) {
 			$window = self::free_window($vehicle_id, $window);
 		}
-		$booking  = self::booking($vehicle_id, $atts, $window);
+		$booking = self::booking($vehicle_id, $atts, $window);
 		// A page opened with taken dates (from search) suggests free vehicles on
 		// first load, as the quote does after a change -- only into a booking
 		// card the page shows (no finder run for nothing).
@@ -658,10 +658,14 @@ final class VehicleDetailsView {
 				'text'  => __('Paid in full when booking.', 'mhm-rentiva'),
 			);
 
-		$conditions[] = PayAtPickup::applies_to_vehicle($vehicle_id) ? $at_pickup : $paid;
+		// A vehicle whose price is on request is not booked here.
+		$sold = ! VehicleDataHelper::is_price_on_request($vehicle_id);
+		if ($sold) {
+			$conditions[] = PayAtPickup::applies_to_vehicle($vehicle_id) ? $at_pickup : $paid;
+		}
 
 		$hours = (int) SettingsCore::get('mhmrentiva_booking_cancellation_deadline_hours', 24);
-		if ($hours > 0) {
+		if ($sold && $hours > 0) {
 			$conditions[] = array(
 				'title' => __('Free cancellation', 'mhm-rentiva'),
 				/* translators: %d: hours before pickup. */

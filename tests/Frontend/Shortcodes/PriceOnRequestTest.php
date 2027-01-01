@@ -128,6 +128,24 @@ final class PriceOnRequestTest extends WP_UnitTestCase
 		$this->assertNotSame('', $columns[1]['booking_url']);
 	}
 
+	public function test_it_promises_no_deposit_and_no_cancellation(): void
+	{
+		$priced = $this->vehicle('100');
+		$terms  = static fn (int $id): string => RvsCardView::from_vehicle(array( 'id' => $id ), array())['terms'];
+		$this->assertSame('', $terms($this->vehicle_id));
+		$this->assertStringContainsString('Free cancellation', $terms($priced));
+
+		$titles = fn (int $id): array => array_column(VehicleDetailsView::build($id, array(), $this->window())['conditions'], 'title');
+		$this->assertNotContains('Free cancellation', $titles($this->vehicle_id));
+		$this->assertCount(count($titles($this->vehicle_id)) + 2, $titles($priced));
+
+		$this->assertTrue(ComparisonView::cell($this->vehicle_id, 'deposit', 'details')['empty']);
+		$this->assertFalse(ComparisonView::cell($priced, 'deposit', 'details')['empty']);
+		$rows = array_merge(...array_column(ComparisonView::build(array(), array( $this->vehicle_id, $priced ), true)['groups'], 'rows'));
+		$free = array_values(array_filter($rows, static fn (array $row): bool => ComparisonView::CANCELLATION_KEY === $row['key']));
+		$this->assertSame(array( true, false ), array_column($free[0]['cells'], 'empty'));
+	}
+
 	public function test_a_priced_card_still_books(): void
 	{
 		$card = RvsCardView::from_vehicle(

@@ -401,6 +401,7 @@ final class RemainingCopySurfacesTest extends WP_UnitTestCase
 		);
 		$this->online_vehicles[] = $this->vehicle_id;
 
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '1500');
 		$deposit = VehicleDetailsView::build($this->vehicle_id, array(), array())['conditions'][0];
 
 		$this->assertSame('Paid when booking; the rest online before the free cancellation period ends.', $deposit['text']);
@@ -414,6 +415,7 @@ final class RemainingCopySurfacesTest extends WP_UnitTestCase
 			'mhmrentiva_booking_cancellation_deadline_hours' => 24,
 		);
 
+		update_post_meta($this->vehicle_id, '_mhmrentiva_price_per_day', '1500');
 		$deposit = VehicleDetailsView::build($this->vehicle_id, array(), array())['conditions'][0];
 
 		$this->assertSame('Paid when booking; the rest at pickup.', $deposit['text']);

@@ -278,6 +278,9 @@ final class ComparisonView {
 	public static function cell(int $vehicle_id, string $key, string $category): array
 	{
 		if ('deposit' === $key) {
+			if (VehicleDataHelper::is_price_on_request($vehicle_id)) {
+				return self::blank(); // Not booked here, as on its card.
+			}
 			if (PayAtPickup::applies_to_vehicle($vehicle_id)) {
 				return self::filled(PickupWords::method(PickupWords::RENTAL), PayAtPickup::VALUE);
 			}
@@ -392,7 +395,7 @@ final class ComparisonView {
 		$text  = sprintf(_n('%d hour before', '%d hours before', $hours, 'mhm-rentiva'), $hours);
 		$cells = array();
 		foreach ($ids as $id) {
-			$cells[] = self::filled($text, (string) $hours) + array( 'vehicle_id' => $id );
+			$cells[] = ( VehicleDataHelper::is_price_on_request($id) ? self::blank() : self::filled($text, (string) $hours) ) + array( 'vehicle_id' => $id );
 		}
 
 		return self::row(self::CANCELLATION_KEY, __('Free cancellation', 'mhm-rentiva'), $cells);

@@ -20205,3 +20205,7 @@ msgstr "Pozostaw %s minut"
 #: src/Admin/Settings/Groups/BookingSettings.php:476
 msgid "When the pickup comes sooner, the time ends at the pickup."
 msgstr "Jeśli odbiór przypada wcześniej, czas kończy się w chwili odbioru."
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
+msgid "View cart"
+msgstr "Zobacz koszyk"

@@ -24231,3 +24231,7 @@ msgstr "%s dakika kalsın"
 #: src/Admin/Settings/Groups/BookingSettings.php:476
 msgid "When the pickup comes sooner, the time ends at the pickup."
 msgstr "Alış saati daha yakınsa süre alış saatinde biter."
+
+#: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
+msgid "View cart"
+msgstr "Sepeti görüntüle"
