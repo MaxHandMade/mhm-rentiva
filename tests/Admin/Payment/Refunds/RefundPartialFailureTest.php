@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Admin\Payment\Refunds;
 
+use MHMRentiva\Admin\Frontend\Account\AccountPaymentSummary;
 use MHMRentiva\Admin\Payment\Core\Money;
+use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Refunds\Service;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use MHMRentiva\Tests\Support\WooCommerceRefundGatewayDouble;
@@ -340,6 +342,72 @@ final class RefundPartialFailureTest extends WP_UnitTestCase
         Service::processFullRefund($this->booking_id, 'second try', $this->admin_id);
 
         $this->assertSame('completed', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true));
+    }
+
+    /** Of a deposit staff gave back in part, only what the plugin recorded is asked for. */
+    public function test_only_what_was_recorded_here_is_to_be_handed_over(): void
+    {
+        list($deposit) = $this->deposit_by_hand_remainder_by_card();
+        wc_create_refund(array( 'order_id' => $deposit, 'amount' => '10', 'refund_payment' => false ));
+        WooCommerceRefundGatewayDouble::$results = array( false );
+        Service::processFullRefund($this->booking_id, 'first try', $this->admin_id);
+        Service::processFullRefund($this->booking_id, 'second try', $this->admin_id);
+
+        $this->assertSame('manual_pending', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true));
+        $this->assertSame(Money::toMinor('20'), PaymentState::byHand($this->booking_id));
+        $this->assertSame(Money::toMinor('20'), AccountPaymentSummary::refund_to_transfer($this->booking_id, PaymentState::forBooking($this->booking_id, true)), 'So the customer reads it.');
+    }
+
+    /**
+     * The card did not take it back here, so staff gave it back from the
+     * order's own screen: nothing is left to refund, and the deposit is still
+     * to be handed over.
+     *
+     * @dataProvider times_refused
+     */
+    public function test_a_rest_given_back_elsewhere_leaves_the_hand_transfer_open(int $times): void
+    {
+        list(, $remainder) = $this->deposit_by_hand_remainder_by_card();
+        WooCommerceRefundGatewayDouble::$results = array_fill(0, $times, false);
+        for ($i = 0; $i < $times; $i++) {
+            Service::processFullRefund($this->booking_id, 'try', $this->admin_id);
+        }
+        wc_create_refund(array( 'order_id' => $remainder, 'amount' => '50', 'refund_payment' => false ));
+        $this->assertSame(1 === $times ? 'partial_failure' : 'failed', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true), 'A part of it is still there to refund.');
+
+        wc_create_refund(array( 'order_id' => $remainder, 'amount' => '20', 'refund_payment' => false ));
+        $this->assertSame('manual_pending', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true));
+        $this->assertSame(Money::toMinor('30'), PaymentState::byHand($this->booking_id));
+    }
+
+    /** @return array<string, array{0: int}> */
+    public function times_refused(): array
+    {
+        return array( 'once' => array( 1 ), 'twice' => array( 2 ) );
+    }
+
+    /** With nothing to hand over, a rest given back elsewhere changes no record. */
+    public function test_a_rest_given_back_elsewhere_asks_for_nothing_that_is_not_owed(): void
+    {
+        $order = $this->create_paid_order_for_booking($this->booking_id, '70');
+        $order->set_payment_method(WooCommerceRefundGatewayDouble::ID);
+        $order->save();
+        WooCommerceRefundGatewayDouble::$results = array( false );
+        Service::processFullRefund($this->booking_id, 'first try', $this->admin_id);
+        wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '70', 'refund_payment' => false ));
+
+        $this->assertSame('failed', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true));
+    }
+
+    /** A record opened before refunds carried the mark still tells the customer what is to come. */
+    public function test_an_older_record_still_says_what_is_to_be_transferred(): void
+    {
+        $order = $this->create_paid_order_for_booking($this->booking_id, '40');
+        wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '40' ));
+        update_post_meta($this->booking_id, '_mhmrentiva_refund_status', 'manual_pending');
+
+        $this->assertSame(0, PaymentState::byHand($this->booking_id), 'PREMISE');
+        $this->assertSame(Money::toMinor('40'), AccountPaymentSummary::refund_to_transfer($this->booking_id, PaymentState::forBooking($this->booking_id, true)));
     }
 
     /** @return array{0: int, 1: int} The two orders. */

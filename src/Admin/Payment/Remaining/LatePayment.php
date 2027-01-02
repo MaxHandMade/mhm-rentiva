@@ -353,7 +353,7 @@ final class LatePayment {
 		}
 
 		wp_cache_delete($booking_id, 'post_meta');
-		$message = RefundStatus::MANUAL_PENDING === RefundStatus::get($booking_id)
+		$message = PaymentState::byHand($booking_id, $order_id) > 0
 			? sprintf(
 				/* translators: %d: the WooCommerce order id. */
 				__('The refund of the late payment was recorded on order #%d. Its payment method cannot send money back by itself: transfer the amount to the customer by hand, then confirm the transfer in the Refund box.', 'mhm-rentiva'),

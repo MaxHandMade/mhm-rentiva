@@ -9,6 +9,7 @@ if (!defined('ABSPATH')) {
 
 use MHMRentiva\Admin\Core\Utilities\SiteLocaleString;
 use MHMRentiva\Admin\Emails\Core\Mailer;
+use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Refunds\RefundValidator;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -90,6 +91,18 @@ final class RefundNotifications {
 				);
 			}
 		);
+	}
+
+	/**
+	 * What an open refund record leaves to be handed over, in minor units: the
+	 * refunds this plugin recorded and nobody sent. What staff gave back from
+	 * the order's own screen is not asked for again. A record from before those
+	 * refunds were marked, or of money without an order, counts as it did.
+	 */
+	public static function to_hand_over( \MHMRentiva\Admin\Payment\Core\PaymentState $state, int $booking_id ): int {
+		$marked = \MHMRentiva\Admin\Payment\Core\PaymentState::byHand( $booking_id );
+
+		return $marked > 0 ? $marked : self::hand_refunded_kurus( $state, $booking_id );
 	}
 
 	/**
@@ -301,6 +314,23 @@ final class RefundNotifications {
 			$adminModeText = RefundValidator::MODE_MANUAL === $mode
 				? __( 'The payment gateway could not process this refund automatically; the amount above must be transferred to the customer manually.', 'mhm-rentiva' )
 				: __( 'The payment gateway processed this refund automatically; no manual transfer is required.', 'mhm-rentiva' );
+
+			// A refund before this one may have left money to hand over.
+			$waits = RefundValidator::MODE_AUTO === $mode && RefundStatus::MANUAL_PENDING === RefundStatus::get( $booking_id )
+				? \MHMRentiva\Admin\Payment\Core\PaymentState::byHand( $booking_id )
+				: 0;
+			if ( $waits > 0 ) {
+				$adminModeText = sprintf(
+					/* translators: 1: the amount the payment gateway already returned automatically, 2: the amount that must still be transferred to the customer manually */
+					__( 'The payment gateway already returned %1$s of this refund automatically; only the remaining %2$s must be transferred to the customer manually.', 'mhm-rentiva' ),
+					$amountHuman,
+					\MHMRentiva\Admin\Core\CurrencyHelper::format_price(
+						(float) \MHMRentiva\Admin\Payment\Core\Money::toMajor( $waits ),
+						\MHMRentiva\Admin\Core\CurrencyHelper::get_price_decimals(),
+						$currency ?: null
+					)
+				);
+			}
 		}
 
 		$wc_order_id = \MHMRentiva\Admin\Core\Utilities\BookingQueryHelper::reference_order_id( (int) $booking_id );

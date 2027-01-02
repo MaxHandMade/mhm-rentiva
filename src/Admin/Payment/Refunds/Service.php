@@ -578,6 +578,32 @@ final class Service {
 	}
 
 	/**
+	 * Staff gave the rest back from the order's own screen after a refund here
+	 * broke off. Nothing is left to refund, and what this plugin had recorded
+	 * before still has to be handed over: the record asks for that now.
+	 * While a refund runs here the record is pending, and this does nothing.
+	 */
+	public static function settleOutside( int $bookingId ): void {
+		if ( ! in_array( RefundStatus::get( $bookingId ), array( RefundStatus::PARTIAL_FAILURE, RefundStatus::FAILED ), true )
+			|| PaymentState::forBooking( $bookingId, true )->ownRefundable() > 0
+			|| PaymentState::byHand( $bookingId ) <= 0 ) {
+			return;
+		}
+
+		self::withLock(
+			$bookingId,
+			static function () use ( $bookingId ): array {
+				RefundStatus::transition( $bookingId, RefundStatus::MANUAL_PENDING );
+
+				return array(
+					'mhmrentiva_refund'     => '1',
+					'mhmrentiva_refund_msg' => '',
+				);
+			}
+		);
+	}
+
+	/**
 	 * Close the pending marker withLock() raised, on the one path that never
 	 * reaches finish().
 	 *
@@ -1043,7 +1069,7 @@ final class Service {
 		// the operator still has to transfer the money by hand. Neither can an
 		// operation that finished what an earlier one had begun: that one may
 		// have left a part to be transferred.
-		$byHand       = RefundValidator::MODE_MANUAL === $operation['mode'] || PaymentState::waitsForHandTransfer( $bookingId );
+		$byHand       = RefundValidator::MODE_MANUAL === $operation['mode'] || PaymentState::byHand( $bookingId ) > 0;
 		$refundStatus = $byHand ? RefundStatus::MANUAL_PENDING : RefundStatus::COMPLETED;
 
 		// See the failure branch's own comment on $transitioned: the same refusal is reachable here too, when a second

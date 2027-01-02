@@ -8,6 +8,7 @@ use MHMRentiva\Admin\Booking\Helpers\BookingMutex;
 use MHMRentiva\Admin\Booking\Meta\BookingDepositMetaBox;
 use MHMRentiva\Admin\Booking\Meta\BookingRefundMetaBox;
 use MHMRentiva\Admin\Payment\Core\Money;
+use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Core\RefundStatus;
 use MHMRentiva\Admin\Payment\Refunds\Service;
@@ -19,6 +20,8 @@ use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
 use MHMRentiva\Tests\Support\OnlineRemainderFixtures;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use MHMRentiva\Tests\Support\WooCommerceOptionSandbox;
+use MHMRentiva\Tests\Support\WooCommerceRefundGatewayDouble;
+use MHMRentiva\Tests\Support\WooCommerceRefundGatewayRegistration;
 use WP_Ajax_UnitTestCase;
 
 /**
@@ -32,6 +35,7 @@ final class LatePaymentParkTest extends WP_Ajax_UnitTestCase
 {
 	use WooCommerceFixtures;
 	use WooCommerceOptionSandbox;
+	use WooCommerceRefundGatewayRegistration;
 	use OnlineRemainderFixtures;
 
 	private const MAIL = 'remaining_late_payment_customer';
@@ -411,6 +415,33 @@ final class LatePaymentParkTest extends WP_Ajax_UnitTestCase
 		$this->assertSame('', $this->meta_of($booking_id, LatePayment::META), 'Dealt with.');
 		$this->assertSame(0, LatePayment::pending_count());
 		$this->assertSame('cancelled', $this->status_of($booking_id));
+	}
+
+	/** A late card payment went back by itself: what an earlier refund left to hand over is not it. */
+	public function test_a_late_card_payment_is_not_asked_for_by_hand(): void
+	{
+		$this->register_refund_gateway_double();
+		list($booking_id, $link_id) = $this->parked_booking();
+		$link                       = wc_get_order($link_id);
+		$link->set_payment_method(WooCommerceRefundGatewayDouble::ID);
+		$link->save();
+		$earlier = wc_create_refund(array( 'order_id' => $this->orders[0], 'amount' => '500' ));
+		$earlier->update_meta_data(PaymentState::META_BY_HAND, (string) $booking_id);
+		$earlier->save();
+
+		$result = LatePayment::refund($booking_id, $this->admin_id);
+		$this->unregister_refund_gateway_double();
+
+		$this->assertTrue($result['ok'], $result['message']);
+		$this->assertSame(RefundStatus::MANUAL_PENDING, RefundStatus::get($booking_id), 'The earlier one is still to be handed over.');
+		$this->assertStringContainsString('was refunded. Earlier payments of this booking were not touched', $result['message']);
+	}
+
+	/** One whose payment method cannot send it back is. */
+	public function test_a_late_payment_without_a_way_back_is_asked_for_by_hand(): void
+	{
+		list($booking_id) = $this->parked_booking();
+		$this->assertStringContainsString('transfer the amount to the customer by hand', LatePayment::refund($booking_id, $this->admin_id)['message']);
 	}
 
 	public function test_refund_without_a_parked_payment_is_refused(): void

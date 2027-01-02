@@ -8229,6 +8229,7 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 		}
 
 		self::announce_order_refund($refund_id, $args, $order, $order_id, $booking_id, $share, $fully_refunded, $refund);
+		\MHMRentiva\Admin\Payment\Refunds\Service::settleOutside($booking_id);
 	}
 
 	/**

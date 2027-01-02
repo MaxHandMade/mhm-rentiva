@@ -209,6 +209,36 @@ final class RefundMixedModeMessagingTest extends WP_UnitTestCase
         );
     }
 
+    /** Money the payment method cannot send: the admin mail does not credit it with anything. */
+    public function test_a_pure_manual_operation_keeps_the_original_sentence(): void
+    {
+        $this->create_paid_order_for_booking($this->booking_id, '120');
+        $mail = $this->capture_email_context(function (): void {
+            $this->assertSame('1', Service::processFullRefund($this->booking_id, 'pure manual check', $this->admin_id)['mhmrentiva_refund']);
+        }, 'refund_admin');
+
+        $this->assertSame('The payment gateway could not process this refund automatically; the amount above must be transferred to the customer manually.', $mail['admin_mode_text'] ?? '');
+    }
+
+    /** The card's part came in a second try: the transfer recorded in the first one is still named. */
+    public function test_the_admin_mail_of_a_retry_does_not_deny_the_open_transfer(): void
+    {
+        $this->create_paid_order_for_booking($this->booking_id, '30');
+        $card = $this->create_paid_order_for_booking($this->booking_id, '70');
+        $card->set_payment_method(WooCommerceRefundGatewayDouble::ID);
+        $card->save();
+        update_post_meta($this->booking_id, '_mhmrentiva_remaining_order_id', $card->get_id());
+        WooCommerceRefundGatewayDouble::$results = array( false );
+        Service::processFullRefund($this->booking_id, 'first try', $this->admin_id);
+
+        $mail = $this->capture_email_context(function (): void {
+            $this->assertSame('1', Service::processFullRefund($this->booking_id, 'second try', $this->admin_id)['mhmrentiva_refund']);
+        }, 'refund_admin');
+
+        $price = static fn(float $amount): string => CurrencyHelper::format_price($amount, CurrencyHelper::get_price_decimals(), $card->get_currency());
+        $this->assertSame(sprintf('The payment gateway already returned %1$s of this refund automatically; only the remaining %2$s must be transferred to the customer manually.', $price(70.0), $price(30.0)), $mail['admin_mode_text'] ?? '');
+    }
+
     /**
      * The customer's mirror of the same fix: which part came back to their
      * original payment method automatically, and which part is still coming

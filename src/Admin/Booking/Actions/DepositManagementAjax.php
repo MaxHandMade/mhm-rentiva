@@ -894,11 +894,11 @@ final class DepositManagementAjax {
 		wp_cache_delete( $booking_id, 'post_meta' );
 		if ( RefundStatus::MANUAL_PENDING === RefundStatus::get( $booking_id ) ) {
 			// What is to be handed over: not the part a card got back.
-			$by_hand = RefundNotifications::hand_refunded_kurus( PaymentState::forBooking( $booking_id, true ), $booking_id );
+			$by_hand = PaymentState::byHand( $booking_id );
 			wp_send_json_success(
 				array(
 					/* translators: %s: refund amount. */
-					'message' => sprintf( __( 'A refund record was opened for %s. Close it with "Confirm hand transfer" once the money has been handed over.', 'mhm-rentiva' ), self::format_price( (float) Money::toMajor( $by_hand ) ) ),
+					'message' => sprintf( __( 'A refund record was opened for %s. Close it with "Confirm hand transfer" once the money has been handed over.', 'mhm-rentiva' ), self::format_price( (float) Money::toMajor( $by_hand > 0 ? $by_hand : $refund_amount ) ) ),
 				)
 			);
 		}
