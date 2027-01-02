@@ -20135,3 +20135,8 @@ msgstr "Ihr Sprach-Plugin führt jedes Fahrzeug in jeder Sprache als eigene Kopi
 #: src/Admin/Vehicle/Hooks/TranslatedVehicleNotice.php:39
 msgid "Turn off translation for vehicles in the settings of your language plugin and keep one copy of each vehicle. Translate the pages only: every vehicle is then shown in every language."
 msgstr "Schalten Sie in den Einstellungen Ihres Sprach-Plugins die Übersetzung für Fahrzeuge aus und behalten Sie von jedem Fahrzeug nur eine Kopie. Übersetzen Sie nur die Seiten: Dann wird jedes Fahrzeug in jeder Sprache angezeigt."
+
+#. Plugin Name of the plugin
+#: mhm-rentiva.php
+msgid "MHM Rentiva – Car Rental Booking for WooCommerce"
+msgstr "MHM Rentiva – Autovermietung für WooCommerce"

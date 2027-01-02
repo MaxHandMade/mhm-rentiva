@@ -1,6 +1,6 @@
 <?php
 /*
- * Plugin Name:       MHM Rentiva
+ * Plugin Name:       MHM Rentiva – Car Rental Booking for WooCommerce
  * Plugin URI:        https://wpalemi.com/rentiva/
  * Description:       MHM Rentiva is a powerful and flexible vehicle rental management plugin with secure WooCommerce integration for all frontend bookings.
  * Version:           6.10.0

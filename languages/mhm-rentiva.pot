@@ -2,29 +2,21 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: MHM Rentiva 6.9.0\n"
+"Project-Id-Version: MHM Rentiva – Car Rental Booking for WooCommerce 6.10.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mhm-rentiva\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2027-01-02T00:47:56+00:00\n"
+"POT-Creation-Date: 2027-01-02T04:53:33+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: mhm-rentiva\n"
 
 #. Plugin Name of the plugin
 #: mhm-rentiva.php
-#: mhm-rentiva.php:804
-#: src/Admin/About/Tabs/GeneralTab.php:128
-#: src/Admin/About/Tabs/GeneralTab.php:268
-#: src/Admin/Frontend/Widgets/Elementor/ElementorIntegration.php:110
-#: src/Admin/Utilities/Menu/Menu.php:31
-#: src/Admin/Utilities/Menu/Menu.php:32
-#: src/Blocks/BlockRegistry.php:542
-#: src-react/admin/dashboard/DashboardPage.jsx:63
-msgid "MHM Rentiva"
+msgid "MHM Rentiva – Car Rental Booking for WooCommerce"
 msgstr ""
 
 #. Plugin URI of the plugin
@@ -93,6 +85,17 @@ msgstr ""
 #: mhm-rentiva.php:803
 #, php-format
 msgid "%s requires WooCommerce to be installed and active. Please install WooCommerce to use this plugin."
+msgstr ""
+
+#: mhm-rentiva.php:804
+#: src/Admin/About/Tabs/GeneralTab.php:128
+#: src/Admin/About/Tabs/GeneralTab.php:268
+#: src/Admin/Frontend/Widgets/Elementor/ElementorIntegration.php:110
+#: src/Admin/Utilities/Menu/Menu.php:31
+#: src/Admin/Utilities/Menu/Menu.php:32
+#: src/Blocks/BlockRegistry.php:542
+#: src-react/admin/dashboard/DashboardPage.jsx:63
+msgid "MHM Rentiva"
 msgstr ""
 
 #: src/Admin/About/About.php:83
@@ -714,7 +717,7 @@ msgstr ""
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:2463
 #: src/Admin/Frontend/Shortcodes/ContactForm.php:491
 #: src/Admin/Frontend/Shortcodes/Testimonials.php:761
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:142
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:231
 #: src/Admin/Payment/WooCommerce/RemainingPaymentHandler.php:47
 msgid "Security check failed."
 msgstr ""
@@ -3138,7 +3141,7 @@ msgstr ""
 #: src/Admin/Booking/ListTable/BookingColumns.php:434
 #: src/Admin/Booking/Meta/ManualBookingMetaBox.php:536
 #: src/Admin/Vehicle/ListTable/VehicleColumns.php:785
-#: src/Plugin.php:1266
+#: src/Plugin.php:1273
 #: templates/account/booking-summary.php:60
 #: templates/admin/partials/booking-popup.php:52
 #: src-react/admin/customers/components/CustomerTable.jsx:9
@@ -3812,7 +3815,7 @@ msgstr ""
 #: src/Admin/Frontend/Account/AccountRenderer.php:564
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:356
 #: src/Admin/Frontend/Shortcodes/Core/AbstractShortcode.php:656
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:397
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:486
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:392
 msgid "An error occurred"
 msgstr ""
@@ -5245,7 +5248,7 @@ msgstr ""
 #: src/Admin/Core/AssetManager.php:693
 #: src/Admin/Frontend/Shortcodes/AvailabilityCalendar.php:93
 #: src/Admin/Frontend/Shortcodes/VehicleComparison.php:133
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:376
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:465
 #: src/Admin/PricingCalendar/REST/PricingCalendarRestController.php:385
 #: src-react/admin/pricing-calendar/state.js:242
 msgid "Something went wrong. Please try again."
@@ -5378,7 +5381,7 @@ msgstr ""
 #: src/Admin/Frontend/Shortcodes/Core/AbstractShortcode.php:655
 #: src/Admin/Frontend/Shortcodes/SearchResults.php:584
 #: src/Admin/Frontend/Shortcodes/Testimonials.php:147
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:396
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:485
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:390
 #: src/Admin/Settings/View/Tabs/CronMonitorRenderer.php:98
 #: src/Admin/Vehicle/Templates/vehicle-gallery.php:97
@@ -6085,7 +6088,7 @@ msgstr ""
 
 #: src/Admin/Core/AssetManager.php:1729
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:357
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:398
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:487
 msgid "Please try again"
 msgstr ""
 
@@ -6705,7 +6708,7 @@ msgstr ""
 #: src/Admin/Core/SecurityHelper.php:303
 #: src/Admin/Frontend/Shortcodes/AvailabilityCalendar.php:138
 #: src/Admin/Frontend/Shortcodes/AvailabilityCalendar.php:185
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:186
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:275
 #: src/Admin/Payment/WooCommerce/OnePageCheckout.php:469
 msgid "Too many requests. Please wait."
 msgstr ""
@@ -6758,17 +6761,17 @@ msgstr ""
 msgid "Support and Contact"
 msgstr ""
 
-#: src/Admin/Core/ShortcodeUrlManager.php:575
+#: src/Admin/Core/ShortcodeUrlManager.php:582
 msgid "MHM Rentiva:"
 msgstr ""
 
 #. translators: %s: shortcode name
-#: src/Admin/Core/ShortcodeUrlManager.php:578
+#: src/Admin/Core/ShortcodeUrlManager.php:585
 #, php-format
 msgid "No page found containing the [%s] shortcode. "
 msgstr ""
 
-#: src/Admin/Core/ShortcodeUrlManager.php:582
+#: src/Admin/Core/ShortcodeUrlManager.php:589
 msgid "Create a new page and add the shortcode."
 msgstr ""
 
@@ -8563,7 +8566,7 @@ msgstr ""
 
 #: src/Admin/Frontend/Account/AccountRenderer.php:565
 #: src/Admin/Frontend/Shortcodes/Card/RvsCardView.php:645
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:399
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:488
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:208
 #: src/Admin/Frontend/Shortcodes/VehiclesGrid.php:393
 #: src/Admin/Frontend/Shortcodes/VehiclesList.php:679
@@ -8868,12 +8871,12 @@ msgid "Selected"
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/AvailabilityCalendar.php:171
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:209
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:298
 msgid "Too many price requests. Please wait."
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/AvailabilityCalendar.php:207
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:159
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:248
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:273
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:341
 #: src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php:428
@@ -9800,7 +9803,7 @@ msgid "Please reload the page. If it keeps happening, contact the site owner."
 msgstr ""
 
 #: src/Admin/Frontend/Shortcodes/Core/AbstractShortcode.php:865
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:527
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:616
 #: templates/account/favorites.php:58
 #: templates/partials/rvs/account-bookings.php:77
 #: templates/shortcodes/featured-vehicles.php:32
@@ -10331,12 +10334,12 @@ msgstr ""
 msgid "Reviews loaded successfully."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:194
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:283
 msgid "Invalid month."
 msgstr ""
 
 #. translators: %s: number of rental days.
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:378
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:467
 #: templates/partials/vehicle-details/booking-card.php:61
 #, php-format
 msgid "%s day total"
@@ -10345,32 +10348,32 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of rental days.
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:380
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:469
 #, php-format
 msgid "%s days total"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:400
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:489
 msgid "View Gallery"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:515
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:604
 msgid "No vehicle selected"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:516
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:605
 msgid "Set a vehicle ID in the widget settings, or place this widget on a vehicle page."
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:524
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:613
 msgid "Vehicle not found"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:525
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:614
 msgid "This vehicle could not be shown"
 msgstr ""
 
-#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:526
+#: src/Admin/Frontend/Shortcodes/VehicleDetails.php:615
 msgid "It may have been removed, or the link may be wrong."
 msgstr ""
 
@@ -19177,7 +19180,7 @@ msgstr ""
 msgid "Rollback wrote nothing for this page: the previous manifest no longer resolves to it."
 msgstr ""
 
-#: src/Plugin.php:1280
+#: src/Plugin.php:1287
 msgid "Failed to create the customer role."
 msgstr ""
 
