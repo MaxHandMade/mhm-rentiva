@@ -16,7 +16,7 @@
       "Changed: bank transfers get 24 hours on a first installation, and on every site they end at the pickup at the latest. An existing site keeps its own number of hours; the dashboard asks once.",
       "New: the confirmation e-mail and My Account show the shop's bank accounts, the reference and the amount to send, for the first payment and for the remainder.",
       "Fixed: a deposit by bank transfer that is approved on the last day still brings the link to pay the remainder.",
-      "Fixed: \"Approve\" on a booking whose payment deadline has passed checks the dates first; it could put two confirmed bookings on one car.",
+      "Fixed: \"Approve\" on a booking whose payment deadline has passed checks the dates first, and a payment approved while staff move the booking looks at the new dates; both could put two confirmed bookings on one car.",
       "Fixed: the bookings list says \"Paid\" only when the money has arrived.",
       "Fixed: a vehicle given a password in WordPress is no longer named or priced in lists, search, selectors, feeds and the sitemap; its page asks for the password.",
       "Fixed: after the browser's back button the booking form works again instead of staying on \"Processing...\".",

@@ -16,7 +16,7 @@
       "Değişti: ilk kurulumda havale için 24 saat tanınır, süre hiçbir sitede alış saatini geçmez. Çalışan sitenin ayarladığı saat değişmez; gösterge paneli bir kez sorar.",
       "Yeni: onay e-postası ve Hesabım, hem ilk ödeme hem kalan tutar için banka hesaplarını, açıklama numarasını ve gönderilecek tutarı gösterir.",
       "Düzeltildi: kapora havalesi son gün onaylansa da kalan tutarın ödeme bağlantısı gider.",
-      "Düzeltildi: ödeme süresi geçmiş bir rezervasyonda \"Onayla\" önce tarihlere bakar; önceden aynı araca iki onaylı rezervasyon yazılabiliyordu.",
+      "Düzeltildi: ödeme süresi geçmiş bir rezervasyonda \"Onayla\" önce tarihlere bakar; ödeme onaylanırken rezervasyon taşınırsa yeni tarihlere bakılır. Önceden iki durumda da aynı araca iki onaylı rezervasyon yazılabiliyordu.",
       "Düzeltildi: rezervasyon listesi yalnız para geldiğinde \"Ödendi\" der.",
       "Düzeltildi: WordPress'te parola verilen araç listelerde, aramada, seçim kutularında, akışlarda ve site haritasında adı ve fiyatıyla görünmez; sayfası parolayı sorar.",
       "Düzeltildi: tarayıcının geri tuşundan sonra rezervasyon formu \"İşleniyor...\" yazısında kalmaz, yeniden çalışır.",
