@@ -577,11 +577,8 @@ final class Service {
 		}
 
 		// Staff may have given the rest back from the order's screen meanwhile,
-		// and could not write the record while it was locked here. Who locked it
-		// before this asks once they have let go (CancellationHandler).
-		if ( ! RefundLock::isHeld( $bookingId ) ) {
-			self::settleOutside( $bookingId );
-		}
+		// and could not write the record while it was locked here.
+		self::settleOutside( $bookingId );
 
 		return $result;
 	}
@@ -594,12 +591,13 @@ final class Service {
 	 *
 	 * Called while WooCommerce still writes the refund that gave it back, and
 	 * WooCommerce deletes a refund whose listeners throw: nothing leaves here.
-	 * When another request holds the lock, that request asks again once it has
-	 * let go (withLock(), CancellationHandler).
+	 * While the lock is held, here or by another request, the record is not
+	 * theirs to change: who holds it asks again once they have let go
+	 * (withLock(), CancellationHandler).
 	 */
 	public static function settleOutside( int $bookingId ): void {
 		try {
-			if ( ! self::onlyHandTransferIsLeft( $bookingId ) || ! RefundLock::acquire( $bookingId ) ) {
+			if ( RefundLock::isHeld( $bookingId ) || ! self::onlyHandTransferIsLeft( $bookingId ) || ! RefundLock::acquire( $bookingId ) ) {
 				return;
 			}
 		} catch ( \Throwable $e ) {

@@ -454,16 +454,18 @@ final class RefundPartialFailureTest extends WP_UnitTestCase
     /**
      * The same while a cancellation holds the record: it reports its own
      * refund as it went, and writes the record once it has let go.
+     *
+     * @dataProvider where_given_back
      */
-    public function test_a_rest_given_back_while_a_cancellation_runs_is_settled_at_its_end(): void
+    public function test_a_rest_given_back_while_a_cancellation_runs_is_settled_at_its_end(bool $another_request): void
     {
         list(, $remainder) = $this->deposit_by_hand_remainder_by_card();
         update_post_meta($this->booking_id, '_mhmrentiva_status', 'confirmed');
         WooCommerceRefundGatewayDouble::$results = array( false );
-        $elsewhere = static function (int $id, string $to) use ($remainder): void {
+        $elsewhere = static function (int $id, string $to) use ($remainder, $another_request): void {
             if ('partial_failure' === $to) {
-                // As another request would find it: the record is locked, and it cannot write there.
-                remove_action('woocommerce_refund_created', array( WooCommerceBridge::class, 'handle_order_refunded' ));
+                // Another request finds the record locked, and cannot write there.
+                $another_request && remove_action('woocommerce_refund_created', array( WooCommerceBridge::class, 'handle_order_refunded' ));
                 wc_create_refund(array( 'order_id' => $remainder, 'amount' => '70', 'refund_payment' => false ));
             }
         };
@@ -475,6 +477,12 @@ final class RefundPartialFailureTest extends WP_UnitTestCase
         $this->assertStringContainsString('before this failed', $done['problems'][0], 'What its own refund came to, not that the record moved.');
         $this->assertSame('manual_pending', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true));
         $this->assertFalse(RefundLock::isHeld($this->booking_id));
+    }
+
+    /** @return array<string, array{0: bool}> */
+    public function where_given_back(): array
+    {
+        return array( 'by another request' => array( true ), 'by a listener in this one' => array( false ) );
     }
 
     /** With nothing to hand over, a rest given back elsewhere changes no record. */
