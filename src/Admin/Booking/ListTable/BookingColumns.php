@@ -715,8 +715,11 @@ final class BookingColumns {
 
 		if ( 'refunded' === $payment ) {
 			echo '<span class="remaining-amount refunded">' . esc_html__( 'Refunded', 'mhm-rentiva' ) . '</span>';
-		} elseif ( $total <= 0 || in_array( $payment, array( 'paid', 'partially_paid', 'partially_refunded' ), true ) ) {
+		} elseif ( in_array( $payment, array( 'paid', 'partially_paid', 'partially_refunded' ), true ) ) {
 			echo '<span class="remaining-amount paid">' . esc_html__( 'Paid', 'mhm-rentiva' ) . '</span>';
+		} elseif ( $total <= 0 ) {
+			// Nothing was asked for it, so nothing was paid either.
+			echo '<span class="remaining-amount">&mdash;</span>';
 		} else {
 			$is_void = in_array( Status::get( $post_id ), array( Status::CANCELLED, Status::REFUNDED ), true );
 			echo '<span class="remaining-amount' . ( $is_void ? ' is-void' : '' ) . '">' . esc_html( self::format_price( $total ) ) . '</span>';

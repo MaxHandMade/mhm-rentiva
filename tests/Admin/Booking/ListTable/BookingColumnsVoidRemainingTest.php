@@ -95,7 +95,15 @@ final class BookingColumnsVoidRemainingTest extends WP_UnitTestCase
 		foreach (array( 'paid', 'completed', 'partially_refunded' ) as $payment) {
 			$this->assertStringContainsString('Paid', $this->full_payment_cell($payment, 'confirmed'), $payment);
 		}
-		$this->assertStringContainsString('Paid', $this->full_payment_cell('pending', 'pending', '0'));
+	}
+
+	/** A booking staff entered without an amount read "Paid" beside a payment that waits. */
+	public function test_a_booking_without_an_amount_is_neither_owed_nor_paid(): void
+	{
+		$cell = $this->full_payment_cell('pending', 'pending', '0');
+		$this->assertStringContainsString('&mdash;', $cell);
+		$this->assertStringNotContainsString('Paid', $cell);
+		$this->assertStringContainsString('Paid', $this->full_payment_cell('paid', 'confirmed', '0'));
 	}
 
 	/** Staff opened it again after its payment had run out: the customer owes it. */

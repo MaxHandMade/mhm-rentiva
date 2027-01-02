@@ -104,6 +104,18 @@ final class VehiclePageUrlTest extends WP_UnitTestCase
 		$this->assertSame($this->slug($vehicle), $query['mhmrentiva_vehicle_slug'] ?? '');
 	}
 
+	/**
+	 * Language plugins may keep the language in the query ("?lang=de"): the
+	 * vehicle belongs to the path, in front of it.
+	 */
+	public function test_a_page_address_with_a_query_keeps_it_behind_the_vehicle(): void
+	{
+		$this->assertSame('https://example.org/details/golf/?lang=de', ShortcodeUrlManager::with_vehicle('https://example.org/details/?lang=de', 'golf'));
+		$this->assertSame('https://example.org/details/golf/?lang=de&a=b#top', ShortcodeUrlManager::with_vehicle('https://example.org/details?lang=de&a=b#top', 'golf'));
+		$this->assertSame('https://example.org/details/golf/#top', ShortcodeUrlManager::with_vehicle('https://example.org/details/#top', 'golf'));
+		$this->assertSame('https://example.org/details/golf/', ShortcodeUrlManager::with_vehicle('https://example.org/details/', 'golf'));
+	}
+
 	public function test_a_non_vehicle_post_has_no_vehicle_page(): void
 	{
 		$this->details_page();

@@ -242,6 +242,31 @@ final class ResourceMoneyTest extends WP_UnitTestCase
 		$this->assertSame(array( array( self::START, self::END, 3, array( $booking_id ), true ) ), $this->resource->counted, 'Its own places, itself left out, under the lock.');
 	}
 
+	/** Staff bring the start forward while the payment waits for the lock. */
+	public function test_the_time_to_pay_ends_at_the_start_it_has_under_the_lock(): void
+	{
+		$booking_id = $this->booking(array( '_mhmrentiva_payment_deadline' => self::PAST ));
+		$start      = time() + 10 * MINUTE_IN_SECONDS;
+		$filter     = static function (string $query) use (&$filter, $booking_id, $start): string {
+			if (preg_match('/FOR UPDATE/i', $query)) {
+				remove_filter('query', $filter);
+				global $wpdb;
+				$wpdb->query($wpdb->prepare("UPDATE {$wpdb->postmeta} SET meta_value = %d WHERE post_id = %d AND meta_key = '_mhmrentiva_start_ts'", $start, $booking_id));
+			}
+
+			return $query;
+		};
+		$order = $this->order($booking_id);
+		$order->set_payment_method('bacs'); // Only a transfer is given time up to the start.
+		$order->save();
+		add_filter('query', $filter);
+
+		$this->assertSame('', $this->pay($order));
+		remove_filter('query', $filter);
+
+		$this->assertSame(gmdate('Y-m-d H:i:s', $start), $this->meta($booking_id, '_mhmrentiva_payment_deadline'));
+	}
+
 	/** @dataProvider refusals */
 	public function test_what_the_resource_refuses_is_not_paid_for(callable $refuse, string $says): void
 	{
