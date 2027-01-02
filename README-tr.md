@@ -14,7 +14,7 @@
   <img src=".wordpress-org/banner-1544x500.png" alt="MHM Rentiva — WordPress için Araç Kiralama Rezervasyon Sistemi" width="800">
 </p>
 
-![Version](https://img.shields.io/badge/version-6.9.0-blue.svg)
+![Version](https://img.shields.io/badge/version-6.10.0-blue.svg)
 ![WordPress](https://img.shields.io/badge/WordPress-7.0%2B-blue.svg)
 ![PHP](https://img.shields.io/badge/PHP-8.2%2B-purple.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0%2B-green.svg)
@@ -36,6 +36,9 @@ Aşağıdaki **Lite** sütununda yer alan her şey eksiksiz çalışır: araç, 
 | Filo ve araç yönetimi — sınırsız | ✅ | ✅ |
 | Uygunluk, rezervasyon motoru ve yönetici takvimi | ✅ | ✅ |
 | Fiyat takvimi — yıllık sezonlar, özel dönemler, haftanın günü çarpanları | ✅ | ✅ |
+| Teslimde ödeme — personelin onayladığı kiralama talepleri, sitede ödeme alınmaz | ✅ | ✅ |
+| Tek sayfada rezervasyon — tarihler, ek hizmetler, kiralama sözleşmesi ve ödeme aynı ödeme sayfasında | ✅ | ✅ |
+| Çok dilli siteler (Polylang, WPML) — bağlantılar ziyaretçinin dilindeki sayfaya gider | ✅ | ✅ |
 | Kiralama belgeleri — mühürlü sözleşme, teslim ve iade kayıtları, saklama süresi | ✅ | ✅ |
 | Müşteriler, rezervasyon geçmişi, müşteri CSV'si | ✅ | ✅ |
 | WooCommerce ödemesi + çevrimdışı manuel rezervasyon | ✅ | ✅ |

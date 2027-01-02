@@ -14,7 +14,7 @@
   <img src=".wordpress-org/banner-1544x500.png" alt="MHM Rentiva — Car Rental Booking for WordPress" width="800">
 </p>
 
-![Version](https://img.shields.io/badge/version-6.9.0-blue.svg)
+![Version](https://img.shields.io/badge/version-6.10.0-blue.svg)
 ![WordPress](https://img.shields.io/badge/WordPress-7.0%2B-blue.svg)
 ![PHP](https://img.shields.io/badge/PHP-8.2%2B-purple.svg)
 ![License](https://img.shields.io/badge/license-GPL--2.0%2B-green.svg)
@@ -37,6 +37,8 @@ Everything documented here works in full. There are no vehicle, booking or listi
 | Availability, booking engine & admin calendar | ✅ | ✅ |
 | Pricing calendar — yearly seasons, special periods, weekday multipliers | ✅ | ✅ |
 | Pay at pickup — rental requests that staff approve, nothing paid on the site | ✅ | ✅ |
+| One-page booking — dates, extras, rental agreement and payment on the checkout page | ✅ | ✅ |
+| Multilingual sites (Polylang, WPML) — links lead to the page in the visitor's language | ✅ | ✅ |
 | Rental documents — sealed agreement, pickup and return records, retention period | ✅ | ✅ |
 | Customers, booking history, customer CSV | ✅ | ✅ |
 | WooCommerce checkout + offline manual bookings | ✅ | ✅ |
