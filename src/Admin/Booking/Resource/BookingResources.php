@@ -253,7 +253,7 @@ final class BookingResources {
 	{
 		$vehicle = $resource instanceof VehicleResource;
 		try {
-			if ($vehicle && 'vehicle:' . BookingMetaReader::one($booking_id, '_mhmrentiva_vehicle_id', true) !== $resource->key()) {
+			if ($vehicle && 'vehicle:' . (int) BookingMetaReader::one($booking_id, '_mhmrentiva_vehicle_id', true) !== $resource->key()) {
 				return null;
 			}
 			$now = array(
