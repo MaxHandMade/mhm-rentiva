@@ -1036,21 +1036,44 @@ final class PaymentState {
 	 * than it says, so no share of it goes back without a human, until the
 	 * refund is written on the booking's line by hand.
 	 *
-	 * '<booking id>:<what its lines have given back once it is written>', in
-	 * minor units.
+	 * '<booking id>:<what has gone back once it is written>', in minor units:
+	 * on the booking's lines, or, with ':order' behind it, on an order of its
+	 * own, where a refund need not name a line. Which of the two it was is
+	 * kept, as the lines of an order can be changed.
 	 */
 	public const META_SENT_UNRECORDED = '_mhmrentiva_refund_sent_unrecorded';
 
 	/** Does a refund this order's payment method sent still miss its record? */
-	private static function missesARefund(\WC_Order $order): bool
+	public static function missesARefund(\WC_Order $order): bool
 	{
 		$mark = (string) $order->get_meta(self::META_SENT_UNRECORDED, true);
 		if ('' === $mark) {
 			return false;
 		}
-		list( $booking_id, $due ) = array_map('intval', explode(':', $mark . ':'));
+		$mark       = explode(':', $mark);
+		$booking_id = (int) $mark[0];
+		$due        = (int) ( $mark[1] ?? 0 );
+		if ($booking_id <= 0 || $due <= 0) {
+			return true;
+		}
+		if ('order' !== ( $mark[2] ?? '' )) {
+			return self::refundedOnLinesOf($order, $booking_id) < $due;
+		}
 
-		return $booking_id <= 0 || $due <= 0 || self::refundedOnLinesOf($order, $booking_id) < $due;
+		// Another booking's line came to the order since: its refunds tell nothing.
+		return self::shareOf($order, $booking_id)['shared'] || Money::toMinor($order->get_total_refunded()) < $due;
+	}
+
+	/**
+	 * What META_SENT_UNRECORDED says of a refund about to be made.
+	 *
+	 * @param int $amount In minor units.
+	 */
+	public static function sentMark(\WC_Order $order, int $booking_id, int $amount): string
+	{
+		return self::shareOf($order, $booking_id)['shared']
+			? $booking_id . ':' . ( self::refundedOnLinesOf($order, $booking_id) + $amount )
+			: $booking_id . ':' . ( Money::toMinor($order->get_total_refunded()) + $amount ) . ':order';
 	}
 
 	/** What the refunds of an order gave back on a booking's lines, with tax, in minor units. */
@@ -1433,6 +1456,9 @@ final class PaymentState {
 		}
 		if ($this->unattributable) {
 			return 'collected_online';
+		}
+		if ($this->refundSentUnrecorded()) {
+			return 'refund_not_recorded';
 		}
 		if (! $this->shared) {
 			return '';

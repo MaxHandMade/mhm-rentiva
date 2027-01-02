@@ -455,6 +455,9 @@ final class Service {
 					RefundStatus::get( $bookingId )
 				);
 			}
+			if ( $state->refundSentUnrecorded() ) {
+				$message = self::sentUnrecordedMessage();
+			}
 
 			Logger::error_linked(
 				$message,
@@ -677,6 +680,15 @@ final class Service {
 			return self::nothingMoved( $channel, self::recordRefusal( RefundStatus::NOT_REQUIRED, (int) reset( $orders ) ) );
 		}
 
+		// Whoever asks, and however much of it: that money has left already. A
+		// shared order is asked below (PaymentState::ownShareRefusal()).
+		foreach ( $own ? array() : $orders as $orderId ) {
+			$order = wc_get_order( $orderId );
+			if ( $order instanceof \WC_Order && PaymentState::missesARefund( $order ) ) {
+				return self::nothingMoved( $channel, self::sentUnrecordedMessage() );
+			}
+		}
+
 		if ( $own && ( '' !== $state->ownShareRefusal() || $amountKurus > $state->ownRefundable() ) ) {
 			return self::nothingMoved( $channel, __( 'The order of this booking changed while the refund was being prepared, so nothing was refunded. Check the order, then try again.', 'mhm-rentiva' ) );
 		}
@@ -745,7 +757,7 @@ final class Service {
 			add_action( 'woocommerce_create_refund', $name, PHP_INT_MIN, 2 );
 			add_action( 'woocommerce_before_order_refund_object_save', $note, PHP_INT_MIN );
 
-			$before = ( $share['shared'] ?? false ) ? PaymentState::refundedOnLinesOf( $order, $bookingId ) : 0;
+			$mark = PaymentState::sentMark( $order, $bookingId, $leg );
 			try {
 				$refund = wc_create_refund(
 					array(
@@ -768,8 +780,11 @@ final class Service {
 				// WooCommerce 11.5 keeps that refund and its error says what
 				// happened; a deleted one has lost its id.
 				$kept = null !== $ours && $ours->get_id() > 0;
-				if ( $sent && ! $kept && ( $share['shared'] ?? false ) ) {
-					$message = self::keepSentUnrecorded( $order, $bookingId, $leg, $before );
+				if ( $sent && ! $kept ) {
+					// The cached order still counts the refund that was deleted.
+					PaymentState::forgetLoadedOrders( array( $orderId ) );
+					$fresh   = wc_get_order( $orderId );
+					$message = self::keepSentUnrecorded( $fresh instanceof \WC_Order ? $fresh : $order, $bookingId, $leg, $mark );
 				}
 				// The flow stops here. Refunds already made are NOT rolled back
 				// -- WooCommerce has no such operation -- so the caller records
@@ -838,9 +853,9 @@ final class Service {
 	 * order, so nothing of it goes back again by itself
 	 * (PaymentState::META_SENT_UNRECORDED), and returns what staff must know.
 	 *
-	 * @param int $before What the booking's lines had given back before this refund.
+	 * @param string $mark PaymentState::sentMark() before this refund.
 	 */
-	private static function keepSentUnrecorded( \WC_Order $order, int $bookingId, int $amount, int $before ): string {
+	private static function keepSentUnrecorded( \WC_Order $order, int $bookingId, int $amount, string $mark ): string {
 		$message = sprintf(
 			/* translators: 1: amount with currency, 2: booking id. */
 			__( 'The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order.', 'mhm-rentiva' ),
@@ -848,11 +863,16 @@ final class Service {
 			$bookingId
 		);
 
-		$order->update_meta_data( PaymentState::META_SENT_UNRECORDED, $bookingId . ':' . ( $before + $amount ) );
+		$order->update_meta_data( PaymentState::META_SENT_UNRECORDED, $mark );
 		$order->save_meta_data();
 		$order->add_order_note( $message );
 
 		return $message;
+	}
+
+	/** Why nothing of an order goes back while it misses the record of a refund. */
+	private static function sentUnrecordedMessage(): string {
+		return __( 'The payment method sent the refund of this booking, but the order has no record of it. Do not refund it again: check it with the payment method, then record it by hand on the order.', 'mhm-rentiva' );
 	}
 
 	/** Fees and shipping are no booking's share: the order says they stay. */
