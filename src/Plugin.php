@@ -897,8 +897,15 @@ final class Plugin {
 		// A multilingual site has one details page per language, each with its own
 		// address. Two with the same path (a language per domain): the site's own.
 		$rules = array();
+		// WordPress reads an address without the folder it is installed in
+		// (WP::parse_request()), so a rule must not name that folder. The option, not
+		// home_url(): a language plugin adds its own folder to the latter.
+		$home_path = trim( (string) wp_parse_url( (string) get_option('home'), PHP_URL_PATH), '/') . '/';
 		foreach (\MHMRentiva\Admin\Core\ShortcodeUrlManager::get_page_ids('rentiva_vehicle_details') as $page_id) {
 			$page_path = trim( (string) wp_parse_url( (string) get_permalink($page_id), PHP_URL_PATH), '/');
+			if (str_starts_with($page_path . '/', $home_path)) {
+				$page_path = substr($page_path, strlen($home_path));
+			}
 			if ('' !== $page_path) {
 				$rules += array( '^' . preg_quote($page_path, '#') . '/([^/]+)/?$' => 'index.php?page_id=' . $page_id . '&mhmrentiva_vehicle_slug=$matches[1]' );
 			}
