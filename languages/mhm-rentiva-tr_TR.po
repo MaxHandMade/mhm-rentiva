@@ -24143,3 +24143,11 @@ msgstr "Alış saati daha yakınsa süre alış saatinde biter."
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
 msgid "View cart"
 msgstr "Sepeti görüntüle"
+
+#: src/Admin/Vehicle/Hooks/TranslatedVehicleNotice.php:38
+msgid "Your language plugin keeps a separate copy of each vehicle for every language. Each copy has its own calendar, so the same vehicle can be rented twice for the same days."
+msgstr "Dil eklentiniz her aracın her dil için ayrı bir kopyasını tutuyor. Her kopyanın kendi takvimi olduğundan aynı araç aynı günler için iki kez kiralanabilir."
+
+#: src/Admin/Vehicle/Hooks/TranslatedVehicleNotice.php:39
+msgid "Turn off translation for vehicles in the settings of your language plugin and keep one copy of each vehicle. Translate the pages only: every vehicle is then shown in every language."
+msgstr "Dil eklentinizin ayarlarında araçların çevirisini kapatın ve her araçtan tek kopya bırakın. Yalnız sayfaları çevirin: o zaman her araç her dilde görünür."
