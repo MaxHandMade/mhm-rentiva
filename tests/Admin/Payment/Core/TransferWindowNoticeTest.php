@@ -308,7 +308,7 @@ final class TransferWindowNoticeTest extends WP_UnitTestCase
 		// Not in setUp(): post types and taxonomies registered on an admin screen
 		// keep their pretty links for every test that follows.
 		if (! is_admin()) {
-			set_current_screen('toplevel_page_mhm-rentiva');
+			set_current_screen('mhm-rentiva_page_mhm-rentiva-dashboard');
 		}
 		ob_start();
 		TransferWindowNotice::render();

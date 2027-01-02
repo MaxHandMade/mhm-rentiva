@@ -19,7 +19,7 @@ use MHMRentiva\Admin\Core\Utilities\SiteLanguages;
 final class TranslatedVehicleNotice {
 
 	/** Screens the notice prints on. */
-	private const SCREENS = array( 'edit-mhmrentiva_vehicle', 'edit-mhmrentiva_booking', 'toplevel_page_mhm-rentiva' );
+	private const SCREENS = array( 'edit-mhmrentiva_vehicle', 'edit-mhmrentiva_booking', 'toplevel_page_mhm-rentiva', 'mhm-rentiva_page_mhm-rentiva-dashboard' );
 
 	public static function register(): void
 	{

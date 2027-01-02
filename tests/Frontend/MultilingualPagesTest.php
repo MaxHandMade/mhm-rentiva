@@ -110,7 +110,6 @@ final class MultilingualPagesTest extends WP_UnitTestCase
 		}
 	}
 
-	/** Account addresses, the page list in wp-admin and the setup wizard ask for this one. */
 	/** The language menu and the alternate links search engines read: the same car, not the bare page. */
 	public function test_switching_the_language_stays_on_the_vehicle(): void
 	{
@@ -124,6 +123,8 @@ final class MultilingualPagesTest extends WP_UnitTestCase
 		set_query_var('mhmrentiva_vehicle_slug', $slug);
 		$this->assertSame($german . $slug . '/', apply_filters('pll_translation_url', $german, 'de'));
 		$this->assertSame('', (string) apply_filters('pll_translation_url', null, 'ru'), 'no page in that language');
+		$other = (string) get_permalink($this->page('baska', 'x', 1));
+		$this->assertSame($other, apply_filters('pll_translation_url', $other, 'ru'), 'its translation shows no vehicle');
 	}
 
 	public function test_an_address_of_ours_in_the_visitor_s_language(): void
@@ -139,6 +140,7 @@ final class MultilingualPagesTest extends WP_UnitTestCase
 		$this->assertSame(array(), SiteLanguages::all());
 	}
 
+	/** Account addresses, the page list in wp-admin and the setup wizard ask for this one. */
 	public function test_the_site_s_own_page_is_the_one_in_the_default_language(): void
 	{
 		$pages = $this->translated('rentiva_booking_form', 'rezervasyon');
@@ -176,6 +178,7 @@ final class MultilingualPagesTest extends WP_UnitTestCase
 		$this->languages->current = 'de';
 
 		$this->assertSame(get_permalink($tr), ShortcodeUrlManager::get_page_url('rentiva_booking_form'));
+		$this->assertSame(0, SiteLanguages::translation($tr, 'de'));
 	}
 
 	/** A landing page with the same form does not take the place of the translation. */

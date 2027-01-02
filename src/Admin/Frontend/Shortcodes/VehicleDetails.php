@@ -118,11 +118,12 @@ final class VehicleDetails extends AbstractShortcode {
 	 */
 	public static function translation_url( $url ) {
 		$slug = sanitize_title( (string) get_query_var( 'mhmrentiva_vehicle_slug', '' ) );
-		if ( ! is_string( $url ) || '' === $url || '' === $slug || ! \MHMRentiva\Admin\Core\ShortcodeUrlManager::is_shortcode_page( self::SHORTCODE ) ) {
+		if ( ! is_string( $url ) || '' === $slug ) {
 			return $url;
 		}
+		$pages = array_map( 'get_permalink', \MHMRentiva\Admin\Core\ShortcodeUrlManager::get_page_ids( self::SHORTCODE ) );
 
-		return \MHMRentiva\Admin\Core\ShortcodeUrlManager::with_vehicle( $url, $slug );
+		return in_array( $url, $pages, true ) ? \MHMRentiva\Admin\Core\ShortcodeUrlManager::with_vehicle( $url, $slug ) : $url;
 	}
 
 	/**

@@ -68,7 +68,7 @@ final class RemainingAdminNotices {
 	public const EXPIRY_GRACE = HOUR_IN_SECONDS;
 
 	/** Screens the notices print on. */
-	private const SCREENS = array( 'edit-mhmrentiva_booking', 'toplevel_page_mhm-rentiva' );
+	private const SCREENS = array( 'edit-mhmrentiva_booking', 'toplevel_page_mhm-rentiva', 'mhm-rentiva_page_mhm-rentiva-dashboard' );
 
 	private const HANDED_OVER = array( Status::IN_PROGRESS, Status::COMPLETED );
 

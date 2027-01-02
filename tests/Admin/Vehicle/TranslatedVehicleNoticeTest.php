@@ -40,7 +40,7 @@ final class TranslatedVehicleNoticeTest extends WP_UnitTestCase
 	{
 		new FakeLanguagePlugin('tr', array( 'page', 'mhmrentiva_vehicle' ));
 
-		foreach (array( 'edit-mhmrentiva_vehicle', 'edit-mhmrentiva_booking', 'toplevel_page_mhm-rentiva' ) as $screen) {
+		foreach (array( 'edit-mhmrentiva_vehicle', 'edit-mhmrentiva_booking', 'mhm-rentiva_page_mhm-rentiva-dashboard' ) as $screen) {
 			$this->assertStringContainsString('rented twice', $this->shown($screen), $screen);
 		}
 		$this->assertSame('', $this->shown('edit-post'), 'another screen');
