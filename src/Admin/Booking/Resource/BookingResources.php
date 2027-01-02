@@ -223,7 +223,7 @@ final class BookingResources {
 	 * does already. FREE: it let go and they still fit, its own left out.
 	 * TAKEN, GONE and UNKNOWN refuse.
 	 *
-	 * @param array{0: int, 1: int} $window Start and end of a vehicle's booking. Any other is read again here: it may have been moved since.
+	 * @param array{0: int, 1: int} $window Start and end as read before the lock; see window_now().
 	 */
 	public static function room_for(BookingResource $resource, int $booking_id, array $window): string
 	{
@@ -232,18 +232,39 @@ final class BookingResources {
 			return $state;
 		}
 
-		if (! $resource instanceof VehicleResource) {
-			try {
-				$window = array(
-					(int) BookingMetaReader::one($booking_id, '_mhmrentiva_start_ts', true),
-					(int) BookingMetaReader::one($booking_id, '_mhmrentiva_end_ts', true),
-				);
-			} catch (\RuntimeException $e) {
-				return BookingResource::UNKNOWN;
-			}
+		$window = self::window_now($resource, $booking_id, $window);
+		if (null === $window) {
+			return BookingResource::UNKNOWN;
 		}
 
 		return self::room($resource, $window[0], $window[1], $booking_id);
+	}
+
+	/**
+	 * Start and end of a booking, read again under the lock of what it takes:
+	 * staff may have moved it while this request waited, and the dates it had
+	 * before say nothing about the ones it would take now.
+	 *
+	 * @param array{0: int, 1: int} $window As read before the lock. Kept for a vehicle's booking that stores
+	 *                                      dates and no instants.
+	 * @return array{0: int, 1: int}|null Null when they cannot be read, or the booking is on another vehicle now.
+	 */
+	public static function window_now(BookingResource $resource, int $booking_id, array $window): ?array
+	{
+		$vehicle = $resource instanceof VehicleResource;
+		try {
+			if ($vehicle && 'vehicle:' . BookingMetaReader::one($booking_id, '_mhmrentiva_vehicle_id', true) !== $resource->key()) {
+				return null;
+			}
+			$now = array(
+				(int) BookingMetaReader::one($booking_id, '_mhmrentiva_start_ts', true),
+				(int) BookingMetaReader::one($booking_id, '_mhmrentiva_end_ts', true),
+			);
+		} catch (\RuntimeException $e) {
+			return null;
+		}
+
+		return $vehicle && ( $now[0] <= 0 || $now[1] <= 0 ) ? $window : $now;
 	}
 
 	/**

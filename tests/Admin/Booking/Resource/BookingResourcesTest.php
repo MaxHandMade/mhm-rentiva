@@ -7,6 +7,7 @@ namespace MHMRentiva\Tests\Admin\Booking\Resource;
 use MHMRentiva\Admin\Booking\Helpers\BookingConflicts;
 use MHMRentiva\Admin\Booking\Helpers\Locker;
 use MHMRentiva\Admin\Booking\Helpers\Util;
+use MHMRentiva\Admin\Booking\Resource\BookingResource;
 use MHMRentiva\Admin\Booking\Resource\BookingResources;
 use MHMRentiva\Admin\Booking\Resource\UnavailableResource;
 use MHMRentiva\Admin\Booking\Resource\VehicleResource;
@@ -306,5 +307,51 @@ final class BookingResourcesTest extends WP_UnitTestCase
 
 		$this->assertNull($inner);
 		$this->assertSame(array( 'START TRANSACTION', 'COMMIT' ), $this->transactions);
+	}
+
+	// ------------------------------------------------- dates read before the lock
+
+	/** A booking that let go of its dates, moved by staff to dates another customer has. */
+	private function moved(array $meta = array()): int
+	{
+		$this->booked();
+
+		return $this->booking($meta + array(
+			'_mhmrentiva_vehicle_id' => $this->vehicle_id,
+			'_mhmrentiva_status'     => 'cancelled',
+			'_mhmrentiva_start_ts'   => self::START,
+			'_mhmrentiva_end_ts'     => self::END,
+		));
+	}
+
+	/** @return array{0: int, 1: int} Free dates, as the request read them before it waited. */
+	private function read_before(): array
+	{
+		return array( self::START - 30 * DAY_IN_SECONDS, self::END - 30 * DAY_IN_SECONDS );
+	}
+
+	public function test_a_booking_is_counted_on_the_dates_it_has_now(): void
+	{
+		$resource = new VehicleResource($this->vehicle_id);
+
+		$this->assertSame(BookingResources::TAKEN, BookingResources::room_for($resource, $this->moved(), $this->read_before()));
+	}
+
+	public function test_a_booking_moved_to_another_vehicle_is_not_answered_for(): void
+	{
+		$other    = (int) self::factory()->post->create(array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'publish' ));
+		$resource = new VehicleResource($this->vehicle_id);
+
+		$this->assertSame(BookingResource::UNKNOWN, BookingResources::room_for($resource, $this->moved(array( '_mhmrentiva_vehicle_id' => $other )), $this->read_before()));
+	}
+
+	public function test_a_booking_without_instants_keeps_the_dates_it_was_read_with(): void
+	{
+		$booking_id = $this->booking(array( '_mhmrentiva_vehicle_id' => $this->vehicle_id, '_mhmrentiva_status' => 'cancelled' ));
+		$this->booked();
+		$resource = new VehicleResource($this->vehicle_id);
+
+		$this->assertSame(BookingResources::FREE, BookingResources::room_for($resource, $booking_id, $this->read_before()));
+		$this->assertSame(BookingResources::TAKEN, BookingResources::room_for($resource, $booking_id, array( self::START, self::END )));
 	}
 }
