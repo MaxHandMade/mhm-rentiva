@@ -571,12 +571,13 @@ final class OwnShareRefundTest extends WP_UnitTestCase
 		remove_action($hook, $fail);
 
 		$this->assertSame($had, $this->refunded($order), 'PREMISE: WooCommerce kept no record.');
-		$this->assertSame($booking . ':' . Money::toMinor('40'), (string) wc_get_order($order->get_id())->get_meta(PaymentState::META_SENT_UNRECORDED, true));
+		$this->assertSame($booking . ':' . Money::toMinor('40') . ':order', (string) wc_get_order($order->get_id())->get_meta(PaymentState::META_SENT_UNRECORDED, true));
 		$this->assertNotEmpty(preg_grep('/Do not refund it again/', $this->notes($order)));
 		$this->assertTrue(PaymentState::forBooking($booking, true)->refundSentUnrecorded());
 		$this->assertFalse(BookingDepositMetaBox::refund_button_shows($booking));
 		$this->assertStringContainsString('Do not refund it again', $this->refund_box($booking));
 
+		WooCommerceRefundGatewayDouble::$asked = 0;
 		foreach (array(
 			'in full'   => Service::processFullRefund($booking, '', $this->admin_id, 'admin_deposit'),
 			'in part'   => Service::process($booking, Money::toMinor('10'), '', $this->admin_id, 'admin_deposit'),
@@ -586,7 +587,8 @@ final class OwnShareRefundTest extends WP_UnitTestCase
 			$this->assertSame('0', $result['mhmrentiva_refund'], $how);
 			$this->assertMatchesRegularExpression('woocommerce_order_refunded' === $hook ? '/Already fully refunded|Do not refund it again/' : '/Do not refund it again/', $result['mhmrentiva_refund_msg'], $how);
 		}
-		$this->assertSame($had, $this->refunded($order), 'Nothing was sent a second time.');
+		$this->assertSame(0, WooCommerceRefundGatewayDouble::$asked, 'Nothing was sent a second time.');
+		$this->assertSame($had, $this->refunded($order));
 
 		wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => $due ));
 		$this->assertFalse(PaymentState::forBooking($booking, true)->refundSentUnrecorded());
@@ -601,6 +603,68 @@ final class OwnShareRefundTest extends WP_UnitTestCase
 			'a part back before'              => array( true, 'woocommerce_order_fully_refunded' ),
 			'the order already says refunded' => array( false, 'woocommerce_order_refunded' ),
 		);
+	}
+
+	/**
+	 * What the mark counts does not change with the order's lines: a line taken
+	 * off, or added, must not let another booking's refund stand for this one's.
+	 */
+	public function test_a_mark_survives_a_change_of_the_lines(): void
+	{
+		$fail = static function (): void {
+			throw new \Exception('mail server down');
+		};
+
+		list( $first, $second, $order ) = $this->pair();
+		$this->refund_line($order, $second);
+		add_action('woocommerce_order_fully_refunded', $fail);
+		$this->cancel($first);
+		remove_action('woocommerce_order_fully_refunded', $fail);
+		$this->assertTrue(PaymentState::forBooking($first, true)->refundSentUnrecorded(), 'PREMISE: marked.');
+		$order = wc_get_order($order->get_id());
+		$order->remove_item($this->line_of($order, $second)->get_id());
+		$order->save();
+		$this->assertFalse(PaymentState::forBooking($first, true)->sharesAnOrder(), 'PREMISE: an order of its own now.');
+		$this->assertTrue(PaymentState::forBooking($first, true)->refundSentUnrecorded());
+
+		$alone = $this->booking('40');
+		$order = $this->by_card($this->paid_order(array( array( $alone, '40' ) )));
+		add_action('woocommerce_order_fully_refunded', $fail);
+		$this->cancel($alone);
+		remove_action('woocommerce_order_fully_refunded', $fail);
+		$item = new \WC_Order_Item_Product();
+		$item->set_product($this->ensure_booking_product());
+		$item->set_total('60');
+		$item->add_meta_data('_mhmrentiva_booking_id', $this->booking('60'), true);
+		$order = wc_get_order($order->get_id());
+		$order->add_item($item);
+		$order->set_total('100');
+		$order->save();
+		wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '60' ));
+		$this->assertTrue(PaymentState::forBooking($alone, true)->sharesAnOrder(), 'PREMISE: shared now.');
+		$this->assertTrue(PaymentState::forBooking($alone, true)->refundSentUnrecorded());
+	}
+
+	/** The order cannot be read again right after the loss: the mark is written all the same. */
+	public function test_the_mark_does_not_wait_for_a_second_read_of_the_order(): void
+	{
+		$booking = $this->booking('40');
+		$order   = $this->by_card($this->paid_order(array( array( $booking, '40' ) )));
+		$hide    = static fn(): bool => false;
+		$fail    = static function () use ($hide): void {
+			add_filter('woocommerce_order_class', $hide);
+			throw new \Exception('database has gone away');
+		};
+		$back    = static function () use ($hide): void {
+			remove_filter('woocommerce_order_class', $hide);
+		};
+		add_action('woocommerce_order_fully_refunded', $fail);
+		add_action('mhmrentiva_refund_status_changed', $back);
+		$this->cancel($booking);
+		remove_action('woocommerce_order_fully_refunded', $fail);
+		$back();
+
+		$this->assertTrue(PaymentState::forBooking($booking, true)->refundSentUnrecorded());
 	}
 
 	/** The deposit's order lost its record: the remainder's order waits for it as well. */
@@ -623,7 +687,10 @@ final class OwnShareRefundTest extends WP_UnitTestCase
 		remove_action('woocommerce_order_fully_refunded', $fail);
 		$this->assertSame(0, $this->refunded($deposit) + $this->refunded($remainder), 'PREMISE: WooCommerce kept no record.');
 
-		Service::processFullRefund($booking, '', $this->admin_id, 'admin_deposit');
+		WooCommerceRefundGatewayDouble::$asked = 0;
+		$result = Service::processFullRefund($booking, '', $this->admin_id, 'admin_deposit');
+		$this->assertStringContainsString('Do not refund it again', $result['mhmrentiva_refund_msg']);
+		$this->assertSame(0, WooCommerceRefundGatewayDouble::$asked);
 		$this->assertSame(0, $this->refunded($deposit) + $this->refunded($remainder));
 	}
 

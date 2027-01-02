@@ -34,6 +34,9 @@ class WooCommerceRefundGatewayDouble extends \WC_Payment_Gateway
 	 */
 	public static array $results = array();
 
+	/** How often a refund was asked of it since a test set this to zero. */
+	public static int $asked = 0;
+
 	public function __construct()
 	{
 		$this->id       = self::ID;
@@ -54,6 +57,7 @@ class WooCommerceRefundGatewayDouble extends \WC_Payment_Gateway
 	 */
 	public function process_refund( $order_id, $amount = null, $reason = '' ): bool
 	{
+		++self::$asked;
 		if ( array() === self::$results ) {
 			return true;
 		}

@@ -391,8 +391,18 @@ final class CancellationHandler {
 
 			return self::busy_error();
 		} catch ( \Throwable $e ) {
-			// A failed read, or an extension that broke.
+			// A failed read, or an extension that broke. The message is for the log alone.
 			$wpdb->query( 'ROLLBACK' );
+			\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::error_linked(
+				sprintf(
+					/* translators: %s: the full pre-commit throwable message. */
+					__( 'Pre-commit failure cancelling booking: %s', 'mhm-rentiva' ),
+					$e->getMessage()
+				),
+				$booking_id,
+				array( 'error' => $e->getMessage() ),
+				\MHMRentiva\Admin\PostTypes\Logs\AdvancedLogger::CATEGORY_SYSTEM
+			);
 
 			return self::unreadable_error();
 		}

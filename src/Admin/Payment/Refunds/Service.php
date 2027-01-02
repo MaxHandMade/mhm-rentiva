@@ -754,7 +754,7 @@ final class Service {
 			add_action( 'woocommerce_create_refund', $name, PHP_INT_MIN, 2 );
 			add_action( 'woocommerce_before_order_refund_object_save', $note, PHP_INT_MIN );
 
-			$before = PaymentState::refundedFor( $order, $bookingId );
+			$mark = PaymentState::sentMark( $order, $bookingId, $leg );
 			try {
 				$refund = wc_create_refund(
 					array(
@@ -780,8 +780,8 @@ final class Service {
 				if ( $sent && ! $kept ) {
 					// The cached order still counts the refund that was deleted.
 					PaymentState::forgetLoadedOrders( array( $orderId ) );
-					$order   = wc_get_order( $orderId );
-					$message = $order instanceof \WC_Order ? self::keepSentUnrecorded( $order, $bookingId, $leg, $before ) : $message;
+					$fresh   = wc_get_order( $orderId );
+					$message = self::keepSentUnrecorded( $fresh instanceof \WC_Order ? $fresh : $order, $bookingId, $leg, $mark );
 				}
 				// The flow stops here. Refunds already made are NOT rolled back
 				// -- WooCommerce has no such operation -- so the caller records
@@ -850,9 +850,9 @@ final class Service {
 	 * order, so nothing of it goes back again by itself
 	 * (PaymentState::META_SENT_UNRECORDED), and returns what staff must know.
 	 *
-	 * @param int $before PaymentState::refundedFor() before this refund.
+	 * @param string $mark PaymentState::sentMark() before this refund.
 	 */
-	private static function keepSentUnrecorded( \WC_Order $order, int $bookingId, int $amount, int $before ): string {
+	private static function keepSentUnrecorded( \WC_Order $order, int $bookingId, int $amount, string $mark ): string {
 		$message = sprintf(
 			/* translators: 1: amount with currency, 2: booking id. */
 			__( 'The payment method sent %1$s back for booking #%2$d, but the refund could not be saved on the order. Do not refund it again: check it with the payment method, then record it by hand on the order.', 'mhm-rentiva' ),
@@ -860,7 +860,7 @@ final class Service {
 			$bookingId
 		);
 
-		$order->update_meta_data( PaymentState::META_SENT_UNRECORDED, $bookingId . ':' . ( $before + $amount ) );
+		$order->update_meta_data( PaymentState::META_SENT_UNRECORDED, $mark );
 		$order->save_meta_data();
 		$order->add_order_note( $message );
 
