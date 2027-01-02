@@ -13,6 +13,7 @@
       "New: \"One-page booking\" under Settings > Payment. \"Book now\" with a car and dates leads straight to the checkout, which then also carries the dates, the extras and the rental agreement. On for a first installation, off on a site that already runs the plugin.",
       "New: a search with dates is filtered and sorted by the total price its cards show, not by the daily price.",
       "Changed: cancelling a booking that shares its order with other bookings or products refunds its own share through the order's payment method. When the share cannot be worked out for certain, it still waits for a person.",
+      "Fixed: when the payment method sent a refund but WooCommerce could not keep its record, asking for the refund again could send the money twice. MHM Rentiva now starts no further refund on that order until the missing one is written on it by hand.",
       "Changed: bank transfers get 24 hours on a first installation, and on every site they end at the pickup at the latest. An existing site keeps its own number of hours; the dashboard asks once.",
       "New: the confirmation e-mail and My Account show the shop's bank accounts, the reference and the amount to send, for the first payment and for the remainder.",
       "Fixed: a deposit by bank transfer that is approved on the last day still brings the link to pay the remainder.",

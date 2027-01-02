@@ -372,7 +372,7 @@ final class CancellationHandler {
 				 * no lock. For what a caller decided on and this method does not
 				 * know, such as the trip a passenger was on.
 				 *
-				 * @since 6.11.0
+				 * @since 6.10.0
 				 *
 				 * @param \WP_Error|null $refusal    Why it is not cancelled; null cancels it.
 				 * @param int            $booking_id The booking.

@@ -697,6 +697,33 @@ final class OwnShareRefundTest extends WP_UnitTestCase
 		$this->assertSame(0, $this->refunded($deposit) + $this->refunded($remainder));
 	}
 
+	/** The deposit went back, the remainder was sent without a record: the screen does not say the rest stayed. */
+	public function test_a_remainder_sent_without_a_record_is_not_called_unsent(): void
+	{
+		$booking   = $this->booking('40');
+		$deposit   = $this->by_card($this->paid_order(array( array( $booking, '10' ) )));
+		$remainder = $this->by_card($this->paid_order(array( array( $booking, '30' ) )));
+		$remainder->update_meta_data('_mhmrentiva_is_remaining_payment', '1');
+		$remainder->save();
+		update_post_meta($booking, '_mhmrentiva_woocommerce_order_id', $deposit->get_id());
+		update_post_meta($booking, '_mhmrentiva_remaining_order_id', $remainder->get_id());
+
+		$fail = static function ($order_id) use ($remainder): void {
+			if ((int) $order_id === $remainder->get_id()) {
+				throw new \Exception('mail server down');
+			}
+		};
+		add_action('woocommerce_order_fully_refunded', $fail);
+		$this->cancel($booking);
+		remove_action('woocommerce_order_fully_refunded', $fail);
+		$this->assertSame(RefundStatus::PARTIAL_FAILURE, RefundStatus::get($booking), 'PREMISE: one of the two is recorded.');
+		$this->assertTrue(PaymentState::forBooking($booking, true)->refundSentUnrecorded(), 'PREMISE: the other was sent.');
+
+		$box = $this->refund_box($booking);
+		$this->assertStringContainsString('The refund was sent, but the order has no record of it', $box);
+		$this->assertStringNotContainsString('the rest did not go back', $box);
+	}
+
 	/** Staff wrote the missing refund on its line, as the note asks: the order is whole again. */
 	public function test_a_refund_written_by_hand_frees_the_other_share(): void
 	{

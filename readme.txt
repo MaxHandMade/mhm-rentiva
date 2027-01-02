@@ -248,6 +248,7 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 * New: Settings > Payment > "One-page booking": dates, extras and payment on the checkout page. On for a first installation, off on a site that already runs the plugin.
 * New: a search with dates is filtered and sorted by the total its cards show.
 * Changed: a cancelled booking that shares its order refunds its own share through the order's payment method; when the share is not certain, a person decides.
+* Fixed: a refund that was sent, but whose record WooCommerce could not keep, is not sent a second time by MHM Rentiva.
 * Changed: bank transfers get 24 hours on a first installation, never longer than the pickup; an existing site is asked once. E-mail and My Account show the bank accounts and the amount to send.
 * Fixed: "Approve" on a booking whose payment deadline has passed checks the dates first.
 * Fixed: a vehicle with a password is not named in lists, search, feeds and the sitemap; its page asks for the password.

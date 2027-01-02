@@ -13,6 +13,7 @@
       "Yeni: Ayarlar > Ödeme altında \"Tek sayfada rezervasyon\". Araç ve tarih seçiliyken \"Rezervasyon yap\" doğrudan ödeme sayfasına gider; tarihler, ek hizmetler ve kiralama sözleşmesi de o sayfadadır. İlk kurulumda açık, eklentiyi zaten kullanan sitede kapalıdır.",
       "Yeni: tarihli arama, günlük fiyata göre değil kartlarda görünen toplam tutara göre süzülür ve sıralanır.",
       "Değişti: siparişini başka rezervasyon ya da ürünlerle paylaşan bir rezervasyon iptal edilince yalnız kendi payı, siparişin ödeme yöntemiyle iade edilir. Pay kesin hesaplanamıyorsa iade yine bir kişinin kararını bekler.",
+      "Düzeltildi: ödeme yöntemi iadeyi göndermiş ama WooCommerce kaydını tutamamışsa, yeniden istenen iade parayı ikinci kez gönderebiliyordu. Artık eksik iade siparişe elle yazılana kadar MHM Rentiva o sipariş için yeni iade başlatmaz.",
       "Değişti: ilk kurulumda havale için 24 saat tanınır, süre hiçbir sitede alış saatini geçmez. Çalışan sitenin ayarladığı saat değişmez; gösterge paneli bir kez sorar.",
       "Yeni: onay e-postası ve Hesabım, hem ilk ödeme hem kalan tutar için banka hesaplarını, açıklama numarasını ve gönderilecek tutarı gösterir.",
       "Düzeltildi: kapora havalesi son gün onaylansa da kalan tutarın ödeme bağlantısı gider.",
