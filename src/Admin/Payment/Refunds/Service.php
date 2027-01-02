@@ -570,11 +570,17 @@ final class Service {
 		try {
 			RefundStatus::transition( $bookingId, RefundStatus::PENDING, array( 'surface' => $surface ) );
 
-			return $operation();
+			$result = $operation();
 		} finally {
 			unset( self::$locked[ $bookingId ] );
 			RefundLock::release( $bookingId );
 		}
+
+		// Staff may have given the rest back from the order's screen meanwhile,
+		// and could not write the record while it was locked here.
+		self::settleOutside( $bookingId );
+
+		return $result;
 	}
 
 	/**
@@ -582,24 +588,60 @@ final class Service {
 	 * broke off. Nothing is left to refund, and what this plugin had recorded
 	 * before still has to be handed over: the record asks for that now.
 	 * While a refund runs here the record is pending, and this does nothing.
+	 *
+	 * Called while WooCommerce still writes the refund that gave it back, and
+	 * WooCommerce deletes a refund whose listeners throw: nothing leaves here.
+	 * When another request holds the lock, that request asks again once it has
+	 * let go (withLock()).
 	 */
 	public static function settleOutside( int $bookingId ): void {
-		if ( ! in_array( RefundStatus::get( $bookingId ), array( RefundStatus::PARTIAL_FAILURE, RefundStatus::FAILED ), true )
-			|| PaymentState::forBooking( $bookingId, true )->ownRefundable() > 0
-			|| PaymentState::byHand( $bookingId ) <= 0 ) {
+		try {
+			if ( ! self::onlyHandTransferIsLeft( $bookingId ) || ! RefundLock::acquire( $bookingId ) ) {
+				return;
+			}
+		} catch ( \Throwable $e ) {
+			self::logSettleFailure( $bookingId, $e );
 			return;
 		}
 
-		self::withLock(
-			$bookingId,
-			static function () use ( $bookingId ): array {
-				RefundStatus::transition( $bookingId, RefundStatus::MANUAL_PENDING );
-
-				return array(
-					'mhmrentiva_refund'     => '1',
-					'mhmrentiva_refund_msg' => '',
-				);
+		try {
+			wp_cache_delete( $bookingId, 'post_meta' );
+			if ( ! self::onlyHandTransferIsLeft( $bookingId ) ) {
+				return;
 			}
+
+			foreach ( array( RefundStatus::PENDING, RefundStatus::MANUAL_PENDING ) as $status ) {
+				try {
+					RefundStatus::transition( $bookingId, $status );
+				} catch ( \Throwable $e ) {
+					// The status is written before its listeners hear of it, so
+					// one that fails must not leave the record on pending.
+					self::logSettleFailure( $bookingId, $e );
+				}
+			}
+		} catch ( \Throwable $e ) {
+			self::logSettleFailure( $bookingId, $e );
+		} finally {
+			RefundLock::release( $bookingId );
+		}
+	}
+
+	/** @phpstan-impure Asked again under the lock: another request may have written since. */
+	private static function onlyHandTransferIsLeft( int $bookingId ): bool {
+		return in_array( RefundStatus::get( $bookingId ), array( RefundStatus::PARTIAL_FAILURE, RefundStatus::FAILED ), true )
+			&& PaymentState::forBooking( $bookingId, true )->isOwnFullyRefunded()
+			&& PaymentState::byHand( $bookingId ) > 0;
+	}
+
+	private static function logSettleFailure( int $bookingId, \Throwable $e ): void {
+		Logger::add(
+			array(
+				'gateway'    => 'refund_service',
+				'action'     => 'refund_settled_outside',
+				'status'     => 'error',
+				'booking_id' => $bookingId,
+				'message'    => $e->getMessage(),
+			)
 		);
 	}
 

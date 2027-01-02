@@ -7,6 +7,7 @@ namespace MHMRentiva\Tests\Admin\Payment\Refunds;
 use MHMRentiva\Admin\Frontend\Account\AccountPaymentSummary;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
+use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Refunds\Service;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use MHMRentiva\Tests\Support\WooCommerceRefundGatewayDouble;
@@ -384,6 +385,60 @@ final class RefundPartialFailureTest extends WP_UnitTestCase
     public function times_refused(): array
     {
         return array( 'once' => array( 1 ), 'twice' => array( 2 ) );
+    }
+
+    /** The refund of a payment in another currency leaves money on the card: nothing is settled yet. */
+    public function test_a_rest_that_cannot_be_added_up_is_not_taken_as_given_back(): void
+    {
+        list(, $remainder) = $this->deposit_by_hand_remainder_by_card();
+        WooCommerceRefundGatewayDouble::$results = array( false );
+        Service::processFullRefund($this->booking_id, 'try', $this->admin_id);
+        $order = wc_get_order($remainder);
+        $order->set_currency('EUR' === $order->get_currency() ? 'GBP' : 'EUR');
+        $order->save();
+        wc_create_refund(array( 'order_id' => $remainder, 'amount' => '10', 'refund_payment' => false ));
+
+        $this->assertTrue(PaymentState::forBooking($this->booking_id, true)->isMixedCurrency(), 'PREMISE');
+        $this->assertSame('partial_failure', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true));
+    }
+
+    /**
+     * WooCommerce deletes a refund whose listeners throw. The money is gone by
+     * then, so its record stays whatever somebody else's listener does.
+     */
+    public function test_a_listener_that_fails_does_not_cost_the_refund_its_record(): void
+    {
+        list(, $remainder) = $this->deposit_by_hand_remainder_by_card();
+        WooCommerceRefundGatewayDouble::$results = array( false );
+        Service::processFullRefund($this->booking_id, 'try', $this->admin_id);
+        $fail = static function (): void {
+            throw new \RuntimeException('A listener failed.');
+        };
+        add_action('mhmrentiva_refund_status_changed', $fail);
+        $refund = wc_create_refund(array( 'order_id' => $remainder, 'amount' => '70', 'refund_payment' => false ));
+        remove_action('mhmrentiva_refund_status_changed', $fail);
+
+        $this->assertNotWPError($refund);
+        $this->assertCount(1, wc_get_order($remainder)->get_refunds());
+        $this->assertSame('manual_pending', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true));
+    }
+
+    /** The rest is given back elsewhere while another request holds the lock: that one writes the record. */
+    public function test_a_rest_given_back_while_the_record_is_locked_is_settled_by_who_holds_it(): void
+    {
+        global $wpdb;
+        list(, $remainder) = $this->deposit_by_hand_remainder_by_card();
+        WooCommerceRefundGatewayDouble::$results = array( false );
+        Service::processFullRefund($this->booking_id, 'try', $this->admin_id);
+        $row = array( 'option_name' => 'mhmrentiva_refund_lock_' . $this->booking_id );
+        $wpdb->insert($wpdb->options, $row + array( 'option_value' => 'another:' . time(), 'autoload' => 'no' ));
+        wc_create_refund(array( 'order_id' => $remainder, 'amount' => '70', 'refund_payment' => false ));
+        $this->assertSame('partial_failure', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true), 'PREMISE');
+        $this->assertSame(1, $wpdb->delete($wpdb->options, $row), 'The other request\'s lock is left alone.');
+
+        Service::processFullRefund($this->booking_id, 'the one that held it', $this->admin_id);
+        $this->assertSame('manual_pending', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true));
+        $this->assertFalse(RefundLock::isHeld($this->booking_id));
     }
 
     /** With nothing to hand over, a rest given back elsewhere changes no record. */
