@@ -1076,6 +1076,34 @@ final class PaymentState {
 			: $booking_id . ':' . ( Money::toMinor($order->get_total_refunded()) + $amount ) . ':order';
 	}
 
+	/**
+	 * On a refund this plugin recorded and no payment method sent: the booking
+	 * whose customer gets the money by hand.
+	 */
+	public const META_BY_HAND = '_mhmrentiva_refund_by_hand';
+
+	/**
+	 * What this booking's refunds left to be handed over, in minor units. Once
+	 * staff confirmed the transfer the refund record takes no further refund,
+	 * so while it is open nothing of this was given yet.
+	 *
+	 * @param int $order_id Of this order alone; 0 for all the booking paid with.
+	 */
+	public static function byHand(int $booking_id, int $order_id = 0): int
+	{
+		$total = 0;
+		foreach ($order_id > 0 ? array( $order_id ) : self::forBooking($booking_id, true)->orders() as $id) {
+			$order = function_exists('wc_get_order') ? wc_get_order($id) : false;
+			foreach ($order instanceof \WC_Order ? $order->get_refunds() : array() as $refund) {
+				if ( (int) $refund->get_meta( self::META_BY_HAND, true ) === $booking_id ) {
+					$total += Money::toMinor( (float) $refund->get_amount() );
+				}
+			}
+		}
+
+		return $total;
+	}
+
 	/** What the refunds of an order gave back on a booking's lines, with tax, in minor units. */
 	public static function refundedOnLinesOf(\WC_Order $order, int $booking_id): int
 	{

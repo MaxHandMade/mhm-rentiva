@@ -79,7 +79,7 @@ final class AccountPaymentSummary {
 			return 0;
 		}
 
-		return min($state->ownRefunded(), RefundNotifications::hand_refunded_kurus($state, $booking_id));
+		return min($state->ownRefunded(), RefundNotifications::to_hand_over($state, $booking_id));
 	}
 
 	/**

@@ -457,6 +457,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$this->assertSame('refunded', $sent[0]['booking']['payment']['status'], 'Everything this customer paid is back.');
 
 		// The other booking's line is given back by hand too: none of this one's money.
+		// Nor was the deposit part of this transfer: staff gave it back from the order before.
 		$this->refund_line($deposit, $other);
 		$sent = array();
 		RefundNotifications::notify_transferred($booking_id, 'EFT-1');
@@ -465,7 +466,7 @@ final class SharedOrderRefundTest extends WP_UnitTestCase
 		$this->assertCount(1, $sent);
 		$this->assertSame('refunded', $sent[0]['booking']['payment']['status']);
 		$this->assertSame(
-			\MHMRentiva\Admin\Core\CurrencyHelper::format_price(100.0, \MHMRentiva\Admin\Core\CurrencyHelper::get_price_decimals(), $deposit->get_currency()),
+			\MHMRentiva\Admin\Core\CurrencyHelper::format_price(70.0, \MHMRentiva\Admin\Core\CurrencyHelper::get_price_decimals(), $deposit->get_currency()),
 			$sent[0]['amount']
 		);
 	}

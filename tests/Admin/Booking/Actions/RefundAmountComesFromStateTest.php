@@ -7,6 +7,9 @@ namespace MHMRentiva\Tests\Admin\Booking\Actions;
 use MHMRentiva\Admin\Booking\Actions\DepositManagementAjax;
 use MHMRentiva\Admin\Core\CurrencyHelper;
 use MHMRentiva\Admin\Payment\Core\Money;
+use MHMRentiva\Tests\Support\WooCommerceFixtures;
+use MHMRentiva\Tests\Support\WooCommerceRefundGatewayDouble;
+use MHMRentiva\Tests\Support\WooCommerceRefundGatewayRegistration;
 use WP_Ajax_UnitTestCase;
 
 /**
@@ -33,6 +36,9 @@ use WP_Ajax_UnitTestCase;
  */
 final class RefundAmountComesFromStateTest extends WP_Ajax_UnitTestCase
 {
+    use WooCommerceFixtures;
+    use WooCommerceRefundGatewayRegistration;
+
     private int $admin_id;
 
     public function setUp(): void
@@ -180,6 +186,31 @@ final class RefundAmountComesFromStateTest extends WP_Ajax_UnitTestCase
         $this->assertStringNotContainsString('Refund completed successfully', $message);
         $this->assertStringContainsString('Confirm hand transfer', $message);
         $this->assertStringContainsString(CurrencyHelper::format_price(500.0, 2), $message);
+    }
+
+    /** A deposit by bank transfer and a remainder by card: the operator is told what to hand over, not the card's part. */
+    public function test_the_message_names_the_part_to_hand_over(): void
+    {
+        $this->require_woocommerce();
+        $this->register_refund_gateway_double();
+        $booking_id = $this->make_full_payment_booking('100');
+        $this->create_paid_order_for_booking($booking_id, '30');
+        $remainder = $this->create_paid_order_for_booking($booking_id, '70');
+        $remainder->set_payment_method(WooCommerceRefundGatewayDouble::ID);
+        $remainder->save();
+        update_post_meta($booking_id, '_mhmrentiva_remaining_order_id', $remainder->get_id());
+        update_post_meta($booking_id, '_mhmrentiva_status', 'cancelled');
+
+        // The card is refused once; the second try moves the card's money alone.
+        WooCommerceRefundGatewayDouble::$results = array( false );
+        $this->assertSame('warning', $this->call_refund($booking_id)['data']['level'] ?? '', $this->_last_response);
+        $this->_last_response = '';
+        $message = (string) ( $this->call_refund($booking_id)['data']['message'] ?? '' );
+        $this->unregister_refund_gateway_double();
+
+        $this->assertStringContainsString('Confirm hand transfer', $message);
+        $this->assertStringContainsString(CurrencyHelper::format_price(30.0, 2), $message);
+        $this->assertStringNotContainsString(CurrencyHelper::format_price(70.0, 2), $message);
     }
 
     /**

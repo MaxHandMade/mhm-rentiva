@@ -226,6 +226,8 @@ final class CompletedAsPaidReaderCensusTest extends TestCase
 		'Admin/Reports/BusinessLogic/ReportKpis::first_booking_date'          => array( self::BOOKED, 1 ),
 		'Admin/Reports/BusinessLogic/ReportKpis::revenue_booking_count'       => array( self::BOOKED, 1 ),
 		'Admin/Reports/BusinessLogic/ReportRevenue::statuses'                 => array( self::BOOKED, 2 ),
+		'Admin/Transfer/Shuttle/SeatMove::to'                                 => array( self::LIFECYCLE, 1 ), // Who travelled is not moved.
+		'Admin/Transfer/Shuttle/TripCancel::step'                             => array( self::LIFECYCLE, 1 ), // Who travelled is owed no refund for the trip.
 		'Admin/Transfer/Swap/SwapPage::view'                                  => array( self::LIFECYCLE, 1 ),
 		'Admin/Utilities/Export/Export::deliver'                              => array( self::LIFECYCLE, 1 ), // An export's status.
 		'Admin/Vehicle/ListingFeeManager::register'                           => array( self::ORDER, 1 ), // A listing-fee order, not a booking.

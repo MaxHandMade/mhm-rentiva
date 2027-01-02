@@ -570,10 +570,83 @@ final class Service {
 		try {
 			RefundStatus::transition( $bookingId, RefundStatus::PENDING, array( 'surface' => $surface ) );
 
-			return $operation();
+			$result = $operation();
 		} finally {
 			unset( self::$locked[ $bookingId ] );
 			RefundLock::release( $bookingId );
+		}
+
+		// Staff may have given the rest back from the order's screen meanwhile,
+		// and could not write the record while it was locked here.
+		self::settleOutside( $bookingId );
+
+		return $result;
+	}
+
+	/**
+	 * Staff gave the rest back from the order's own screen after a refund here
+	 * broke off. Nothing is left to refund, and what this plugin had recorded
+	 * before still has to be handed over: the record asks for that now.
+	 * While a refund runs here the record is pending, and this does nothing.
+	 *
+	 * Called while WooCommerce still writes the refund that gave it back, and
+	 * WooCommerce deletes a refund whose listeners throw: nothing leaves here.
+	 * While the lock is held, here or by another request, the record is not
+	 * theirs to change: who holds it asks again once they have let go
+	 * (withLock(), CancellationHandler).
+	 */
+	public static function settleOutside( int $bookingId ): void {
+		try {
+			if ( RefundLock::isHeld( $bookingId ) || ! self::onlyHandTransferIsLeft( $bookingId ) || ! RefundLock::acquire( $bookingId ) ) {
+				return;
+			}
+		} catch ( \Throwable $e ) {
+			self::logSettleFailure( $bookingId, $e );
+			return;
+		}
+
+		try {
+			wp_cache_delete( $bookingId, 'post_meta' );
+			if ( ! self::onlyHandTransferIsLeft( $bookingId ) ) {
+				return;
+			}
+
+			foreach ( array( RefundStatus::PENDING, RefundStatus::MANUAL_PENDING ) as $status ) {
+				try {
+					RefundStatus::transition( $bookingId, $status );
+				} catch ( \Throwable $e ) {
+					// The status is written before its listeners hear of it, so
+					// one that fails must not leave the record on pending.
+					self::logSettleFailure( $bookingId, $e );
+				}
+			}
+		} catch ( \Throwable $e ) {
+			self::logSettleFailure( $bookingId, $e );
+		} finally {
+			RefundLock::release( $bookingId );
+		}
+	}
+
+	/** @phpstan-impure Asked again under the lock: another request may have written since. */
+	private static function onlyHandTransferIsLeft( int $bookingId ): bool {
+		return in_array( RefundStatus::get( $bookingId ), array( RefundStatus::PARTIAL_FAILURE, RefundStatus::FAILED ), true )
+			&& PaymentState::forBooking( $bookingId, true )->isOwnFullyRefunded()
+			&& PaymentState::byHand( $bookingId ) > 0;
+	}
+
+	private static function logSettleFailure( int $bookingId, \Throwable $e ): void {
+		try {
+			Logger::add(
+				array(
+					'gateway'    => 'refund_service',
+					'action'     => 'refund_settled_outside',
+					'status'     => 'error',
+					'booking_id' => $bookingId,
+					'message'    => $e->getMessage(),
+				)
+			);
+		} catch ( \Throwable $unlogged ) {
+			unset( $unlogged ); // The log is a post with listeners of its own; the refund's record matters more.
 		}
 	}
 
@@ -744,9 +817,12 @@ final class Service {
 			// asked before that save, on this very refund and no other.
 			$sent = false;
 			$ours = null;
-			$name = static function ( $created, $args ) use ( &$ours, $bookingId ): void {
+			$name = static function ( $created, $args ) use ( &$ours, $bookingId, $mode ): void {
 				if ( is_array( $args ) && ( $args['mhmrentiva_booking_id'] ?? 0 ) === $bookingId ) {
 					$ours = $created;
+					if ( RefundValidator::MODE_AUTO !== $mode ) {
+						$created->update_meta_data( PaymentState::META_BY_HAND, (string) $bookingId );
+					}
 				}
 			};
 			$note = static function ( $saved ) use ( &$sent, &$ours ): void {
@@ -1037,8 +1113,11 @@ final class Service {
 
 		// 'completed' is a claim that the money has already gone back. Only the
 		// gateway path can make it: a manual refund is a bookkeeping record and
-		// the operator still has to transfer the money by hand.
-		$refundStatus = RefundValidator::MODE_MANUAL === $operation['mode'] ? RefundStatus::MANUAL_PENDING : RefundStatus::COMPLETED;
+		// the operator still has to transfer the money by hand. Neither can an
+		// operation that finished what an earlier one had begun: that one may
+		// have left a part to be transferred.
+		$byHand       = RefundValidator::MODE_MANUAL === $operation['mode'] || PaymentState::byHand( $bookingId ) > 0;
+		$refundStatus = $byHand ? RefundStatus::MANUAL_PENDING : RefundStatus::COMPLETED;
 
 		// See the failure branch's own comment on $transitioned: the same refusal is reachable here too, when a second
 		// operation on this booking runs after an earlier one already
