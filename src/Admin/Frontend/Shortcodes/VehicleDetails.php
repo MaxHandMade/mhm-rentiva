@@ -44,6 +44,13 @@ final class VehicleDetails extends AbstractShortcode {
 		add_action( 'wp_ajax_mhmrentiva_vd_quote', array( self::class, 'ajax_quote' ) );
 		add_action( 'wp_ajax_nopriv_mhmrentiva_vd_quote', array( self::class, 'ajax_quote' ) );
 		add_filter( 'document_title_parts', array( self::class, 'document_title_parts' ) );
+		add_filter( 'get_canonical_url', array( self::class, 'canonical_of_page' ), 10, 2 );
+		// Yoast SEO and Rank Math print their own; Rank Math takes its og:url and
+		// structured data from the one address, Yoast asks for each.
+		add_filter( 'wpseo_canonical', array( self::class, 'canonical_url' ) );
+		add_filter( 'wpseo_opengraph_url', array( self::class, 'canonical_url' ) );
+		add_filter( 'wpseo_schema_graph', array( self::class, 'structured_data' ) );
+		add_filter( 'rank_math/frontend/canonical', array( self::class, 'canonical_url' ) );
 		// Before core's redirect_canonical (10), which would send the 404 to the bare page.
 		add_action( 'template_redirect', array( self::class, 'refuse_unknown_vehicle' ), 1 );
 		add_filter( 'pll_translation_url', array( self::class, 'translation_url' ) );
@@ -151,6 +158,69 @@ final class VehicleDetails extends AbstractShortcode {
 		// by core's own `document_title` filter (esc_html, default-filters.php).
 		$parts['title'] = html_entity_decode( wp_strip_all_tags( get_the_title( $vehicle ) ), ENT_QUOTES, 'UTF-8' );
 		return $parts;
+	}
+
+	/**
+	 * The address of the vehicle page this request shows, '' on any other page
+	 * and for a vehicle the page would not show.
+	 */
+	private static function routed_vehicle_url(): string {
+		if ( '' === (string) get_query_var( 'mhmrentiva_vehicle_slug', '' ) || ! \MHMRentiva\Admin\Core\ShortcodeUrlManager::is_shortcode_page( self::SHORTCODE ) ) {
+			return '';
+		}
+
+		return \MHMRentiva\Admin\Core\ShortcodeUrlManager::vehicle_page_url( self::get_routed_vehicle_id() );
+	}
+
+	/**
+	 * The address search engines should keep for this page: the vehicle's own. One
+	 * page serves every car, so each of them named that one page and read as a
+	 * copy of it.
+	 *
+	 * @param mixed $url The address of the page; empty when none is to be printed.
+	 * @return mixed
+	 */
+	public static function canonical_url( $url ) {
+		$vehicle_url = is_string( $url ) && '' !== $url ? self::routed_vehicle_url() : '';
+
+		return '' !== $vehicle_url ? $vehicle_url : $url;
+	}
+
+	/**
+	 * `get_canonical_url`: core asks it about any post, not only the page shown.
+	 *
+	 * @param mixed $url  The address of the post.
+	 * @param mixed $post The post.
+	 * @return mixed
+	 */
+	public static function canonical_of_page( $url, $post ) {
+		return $post instanceof \WP_Post && get_queried_object_id() === $post->ID ? self::canonical_url( $url ) : $url;
+	}
+
+	/**
+	 * `wpseo_schema_graph`: Yoast's structured data names the page (`@id`, `url`)
+	 * and its parts (`…#breadcrumb`) by the address of the details page.
+	 *
+	 * @param mixed $graph The pieces.
+	 * @return mixed
+	 */
+	public static function structured_data( $graph ) {
+		// On the front page that address is the site's own, which other pieces carry.
+		$vehicle_url = is_array( $graph ) && ! is_front_page() ? self::routed_vehicle_url() : '';
+		if ( '' === $vehicle_url ) {
+			return $graph;
+		}
+		$page_url = (string) get_permalink( get_queried_object_id() );
+		array_walk_recursive(
+			$graph,
+			static function ( &$value ) use ( $page_url, $vehicle_url ): void {
+				if ( is_string( $value ) && ( $value === $page_url || str_starts_with( $value, $page_url . '#' ) ) ) {
+					$value = $vehicle_url . substr( $value, strlen( $page_url ) );
+				}
+			}
+		);
+
+		return $graph;
 	}
 
 	/**
