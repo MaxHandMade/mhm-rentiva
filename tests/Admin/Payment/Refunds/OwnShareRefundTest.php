@@ -547,6 +547,86 @@ final class OwnShareRefundTest extends WP_UnitTestCase
 		$this->assertWPError(Service::processFullRefund($first, '', $this->admin_id, 'admin_deposit'));
 	}
 
+	/**
+	 * The same loss on an order that holds this booking alone: nothing is sent
+	 * a second time, whoever asks, until the refund is written on the order.
+	 *
+	 * @dataProvider orders_of_its_own
+	 */
+	public function test_money_sent_from_an_order_of_its_own_is_not_sent_again(bool $part_back_before, string $hook): void
+	{
+		$booking = $this->booking('40');
+		$order   = $this->by_card($this->paid_order(array( array( $booking, '40' ) )));
+		$due     = '40';
+		if ($part_back_before) {
+			wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => '15' ));
+			$due = '25';
+		}
+		$had  = $this->refunded($order);
+		$fail = static function (): void {
+			throw new \Exception('mail server down');
+		};
+		add_action($hook, $fail);
+		$this->cancel($booking);
+		remove_action($hook, $fail);
+
+		$this->assertSame($had, $this->refunded($order), 'PREMISE: WooCommerce kept no record.');
+		$this->assertSame($booking . ':' . Money::toMinor('40'), (string) wc_get_order($order->get_id())->get_meta(PaymentState::META_SENT_UNRECORDED, true));
+		$this->assertNotEmpty(preg_grep('/Do not refund it again/', $this->notes($order)));
+		$this->assertTrue(PaymentState::forBooking($booking, true)->refundSentUnrecorded());
+		$this->assertFalse(BookingDepositMetaBox::refund_button_shows($booking));
+		$this->assertStringContainsString('Do not refund it again', $this->refund_box($booking));
+
+		foreach (array(
+			'in full'   => Service::processFullRefund($booking, '', $this->admin_id, 'admin_deposit'),
+			'in part'   => Service::process($booking, Money::toMinor('10'), '', $this->admin_id, 'admin_deposit'),
+			'one order' => Service::processOrder($booking, $order->get_id(), Money::toMinor('10'), '', $this->admin_id, 'admin_deposit'),
+		) as $how => $result) {
+			$this->assertIsArray($result, $how);
+			$this->assertSame('0', $result['mhmrentiva_refund'], $how);
+			$this->assertMatchesRegularExpression('woocommerce_order_refunded' === $hook ? '/Already fully refunded|Do not refund it again/' : '/Do not refund it again/', $result['mhmrentiva_refund_msg'], $how);
+		}
+		$this->assertSame($had, $this->refunded($order), 'Nothing was sent a second time.');
+
+		wc_create_refund(array( 'order_id' => $order->get_id(), 'amount' => $due ));
+		$this->assertFalse(PaymentState::forBooking($booking, true)->refundSentUnrecorded());
+		$this->assertStringNotContainsString('Do not refund it again', $this->refund_box($booking));
+	}
+
+	/** @return array<string, array{0: bool, 1: string}> */
+	public function orders_of_its_own(): array
+	{
+		return array(
+			'nothing back before'             => array( false, 'woocommerce_order_fully_refunded' ),
+			'a part back before'              => array( true, 'woocommerce_order_fully_refunded' ),
+			'the order already says refunded' => array( false, 'woocommerce_order_refunded' ),
+		);
+	}
+
+	/** The deposit's order lost its record: the remainder's order waits for it as well. */
+	public function test_money_sent_from_the_deposit_holds_the_remainder_back(): void
+	{
+		$booking   = $this->booking('40');
+		$deposit   = $this->by_card($this->paid_order(array( array( $booking, '10' ) )));
+		$remainder = $this->by_card($this->paid_order(array( array( $booking, '30' ) )));
+		$remainder->update_meta_data('_mhmrentiva_is_remaining_payment', '1');
+		$remainder->save();
+		update_post_meta($booking, '_mhmrentiva_woocommerce_order_id', $deposit->get_id());
+		update_post_meta($booking, '_mhmrentiva_remaining_order_id', $remainder->get_id());
+		$this->assertSame(Money::toMinor('40'), PaymentState::forBooking($booking, true)->ownRefundable(), 'PREMISE: both orders are its own.');
+
+		$fail = static function (): void {
+			throw new \Exception('mail server down');
+		};
+		add_action('woocommerce_order_fully_refunded', $fail);
+		$this->cancel($booking);
+		remove_action('woocommerce_order_fully_refunded', $fail);
+		$this->assertSame(0, $this->refunded($deposit) + $this->refunded($remainder), 'PREMISE: WooCommerce kept no record.');
+
+		Service::processFullRefund($booking, '', $this->admin_id, 'admin_deposit');
+		$this->assertSame(0, $this->refunded($deposit) + $this->refunded($remainder));
+	}
+
 	/** Staff wrote the missing refund on its line, as the note asks: the order is whole again. */
 	public function test_a_refund_written_by_hand_frees_the_other_share(): void
 	{

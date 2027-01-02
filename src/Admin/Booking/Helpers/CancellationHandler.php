@@ -365,6 +365,22 @@ final class CancellationHandler {
 			if ( null === $refusal && \MHMRentiva\Admin\Payment\Remaining\RemainingAdminCancel::SURFACE === $surface ) {
 				$refusal = \MHMRentiva\Admin\Payment\Remaining\RemainingAdminCancel::refusal( $booking_id, true );
 			}
+			if ( null === $refusal ) {
+				/**
+				 * Filters whether a booking stays, asked last, with the booking
+				 * locked and its transaction open: read, do not write, and take
+				 * no lock. For what a caller decided on and this method does not
+				 * know, such as the trip a passenger was on.
+				 *
+				 * @since 6.11.0
+				 *
+				 * @param \WP_Error|null $refusal    Why it is not cancelled; null cancels it.
+				 * @param int            $booking_id The booking.
+				 * @param string         $surface    Who asked for the cancellation (RefundStatus::SURFACES).
+				 */
+				$refusal = apply_filters( 'mhmrentiva_cancellation_refusal', null, $booking_id, $surface );
+				$refusal = is_wp_error( $refusal ) ? $refusal : null;
+			}
 			if ( null !== $refusal ) {
 				$wpdb->query( 'ROLLBACK' );
 
@@ -374,7 +390,8 @@ final class CancellationHandler {
 			$wpdb->query( 'ROLLBACK' );
 
 			return self::busy_error();
-		} catch ( \RuntimeException $e ) {
+		} catch ( \Throwable $e ) {
+			// A failed read, or an extension that broke.
 			$wpdb->query( 'ROLLBACK' );
 
 			return self::unreadable_error();

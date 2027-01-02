@@ -1036,13 +1036,13 @@ final class PaymentState {
 	 * than it says, so no share of it goes back without a human, until the
 	 * refund is written on the booking's line by hand.
 	 *
-	 * '<booking id>:<what its lines have given back once it is written>', in
-	 * minor units.
+	 * '<booking id>:<what refundedFor() says once it is written>', in minor
+	 * units.
 	 */
 	public const META_SENT_UNRECORDED = '_mhmrentiva_refund_sent_unrecorded';
 
 	/** Does a refund this order's payment method sent still miss its record? */
-	private static function missesARefund(\WC_Order $order): bool
+	public static function missesARefund(\WC_Order $order): bool
 	{
 		$mark = (string) $order->get_meta(self::META_SENT_UNRECORDED, true);
 		if ('' === $mark) {
@@ -1050,7 +1050,19 @@ final class PaymentState {
 		}
 		list( $booking_id, $due ) = array_map('intval', explode(':', $mark . ':'));
 
-		return $booking_id <= 0 || $due <= 0 || self::refundedOnLinesOf($order, $booking_id) < $due;
+		return $booking_id <= 0 || $due <= 0 || self::refundedFor($order, $booking_id) < $due;
+	}
+
+	/**
+	 * What the refunds of an order gave back for a booking, in minor units: on
+	 * its own lines in a shared order, and all of it in an order of its own,
+	 * where a refund need not name a line.
+	 */
+	public static function refundedFor(\WC_Order $order, int $booking_id): int
+	{
+		return self::orderIsShared($order, $booking_id, RemainingPolicy::ONLINE === RemainingPolicy::of_booking($booking_id))
+			? self::refundedOnLinesOf($order, $booking_id)
+			: Money::toMinor($order->get_total_refunded());
 	}
 
 	/** What the refunds of an order gave back on a booking's lines, with tax, in minor units. */
@@ -1433,6 +1445,9 @@ final class PaymentState {
 		}
 		if ($this->unattributable) {
 			return 'collected_online';
+		}
+		if ($this->refundSentUnrecorded()) {
+			return 'refund_not_recorded';
 		}
 		if (! $this->shared) {
 			return '';

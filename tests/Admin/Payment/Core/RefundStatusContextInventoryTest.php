@@ -66,12 +66,12 @@ final class RefundStatusContextInventoryTest extends WP_UnitTestCase
      * The allowed set is read from the class, never restated here: two lists
      * of the same thing drift, and the one in the test would drift silently.
      */
-    public function test_the_allowed_surfaces_are_the_six_named_ones(): void
+    public function test_the_allowed_surfaces_are_the_named_ones(): void
     {
         $this->assertSame(
-            array( 'admin_deposit', 'customer_account', 'auto_cancel', 'manual_close', 'review_action', 'wc_order_cancelled' ),
+            array( 'admin_deposit', 'customer_account', 'auto_cancel', 'manual_close', 'review_action', 'wc_order_cancelled', 'shuttle_trip' ),
             RefundStatus::SURFACES,
-            'These six are the documented set. Changing the code set means changing the documented contract first.'
+            'These are the documented set. Changing the code set means changing the documented contract first.'
         );
     }
 

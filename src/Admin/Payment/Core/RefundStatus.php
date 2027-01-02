@@ -58,8 +58,9 @@ final class RefundStatus {
 	 *
 	 * 'wc_order_cancelled': a paid order of the booking was cancelled in
 	 * WooCommerce and its money was put up for review.
+	 * 'shuttle_trip': the operator cancelled the shuttle trip (Pro).
 	 */
-	public const SURFACES = array( 'admin_deposit', 'customer_account', 'auto_cancel', 'manual_close', 'review_action', 'wc_order_cancelled' );
+	public const SURFACES = array( 'admin_deposit', 'customer_account', 'auto_cancel', 'manual_close', 'review_action', 'wc_order_cancelled', 'shuttle_trip' );
 	public const CHANNELS = array( 'auto', 'manual', 'mixed', 'external', 'none' );
 
 	/**
