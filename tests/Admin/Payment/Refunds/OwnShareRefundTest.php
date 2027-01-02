@@ -494,7 +494,10 @@ final class OwnShareRefundTest extends WP_UnitTestCase
 		$this->assertStringContainsString('Do not refund it again', $box);
 		$this->assertStringNotContainsString('It can be refunded from the WooCommerce order screen', $box);
 
-		$this->assertWPError(Service::processFullRefund($first, '', $this->admin_id, 'admin_deposit'));
+		$again = Service::processFullRefund($first, '', $this->admin_id, 'admin_deposit');
+		$this->assertWPError($again);
+		$this->assertStringContainsString('Do not refund it again', $again->get_error_message());
+		$this->assertStringNotContainsString('by hand from the order', $again->get_error_message());
 		$this->cancel($second);
 		$this->assertSame(0, $this->refunded($order), 'The order holds less than it says: the other share waits too.');
 		$this->assertSame(RefundStatus::NEEDS_REVIEW, RefundStatus::get($second));

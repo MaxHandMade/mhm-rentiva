@@ -455,6 +455,9 @@ final class Service {
 					RefundStatus::get( $bookingId )
 				);
 			}
+			if ( $state->refundSentUnrecorded() ) {
+				$message = self::sentUnrecordedMessage();
+			}
 
 			Logger::error_linked(
 				$message,
@@ -682,7 +685,7 @@ final class Service {
 		foreach ( $own ? array() : $orders as $orderId ) {
 			$order = wc_get_order( $orderId );
 			if ( $order instanceof \WC_Order && PaymentState::missesARefund( $order ) ) {
-				return self::nothingMoved( $channel, __( 'The payment method sent the refund of this booking, but the order has no record of it. Do not refund it again: check it with the payment method, then record it by hand on the order.', 'mhm-rentiva' ) );
+				return self::nothingMoved( $channel, self::sentUnrecordedMessage() );
 			}
 		}
 
@@ -865,6 +868,11 @@ final class Service {
 		$order->add_order_note( $message );
 
 		return $message;
+	}
+
+	/** Why nothing of an order goes back while it misses the record of a refund. */
+	private static function sentUnrecordedMessage(): string {
+		return __( 'The payment method sent the refund of this booking, but the order has no record of it. Do not refund it again: check it with the payment method, then record it by hand on the order.', 'mhm-rentiva' );
 	}
 
 	/** Fees and shipping are no booking's share: the order says they stay. */
