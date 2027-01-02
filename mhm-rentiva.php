@@ -621,15 +621,14 @@ function mhmrentiva_is_first_installation(): bool
 	// registered yet, and neither of these is at this point.
 	return array() === get_posts(
 		array(
-			'post_type'        => array_merge(
+			'post_type'   => array_merge(
 				array( 'mhmrentiva_vehicle', 'mhmrentiva_booking' ),
 				array_keys($map::POST_TYPES, 'mhmrentiva_vehicle', true),
 				array_keys($map::POST_TYPES, 'mhmrentiva_booking', true)
 			),
-			'post_status'      => array_keys(get_post_stati()),
-			'numberposts'      => 1,
-			'fields'           => 'ids',
-			'suppress_filters' => true,
+			'post_status' => array_keys(get_post_stati()),
+			'numberposts' => 1,
+			'fields'      => 'ids',
 		)
 	);
 }
