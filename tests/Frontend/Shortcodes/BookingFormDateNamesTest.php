@@ -91,7 +91,7 @@ final class BookingFormDateNamesTest extends WP_UnitTestCase
 		update_option('date_format', $format);
 		$start = RentalDates::day(30);
 		$end   = RentalDates::day(33);
-		$car   = self::factory()->post->create( array( 'post_type' => 'vehicle', 'post_status' => 'publish' ) );
+		$car   = self::factory()->post->create( array( 'post_type' => 'mhmrentiva_vehicle', 'post_status' => 'publish' ) );
 
 		$atts = BookingForm::get_data( array( 'vehicle_id' => $car, 'start_date' => $start, 'end_date' => $end ) )['atts'];
 

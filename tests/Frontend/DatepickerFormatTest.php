@@ -67,7 +67,12 @@ final class DatepickerFormatTest extends WP_UnitTestCase
 			'glued Ynj'          => array( 'Ynj', 'yy-mm-dd' ),
 			'glued by a suffix'  => array( 'jSn Y', 'yy-mm-dd' ),
 			'padded Ymd'         => array( 'Ymd', 'yymmdd' ),
-			'day before month'   => array( 'Y-d-m', 'yy-dd-mm' ),
+			'glued to a digit'   => array( 'j1n.Y', 'yy-mm-dd' ),
+			'digit after padded' => array( 'd1m.Y', 'dd1mm.yy' ),
+			'looks like ISO'     => array( 'Y-d-m', 'yy-mm-dd' ),
+			'looks like ISO, n'  => array( 'Y-d-n', 'yy-mm-dd' ),
+			'looks like ISO, S'  => array( 'Y-dS-m', 'yy-mm-dd' ),
+			'day before month'   => array( 'Y/d/m', 'yy/dd/mm' ),
 		);
 	}
 
