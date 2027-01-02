@@ -467,4 +467,52 @@ final class HandSettledPaymentGuardTest extends WP_Ajax_UnitTestCase
 		$this->assertSame('pending', $this->meta($booking_id, '_mhmrentiva_status'));
 		$this->assertSame('pending', $this->meta($booking_id, '_mhmrentiva_payment_status'));
 	}
+
+	/**
+	 * Staff save other dates for the booking while the approval waits for the
+	 * vehicle: the change lands right before the first locking read.
+	 */
+	private function moved_while_waiting(int $booking_id, int $shift): void
+	{
+		$done   = false;
+		$filter = static function (string $query) use (&$filter, &$done, $booking_id, $shift): string {
+			if ($done || ! preg_match('/FOR UPDATE/i', $query)) {
+				return $query;
+			}
+			$done = true;
+			remove_filter('query', $filter);
+			global $wpdb;
+			foreach (array( '_mhmrentiva_start_ts', '_mhmrentiva_end_ts' ) as $key) {
+				$wpdb->query($wpdb->prepare("UPDATE {$wpdb->postmeta} SET meta_value = meta_value + %d WHERE post_id = %d AND meta_key = %s", $shift, $booking_id, $key));
+			}
+
+			return $query;
+		};
+		add_filter('query', $filter);
+	}
+
+	public function test_an_approval_asks_about_the_dates_the_booking_has_under_the_lock(): void
+	{
+		$booking_id = $this->booking('pending', 'pending', 500.0);
+		$this->booking('confirmed', 'paid', 0.0, 20);
+		$this->moved_while_waiting($booking_id, 10 * DAY_IN_SECONDS);
+
+		$reply = $this->ajax('mhmrentiva_approve_payment', $booking_id);
+
+		$this->assertFalse($reply['success'] ?? null);
+		$this->assertSame('pending', $this->meta($booking_id, '_mhmrentiva_status'));
+		$this->assertSame('pending', $this->meta($booking_id, '_mhmrentiva_payment_status'));
+	}
+
+	public function test_an_approval_goes_through_when_the_booking_was_moved_to_free_dates(): void
+	{
+		$booking_id = $this->booking('pending', 'pending', 500.0);
+		$this->booking('confirmed', 'paid', 0.0);
+		$this->moved_while_waiting($booking_id, 10 * DAY_IN_SECONDS);
+
+		$reply = $this->ajax('mhmrentiva_approve_payment', $booking_id);
+
+		$this->assertTrue($reply['success'] ?? null, (string) ( $reply['data']['message'] ?? '' ));
+		$this->assertSame('confirmed', $this->meta($booking_id, '_mhmrentiva_status'));
+	}
 }

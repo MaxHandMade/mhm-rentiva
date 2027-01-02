@@ -192,7 +192,10 @@ final class ShortcodeUrlManager {
 			return add_query_arg( 'mhmrentiva_vehicle_slug', rawurlencode( $slug ), $page_url );
 		}
 
-		return trailingslashit( $page_url ) . $slug . '/';
+		// A language plugin may keep the language in the query ("?lang=de"): it stays, behind the path.
+		$path = substr( $page_url, 0, strcspn( $page_url, '?#' ) );
+
+		return trailingslashit( $path ) . $slug . '/' . substr( $page_url, strlen( $path ) );
 	}
 
 	/**

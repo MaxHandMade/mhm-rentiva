@@ -3688,6 +3688,12 @@ final class WooCommerceBridge implements PaymentGatewayInterface {
 				if (BookingResources::FREE !== $room) {
 					return array( $room );
 				}
+				// Its start as it is now too: the payment is due before it.
+				$window_now = BookingResources::window_now($resource, $booking_id, array( $start_ts, $end_ts ));
+				if (null === $window_now) {
+					return array( BookingResource::UNKNOWN );
+				}
+				$start_ts = $window_now[0];
 
 				$deadline = self::read_booking_meta($booking_id, '_mhmrentiva_payment_deadline');
 				$window   = self::read_booking_meta($booking_id, '_mhmrentiva_payment_window_minutes');
