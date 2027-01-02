@@ -144,7 +144,7 @@ final class BookingCreationAtomicityTest extends WP_UnitTestCase
 	{
 		$this->start_recording();
 
-		$booking_id = $this->invoke_create_booking_from_data($this->valid_booking_data(), 999);
+		$booking_id = $this->invoke_create_booking_from_data($this->valid_booking_data(), 99999901);
 
 		$this->assertNotNull($booking_id, 'Sanity check: the happy path must still create a booking.');
 
@@ -222,10 +222,10 @@ final class BookingCreationAtomicityTest extends WP_UnitTestCase
 	 */
 	public function test_overlapping_second_booking_is_refused(): void
 	{
-		$first = $this->invoke_create_booking_from_data($this->valid_booking_data(), 999);
+		$first = $this->invoke_create_booking_from_data($this->valid_booking_data(), 99999901);
 		$this->assertNotNull($first, 'The first booking must succeed.');
 
-		$second = $this->invoke_create_booking_from_data($this->valid_booking_data(), 1000);
+		$second = $this->invoke_create_booking_from_data($this->valid_booking_data(), 99999902);
 
 		$this->assertNull($second, 'An overlapping booking on the same vehicle must be refused.');
 	}
@@ -248,7 +248,7 @@ final class BookingCreationAtomicityTest extends WP_UnitTestCase
 		$data['customer_first_name'] = 'Ali\Veli';
 		$data['customer_phone']      = '0555\1';
 
-		$booking_id = $this->invoke_create_booking_from_data($data, 999);
+		$booking_id = $this->invoke_create_booking_from_data($data, 99999901);
 		$this->assertNotNull($booking_id);
 
 		$this->assertSame('Ali\Veli Kaya', get_post_meta($booking_id, '_mhmrentiva_customer_name', true));
@@ -258,14 +258,14 @@ final class BookingCreationAtomicityTest extends WP_UnitTestCase
 
 	public function test_non_overlapping_second_booking_is_accepted(): void
 	{
-		$first = $this->invoke_create_booking_from_data($this->valid_booking_data(), 999);
+		$first = $this->invoke_create_booking_from_data($this->valid_booking_data(), 99999901);
 		$this->assertNotNull($first, 'The first booking must succeed.');
 
 		$later                 = $this->valid_booking_data();
 		$later['pickup_date']  = gmdate('Y-m-d', strtotime('+40 days'));
 		$later['dropoff_date'] = gmdate('Y-m-d', strtotime('+42 days'));
 
-		$second = $this->invoke_create_booking_from_data($later, 1000);
+		$second = $this->invoke_create_booking_from_data($later, 99999902);
 
 		$this->assertNotNull($second, 'A non-overlapping booking on the same vehicle must still be accepted.');
 	}

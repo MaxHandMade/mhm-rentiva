@@ -20121,3 +20121,7 @@ msgstr "Ваш плагин перевода хранит отдельную к�
 msgid "Turn off translation for vehicles in the settings of your language plugin and keep one copy of each vehicle. Translate the pages only: every vehicle is then shown in every language."
 msgstr "Отключите перевод автомобилей в настройках плагина перевода и оставьте одну копию каждого автомобиля. Переводите только страницы: тогда каждый автомобиль будет отображаться на всех языках."
 
+#. Plugin Name of the plugin
+#: mhm-rentiva.php
+msgid "MHM Rentiva – Car Rental Booking for WooCommerce"
+msgstr "MHM Rentiva – Аренда автомобилей для WooCommerce"

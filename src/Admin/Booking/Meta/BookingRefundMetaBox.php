@@ -152,7 +152,7 @@ final class BookingRefundMetaBox {
 			}
 		}
 
-		if ( RefundStatus::FAILED === $status && \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id )->refundSentUnrecorded() ) {
+		if ( in_array( $status, array( RefundStatus::FAILED, RefundStatus::PARTIAL_FAILURE ), true ) && \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id )->refundSentUnrecorded() ) {
 			$label = __( 'The refund was sent, but the order has no record of it', 'mhm-rentiva' );
 		}
 
