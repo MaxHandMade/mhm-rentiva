@@ -181,11 +181,18 @@ final class ShortcodeUrlManager {
 			return (string) get_permalink( $vehicle );
 		}
 
+		return self::with_vehicle( $page_url, $vehicle->post_name );
+	}
+
+	/**
+	 * The address of a details page with a vehicle on it.
+	 */
+	public static function with_vehicle( string $page_url, string $slug ): string {
 		if ( '' === (string) get_option( 'permalink_structure' ) ) {
-			return add_query_arg( 'mhmrentiva_vehicle_slug', rawurlencode( $vehicle->post_name ), $page_url );
+			return add_query_arg( 'mhmrentiva_vehicle_slug', rawurlencode( $slug ), $page_url );
 		}
 
-		return trailingslashit( $page_url ) . $vehicle->post_name . '/';
+		return trailingslashit( $page_url ) . $slug . '/';
 	}
 
 	/**

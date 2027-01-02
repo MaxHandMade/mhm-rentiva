@@ -111,6 +111,34 @@ final class MultilingualPagesTest extends WP_UnitTestCase
 	}
 
 	/** Account addresses, the page list in wp-admin and the setup wizard ask for this one. */
+	/** The language menu and the alternate links search engines read: the same car, not the bare page. */
+	public function test_switching_the_language_stays_on_the_vehicle(): void
+	{
+		$pages   = $this->translated('rentiva_vehicle_details', 'arac');
+		$vehicle = ShortcodeFixtures::vehicle();
+		$slug    = (string) get_post_field('post_name', $vehicle);
+		$german  = (string) get_permalink($pages['de']);
+		$this->go_to(get_permalink($pages['tr']));
+		$this->assertSame($german, apply_filters('pll_translation_url', $german, 'de'), 'the page itself');
+
+		set_query_var('mhmrentiva_vehicle_slug', $slug);
+		$this->assertSame($german . $slug . '/', apply_filters('pll_translation_url', $german, 'de'));
+		$this->assertSame('', (string) apply_filters('pll_translation_url', null, 'ru'), 'no page in that language');
+	}
+
+	public function test_an_address_of_ours_in_the_visitor_s_language(): void
+	{
+		$url = home_url('/bayiler/');
+		$this->languages->current = 'de';
+		$this->assertSame(home_url('/de/bayiler/'), SiteLanguages::address($url));
+		$this->assertSame($url, SiteLanguages::address($url, 'tr'));
+		$this->assertSame(array( 'tr', 'de', 'pl' ), SiteLanguages::all());
+
+		FakeLanguagePlugin::remove();
+		$this->assertSame($url, SiteLanguages::address($url));
+		$this->assertSame(array(), SiteLanguages::all());
+	}
+
 	public function test_the_site_s_own_page_is_the_one_in_the_default_language(): void
 	{
 		$pages = $this->translated('rentiva_booking_form', 'rezervasyon');

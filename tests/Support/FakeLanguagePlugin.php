@@ -10,7 +10,7 @@ namespace MHMRentiva\Tests\Support;
  */
 final class FakeLanguagePlugin
 {
-	private const HOOKS = array( 'wpml_default_language', 'wpml_current_language', 'wpml_element_language_code', 'wpml_object_id', 'wpml_is_translated_post_type' );
+	private const HOOKS = array( 'wpml_default_language', 'wpml_current_language', 'wpml_element_language_code', 'wpml_object_id', 'wpml_is_translated_post_type', 'wpml_active_languages', 'wpml_permalink' );
 
 	/** @var string|false|null What the plugin calls the current language; 'all', false and null are real answers. */
 	public $current = 'tr';
@@ -31,6 +31,9 @@ final class FakeLanguagePlugin
 			return $this->group[ (int) $id ][ $language ] ?? ( $original ? $id : null );
 		}, 10, 4);
 		add_filter('wpml_is_translated_post_type', static fn($answer, string $type): bool => in_array($type, $translated_types, true), 10, 2);
+		add_filter('wpml_active_languages', static fn(): array => array( 'tr' => array(), 'de' => array(), 'pl' => array() ));
+		// The language in a directory, none for the default one.
+		add_filter('wpml_permalink', fn(string $url, string $language): string => $language === $this->default ? $url : str_replace(home_url('/'), home_url("/$language/"), $url), 10, 2);
 	}
 
 	/** @param array<string, int> $pages Language => page, one translation group. */

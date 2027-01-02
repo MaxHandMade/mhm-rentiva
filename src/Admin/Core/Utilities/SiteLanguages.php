@@ -77,6 +77,32 @@ final class SiteLanguages {
 	}
 
 	/**
+	 * Every language of the site, none without a multilingual plugin.
+	 *
+	 * @return array<int, string>
+	 */
+	public static function all(): array {
+		if ('' === self::default_language()) {
+			return array();
+		}
+		// Polylang's own list: its answer to the hook also looks for the current
+		// page's translations, which cannot be known yet when addresses are registered.
+		$languages = function_exists('pll_languages_list') ? pll_languages_list() : array_keys( (array) apply_filters('wpml_active_languages', array(), 'skip_missing=0'));
+
+		return array_values(array_map('strval', $languages));
+	}
+
+	/**
+	 * An address on this site that is not a page (a vendor's), in the given
+	 * language or the visitor's.
+	 */
+	public static function address( string $url, string $language = '' ): string {
+		$language = '' !== $language ? $language : self::visitor_language();
+
+		return '' === $language ? $url : (string) apply_filters('wpml_permalink', $url, $language);
+	}
+
+	/**
 	 * Whether the multilingual plugin keeps a copy of this post type per language.
 	 */
 	public static function translates( string $post_type ): bool {
