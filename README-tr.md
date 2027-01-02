@@ -38,7 +38,7 @@ Aşağıdaki **Lite** sütununda yer alan her şey eksiksiz çalışır: araç, 
 | Fiyat takvimi — yıllık sezonlar, özel dönemler, haftanın günü çarpanları | ✅ | ✅ |
 | Teslimde ödeme — personelin onayladığı kiralama talepleri, sitede ödeme alınmaz | ✅ | ✅ |
 | Tek sayfada rezervasyon — tarihler, ek hizmetler, kiralama sözleşmesi ve ödeme aynı ödeme sayfasında | ✅ | ✅ |
-| Çok dilli siteler (Polylang, WPML) — bağlantılar ziyaretçinin dilindeki sayfaya gider | ✅ | ✅ |
+| Çok dilli siteler (Polylang ile denendi) — bağlantılar ziyaretçinin dilindeki sayfaya gider | ✅ | ✅ |
 | Kiralama belgeleri — mühürlü sözleşme, teslim ve iade kayıtları, saklama süresi | ✅ | ✅ |
 | Müşteriler, rezervasyon geçmişi, müşteri CSV'si | ✅ | ✅ |
 | WooCommerce ödemesi + çevrimdışı manuel rezervasyon | ✅ | ✅ |

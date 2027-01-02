@@ -38,7 +38,7 @@ Everything documented here works in full. There are no vehicle, booking or listi
 | Pricing calendar — yearly seasons, special periods, weekday multipliers | ✅ | ✅ |
 | Pay at pickup — rental requests that staff approve, nothing paid on the site | ✅ | ✅ |
 | One-page booking — dates, extras, rental agreement and payment on the checkout page | ✅ | ✅ |
-| Multilingual sites (Polylang, WPML) — links lead to the page in the visitor's language | ✅ | ✅ |
+| Multilingual sites (tested with Polylang) — links lead to the page in the visitor's language | ✅ | ✅ |
 | Rental documents — sealed agreement, pickup and return records, retention period | ✅ | ✅ |
 | Customers, booking history, customer CSV | ✅ | ✅ |
 | WooCommerce checkout + offline manual bookings | ✅ | ✅ |

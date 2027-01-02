@@ -241,7 +241,7 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 
 = 6.10.0 =
 * MHM Rentiva Pro users: update Pro to 6.10.0 too, Pro first. No database step runs when you update from 6.7.x or newer.
-* New: on a multilingual site (Polylang, WPML) links, vehicle addresses, the language menu and hreflang lead to the page in the visitor's language.
+* New: on a multilingual site (tested with Polylang) links, vehicle addresses, the language menu and hreflang lead to the page in the visitor's language.
 * New: a warning when your language plugin keeps a translated copy of every vehicle, because one car could then be rented twice.
 * Fixed: on a Polish or Russian site the date fields of the booking form stayed locked.
 * New: Dutch, Polish and Russian translations.
@@ -252,6 +252,7 @@ WordPress.org shows at most 5,000 characters of this section, so it lists what a
 * Fixed: "Approve" on a booking whose payment deadline has passed checks the dates first.
 * Fixed: a vehicle with a password is not named in lists, search, feeds and the sitemap; its page asks for the password.
 * Fixed: the booking form works again after the browser's back button, and chosen extras survive a reload.
+* Fixed: every vehicle page names its own address to search engines, and opens when WordPress is installed in a folder.
 * Changed: clearly visible form field edges, smaller photos on phones, search filters that close where they do not fit.
 * Privacy: what was typed into the contact and review forms never reaches the address bar; a transfer passenger's address is exported and erased with the other personal data.
 
