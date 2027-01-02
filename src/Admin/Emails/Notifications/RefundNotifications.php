@@ -50,8 +50,8 @@ final class RefundNotifications {
 	 * The refund mail at cancellation said the amount "will be transferred
 	 * to you manually"; DepositManagementAjax::close_manual_refund() calls
 	 * this once the operator confirmed the transfer, so the customer learns
-	 * the money left. The amount is what was refunded without the gateway
-	 * (hand_refunded_kurus()). The customer only: the operator is the one who
+	 * the money left. The amount is what the operator was asked to hand over
+	 * (to_hand_over()), not what staff gave back besides. The customer only: the operator is the one who
 	 * confirmed it.
 	 *
 	 * @param string $reference The transfer reference the operator typed, or ''.
@@ -60,7 +60,7 @@ final class RefundNotifications {
 		$state = \MHMRentiva\Admin\Payment\Core\PaymentState::forBooking( $booking_id );
 
 		$currency = $state->currency() ?: \MHMRentiva\Admin\Core\CurrencyHelper::get_currency_code();
-		$amount   = self::hand_refunded_kurus( $state, $booking_id );
+		$amount   = self::to_hand_over( $state, $booking_id );
 
 		// "0.00 has been transferred to you" would be false; nothing to say.
 		if ( $amount <= 0 ) {

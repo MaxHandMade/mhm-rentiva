@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MHMRentiva\Tests\Admin\Payment\Refunds;
 
 use MHMRentiva\Admin\Booking\Helpers\CancellationHandler;
+use MHMRentiva\Admin\Core\CurrencyHelper;
+use MHMRentiva\Admin\Emails\Notifications\RefundNotifications;
 use MHMRentiva\Admin\Frontend\Account\AccountPaymentSummary;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
@@ -382,6 +384,15 @@ final class RefundPartialFailureTest extends WP_UnitTestCase
         wc_create_refund(array( 'order_id' => $remainder, 'amount' => '20', 'refund_payment' => false ));
         $this->assertSame('manual_pending', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true));
         $this->assertSame(Money::toMinor('30'), PaymentState::byHand($this->booking_id));
+
+        // Once it is handed over, the customer reads of that transfer alone.
+        update_post_meta($this->booking_id, '_mhmrentiva_contact_email', 'ece@example.test');
+        $sent = array();
+        add_action('mhmrentiva_email_sent', static function ($key, $to, $ok, $subject, $context) use (&$sent): void {
+            $sent[] = $context['amount'];
+        }, 10, 5);
+        RefundNotifications::notify_transferred($this->booking_id, 'EFT-1');
+        $this->assertSame(array( CurrencyHelper::format_price(30.0, CurrencyHelper::get_price_decimals(), wc_get_order($remainder)->get_currency()) ), $sent);
     }
 
     /** @return array<string, array{0: int}> */
