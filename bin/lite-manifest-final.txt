@@ -135,6 +135,7 @@ src/Admin/Core/Utilities/PrefixMigrationMap.php
 src/Admin/Core/Utilities/QueueManager.php
 src/Admin/Core/Utilities/RateLimiter.php
 src/Admin/Core/Utilities/RetiredIndexes.php
+src/Admin/Core/Utilities/SiteLanguages.php
 src/Admin/Core/Utilities/SiteLocaleString.php
 src/Admin/Core/Utilities/Styles.php
 src/Admin/Core/Utilities/TaxonomyMigrator.php
@@ -363,6 +364,7 @@ src/Admin/Vehicle/Helpers/VehicleFeatureHelper.php
 src/Admin/Vehicle/Helpers/VerifiedReviewHelper.php
 src/Admin/Vehicle/Hooks/ReviewEnforcer.php
 src/Admin/Vehicle/Hooks/ReviewNormalization.php
+src/Admin/Vehicle/Hooks/TranslatedVehicleNotice.php
 src/Admin/Vehicle/Hooks/VehicleTrashWarning.php
 src/Admin/Vehicle/ListTable/VehicleColumns.php
 src/Admin/Vehicle/Meta/BlockedDatesMetaBox.php

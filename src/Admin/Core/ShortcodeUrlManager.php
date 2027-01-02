@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Admin\Core;
 
+use MHMRentiva\Admin\Core\Utilities\SiteLanguages;
+
 if (!defined('ABSPATH')) {
     exit;
 }
@@ -34,6 +36,9 @@ final class ShortcodeUrlManager {
 	 */
 	private const CACHE_GROUP = 'mhmrentiva_shortcodes';
 
+	/** On a multilingual site, how many pages with one shortcode are looked at. */
+	private const PAGES_LOOKED_AT = 200;
+
 	/**
 	 * Rentiva Elementor widget names (get_name()) per shortcode. A page built with
 	 * Elementor keeps these in `_elementor_data`, not in post_content.
@@ -58,7 +63,7 @@ final class ShortcodeUrlManager {
 	);
 
 	/**
-	 * Static cache for the current request.
+	 * Static cache for the current request, by shortcode and visitor language.
 	 *
 	 * @var array<string, string>
 	 */
@@ -72,15 +77,17 @@ final class ShortcodeUrlManager {
 	private static array $missing_notices = array();
 
 	/**
-	 * Get page URL for a specific shortcode.
+	 * Get page URL for a specific shortcode, in the visitor's language on a
+	 * multilingual site.
 	 *
 	 * @param string $shortcode Shortcode name (e.g. 'rentiva_my_account')
 	 * @return string Validated Page URL
 	 */
 	public static function get_page_url( string $shortcode ): string {
 		// 1. Check runtime cache
-		if ( isset( self::$runtime_cache[ $shortcode ] ) ) {
-			return self::$runtime_cache[ $shortcode ];
+		$cache_key = $shortcode . '|' . SiteLanguages::visitor_language();
+		if ( isset( self::$runtime_cache[ $cache_key ] ) ) {
+			return self::$runtime_cache[ $cache_key ];
 		}
 
 		// 2. PRIORITY: Check Plugin Settings for manual URL override
@@ -88,18 +95,18 @@ final class ShortcodeUrlManager {
 		$setting_key = self::get_setting_key_for_shortcode( $shortcode );
 
 		if ( $setting_key && ! empty( $settings[ $setting_key ] ) ) {
-			$url                               = esc_url( (string) $settings[ $setting_key ] );
-			self::$runtime_cache[ $shortcode ] = $url;
+			$url                               = esc_url( self::url_for_visitor( (string) $settings[ $setting_key ] ) );
+			self::$runtime_cache[ $cache_key ] = $url;
 			return $url;
 		}
 
 		// 3. PHYSICAL PAGE (High Priority): Find page containing the shortcode/block in DB
 		// This ensures translated pages (e.g. /favorilerim/) take precedence over dynamic endpoints.
-		$page_id = self::get_page_id( $shortcode );
+		$page_id = self::get_visitor_page_id( $shortcode );
 
 		if ( $page_id ) {
 			$url                               = (string) get_permalink( $page_id );
-			self::$runtime_cache[ $shortcode ] = $url;
+			self::$runtime_cache[ $cache_key ] = $url;
 			return $url;
 		}
 
@@ -116,7 +123,7 @@ final class ShortcodeUrlManager {
 		if ( ! empty( $dynamic_url ) ) {
 			// Ensure it's a valid URL
 			$url                               = esc_url( (string) $dynamic_url );
-			self::$runtime_cache[ $shortcode ] = $url;
+			self::$runtime_cache[ $cache_key ] = $url;
 			return $url;
 		}
 
@@ -124,12 +131,31 @@ final class ShortcodeUrlManager {
 		self::register_missing_notice( $shortcode );
 
 		$fallback                          = home_url( '/' );
-		self::$runtime_cache[ $shortcode ] = $fallback;
+		self::$runtime_cache[ $cache_key ] = $fallback;
 		return $fallback;
 	}
 
 	/**
-	 * The page a customer sees a vehicle on.
+	 * An address typed into the settings, in the visitor's language: when it is
+	 * the address of a page here, that page's translation. Any other address, or
+	 * one with something added to it, stays as it was typed.
+	 */
+	private static function url_for_visitor( string $url ): string {
+		$default = SiteLanguages::default_language();
+		if ( '' === $default ) {
+			return $url;
+		}
+		$page_id = url_to_postid( $url );
+		if ( $page_id < 1 || untrailingslashit( (string) get_permalink( $page_id ) ) !== untrailingslashit( $url ) ) {
+			return $url;
+		}
+		$translation = SiteLanguages::page_for_visitor( $page_id );
+
+		return $translation === $page_id ? $url : (string) get_permalink( $translation );
+	}
+
+	/**
+	 * The page a customer sees a vehicle on, in the visitor's language.
 	 *
 	 * With a vehicle-details page this is its sub-path (/{details-page}/{slug}/,
 	 * served by Plugin::register_vehicle_rewrite_rules()), or, under plain
@@ -148,9 +174,9 @@ final class ShortcodeUrlManager {
 		}
 
 		$page_id  = 'publish' === $vehicle->post_status && '' !== $vehicle->post_name
-			? self::get_page_id( 'rentiva_vehicle_details' )
+			? self::get_visitor_page_id( 'rentiva_vehicle_details' )
 			: null;
-		$page_url =$page_id ? (string) get_permalink( $page_id ) : '';
+		$page_url = $page_id ? (string) get_permalink( $page_id ) : '';
 		if ( '' === $page_url ) {
 			return (string) get_permalink( $vehicle );
 		}
@@ -163,9 +189,9 @@ final class ShortcodeUrlManager {
 	}
 
 	/**
-	 * A published page built with Elementor that holds the shortcode's Rentiva
+	 * The published pages built with Elementor that hold the shortcode's Rentiva
 	 * widget, or the shortcode itself inside an Elementor shortcode/text widget.
-	 * Asked only after post_content found nothing, so a classic page still wins.
+	 * A classic page still wins: these come after what post_content found.
 	 * Only pages Elementor still renders (_elementor_edit_mode = builder) count: a
 	 * page switched back to the classic editor keeps its stale _elementor_data.
 	 * A page the plugin created wins, then the oldest: Elementor users drop the
@@ -173,9 +199,10 @@ final class ShortcodeUrlManager {
 	 * newest of those must not take over the site-wide page.
 	 *
 	 * @param string $shortcode Shortcode name.
-	 * @return int Page ID, 0 when none.
+	 * @param int    $limit     How many at most.
+	 * @return array<int, int> Page IDs, the best first.
 	 */
-	private static function find_elementor_page( string $shortcode ): int {
+	private static function find_elementor_pages( string $shortcode, int $limit ): array {
 		global $wpdb;
 
 		/**
@@ -193,7 +220,7 @@ final class ShortcodeUrlManager {
 			$regex .= '|"widgetType":"(' . implode( '|', $names ) . ')"';
 		}
 
-		$page_id = $wpdb->get_var(
+		$pages = $wpdb->get_col(
 			$wpdb->prepare(
 				"SELECT p.ID FROM {$wpdb->posts} p
                   INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_elementor_data'
@@ -203,23 +230,25 @@ final class ShortcodeUrlManager {
                   AND p.post_status = 'publish'
                   AND m.meta_value REGEXP %s
                   ORDER BY a.meta_id IS NULL ASC, p.post_date ASC
-                  LIMIT 1",
-				$regex
+                  LIMIT %d",
+				$regex,
+				$limit
 			)
 		);
 
-		return $page_id ? (int) $page_id : 0;
+		return array_map( 'intval', $pages );
 	}
 
 	/**
-	 * The newest published page that shows the shortcode through a pattern: the
+	 * The published pages that show the shortcode through a pattern: the
 	 * page holds only a reference (a block theme's page is one `wp:pattern`, a
 	 * synced pattern one `wp:block`), so its own content does not name it.
 	 *
-	 * @param string $regex What to look for, as get_page_id() searches it.
-	 * @return int Page ID, 0 when none.
+	 * @param string $regex What to look for, as get_pages() searches it.
+	 * @param int    $limit How many at most.
+	 * @return array<int, int> Page IDs, the newest first.
 	 */
-	private static function find_pattern_page( string $regex ): int {
+	private static function find_pattern_pages( string $regex, int $limit ): array {
 		global $wpdb;
 
 		$pages = $wpdb->get_results(
@@ -233,13 +262,17 @@ final class ShortcodeUrlManager {
 			)
 		);
 		$known = array();
+		$found = array();
 		foreach ( $pages as $page ) {
+			if ( count( $found ) >= $limit ) {
+				break;
+			}
 			if ( self::shows_through_patterns( (string) $page->post_content, '~' . $regex . '~', $known ) ) {
-				return (int) $page->ID;
+				$found[] = (int) $page->ID;
 			}
 		}
 
-		return 0;
+		return $found;
 	}
 
 	/**
@@ -278,12 +311,52 @@ final class ShortcodeUrlManager {
 	}
 
 	/**
-	 * Find page ID containing the shortcode OR Gutenberg block.
+	 * Find page ID containing the shortcode OR Gutenberg block: the site's own
+	 * page, the same in every request. On a multilingual site that is the one in
+	 * the default language; a link for a visitor takes get_visitor_page_id().
 	 *
 	 * @param string $shortcode Shortcode name.
 	 * @return int|null Page ID or null if not found.
 	 */
 	public static function get_page_id( string $shortcode ): ?int {
+		return self::get_pages( $shortcode )[''] ?? null;
+	}
+
+	/**
+	 * The page of a shortcode in the visitor's language, the site's own page when
+	 * that language has none.
+	 */
+	public static function get_visitor_page_id( string $shortcode ): ?int {
+		$pages = self::get_pages( $shortcode );
+
+		return $pages[ SiteLanguages::visitor_language() ] ?? $pages[''] ?? null;
+	}
+
+	/**
+	 * The page of a shortcode in every language, the site's own page first.
+	 *
+	 * @return array<int, int>
+	 */
+	public static function get_page_ids( string $shortcode ): array {
+		return array_values( array_unique( self::get_pages( $shortcode ) ) );
+	}
+
+	/**
+	 * Whether this request is the page of the shortcode, in any language.
+	 */
+	public static function is_shortcode_page( string $shortcode ): bool {
+		$pages = self::get_page_ids( $shortcode );
+
+		// is_page( array() ) would be true on every page.
+		return array() !== $pages && is_page( $pages );
+	}
+
+	/**
+	 * The published page of a shortcode by language; '' is the site's own page.
+	 *
+	 * @return array<string, int>
+	 */
+	private static function get_pages( string $shortcode ): array {
 		global $wpdb;
 
 		// A theme's patterns are registered at init 10. An earlier caller (the
@@ -291,18 +364,20 @@ final class ShortcodeUrlManager {
 		// is the same on every request.
 		$init      = $GLOBALS['wp_filter']['init'] ?? null;
 		$patterns  = did_action( 'init' ) && ( ! doing_action( 'init' ) || ( $init instanceof \WP_Hook && (int) $init->current_priority() > 10 ) );
-		$cache_key = self::cache_key( $shortcode, ! $patterns );
-		$cached_id = wp_cache_get( $cache_key, self::CACHE_GROUP );
+		$default   = SiteLanguages::default_language();
+		$cache_key = self::cache_key( $shortcode, ! $patterns, $default );
+		$cached    = wp_cache_get( $cache_key, self::CACHE_GROUP );
 
-		if ( false !== $cached_id ) {
-			// A remembered miss (-1): on an Elementor site the fallback scans every
+		if ( is_array( $cached ) ) {
+			// A remembered miss (empty): on an Elementor site the fallback scans every
 			// page's _elementor_data, too costly to repeat on each request.
-			if ( -1 === (int) $cached_id ) {
-				return null;
+			if ( array() === $cached ) {
+				return array();
 			}
-			// Validate that the cached page still exists and is published
-			if ( $cached_id > 0 && 'publish' === get_post_status( $cached_id ) ) {
-				return (int) $cached_id;
+			// Validate that the cached pages still exist and are published
+			$published = array_filter( $cached, static fn ( $id ): bool => 'publish' === get_post_status( (int) $id ) );
+			if ( isset( $published[''] ) ) {
+				return $published;
 			}
 			// Cache is stale or invalid, clear it and force re-query
 			wp_cache_delete( $cache_key, self::CACHE_GROUP );
@@ -318,32 +393,66 @@ final class ShortcodeUrlManager {
 		//    (mhm-rentiva/search must not match mhm-rentiva/search-results)
 		$regex = '\[' . $shortcode . '(\]| |=)|<!-- wp:mhm-rentiva/' . $block_slug . '[[:space:]/]';
 
-		$page_id = $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT ID FROM {$wpdb->posts} 
-                  WHERE post_type = 'page' 
-                  AND post_status = 'publish' 
+		// One page answers for a site in one language. With more, every page that
+		// shows the shortcode is looked at, each language picks from them.
+		$limit = '' === $default ? 1 : self::PAGES_LOOKED_AT;
+		$found = array_map(
+			'intval',
+			$wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT ID FROM {$wpdb->posts}
+                  WHERE post_type = 'page'
+                  AND post_status = 'publish'
                   AND post_content REGEXP %s
-                  ORDER BY post_date DESC 
-                  LIMIT 1",
-				$regex
+                  ORDER BY post_date DESC
+                  LIMIT %d",
+					$regex,
+					$limit
+				)
 			)
 		);
-
-		$page_id = (int) $page_id;
-		if ( 0 === $page_id && $patterns ) {
-			$page_id = self::find_pattern_page( $regex );
+		if ( $patterns && count( $found ) < $limit ) {
+			$found = array_merge( $found, self::find_pattern_pages( $regex, $limit ) );
 		}
-		if ( 0 === $page_id ) {
-			$page_id = self::find_elementor_page( $shortcode );
-		}
-		if ( $page_id > 0 ) {
-			wp_cache_set( $cache_key, $page_id, self::CACHE_GROUP, HOUR_IN_SECONDS );
-		} else {
-			wp_cache_set( $cache_key, -1, self::CACHE_GROUP, 5 * MINUTE_IN_SECONDS );
+		if ( count( $found ) < $limit ) {
+			$found = array_merge( $found, self::find_elementor_pages( $shortcode, $limit ) );
 		}
 
-		return $page_id > 0 ? $page_id : null;
+		$pages = self::by_language( array_values( array_unique( $found ) ), $default );
+		wp_cache_set( $cache_key, $pages, self::CACHE_GROUP, array() === $pages ? 5 * MINUTE_IN_SECONDS : HOUR_IN_SECONDS );
+
+		return $pages;
+	}
+
+	/**
+	 * One page per language out of the pages that show a shortcode.
+	 *
+	 * The site's own page is the first one in the default language (the first of
+	 * all when there is none), and a language takes that page's translation
+	 * before another page of its own.
+	 *
+	 * @param array<int, int> $found    Page IDs, the best first.
+	 * @param string          $default  The default language, '' on a site with one.
+	 * @return array<string, int>
+	 */
+	private static function by_language( array $found, string $default ): array {
+		if ( array() === $found ) {
+			return array();
+		}
+		$first = array();
+		if ( '' !== $default ) {
+			foreach ( $found as $page_id ) {
+				$first += array( SiteLanguages::language_of( $page_id ) => $page_id );
+			}
+			unset( $first[''] );
+		}
+		$pages = array( '' => $first[ $default ] ?? $found[0] );
+		foreach ( $first as $language => $page_id ) {
+			$translation        = SiteLanguages::translation( $pages[''], (string) $language );
+			$pages[ $language ] = in_array( $translation, $found, true ) ? $translation : $page_id;
+		}
+
+		return $pages;
 	}
 
 	/**
@@ -486,8 +595,10 @@ final class ShortcodeUrlManager {
 		$shortcodes = $shortcode ? array( $shortcode ) : self::get_all_shortcodes();
 
 		foreach ( $shortcodes as $sc ) {
-			wp_cache_delete( self::cache_key( $sc, false ), self::CACHE_GROUP );
-			wp_cache_delete( self::cache_key( $sc, true ), self::CACHE_GROUP );
+			foreach ( array_unique( array( '', SiteLanguages::default_language() ) ) as $default ) {
+				wp_cache_delete( self::cache_key( $sc, false, $default ), self::CACHE_GROUP );
+				wp_cache_delete( self::cache_key( $sc, true, $default ), self::CACHE_GROUP );
+			}
 			delete_transient( 'mhmrentiva_miss_sc_' . md5( $sc ) );
 		}
 
@@ -500,12 +611,13 @@ final class ShortcodeUrlManager {
 	}
 
 	/**
-	 * Where the page of a shortcode is remembered.
+	 * Where the pages of a shortcode are remembered.
 	 *
-	 * @param bool $early Whether it was asked before patterns were registered.
+	 * @param bool   $early            Whether they were asked before patterns were registered.
+	 * @param string $default_language '' on a site with one language.
 	 */
-	private static function cache_key( string $shortcode, bool $early ): string {
-		return ( $early ? 'page_id_early_' : 'page_id_' ) . $shortcode . ':' . wp_cache_get_last_changed( self::CACHE_GROUP );
+	private static function cache_key( string $shortcode, bool $early, string $default_language ): string {
+		return ( $early ? 'pages_early_' : 'pages_' ) . $shortcode . ':' . $default_language . ':' . wp_cache_get_last_changed( self::CACHE_GROUP );
 	}
 
 	/**

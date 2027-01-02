@@ -1063,7 +1063,7 @@ final class SearchResults extends AbstractShortcode {
 		LocationContext::prime_vehicles($ids);
 
 		// 3. The booking page, for the cards' URLs.
-		$booking_page_id = ShortcodeUrlManager::get_page_id('rentiva_booking_form');
+		$booking_page_id = ShortcodeUrlManager::get_visitor_page_id('rentiva_booking_form');
 		if ($booking_page_id) {
 			_prime_post_caches(array( (int) $booking_page_id ), true, true);
 		}
