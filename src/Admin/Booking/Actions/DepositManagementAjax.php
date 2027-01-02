@@ -386,9 +386,13 @@ final class DepositManagementAjax {
 						if ( $takes_dates || $named ) {
 							// A booking without a vehicle is asked whatever its status: what it was made for may be called
 							// off. One that holds its places is not counted again: staff may have sold more than there are.
+							$window = $named ? array( $start_ts, $end_ts ) : BookingResources::window_now( $resource, $booking_id, array( $start_ts, $end_ts ) );
+							if ( null === $window ) {
+								return BookingResource::UNKNOWN;
+							}
 							$room = $named
-								? BookingResources::room_for( $resource, $booking_id, array( $start_ts, $end_ts ) )
-								: BookingResources::room( $resource, $start_ts, $end_ts, $booking_id );
+								? BookingResources::room_for( $resource, $booking_id, $window )
+								: BookingResources::room( $resource, $window[0], $window[1], $booking_id );
 							if ( BookingResource::HOLDS !== $room && BookingResources::FREE !== $room ) {
 								return $room;
 							}
