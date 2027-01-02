@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace MHMRentiva\Tests\Admin\Payment\Refunds;
 
+use MHMRentiva\Admin\Booking\Helpers\CancellationHandler;
 use MHMRentiva\Admin\Frontend\Account\AccountPaymentSummary;
 use MHMRentiva\Admin\Payment\Core\Money;
 use MHMRentiva\Admin\Payment\Core\PaymentState;
 use MHMRentiva\Admin\Payment\Core\RefundLock;
 use MHMRentiva\Admin\Payment\Refunds\Service;
+use MHMRentiva\Admin\Payment\WooCommerce\WooCommerceBridge;
+use MHMRentiva\Admin\PostTypes\Logs\PostType as LogPostType;
 use MHMRentiva\Tests\Support\WooCommerceFixtures;
 use MHMRentiva\Tests\Support\WooCommerceRefundGatewayDouble;
 use MHMRentiva\Tests\Support\WooCommerceRefundGatewayRegistration;
@@ -411,12 +414,19 @@ final class RefundPartialFailureTest extends WP_UnitTestCase
         list(, $remainder) = $this->deposit_by_hand_remainder_by_card();
         WooCommerceRefundGatewayDouble::$results = array( false );
         Service::processFullRefund($this->booking_id, 'try', $this->admin_id);
-        $fail = static function (): void {
+        $log = static function (int $id, \WP_Post $post): void {
+            if (LogPostType::TYPE === $post->post_type) {
+                throw new \RuntimeException('A listener of the log failed, too.');
+            }
+        };
+        $fail = static function () use ($log): void {
+            add_action('save_post', $log, 10, 2);
             throw new \RuntimeException('A listener failed.');
         };
         add_action('mhmrentiva_refund_status_changed', $fail);
         $refund = wc_create_refund(array( 'order_id' => $remainder, 'amount' => '70', 'refund_payment' => false ));
         remove_action('mhmrentiva_refund_status_changed', $fail);
+        remove_action('save_post', $log);
 
         $this->assertNotWPError($refund);
         $this->assertCount(1, wc_get_order($remainder)->get_refunds());
@@ -437,6 +447,32 @@ final class RefundPartialFailureTest extends WP_UnitTestCase
         $this->assertSame(1, $wpdb->delete($wpdb->options, $row), 'The other request\'s lock is left alone.');
 
         Service::processFullRefund($this->booking_id, 'the one that held it', $this->admin_id);
+        $this->assertSame('manual_pending', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true));
+        $this->assertFalse(RefundLock::isHeld($this->booking_id));
+    }
+
+    /**
+     * The same while a cancellation holds the record: it reports its own
+     * refund as it went, and writes the record once it has let go.
+     */
+    public function test_a_rest_given_back_while_a_cancellation_runs_is_settled_at_its_end(): void
+    {
+        list(, $remainder) = $this->deposit_by_hand_remainder_by_card();
+        update_post_meta($this->booking_id, '_mhmrentiva_status', 'confirmed');
+        WooCommerceRefundGatewayDouble::$results = array( false );
+        $elsewhere = static function (int $id, string $to) use ($remainder): void {
+            if ('partial_failure' === $to) {
+                // As another request would find it: the record is locked, and it cannot write there.
+                remove_action('woocommerce_refund_created', array( WooCommerceBridge::class, 'handle_order_refunded' ));
+                wc_create_refund(array( 'order_id' => $remainder, 'amount' => '70', 'refund_payment' => false ));
+            }
+        };
+        add_action('mhmrentiva_refund_status_changed', $elsewhere, 10, 2);
+        $done = CancellationHandler::cancel_booking($this->booking_id, $this->admin_id, 'Off.', true);
+
+        $this->assertIsArray($done);
+        $this->assertCount(1, $done['problems']);
+        $this->assertStringContainsString('before this failed', $done['problems'][0], 'What its own refund came to, not that the record moved.');
         $this->assertSame('manual_pending', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true));
         $this->assertFalse(RefundLock::isHeld($this->booking_id));
     }

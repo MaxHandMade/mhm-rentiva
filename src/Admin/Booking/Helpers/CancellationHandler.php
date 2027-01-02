@@ -1697,6 +1697,9 @@ final class CancellationHandler {
 			return null;
 		} finally {
 			\MHMRentiva\Admin\Payment\Core\RefundLock::release( $booking_id );
+			// Staff may have given the rest back from the order's screen while
+			// the record was locked here.
+			\MHMRentiva\Admin\Payment\Refunds\Service::settleOutside( $booking_id );
 		}
 	}
 
