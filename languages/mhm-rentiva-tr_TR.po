@@ -24151,3 +24151,8 @@ msgstr "Dil eklentiniz her aracın her dil için ayrı bir kopyasını tutuyor. 
 #: src/Admin/Vehicle/Hooks/TranslatedVehicleNotice.php:39
 msgid "Turn off translation for vehicles in the settings of your language plugin and keep one copy of each vehicle. Translate the pages only: every vehicle is then shown in every language."
 msgstr "Dil eklentinizin ayarlarında araçların çevirisini kapatın ve her araçtan tek kopya bırakın. Yalnız sayfaları çevirin: o zaman her araç her dilde görünür."
+
+#. Plugin Name of the plugin
+#: mhm-rentiva.php
+msgid "MHM Rentiva – Car Rental Booking for WooCommerce"
+msgstr "MHM Rentiva – WooCommerce için Araç Kiralama"
