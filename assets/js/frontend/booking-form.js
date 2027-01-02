@@ -377,10 +377,12 @@
                     if (originalValue) {
                         try {
                             let dateObj;
-                            if (originalValue.match(/^\d{4}-\d{2}-\d{2}$/)) {
-                                dateObj = $.datepicker.parseDate('yy-mm-dd', originalValue);
-                            } else {
+                            // The server prints the site's format: a value that looks
+                            // like Y-m-d may be Y-d-m, so that reading comes second.
+                            try {
                                 dateObj = $.datepicker.parseDate(options.dateFormat || 'yy-mm-dd', originalValue);
+                            } catch (e) {
+                                dateObj = $.datepicker.parseDate('yy-mm-dd', originalValue);
                             }
                             $input.datepicker('setDate', dateObj);
                         } catch (e) {

@@ -90,7 +90,9 @@ final class DatepickerAssets {
      * time and timezone characters, with the literals that only lead into them
      * (`j F Y \a\t g:i a` -> `d MM yy`). Escaped characters and plain letters
      * become quoted jQuery UI literals. A format left without a day, a month and
-     * a year (`F j`, `c`, `U`, '') cannot round-trip a date, so it falls back to
+     * a year (`F j`, `c`, `U`, '') cannot round-trip a date, and neither can one
+     * that prints an unpadded number right before another (`jnY`) or looks like
+     * ISO with the day and the month swapped (`Y-d-m`): all fall back to
      * ISO_FORMAT.
      */
     public static function js_date_format(string $php_format): string
@@ -119,6 +121,20 @@ final class DatepickerAssets {
         $has            = static fn(string $set): bool => array() !== array_filter($parts, static fn(array $part): bool => 'date' === $part[0] && false !== strpos($set, $part[1]));
         if (array() === $date_positions || ! $has('dj') || ! $has('mnMF') || ! $has('Yy')) {
             return self::ISO_FORMAT;
+        }
+
+        // Numbers with nothing between them (`jnY`, 322027): jQuery UI reads as
+        // many digits as it can, so a day or month without a leading zero would
+        // swallow the next number, printed, typed into the format (`j1n`) or at the
+        // start of a month's name (Japanese: 1 and the sign for month), and
+        // the field could not be read back.
+        $printed = array_values(array_filter($parts, static fn(array $part): bool => 'date' === $part[0] || 'lit' === $part[0]));
+        foreach ($printed as $i => $part) {
+            $next  = $printed[ $i + 1 ] ?? array( 'lit', '' );
+            $digit = 'date' === $next[0] ? false !== strpos('djmnYyFM', $next[1]) : ctype_digit($next[1]);
+            if ('date' === $part[0] && false !== strpos('jn', $part[1]) && $digit) {
+                return self::ISO_FORMAT;
+            }
         }
 
         // A time before the first date character or after the last one takes the
@@ -152,9 +168,11 @@ final class DatepickerAssets {
             $out .= "'" . $quoted . "'";
         }
 
-        $out = (string) preg_replace('/ {2,}/', ' ', $out);
+        $out = trim( (string) preg_replace('/ {2,}/', ' ', $out));
 
-        return trim($out);
+        // 2027-03-02 for 2 March reads as 3 February everywhere a Y-m-d date is
+        // accepted, and a field without JavaScript submits what it shows.
+        return 1 === preg_match('/^(?:yy|\d\dy)-dd?-mm?$/', $out) ? self::ISO_FORMAT : $out;
     }
 
     /**
@@ -378,13 +396,17 @@ final class DatepickerAssets {
         return $year >= 1 && checkdate($month, $day, $year) ? sprintf('%04d-%02d-%02d', $year, $month, $day) : '';
     }
 
+    /** The source texts of the month names, to tell an untranslated one. */
+    private const MONTHS = array( 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December' );
+
     /**
-     * Month and day names the field may show: the init's (localized) and the
-     * page's render (display_date()) use this one list.
+     * Month and day names the field may show: the init's (localized), the
+     * booking form's calendar and the page's render (display_date()) use this
+     * one list.
      *
      * @return array{monthNames: list<string>, monthNamesShort: list<string>, dayNames: list<string>, dayNamesShort: list<string>}
      */
-    private static function names(): array
+    public static function names(): array
     {
         $names = array(
             'monthNames'      => array(
@@ -406,6 +428,16 @@ final class DatepickerAssets {
             'dayNames'        => array( 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday' ),
             'dayNamesShort'   => array( 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat' ),
         );
+
+        // A language the plugin has no month names in takes WordPress's own.
+        global $wp_locale;
+        if ($wp_locale instanceof \WP_Locale) {
+            foreach (self::MONTHS as $index => $english) {
+                if ($english === $names['monthNames'][ $index ]) {
+                    $names['monthNames'][ $index ] = (string) $wp_locale->get_month($index + 1);
+                }
+            }
+        }
 
         return array_merge($names, self::locale_names());
     }

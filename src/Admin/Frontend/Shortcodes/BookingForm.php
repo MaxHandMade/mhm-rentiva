@@ -9,6 +9,7 @@ if (! defined('ABSPATH')) {
 
 
 use MHMRentiva\Admin\Addons\AddonPricingType;
+use MHMRentiva\Admin\Core\Assets\DatepickerAssets;
 use MHMRentiva\Admin\Core\Utilities\Templates;
 use MHMRentiva\Admin\Core\ShortcodeUrlManager;
 use MHMRentiva\Admin\Core\CurrencyHelper;
@@ -2386,10 +2387,16 @@ final class BookingForm extends AbstractShortcode {
 		return self::get_asset_handle();
 	}
 
-	/** An ISO date as this form's fields show it: the site's format and language; '' for none. */
+	/**
+	 * An ISO date as this form's fields show it: the site's format and language; '' for none.
+	 *
+	 * Not wp_date(): in languages with cases it writes the month of a full date
+	 * in another form (Polish "21 stycznia") than the calendar's list
+	 * ("styczeń"), and the script could not read the field back.
+	 */
 	private static function site_date(string $iso): string
 	{
-		return '' === $iso ? '' : (string) wp_date( (string) get_option('date_format', 'd/m/Y'), (int) strtotime($iso . ' 00:00:00 UTC'), new \DateTimeZone('UTC'));
+		return DatepickerAssets::display_date($iso);
 	}
 
 
@@ -2580,7 +2587,7 @@ final class BookingForm extends AbstractShortcode {
 	private static function get_datepicker_options(): array
 	{
 		// Get WordPress date format and map it to jQuery UI Datepicker format
-		$js_format = \MHMRentiva\Admin\Core\Assets\DatepickerAssets::js_date_format( (string) get_option('date_format', 'Y-m-d'));
+		$js_format = DatepickerAssets::display_format();
 
 		// Apply booking constraints from Vehicle Management Settings
 		$allow_same_day = '1' === \MHMRentiva\Admin\Settings\Core\SettingsCore::get('mhmrentiva_vehicle_allow_same_day', '1');
@@ -2598,52 +2605,6 @@ final class BookingForm extends AbstractShortcode {
 			'closeText'          => __('Close', 'mhm-rentiva'),
 			'currentText'        => __('Today', 'mhm-rentiva'),
 			'clearText'          => __('Clear', 'mhm-rentiva'),
-			'monthNames'         => array(
-				__('January', 'mhm-rentiva'),
-				__('February', 'mhm-rentiva'),
-				__('March', 'mhm-rentiva'),
-				__('April', 'mhm-rentiva'),
-				__('May', 'mhm-rentiva'),
-				__('June', 'mhm-rentiva'),
-				__('July', 'mhm-rentiva'),
-				__('August', 'mhm-rentiva'),
-				__('September', 'mhm-rentiva'),
-				__('October', 'mhm-rentiva'),
-				__('November', 'mhm-rentiva'),
-				__('December', 'mhm-rentiva'),
-			),
-			'monthNamesShort'    => array(
-				__('Jan', 'mhm-rentiva'),
-				__('Feb', 'mhm-rentiva'),
-				__('Mar', 'mhm-rentiva'),
-				__('Apr', 'mhm-rentiva'),
-				__('May', 'mhm-rentiva'),
-				__('Jun', 'mhm-rentiva'),
-				__('Jul', 'mhm-rentiva'),
-				__('Aug', 'mhm-rentiva'),
-				__('Sep', 'mhm-rentiva'),
-				__('Oct', 'mhm-rentiva'),
-				__('Nov', 'mhm-rentiva'),
-				__('Dec', 'mhm-rentiva'),
-			),
-			'dayNames'           => array(
-				__('Sunday', 'mhm-rentiva'),
-				__('Monday', 'mhm-rentiva'),
-				__('Tuesday', 'mhm-rentiva'),
-				__('Wednesday', 'mhm-rentiva'),
-				__('Thursday', 'mhm-rentiva'),
-				__('Friday', 'mhm-rentiva'),
-				__('Saturday', 'mhm-rentiva'),
-			),
-			'dayNamesShort'      => array(
-				__('Sun', 'mhm-rentiva'),
-				__('Mon', 'mhm-rentiva'),
-				__('Tue', 'mhm-rentiva'),
-				__('Wed', 'mhm-rentiva'),
-				__('Thu', 'mhm-rentiva'),
-				__('Fri', 'mhm-rentiva'),
-				__('Sat', 'mhm-rentiva'),
-			),
 			'dayNamesMin'        => array(
 				__('Su', 'mhm-rentiva'),
 				__('Mo', 'mhm-rentiva'),
@@ -2660,7 +2621,8 @@ final class BookingForm extends AbstractShortcode {
 			'yearSuffix'         => '',
 			'showOtherMonths'    => true,
 			'selectOtherMonths'  => true,
-		);
+			// The names site_date() prints: the calendar reads the field back with them.
+		) + DatepickerAssets::names();
 	}
 
 	/**
