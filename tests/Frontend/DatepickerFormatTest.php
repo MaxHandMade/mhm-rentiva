@@ -62,6 +62,19 @@ final class DatepickerFormatTest extends WP_UnitTestCase
 			'full ISO c'         => array( 'c', 'yy-mm-dd' ),
 			'timestamp U'        => array( 'U', 'yy-mm-dd' ),
 			'empty'              => array( '', 'yy-mm-dd' ),
+			// Unpadded numbers side by side (322027) cannot be read back either.
+			'glued jnY'          => array( 'jnY', 'yy-mm-dd' ),
+			'glued Ynj'          => array( 'Ynj', 'yy-mm-dd' ),
+			'glued by a suffix'  => array( 'jSn Y', 'yy-mm-dd' ),
+			'padded Ymd'         => array( 'Ymd', 'yymmdd' ),
+			'glued to a digit'   => array( 'j1n.Y', 'yy-mm-dd' ),
+			'digit after padded' => array( 'd1m.Y', 'dd1mm.yy' ),
+			'looks like ISO'     => array( 'Y-d-m', 'yy-mm-dd' ),
+			'looks like ISO, n'  => array( 'Y-d-n', 'yy-mm-dd' ),
+			'looks like ISO, 20' => array( '20y-d-m', 'yy-mm-dd' ),
+			'glued to a month'   => array( 'jF Y', 'yy-mm-dd' ),
+			'looks like ISO, S'  => array( 'Y-dS-m', 'yy-mm-dd' ),
+			'day before month'   => array( 'Y/d/m', 'yy/dd/mm' ),
 		);
 	}
 

@@ -177,6 +177,7 @@ class BookingFormQueryVarsTest extends WP_UnitTestCase
         $month       = $next_month->format('m');
         $saved_month = $wp_locale->month[ $month ];
         $wp_locale->month[ $month ] = 'Aralık';
+        $wp_locale->month_abbrev['Aralık'] = 'Ara';
         update_option('date_format', 'j F Y');
 
         try {
@@ -190,6 +191,7 @@ class BookingFormQueryVarsTest extends WP_UnitTestCase
             $this->assertSame('4 Aralık ' . $next_month->format('Y'), $data['atts']['end_date']);
         } finally {
             $wp_locale->month[ $month ] = $saved_month;
+            unset($wp_locale->month_abbrev['Aralık']);
             delete_option('date_format');
         }
     }
