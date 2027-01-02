@@ -125,12 +125,13 @@ final class DatepickerAssets {
 
         // Numbers with nothing between them (`jnY`, 322027): jQuery UI reads as
         // many digits as it can, so a day or month without a leading zero would
-        // swallow the next number, printed or typed into the format (`j1n`), and
+        // swallow the next number, printed, typed into the format (`j1n`) or at the
+        // start of a month's name (Japanese: 1 and the sign for month), and
         // the field could not be read back.
         $printed = array_values(array_filter($parts, static fn(array $part): bool => 'date' === $part[0] || 'lit' === $part[0]));
         foreach ($printed as $i => $part) {
-            $next = $printed[ $i + 1 ] ?? array( 'lit', '' );
-            $digit = 'date' === $next[0] ? false !== strpos('djmnYy', $next[1]) : ctype_digit($next[1]);
+            $next  = $printed[ $i + 1 ] ?? array( 'lit', '' );
+            $digit = 'date' === $next[0] ? false !== strpos('djmnYyFM', $next[1]) : ctype_digit($next[1]);
             if ('date' === $part[0] && false !== strpos('jn', $part[1]) && $digit) {
                 return self::ISO_FORMAT;
             }
@@ -171,7 +172,7 @@ final class DatepickerAssets {
 
         // 2027-03-02 for 2 March reads as 3 February everywhere a Y-m-d date is
         // accepted, and a field without JavaScript submits what it shows.
-        return 1 === preg_match('/^yy-dd?-mm?$/', $out) ? self::ISO_FORMAT : $out;
+        return 1 === preg_match('/^(?:yy|\d\dy)-dd?-mm?$/', $out) ? self::ISO_FORMAT : $out;
     }
 
     /**
