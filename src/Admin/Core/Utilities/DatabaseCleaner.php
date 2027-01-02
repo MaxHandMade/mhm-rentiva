@@ -420,6 +420,7 @@ final class DatabaseCleaner {
 			'_mhmrentiva_receipt_uploaded_at',
 			'_mhmrentiva_receipt_uploaded_by',
 			'_mhmrentiva_recipient_id',
+			'_mhmrentiva_refund_by_hand',
 			'_mhmrentiva_refund_completed_at',
 			'_mhmrentiva_refund_completed_by',
 			'_mhmrentiva_refund_completed_reference',

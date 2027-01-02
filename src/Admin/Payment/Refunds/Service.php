@@ -744,9 +744,12 @@ final class Service {
 			// asked before that save, on this very refund and no other.
 			$sent = false;
 			$ours = null;
-			$name = static function ( $created, $args ) use ( &$ours, $bookingId ): void {
+			$name = static function ( $created, $args ) use ( &$ours, $bookingId, $mode ): void {
 				if ( is_array( $args ) && ( $args['mhmrentiva_booking_id'] ?? 0 ) === $bookingId ) {
 					$ours = $created;
+					if ( RefundValidator::MODE_AUTO !== $mode ) {
+						$created->update_meta_data( PaymentState::META_BY_HAND, (string) $bookingId );
+					}
 				}
 			};
 			$note = static function ( $saved ) use ( &$sent, &$ours ): void {
@@ -1037,8 +1040,11 @@ final class Service {
 
 		// 'completed' is a claim that the money has already gone back. Only the
 		// gateway path can make it: a manual refund is a bookkeeping record and
-		// the operator still has to transfer the money by hand.
-		$refundStatus = RefundValidator::MODE_MANUAL === $operation['mode'] ? RefundStatus::MANUAL_PENDING : RefundStatus::COMPLETED;
+		// the operator still has to transfer the money by hand. Neither can an
+		// operation that finished what an earlier one had begun: that one may
+		// have left a part to be transferred.
+		$byHand       = RefundValidator::MODE_MANUAL === $operation['mode'] || PaymentState::waitsForHandTransfer( $bookingId );
+		$refundStatus = $byHand ? RefundStatus::MANUAL_PENDING : RefundStatus::COMPLETED;
 
 		// See the failure branch's own comment on $transitioned: the same refusal is reachable here too, when a second
 		// operation on this booking runs after an earlier one already

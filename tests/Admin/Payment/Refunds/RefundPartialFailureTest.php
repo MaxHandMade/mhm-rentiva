@@ -306,4 +306,51 @@ final class RefundPartialFailureTest extends WP_UnitTestCase
             'Nothing moved, so this is a plain failure, not a partial one.'
         );
     }
+
+    /**
+     * A deposit paid by transfer and a remainder paid by card: the deposit is
+     * recorded, to be handed over, and the card is refused once. The retry
+     * moves the card's money alone, and the deposit must still be asked for.
+     */
+    public function test_a_retry_keeps_asking_for_the_money_to_be_handed_over(): void
+    {
+        list($deposit, $remainder) = $this->deposit_by_hand_remainder_by_card();
+
+        // The card is refused twice; the second time nothing moves at all.
+        WooCommerceRefundGatewayDouble::$results = array( false, false );
+        Service::processFullRefund($this->booking_id, 'first try', $this->admin_id);
+        $this->assertSame('partial_failure', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true));
+        Service::processFullRefund($this->booking_id, 'second try', $this->admin_id);
+
+        $result = Service::processFullRefund($this->booking_id, 'third try', $this->admin_id);
+
+        $this->assertSame('1', $result['mhmrentiva_refund']);
+        $this->assertSame('100', wc_format_decimal((string) ( wc_get_order($deposit)->get_total_refunded() + wc_get_order($remainder)->get_total_refunded() ), 0));
+        $this->assertSame('manual_pending', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true));
+    }
+
+    /** What staff gave back from the order's own screen before is not owed once more. */
+    public function test_a_retry_does_not_ask_for_what_staff_gave_back_before(): void
+    {
+        list($deposit, $remainder) = $this->deposit_by_hand_remainder_by_card();
+        wc_create_refund(array( 'order_id' => $deposit, 'amount' => '30', 'refund_payment' => false ));
+
+        WooCommerceRefundGatewayDouble::$results = array( false );
+        Service::processFullRefund($this->booking_id, 'first try', $this->admin_id);
+        Service::processFullRefund($this->booking_id, 'second try', $this->admin_id);
+
+        $this->assertSame('completed', (string) get_post_meta($this->booking_id, '_mhmrentiva_refund_status', true));
+    }
+
+    /** @return array{0: int, 1: int} The two orders. */
+    private function deposit_by_hand_remainder_by_card(): array
+    {
+        $deposit   = $this->create_paid_order_for_booking($this->booking_id, '30');
+        $remainder = $this->create_paid_order_for_booking($this->booking_id, '70');
+        $remainder->set_payment_method(WooCommerceRefundGatewayDouble::ID);
+        $remainder->save();
+        update_post_meta($this->booking_id, '_mhmrentiva_remaining_order_id', $remainder->get_id());
+
+        return array( $deposit->get_id(), $remainder->get_id() );
+    }
 }
