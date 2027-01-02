@@ -398,6 +398,11 @@ final class Plugin {
 			\MHMRentiva\Admin\Vehicle\Hooks\VehicleTrashWarning::register();
 		}
 
+		// Warn when a language plugin copies each vehicle per language.
+		if ($this->is_class_available('MHMRentiva\Admin\Vehicle\Hooks\TranslatedVehicleNotice')) {
+			\MHMRentiva\Admin\Vehicle\Hooks\TranslatedVehicleNotice::register();
+		}
+
 		if ($this->is_class_available('MHMRentiva\Admin\Booking\ListTable\BookingColumns')) {
 			\MHMRentiva\Admin\Booking\ListTable\BookingColumns::register();
 		}
@@ -889,23 +894,20 @@ final class Plugin {
 		// add_rewrite_tag also registers the var, but explicit filter ensures it regardless of timing.
 		add_rewrite_tag('%mhmrentiva_vehicle_slug%', '([^/]+)');
 
-		$page_id = \MHMRentiva\Admin\Core\ShortcodeUrlManager::get_page_id('rentiva_vehicle_details');
-		if (! $page_id) {
-			return;
+		// A multilingual site has one details page per language, each with its own
+		// address. Two with the same path (a language per domain): the site's own.
+		$rules = array();
+		foreach (\MHMRentiva\Admin\Core\ShortcodeUrlManager::get_page_ids('rentiva_vehicle_details') as $page_id) {
+			$page_path = trim( (string) wp_parse_url( (string) get_permalink($page_id), PHP_URL_PATH), '/');
+			if ('' !== $page_path) {
+				$rules += array( '^' . preg_quote($page_path, '#') . '/([^/]+)/?$' => 'index.php?page_id=' . $page_id . '&mhmrentiva_vehicle_slug=$matches[1]' );
+			}
+		}
+		foreach ($rules as $rule_regex => $rule_query) {
+			add_rewrite_rule($rule_regex, $rule_query, 'top');
 		}
 
-		$page_path = ltrim( (string) wp_parse_url( (string) get_permalink($page_id), PHP_URL_PATH), '/');
-		$page_path = rtrim($page_path, '/');
-		if ('' === $page_path) {
-			return;
-		}
-
-		$rule_regex = '^' . preg_quote($page_path, '#') . '/([^/]+)/?$';
-		$rule_query = 'index.php?page_id=' . $page_id . '&mhmrentiva_vehicle_slug=$matches[1]';
-
-		add_rewrite_rule($rule_regex, $rule_query, 'top');
-
-		// Auto-flush if our rule is missing from the cached rewrite rules in the DB,
+		// Auto-flush if a rule of ours is missing from the cached rewrite rules in the DB,
 		// or if it is present but STALE. This handles the case where flush was
 		// triggered before the page was configured -- and the case where the rule's
 		// regex is unchanged (it is derived from the page slug) while its query
@@ -913,7 +915,7 @@ final class Plugin {
 		// mhmrentiva_vehicle_slug does. Comparing only the key would miss that and
 		// leave every existing site serving the old, no-longer-registered var.
 		$cached_rules = (array) get_option('rewrite_rules', array());
-		if (( $cached_rules[ $rule_regex ] ?? null ) !== $rule_query) {
+		if (array() !== array_diff_assoc($rules, array_intersect_key($cached_rules, $rules))) {
 			flush_rewrite_rules(false);
 		}
 	}

@@ -904,9 +904,7 @@ final class BookingForm extends AbstractShortcode {
 	/** Is this request the site's booking page, not a page the form is placed on? */
 	public static function is_booking_page(): bool
 	{
-		$page = \MHMRentiva\Admin\Core\ShortcodeUrlManager::get_page_id(self::SHORTCODE);
-
-		return null !== $page && is_page($page);
+		return \MHMRentiva\Admin\Core\ShortcodeUrlManager::is_shortcode_page(self::SHORTCODE);
 	}
 
 	/**

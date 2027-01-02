@@ -20117,3 +20117,11 @@ msgstr "Jeśli odbiór przypada wcześniej, czas kończy się w chwili odbioru."
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
 msgid "View cart"
 msgstr "Zobacz koszyk"
+
+#: src/Admin/Vehicle/Hooks/TranslatedVehicleNotice.php:38
+msgid "Your language plugin keeps a separate copy of each vehicle for every language. Each copy has its own calendar, so the same vehicle can be rented twice for the same days."
+msgstr "Wtyczka językowa przechowuje osobną kopię każdego pojazdu dla każdego języka. Każda kopia ma własny kalendarz, więc ten sam pojazd można wypożyczyć dwa razy na te same dni."
+
+#: src/Admin/Vehicle/Hooks/TranslatedVehicleNotice.php:39
+msgid "Turn off translation for vehicles in the settings of your language plugin and keep one copy of each vehicle. Translate the pages only: every vehicle is then shown in every language."
+msgstr "Wyłącz tłumaczenie pojazdów w ustawieniach wtyczki językowej i zachowaj jedną kopię każdego pojazdu. Tłumacz tylko strony: każdy pojazd będzie wtedy widoczny w każdym języku."

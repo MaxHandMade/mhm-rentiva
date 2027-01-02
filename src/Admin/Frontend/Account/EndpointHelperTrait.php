@@ -110,17 +110,17 @@ trait EndpointHelperTrait {
 		// locale dimension -- so a slug that follows determine_locale() lets an
 		// administrator whose profile language differs rewrite the URLs every
 		// visitor sees (Trac #40298).
-		$translated = \MHMRentiva\Admin\Core\Utilities\SiteLocaleString::resolve(
-			static fn (): string => match ( $key ) {
+		// sanitize_title() in there too: how it writes an accent depends on the
+		// locale ("ö" is "oe" in German, "o" elsewhere).
+		$slug = \MHMRentiva\Admin\Core\Utilities\SiteLocaleString::resolve(
+			static fn (): string => sanitize_title( match ( $key ) {
 				'bookings'        => _x( 'rentiva-bookings', 'endpoint slug', 'mhm-rentiva' ),
 				'favorites'       => _x( 'rentiva-favorites', 'endpoint slug', 'mhm-rentiva' ),
 				'payment_history' => _x( 'rentiva-payment-history', 'endpoint slug', 'mhm-rentiva' ),
 				'view_booking'    => _x( 'view-rentiva-booking', 'endpoint slug', 'mhm-rentiva' ),
 				default           => $default,
-			}
+			} )
 		);
-
-		$slug = sanitize_title( $translated );
 
 		// Cached only once translations can be trusted. Before `init` a
 		// translated string resolves to its untranslated source, and caching

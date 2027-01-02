@@ -20031,3 +20031,11 @@ msgstr "Als het ophalen eerder is, eindigt de tijd op het ophaalmoment."
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
 msgid "View cart"
 msgstr "Winkelwagen bekijken"
+
+#: src/Admin/Vehicle/Hooks/TranslatedVehicleNotice.php:38
+msgid "Your language plugin keeps a separate copy of each vehicle for every language. Each copy has its own calendar, so the same vehicle can be rented twice for the same days."
+msgstr "Je taalplugin bewaart van elk voertuig een aparte kopie per taal. Elke kopie heeft een eigen kalender, waardoor hetzelfde voertuig twee keer voor dezelfde dagen kan worden verhuurd."
+
+#: src/Admin/Vehicle/Hooks/TranslatedVehicleNotice.php:39
+msgid "Turn off translation for vehicles in the settings of your language plugin and keep one copy of each vehicle. Translate the pages only: every vehicle is then shown in every language."
+msgstr "Schakel in de instellingen van je taalplugin de vertaling van voertuigen uit en houd van elk voertuig één kopie over. Vertaal alleen de pagina's: elk voertuig wordt dan in elke taal getoond."

@@ -163,6 +163,9 @@ level on multisite, so a site administrator will not see those screens even thou
 everything else. Vehicles, bookings, add-ons, payments and all frontend features work normally for
 a site administrator.
 
+= Does it work on a multilingual site? =
+Yes, tested with Polylang. Make the plugin's pages (search results, vehicle details, booking form) once per language and connect them as translations; links then lead to the page in the visitor's language. Do not translate the vehicles themselves: each copy would have its own calendar and the same vehicle could be rented twice for the same days. MHM Rentiva warns you in the admin area when your language plugin is set that way. Texts you typed for a vehicle, such as its description, are shown as you wrote them in every language.
+
 = Which page builders are supported? =
 Gutenberg and Elementor, plus plain shortcodes for any other theme or builder. All three render identical output.
 

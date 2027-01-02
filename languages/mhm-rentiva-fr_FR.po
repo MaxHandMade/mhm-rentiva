@@ -20128,3 +20128,11 @@ msgstr "Si la prise en charge a lieu avant, le délai se termine à ce moment-l�
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
 msgid "View cart"
 msgstr "Voir le panier"
+
+#: src/Admin/Vehicle/Hooks/TranslatedVehicleNotice.php:38
+msgid "Your language plugin keeps a separate copy of each vehicle for every language. Each copy has its own calendar, so the same vehicle can be rented twice for the same days."
+msgstr "Votre extension de langues conserve une copie de chaque véhicule par langue. Chaque copie a son propre calendrier : le même véhicule peut donc être loué deux fois aux mêmes dates."
+
+#: src/Admin/Vehicle/Hooks/TranslatedVehicleNotice.php:39
+msgid "Turn off translation for vehicles in the settings of your language plugin and keep one copy of each vehicle. Translate the pages only: every vehicle is then shown in every language."
+msgstr "Désactivez la traduction des véhicules dans les réglages de votre extension de langues et gardez une seule copie de chaque véhicule. Traduisez uniquement les pages : chaque véhicule s’affiche alors dans toutes les langues."

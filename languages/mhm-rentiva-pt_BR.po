@@ -20129,3 +20129,11 @@ msgstr "Se a retirada for antes, o prazo termina na hora da retirada."
 #: src/Admin/Frontend/Shortcodes/BookingForm.php:1336
 msgid "View cart"
 msgstr "Ver carrinho"
+
+#: src/Admin/Vehicle/Hooks/TranslatedVehicleNotice.php:38
+msgid "Your language plugin keeps a separate copy of each vehicle for every language. Each copy has its own calendar, so the same vehicle can be rented twice for the same days."
+msgstr "Seu plugin de idiomas mantém uma cópia de cada veículo para cada idioma. Cada cópia tem seu próprio calendário, então o mesmo veículo pode ser alugado duas vezes para os mesmos dias."
+
+#: src/Admin/Vehicle/Hooks/TranslatedVehicleNotice.php:39
+msgid "Turn off translation for vehicles in the settings of your language plugin and keep one copy of each vehicle. Translate the pages only: every vehicle is then shown in every language."
+msgstr "Desative a tradução de veículos nas configurações do seu plugin de idiomas e mantenha uma única cópia de cada veículo. Traduza apenas as páginas: assim cada veículo aparece em todos os idiomas."

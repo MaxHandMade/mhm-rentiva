@@ -46,6 +46,7 @@ final class VehicleDetails extends AbstractShortcode {
 		add_filter( 'document_title_parts', array( self::class, 'document_title_parts' ) );
 		// Before core's redirect_canonical (10), which would send the 404 to the bare page.
 		add_action( 'template_redirect', array( self::class, 'refuse_unknown_vehicle' ), 1 );
+		add_filter( 'pll_translation_url', array( self::class, 'translation_url' ) );
 		add_filter( 'wp_headers', array( self::class, 'uncached_with_password' ) );
 		add_action( 'post_updated', array( self::class, 'retire_pages_on_password' ), 10, 3 );
 	}
@@ -95,8 +96,7 @@ final class VehicleDetails extends AbstractShortcode {
 		if ( '' === (string) get_query_var( 'mhmrentiva_vehicle_slug', '' ) ) {
 			return;
 		}
-		$page = \MHMRentiva\Admin\Core\ShortcodeUrlManager::get_page_id( self::SHORTCODE );
-		if ( null === $page || ! is_page( $page ) || self::get_routed_vehicle_id() > 0 ) {
+		if ( ! \MHMRentiva\Admin\Core\ShortcodeUrlManager::is_shortcode_page( self::SHORTCODE ) || self::get_routed_vehicle_id() > 0 ) {
 			return;
 		}
 
@@ -106,6 +106,24 @@ final class VehicleDetails extends AbstractShortcode {
 		nocache_headers();
 		add_filter( 'do_redirect_guess_404_permalink', '__return_false' );
 		remove_action( 'template_redirect', 'redirect_canonical' );
+	}
+
+	/**
+	 * Polylang's address of this page in another language (the language menu, the
+	 * alternate links for search engines) is the translated details page; the
+	 * vehicle the visitor is looking at goes with it.
+	 *
+	 * @param mixed $url The translated page, null when there is none.
+	 * @return mixed
+	 */
+	public static function translation_url( $url ) {
+		$slug = sanitize_title( (string) get_query_var( 'mhmrentiva_vehicle_slug', '' ) );
+		if ( ! is_string( $url ) || '' === $slug ) {
+			return $url;
+		}
+		$pages = array_map( 'get_permalink', \MHMRentiva\Admin\Core\ShortcodeUrlManager::get_page_ids( self::SHORTCODE ) );
+
+		return in_array( $url, $pages, true ) ? \MHMRentiva\Admin\Core\ShortcodeUrlManager::with_vehicle( $url, $slug ) : $url;
 	}
 
 	/**
@@ -121,8 +139,7 @@ final class VehicleDetails extends AbstractShortcode {
 		if ( ! is_array( $parts ) ) {
 			return $parts;
 		}
-		$page = \MHMRentiva\Admin\Core\ShortcodeUrlManager::get_page_id( self::SHORTCODE );
-		if ( null === $page || ! is_page( $page ) ) {
+		if ( ! \MHMRentiva\Admin\Core\ShortcodeUrlManager::is_shortcode_page( self::SHORTCODE ) ) {
 			return $parts;
 		}
 		$vehicle = self::get_routed_vehicle_id();
